@@ -25,7 +25,7 @@
 .z-entry input::placeholder {
   color: var(--z-muted);
   font-weight: 500;
-  opacity: 0.8;
+  opacity: calc(0.8 + var(--z-bold, 0) * 0.2);
 }
 .z-entry input[aria-invalid="true"] {
   border-color: var(--z-red);
@@ -141,7 +141,7 @@
 .z-entry-sheet textarea::placeholder {
   color: var(--z-muted);
   font-weight: 500;
-  opacity: 0.8;
+  opacity: calc(0.8 + var(--z-bold, 0) * 0.2);
 }
 .z-entry-meter {
   display: inline-flex;
@@ -381,7 +381,7 @@
   color: var(--z-paper);
 }
 .z-entry-marks:disabled button {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
   cursor: default;
 }
 

@@ -60,14 +60,23 @@ function Privacy({ matchmaking, matchmakingOnWeb }: Slots['privacy.section']) {
         Other signed-in players see how many people are looking and which games they picked, without
         names. Nobody else sees the level you chose. Names and profile pictures appear once a game
         starts, and the people you're matched with see yours as at any other table. We never match
-        you with someone you blocked or who blocked you. These games run on our server, so other
-        players don't see your IP address.
+        you with someone you blocked or who blocked you. Most of these games run on our server.
+        Either way, other players don't see your IP address.
+      </p>
+      <p>
+        Real-time games such as Hockey are included only if you choose them. One player's device
+        runs the game, and our server passes the game's messages between players without storing
+        them. Your device doesn't connect to the other player's. These games are stored like other
+        real-time games online. While one is on, our server notes in memory whether your page is
+        open and in view, so a game someone leaves can end.
       </p>
       <p>
         Leaving deletes your search. When a search ends by itself or finds a game, we keep how it
         ended for about a day, or until you start another or delete your account. The game itself is
-        kept like any other match. Your device remembers your last choices and the last matched game
-        it showed you.
+        kept like any other match, with a note that we found the players for it. We use that note to
+        keep those players from inviting each other to other games or to private games, unless they
+        also played together some other way or became friends. Your device remembers your last
+        choices and the last matched game it showed you.
       </p>
     </>
   );

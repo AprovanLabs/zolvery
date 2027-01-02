@@ -1,3 +1,4 @@
+import type { ConcernScores, GameSummary, OwnScreening, ScreeningVerdict } from 'zolvery/platform';
 import type { BoardEntry, Json, ManifestBoard } from 'zolvery/runtime';
 
 /** One finished match, as a ranking sees it. */
@@ -9,9 +10,44 @@ export interface Finished {
   period: string;
   /** Server-measured duration. */
   durationMs: number;
-  entries: (BoardEntry & { player: string; name?: string })[];
+  entries: (BoardEntry & { player: string; name?: string; screened?: Screened })[];
   /** On `play` boards, the period the dealt entries came from. Without it judgments are dropped. */
   dealtFrom?: string;
+}
+
+/** Something a player made that others would see. */
+export interface Submission {
+  /** Who made it. Never sent to a model. */
+  author: string;
+  context: { game: string; about?: string; prompt?: string };
+  text: string[];
+}
+
+/** What screening made of a submission. `pending` has no verdict yet. */
+export type Screened = (ScreeningVerdict | { kind: 'pending' }) & {
+  scores?: ConcernScores;
+  model?: string;
+};
+
+/** Checks what players make before others see it, offered by the screening feature. */
+export interface Screening {
+  /** Whether anything is screened now. Answered from memory. */
+  on(): boolean;
+  /** Whether `author`'s submissions are screened now. */
+  covers(author: string): Promise<boolean>;
+  /** Whether every player's submissions in `game` are screened, so it may be public. */
+  guards(game: Pick<GameSummary, 'ownerId' | 'playerContent'>): boolean;
+  /** Hears that `guards()` may answer differently. */
+  onChange(fn: () => void): () => void;
+  /**
+   * Never throws. Without `refusable` the caller can't turn the submission
+   * away, and what would be refused is held.
+   */
+  screen(s: Submission, refusable?: boolean): Promise<Screened>;
+  /** Hears that something was stored without a verdict. */
+  waiting(): void;
+  /** Hears that something was stored for a moderator. */
+  held(urgent: boolean): void;
 }
 
 export interface Ranked {
@@ -106,7 +142,8 @@ export interface Ballot {
   /** The link to the voter's own entry on a judged board. A held entry keeps it for withdrawal. */
   ownLink?: string;
   ownHidden?: true;
-  ownGone?: 'held' | 'withdrawn';
+  ownGone?: 'held' | 'withdrawn' | 'pending';
+  ownScreening?: OwnScreening;
 }
 
 /** A ranking whose values come from other players' votes. */

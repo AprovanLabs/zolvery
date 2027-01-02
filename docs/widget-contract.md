@@ -21,16 +21,17 @@ An id that starts with `_` is an entry the server fills in. No game's slug start
 - Accept any id matching `[A-Za-z0-9_-]{1,80}` and give it no other meaning. The server reserves `_latest` and `_table_<id>`.
 - Keep state under the id asked for. `game.slug` in the answer repeats it.
 - `game.name` and `game.path` describe what is shown now and can change with each answer. `game.icon` can too. Open the `path` of the answer on screen, with its query. Entries use any path in `APP_LINKS` (`/table/…`, `/t/…`, `/play/…`, `/tables`), so accept all of them.
-- The first item in the list is the default for a new widget. A widget keeps the id it started with, even after that id leaves the list.
+- The first item in the list is the default for a new widget. A widget keeps the id it started with, even after that id leaves the list. One exception: a widget the player never chose for may move to the first item once a key arrives, when that item is an entry.
 
 ## Choosing
 
-[Choosing a game](widgets.md#choosing-a-game) describes icons, `subtitle`, and the shared page. Level 2 adds two optional fields to items in `GET /api/widgets`: `section`, a heading of up to 30 characters, and `strong`.
+[Choosing a game](widgets.md#choosing-a-game) describes icons, `subtitle`, and the shared page. Level 2 adds three optional fields to items in `GET /api/widgets`: `section`, a heading of up to 30 characters, `strong`, and `turn`.
 
 - Keep the server's order and start a new group whenever `section` differs from the item before. An item without one stands under no heading.
 - `strong: true` marks an entry that needs the player now, which is a match where it is their turn. A client may use it to point out that entry.
-- `subtitle`, `section`, and `strong` appear only in the list. Ignore them in an answer's `game`.
-- Decode all three leniently, dropping only a malformed field, and keep them with the saved list.
+- `turn` comes with `strong` on phones and names the turn the entry waits on. It is an opaque string of up to 40 characters that changes when the entry has a new turn. Compare it only for equality. Watches don't get it.
+- `subtitle`, `section`, `strong`, and `turn` appear only in the list. Ignore them in an answer's `game`.
+- Decode all four leniently, dropping only a malformed field, and keep them with the saved list.
 
 `_latest` has one fixed icon in the list and in every answer, whatever it shows. A `_table_<id>` has its game's icon in both. The server lists at most 40 items at level 2, of which at most 10 are tables, with [`listing.ts`](../apps/server/src/widgets/listing.ts).
 
@@ -130,6 +131,7 @@ This applies only to a kept answer with `refresh`.
 - A tap on a cell that takes no tap, while nothing is held and `opens` is absent, asks with `{ token }`. The same 10 seconds apply.
 - The app reloads widgets when the key changes and after the player may have moved in the app.
 - Refresh only while the widget may show games, so never ahead of an age check.
+- A widget showing a game while it holds a key may ask for `GET /api/widgets` on the same occasions, and point out the first entry marked `strong: true`. Choosing that takes the widget to the entry. A client may let the player dismiss it. It then keeps the entry's id and `turn` and passes over that entry until `turn` differs, or, without `turn`, until a list shows the entry without `strong`. To hear pushes there, it may send `push` once in a request to an entry and discard the answer.
 - If a tap was answered while a refresh was under way, drop the refresh's answer. If a refresh changed what is shown, drop taps aimed at the earlier board.
 
 `{ token }` for an entry may be answered `{ "v": 1, "same": true, "refresh": 1800 }` when nothing shown has changed. Keep the answer and its token, count them as received now, and take the new `refresh`. Check for `same` before reading the body as a board. Requests with `cell` or `action`, and `{}`, always get a whole answer.
@@ -194,6 +196,7 @@ Clients with a game picker inside the widget also send `picker: true` with every
 | `bare`    | `true`: no frame and no rounded corners. Transparency shows the widget's background.             |
 | `hideBar` | `true`: the client draws no bar and gives its room to the stage.                                 |
 | `private` | `true`: hidden while the device is locked, where the platform can do that.                       |
+| `spare`   | `{ r, later? }`: with `hideBar`, room in the drawn bar where a client may point out an entry.    |
 
 Clients fit the picture to `w / h` and center it. On tinted and clear Home Screens the background behind a `bare` stage may be dark, so text drawn there needs a ground of its own. Pictures are PNG, JPEG, or WebP, up to 960 pixels on the longer side, and keep their colors.
 
@@ -215,6 +218,8 @@ A spot has at most one of `cell`, `open`, `again`, `action`, and `pick`. With no
 Without `idle`, a tap outside every spot does what a tap on an idle cell does. `opens` and `before` turn every spot off.
 
 With `hideBar`, the server draws the bar and supplies `open` and `pick` spots and `again` or `action` spots. When a tap fails, the client shows its usual few words over the bottom of the stage. After a failure only a new game mends, a tap anywhere on the stage starts over.
+
+`spare` is sent only for games and only to clients that sent `picker`. Its `r` is measured like a spot's and holds no controls. A client that points out an entry there covers all of `r` with an opaque ground. With `later: true`, the game's own words or its result stand in `r`, so leave them in view for a few minutes after the answer arrives. Without `spare`, or when it is malformed or too small, show nothing over the stage.
 
 ### The bar and actions
 

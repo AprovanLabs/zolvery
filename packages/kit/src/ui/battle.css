@@ -81,7 +81,7 @@
   white-space: nowrap;
 }
 .z-battle[data-dim] .z-battle-art > svg {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 .z-battle[data-dim]:not([data-played]) {
   color: var(--z-muted);
@@ -167,7 +167,7 @@
   grid-row: 1 / 4;
   border-radius: calc(18px * var(--g));
   background: var(--z-paper);
-  opacity: 0.6;
+  opacity: calc(0.6 + var(--z-bold, 0) * 0.4);
 }
 .z-lane-place {
   --z-w: calc(86px * var(--g));
@@ -619,7 +619,7 @@ button.z-lane-place {
   --z-fig: 38px;
 }
 .z-deck-list > li[data-none] .z-deck-art {
-  opacity: 0.5;
+  opacity: calc(0.5 + var(--z-bold, 0) * 0.5);
 }
 .z-deck-text {
   flex: 1;

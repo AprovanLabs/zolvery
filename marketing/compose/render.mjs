@@ -58,7 +58,7 @@ function encode(file, cap) {
  */
 export async function renderVideo(id, spec, file, { game, preview, parts = 3 } = {}) {
   const { M, tl } = timeline(spec, game);
-  const { cues, warn, review, ...rest } = tl;
+  const { cues, warn, review, transcript, ...rest } = tl;
   warn.push(...(spec.warn ?? []));
   const view = { ...rest, look: spec.look, stores: spec.badges === false ? null : stores(tl.w, tl.h, tl.stores), draft: spec.draft };
   const tmp = `${WORK}/tmp/${flat(id)}`, rev = dir(`${WORK}/review`);
@@ -115,6 +115,7 @@ export async function renderVideo(id, spec, file, { game, preview, parts = 3 } =
       for (const w of late) console.warn(`  ! ${id}: ${w}`);
       warn.push(...late); info.rendered = true;
     }
+    if (transcript) writeFileSync(file.replace(/\.mp4$/, '.txt'), transcript);
     writeFileSync(`${rev}/${flat(id)}.json`, JSON.stringify(info, null, 1));
     console.log(`${id}: ${file} (${info.lufs} LUFS)`);
     return info;

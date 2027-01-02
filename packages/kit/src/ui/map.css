@@ -33,7 +33,7 @@
 .z-map-land,
 .z-map-lake {
   fill: var(--z-paper);
-  stroke: #8d96a3;
+  stroke: var(--z-off, #8d96a3);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }

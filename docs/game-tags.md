@@ -71,13 +71,15 @@ Use `social-deduction` alone for a hidden traitor. Add `cooperative` or `bluffin
 - Clues spoken or acted out in the room are `"none"`, since the game carries none of them. Tag such games `clue-giving`.
 - When unsure, declare the content.
 
-`packages/kit/src/platform/content.ts` reads it from any `GameSummary`, on the server and in the browser. `playerContentWithin(game)` is true only for a game known to have none, and `playerContentWithin(game, 'limited')` also accepts limited content. `playerContentOf(game)` returns the declaration. Maker games have none, so both treat them as unknown.
+`packages/kit/src/platform/content.ts` reads it from any `GameSummary`, on the server and in the browser. `playerContentWithin(game)` is true only for a game known to have none, and `playerContentWithin(game, 'limited')` also accepts limited content. `playerContentOf(game)` returns the declaration. Maker games have none, so both treat them as unknown. [Finding players](matchmaking.md) offers only games with none.
 
 ### Public entries
 
 A vote board shows entries to people their author didn't choose. The server keeps every first-party game with a vote board and `free` content unlisted, so only moderators can open it. Games played at invited tables or on one screen stay listed.
 
 `ZOLVERY_PUBLIC_CONTENT` sets the freest content a listed game may show that way. `limited` is the default, `none` also holds games with `limited` entries, and `free` lists them all again with their entries and results. Development servers default to `free`, so these games can still be tried and tested there. `publicContentExceeds()` makes the choice. See [the decision](decisions/2027-01-01-held-public-content.md).
+
+[Entry screening](../apps/server/src/screening/README.md) checks the text of entries in games with `free` words and in every maker game. While it is on for everyone under `limited`, a moderator can relist a held game one at a time if its only `free` content is words. Put everything a player wrote in the entry itself, since a first-party game's `secret` isn't read. See [the decision](decisions/2027-01-01-entry-screening.md).
 
 ## Every tag
 

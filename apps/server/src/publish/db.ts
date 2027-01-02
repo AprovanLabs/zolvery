@@ -78,6 +78,8 @@ export const MIGRATIONS = [
   INSERT INTO maker_key_next (key) SELECT key FROM maker_key LIMIT 1;
   DROP TABLE maker_key;
   ALTER TABLE maker_key_next RENAME TO maker_key;`,
+  // Games held for their player content that a moderator put back while screening guards them.
+  `CREATE TABLE released_games (slug TEXT PRIMARY KEY, at INTEGER NOT NULL);`,
 ];
 
 export const newId = () => randomBytes(9).toString('base64url');
@@ -272,6 +274,9 @@ export function makerDb(db: Store) {
           'SELECT slug FROM unlisted_games ORDER BY at DESC, slug DESC',
         )
       ).map((r) => r.slug),
+    /** Held games a moderator put back. */
+    released: async () =>
+      (await db.all<{ slug: string }>('SELECT slug FROM released_games')).map((r) => r.slug),
     files: async (id: string) =>
       (await db.get<{ files: string }>('SELECT files FROM maker_games WHERE id = ?', id))?.files ??
       '{}',

@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { ANDROID_SHELL, BRIDGE_HANDLER, BRIDGE_VERSION, IOS_AGENT, SHELL_PARAM, botName, sharePath } from 'zolvery/platform';
 import { periodEnd } from 'zolvery/runtime';
 import { FPS, KIT, REPO, WORK, dir, frameFile, sleep } from '../kit/env.mjs';
-import { launch } from '../kit/server.mjs';
+import { launch, launchWindow } from '../kit/server.mjs';
 import { PHONES } from '../kit/phones.mjs';
 import { fresh, saveMeta, stillFile } from '../kit/takes.mjs';
 import { ease, type Surround } from './lib';
@@ -17,7 +17,8 @@ import { clockScript, extend, grabber, recorder } from './recorder';
 import { config } from './setup';
 import { sim } from './sim';
 
-let server: ChildProcess | null = null, APP = '', data = '';
+let server: ChildProcess | null = null, APP = '', data = '', flags = '';
+let decider: ((ask: any) => Promise<any>) | null = null;
 const invited = new Set<string>();
 
 const freePort = () => new Promise<number>((ok) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address() as net.AddressInfo; s.close(() => ok(port)); }); });
@@ -33,9 +34,14 @@ export async function app() {
   const log = openSync(`${WORK}/app.log`, 'w');
   // A clean environment, so no real keys or settings reach this server. The key is a placeholder.
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, PORT: String(port), HOST: '127.0.0.1', ORIGIN: APP, DATA_DIR: data,
-    ZOLVERY_DEV: '1', ZOLVERY_MODERATOR: 'mod@example.test', OPENROUTER_API_KEY: 'replay-only', ZOLVERY_AI_BUDGET: '20' };
-  server = fork(`${REPO}/dist/server.mjs`, [], { cwd: REPO, env, execArgv: ['--import', pathToFileURL(`${KIT}/capture/replay.mjs`).href], stdio: ['ignore', log, log, 'ipc'] });
-  process.on('exit', stopApp);
+    ZOLVERY_DEV: '1', ZOLVERY_MODERATOR: 'mod@example.test', OPENROUTER_API_KEY: 'replay-only', ZOLVERY_AI_BUDGET: '20', ...(flags ? { ZOLVERY_FLAGS: flags } : {}) };
+  const child = (server = fork(`${REPO}/dist/server.mjs`, [], { cwd: REPO, env, execArgv: ['--import', pathToFileURL(`${KIT}/capture/replay.mjs`).href], stdio: ['ignore', log, log, 'ipc'] }));
+  child.on('message', async (m: any) => {
+    if (!m?.ask) return;
+    const answers = await decider?.(m.ask).catch((e) => { console.error(e.message); return null; });
+    if (child.connected) child.send({ id: m.id, answers: answers ?? null });
+  });
+  process.off('exit', stopApp); process.on('exit', stopApp);
   for (let i = 0; i < 150; i++) {
     if (server.exitCode !== null) break;
     if (await fetch(`${APP}/health`).then((r) => r.ok, () => false)) return APP;
@@ -47,6 +53,15 @@ export function stopApp() {
   if (!server) return;
   server.kill(); server = null;
   rmSync(data, { recursive: true, force: true });
+}
+/**
+ * Runs `fn` on a server of its own with these flags on, so other captures keep the usual app.
+ * `decide` answers the questions voice control puts to a model.
+ */
+export async function flagged<T>(names: string, decide: (ask: any) => Promise<any>, fn: () => Promise<T>): Promise<T> {
+  const reset = (f: string, d: typeof decider) => { stopApp(); invited.clear(); flags = f; decider = d; };
+  reset(names, decide);
+  try { await app(); return await fn(); } finally { reset('', null); }
 }
 /** Controls recorded AI answers: 'hold' queues them, 'next' lets one through, 'release' lets all go. */
 export async function replay(cmd: 'hold' | 'next' | 'release') { const done = once(server!, 'message'); server!.send(cmd); await done; }
@@ -78,14 +93,16 @@ async function signIn(p: Page, code: string, name = code) {
  * with only the games the phone apps offer, less any slugs in `hide` and with the slugs in `first`
  * leading the list. `root` opens it as the catalog at the root of the iOS app's Games tab.
  * `left` sets the minutes left before the next daily games, and `day` the date that picks what home features.
+ * `native` opens a window of its own at a true scale, for filming the whole page.
  * With `phone`, `day` may be a function that chooses the date from the games listed.
  */
 export async function person(name: string | null, o: any = {}) {
-  const b = await launch();
+  const b = o.native ? await launchWindow(o.w, o.h, o.dpr ?? 2) : await launch();
   const shell = o.phone && (PHONES as any)[o.phone]?.app;
   if (o.phone && !shell) throw new Error(`No phone named "${o.phone}"`);
-  const ctx = await b.newContext({ baseURL: await app(), viewport: { width: o.w ?? 400, height: o.h ?? 720 }, deviceScaleFactor: o.dpr ?? 2, serviceWorkers: 'block', colorScheme: 'light', hasTouch: !!o.touch, isMobile: !!o.touch,
+  const ctx = await b.newContext({ baseURL: await app(), ...(o.native ? { viewport: null } : { viewport: { width: o.w ?? 400, height: o.h ?? 720 }, deviceScaleFactor: o.dpr ?? 2 }), serviceWorkers: 'block', colorScheme: 'light', hasTouch: !!o.touch, isMobile: !!o.touch,
     ...(shell === 'ios' ? { userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ${IOS_AGENT}${BRIDGE_VERSION}` } : {}) });
+  if (o.native) ctx.on('close', () => void b.close().catch(() => {}));
   await ctx.addInitScript(() => {
     if (window !== window.top) return;
     localStorage.setItem('zolvery.known', '"all"');
@@ -203,13 +220,14 @@ export async function build(p: Page, prompt: string) {
   return job.game as string;
 }
 
-/** Opens a table between two people. With `o.id`, `b` joins a table `a` already opened. */
-export async function table(a: Page, b: Page, game: string, o: any = { pace: 'unhurried' }) {
+/** Opens a table between two people. With `o.id`, `b` joins a table `a` already opened.
+ * `o.run` names the recorded AI run behind a game published on this server. */
+export async function table(a: Page, b: Page, game: string, { run, ...o }: any = { pace: 'unhurried' }) {
   const t = o.id ? { id: o.id } : await post(a, '/tables', { game, ...o });
   await post(b, `/tables/${t.id}/join`);
   const pages: Page[] = [];
   for (const p of [a, b]) pages[(await get(p, `/tables/${t.id}`)).match.observation.me] = p;
-  const S = sim(game);
+  const S = sim(run ?? game);
   let local = await S.start({ shared: true, settings: o.settings });
   const now = async () => (await get(a, `/tables/${t.id}`)).match;
   const sync = async () => { const m = await now(); return { ...local, state: m.observation.state, turn: m.observation.turn, result: m.observation.result }; };
@@ -320,10 +338,11 @@ export async function record(p: Page, name: string, act: (r: any) => Promise<voi
 
 /** Frame-by-frame recording of an app page opened with `clock: true`. */
 export async function film(page: Page) {
-  const { width: w, height: h } = page.viewportSize()!;
+  const view = page.viewportSize();
+  const { width: w, height: h } = view ?? await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   const dpr = await page.evaluate(() => devicePixelRatio);
   const clock = (fn: string, arg?: any) => Promise.all(page.frames().map((f) => f.evaluate(([fn, arg]: any) => (window as any).__clock?.[fn](arg), [fn, arg]).catch(() => {})));
-  const r = await recorder(page, { label: 'app', w, h, dpr, scope: page, clock, step: (_, ms) => clock('step', ms), rest: [1, h - 1], settleMs: [40, 15], scrolls: true });
+  const r = await recorder(page, { label: 'app', w, h, dpr, scope: page, clock, step: (_, ms) => clock('step', ms), rest: [1, h - 1], settleMs: [40, 15], scrolls: true, native: !view });
   const freeze = r.freeze, start = r.start;
   const job = { at: 0, force: null as string | null };
   await page.route(/\/api\/assist\/games(\/[^/]+)?$/, async (q) => {

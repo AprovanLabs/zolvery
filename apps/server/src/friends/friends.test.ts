@@ -186,6 +186,36 @@ it('suggests people played with lately', async () => {
   expect((await a.as('ann')('/friends/recent')).body).toEqual([]);
 });
 
+it('lets a player turn friend requests off', async () => {
+  const set = (requests: unknown) => a.as('bob')('/friends/settings', { requests });
+  const settings = async () => (await a.as('bob')('/friends/settings')).body;
+  const seen = async () => (await a.as('ann')(`/friends/${a.ids.bob}`)).body;
+  await t.started();
+  await befriend('bob', 'cy');
+  await act('ann', 'bob', 'ask');
+  expect(await settings()).toEqual({ requests: true });
+  expect((await set('no')).status).toBe(400);
+  expect((await set(false)).body).toEqual({ requests: false });
+  expect(await settings()).toEqual({ requests: false });
+  expect(await ties('bob')).toEqual(['Cy friends']);
+  expect((await act('bob', 'ann', 'accept')).status).toBe(404);
+  // The sender isn't told, and can't ask again.
+  expect(await ties('ann')).toEqual(['Bob asked']);
+  await act('ann', 'bob', 'remove');
+  expect((await act('ann', 'bob', 'ask')).status).toBe(403);
+  expect((await seen()).closed).toBe(true);
+  expect((await find('ann', 'Bob')).body.closed).toBe(true);
+  expect((await a.as('ann')('/friends/recent')).body).toEqual([]);
+  expect((await act('bob', 'ann', 'ask')).body.tie).toBe('asked');
+  await act('bob', 'ann', 'remove');
+  await set(true);
+  expect((await seen()).closed).toBeUndefined();
+  expect((await act('ann', 'bob', 'ask')).body.tie).toBe('asked');
+  await set(false);
+  await a.remove('bob');
+  expect(await count(a.app.store, 'friends_closed')).toBe(0);
+});
+
 it('is only for accounts, and asking needs the terms', async () => {
   expect((await a.as(null)('/friends')).status).toBe(401);
   const x = await t.open();

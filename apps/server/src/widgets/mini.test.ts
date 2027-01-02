@@ -173,6 +173,11 @@ it('plays a mini game against the computer', async () => {
   expect(s.stage!.spots.some((x) => x.again)).toBe(true);
   expect(s.stage!.spots.some((x) => x.open === '/play/rally')).toBe(true);
   expect(s.stage!.spots.some((x) => x.main)).toBe(false);
+  const [x, y, w, h] = s.stage!.spare!.r;
+  const open = s.stage!.spots.find((p) => p.open === '/play/rally')!.r;
+  expect([y, h]).toEqual([open[1], open[3]]);
+  expect(x >= open[0] && x + w <= open[0] + open[2]).toBe(true);
+  expect((await ask('rally')).stage!.spare).toBeUndefined();
 
   // Choosing runs nothing.
   const before = runs;
@@ -195,6 +200,8 @@ it('plays a mini game against the computer', async () => {
   for (let i = 0; i < 2; i++) end = await ask('rally', tap(end, /^Go/));
   expect(end).toMatchObject({ over: true, won: true, winner: 0 });
   expect(spot(end, /Play again/).again).toBe(true);
+  const over = await ask('rally', { token: end.token, cell: 9999, picker: true });
+  expect(over.stage!.spare?.later).toBe(true);
 
   expect((await ask('rally', { token: 'junk' })).status).toContain('Started a new game');
   expect(sound(await ask('rally', { room: [480, 640] }))).toBeLessThanOrEqual(WIDGET_STAGE.pixels);

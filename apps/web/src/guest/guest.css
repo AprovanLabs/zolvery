@@ -133,7 +133,7 @@
   padding: 0 14px;
 }
 .guest-cta .btn-quiet:hover:not(:disabled) {
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
 }
 
 .guest-nudge {

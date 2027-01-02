@@ -1,14 +1,22 @@
 import { expect, it } from 'vitest';
-import { ANY_MATCH, type GameSummary, type MatchWishes } from 'zolvery/platform';
+import {
+  ANY_MATCH,
+  type GameSummary,
+  type MatchWishes,
+  matchBots,
+  peopleNeeded,
+} from 'zolvery/platform';
 import { normalizeManifest, RUNTIME_VERSION } from 'zolvery/runtime';
 import {
   aboutGame,
+  anyPick,
   clock,
   fitting,
   gamesWords,
   lengthsFor,
   meanwhile,
   opening,
+  realtimeFor,
   shelfOf,
   sizesFor,
   tidy,
@@ -28,6 +36,7 @@ const game = (
     ownerId: null,
     icon: null,
     app: o.chat ? { chat: {} } : {},
+    playerContent: {},
     meta: { category: 'board', tags: o.tags ?? [], length: o.length ?? 'quick' },
     manifest: normalizeManifest({
       runtime: RUNTIME_VERSION,
@@ -47,6 +56,8 @@ const games = [
   game('clues', { tags: ['clue-giving'] }),
   game('made', {}, { ownerId: 'ada' }),
   game('solo', { min: 1, max: 1 }),
+  game('words', {}, { playerContent: { words: 'limited' } }),
+  game('unsaid', {}, { playerContent: undefined }),
 ];
 const shelf = shelfOf(games);
 const w = (more: Partial<MatchWishes>): MatchWishes => ({ ...ANY_MATCH, ...more });
@@ -112,4 +123,27 @@ it('puts choices into words', () => {
     '12:05',
     '3 days',
   ]);
+});
+
+it('adds real-time games only when asked', () => {
+  const race = game('race', { max: 6 });
+  race.manifest.realtime = { rate: 30, maxSteps: 3000 };
+  const mixed = shelfOf([...games, race]);
+  const slugs = (x: MatchWishes) => fitting(mixed, x).map((g) => g.game.slug);
+  expect(slugs(ANY_MATCH)).toEqual(['duel', 'crowd']);
+  expect(slugs(w({ realtime: true }))).toEqual(['duel', 'crowd', 'race']);
+  expect(slugs(anyPick(ANY_MATCH))).toContain('race');
+  expect(slugs(w({ games: ['race'] }))).toEqual(['race']);
+  expect(slugs(w({ realtime: true, pace: 'unhurried' }))).toEqual(['duel']);
+  expect(realtimeFor(mixed, ANY_MATCH)).toBe(true);
+  expect(realtimeFor(mixed, w({ ranked: true }))).toBe(false);
+  expect(realtimeFor(shelf, ANY_MATCH)).toBe(false);
+  expect(aboutGame(mixed.get('race')!, ANY_MATCH)).toBe('2 players, real-time');
+  expect(wishRows(w({ realtime: true }))).toContainEqual(['Real-time games', 'Included']);
+  expect(wider(mixed, w({ games: ['race'] }))!.wishes.realtime).toBe(true);
+  expect(wider(mixed, w({ games: ['duel'] }))!.wishes.realtime).toBeUndefined();
+  const bots = matchBots(race.manifest);
+  expect(bots).toEqual({ strength: 'medium', seats: 4 });
+  expect(matchBots(games[1].manifest)).toBeNull();
+  expect(peopleNeeded(race.manifest, bots, 1, true)).toBe(2);
 });

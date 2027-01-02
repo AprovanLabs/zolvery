@@ -214,7 +214,7 @@ export const Agree = ({
 /** The checkbox a new player ticks before choosing a name. */
 export const AgreeToTerms = (props: { on: boolean; onChange: (on: boolean) => void }) => (
   <Agree {...props}>
-    I accept the{' '}
+    I'm 13 or older and I accept the{' '}
     <a className="text-link" href={TERMS_PATH} target="_blank" rel="noopener">
       terms of use
     </a>

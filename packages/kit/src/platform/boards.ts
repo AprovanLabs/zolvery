@@ -1,5 +1,6 @@
 import type { Json } from '../api';
 import type { ManifestBoard } from '../runtime/protocol';
+import type { OwnScreening } from './screening';
 
 export interface Standing {
   rank: number;
@@ -96,8 +97,10 @@ export interface VoteSheet {
   ownRound?: RoundInfo;
   /** True when the viewer's entry is out of sight. */
   ownHidden?: true;
-  /** Why it is, when no moderator hid it. */
-  ownGone?: 'held' | 'withdrawn';
+  /** Why it is, when no moderator hid it. `pending` waits for an automatic check. */
+  ownGone?: 'held' | 'withdrawn' | 'pending';
+  /** What screening adds for the author. */
+  ownScreening?: OwnScreening;
   /** True while moderators have paused entries and judging in this game. */
   paused?: true;
 }

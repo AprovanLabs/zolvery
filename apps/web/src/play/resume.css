@@ -34,10 +34,10 @@
 }
 @media (hover: hover) {
   .resume:hover::before {
-    background: #f7f7f8;
+    background: var(--hover, #f7f7f8);
   }
   .resume:hover .resume-mark {
-    background: var(--line-strong);
+    background: var(--soft-strong, var(--line-strong));
   }
   .resume[data-primary]:hover .resume-mark {
     background: var(--ink-hover);

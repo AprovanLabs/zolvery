@@ -9,7 +9,7 @@ The flag [reaches the website alone](../apps/server/src/flags/README.md#platform
 ## Who and what
 
 - Only accounts that accepted the terms may look (`table.match`). Visitors are asked to sign in.
-- `matchGame()` in `packages/kit/src/platform/matchmaking.ts` decides for both sides which games qualify: first-party games the phone apps offer, played in turns at tables. That leaves out typed text, drawings, gambling, real-time games, in-person games, games dealt from players' entries, and community games. Clue-giving games are left out too, since they need players who can talk.
+- `matchGame()` in `packages/kit/src/platform/matchmaking.ts` decides for both sides which games qualify: first-party games the phone apps offer, known to carry no [player content](game-tags.md#player-content) (`playerContentWithin()`), played at tables. That leaves out words and pictures players make, even from pieces the game supplies, gambling, cooperative real-time games, in-person games, games dealt from players' entries, and community games. Clue-giving games are left out too, since they need players who can talk.
 - A new game needs nothing of its own. Games with a [chat preset](app-contract.md) can also be played turn-based and use that preset's settings and sizes. Others use their defaults. At most six people sit at one table.
 
 ## Choosing
@@ -33,9 +33,24 @@ Players are never seated with someone they blocked or who blocked them, and don'
 
 ## Matched tables
 
-`TABLES.gather()` opens an ordinary [table](../apps/server/src/tables/README.md) marked `matched` and starts its first match. Nobody hosts it, nobody else can join, and its settings and teams stay as they are. Matches always run on the server. Under paid plans, each counts against the allowance of the player with the most left.
+`TABLES.gather()` opens an ordinary [table](../apps/server/src/tables/README.md) marked `matched` and starts its first match. Nobody hosts it, nobody else can join, and its settings and teams stay as they are. Matches played in turns always run on the server. Under paid plans, each counts against the allowance of the player with the most left.
 
 Before the first move, the others can claim a forfeit after one minute live or one day turn-based. Afterwards players can ask for a rematch or look for new players.
+
+Being matched doesn't make players contacts. Each match at such a table, rematches included, is marked in `matches.matched`, and `MATCHES.partners()` leaves those out. So neither player can invite the other to another table or to a private game, and neither is suggested as a friend. Players who also met some other way, or who become [friends](../apps/server/src/friends/README.md), can invite each other as usual. See [the decision](decisions/2027-01-01-social-safeguards.md).
+
+## Real-time games
+
+Every competitive real-time game that seats two people and passes the checks above qualifies. Inkwander, where players build words, stays out. See [the decision](decisions/2027-01-01-realtime-matchmaking.md).
+
+- They join a search for any game only with **Include real-time games** on (`MatchWishes.realtime`). Picking one, or coming from its page, asks for it too.
+- Matches are live and casual, for two people, and marked `matched` like the rest. Team games fill their sides with bots, and `matchBots()` adds bots up to four seats in other games with room for them. A forfeit there gives the win to the remaining person.
+- One player's device runs the match, and the server forwards every message. `peers.ts` marks all devices at such a table relay-only, sends no STUN servers, and refuses signals. Each rematch moves the hosting to the other player.
+- Of a reported result only the winners are kept, and reported turns are dropped.
+- No host is chosen until both players have the page open. The match begins once both games have spoken. If that takes over 20 seconds it closes, and `missed` tells matchmaking who came. They go back to their place in line, and the other's search ends as `absent`. Pages keep asking for news meanwhile (`arriving`).
+- The server alone judges absence, from closed sockets and hidden pages. The game waits and no bot fills in. A host hidden for 5 seconds hands over. After 10 seconds the other player may claim the win, and after 30 it is given. A match both left closes.
+- A match closes two minutes past the game's own limit.
+- `BUDGET.matchmaking.realtime` caps these matches at 20, counting offers. Beyond it searches wait with `busy` set, and other games go on being matched.
 
 ## API
 

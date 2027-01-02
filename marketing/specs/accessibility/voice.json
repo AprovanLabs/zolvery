@@ -1,0 +1,28 @@
+{
+  "voice-chess": [
+    {
+      "heard": "Bring out my bishop",
+      "of": 27,
+      "choices": {
+        "Move F1, white bishop to E2": 0.32,
+        "Move F1, white bishop to D3": 0.07,
+        "Move F1, white bishop to C4": 0.13,
+        "Move F1, white bishop to B5": 0.03,
+        "Move F1, white bishop to A6": 0.05
+      },
+      "none": 0.4,
+      "sure": 0.04,
+      "icon": "move"
+    },
+    {
+      "heard": "Take the pawn with my knight",
+      "of": 33,
+      "choices": {
+        "Move F3, white knight to E5, black pawn": 1
+      },
+      "none": 0,
+      "sure": 0.98,
+      "icon": "attack"
+    }
+  ]
+}

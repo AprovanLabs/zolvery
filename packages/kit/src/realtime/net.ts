@@ -254,7 +254,7 @@ export function createVersus(
       }
       if (p.away !== null && !p.filled) {
         const patience = v!.sim.step === 0 && !p.session ? NET.joinMs : NET.waitMs;
-        if (t - p.away > patience) {
+        if (!role?.matched && t - p.away > patience) {
           p.filled = true;
           v!.bots[seat] = 'medium';
         } else waiting.push(seat);
@@ -405,6 +405,8 @@ export function createVersus(
   function upload() {
     const t = now();
     const since = t - sentAt;
+    // In a matched game, leaving the page holds the match up.
+    if (role?.matched && hidden()) return;
     if (since < gap() || (!dirty && since < NET.beatMs)) return;
     if (out({ s: session, p: Math.max(1, Math.round(t)), i: mine.slice(-NET.batch) })) {
       dirty = false;
@@ -580,9 +582,13 @@ export function createVersus(
           lastPump = t;
           govern();
           const since = t - sentAt;
-          if (since >= (hold ? Math.max(gap(size), 200) : gap(size))) {
+          const every = hold ? Math.max(gap(size), 200) : gap(size);
+          if (since >= every) {
             size = JSON.stringify(v.sim.state).length + 200;
+            const was = sentAt;
             snapshot();
+            // Steps rarely fall on the beat, so time lost waiting counts toward the next.
+            if (sentAt === t && since < every * 2) sentAt = was + every;
           }
         } else if (role?.role === 'guest') {
           follow();

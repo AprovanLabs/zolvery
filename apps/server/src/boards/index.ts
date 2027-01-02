@@ -7,6 +7,7 @@ import { body, gameFor, intParam } from '../core/shared';
 import { JUDGED_SQL } from './judged';
 import { POINTS_SQL, points } from './points';
 import { REACTIONS_SQL } from './reactions';
+import { SCREENED_SQL } from './screened';
 import { BOARDS, createBoards, EPOCHS_SQL } from './service';
 import { HIDDEN_SQL, rankSql } from './standings';
 import { VOTES_SQL, votes } from './votes';
@@ -27,6 +28,7 @@ export default defineFeature({
     rankSql('board_entries', 'id'),
     JUDGED_SQL,
     REACTIONS_SQL,
+    SCREENED_SQL,
   ],
   setup(app) {
     app.rankings.set('points', points(app.store));

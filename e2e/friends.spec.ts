@@ -203,3 +203,41 @@ test('invites a friend again after they declined', async ({ browser }, info) => 
   await bo.page.reload();
   await expect(decline).toBeVisible();
 });
+
+test('turns friend requests off and on again @phone', async ({ browser }, info) => {
+  const ada = await player(browser, info, 'ada');
+  const bo = await player(browser, info, 'bo');
+  await post(bo.api, `/friends/${ada.id}/ask`);
+  await ada.page.goto('/friends');
+  const toggle = ada.page.getByRole('switch', { name: 'Allow friend requests' });
+  await expect(toggle).toBeChecked();
+  await expect(ada.page.getByRole('heading', { name: 'Requests' })).toBeVisible();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(ada.page.getByRole('heading', { name: 'Requests' })).toHaveCount(0);
+  await expect(ada.page.getByLabel('Your friend link')).toHaveCount(0);
+  expect(await fits(ada.page)).toBe(true);
+  await ada.page.reload();
+  await expect(toggle).not.toBeChecked();
+
+  await post(bo.api, `/friends/${ada.id}/remove`);
+  await bo.page.goto(`/friends/add/${ada.id}`);
+  await expect(bo.page.getByText(`${ada.who} isn't accepting friend requests.`)).toBeVisible();
+  await expect(button(bo.page, `Add ${ada.who} as a friend`)).toHaveCount(0);
+  expect(await fits(bo.page)).toBe(true);
+  await bo.page.goto('/friends');
+  const field = bo.page.getByRole('searchbox', { name: 'Name or friend link' });
+  await field.fill(ada.who);
+  await field.press('Enter');
+  await expect(bo.page.getByText("Isn't accepting friend requests")).toBeVisible();
+  const asked = bo.page.waitForResponse((r) => r.url().endsWith(`/api/friends/${ada.id}`));
+  await bo.page.goto(`/players/${ada.id}`);
+  await asked;
+  await expect(button(bo.page, `Add ${ada.who} as a friend`)).toHaveCount(0);
+
+  await toggle.click();
+  await expect(ada.page.getByLabel('Your friend link')).toBeVisible();
+  await bo.page.reload();
+  await button(bo.page, `Add ${ada.who} as a friend`).click();
+  await expect(bo.page.getByText('Requested')).toBeVisible();
+});

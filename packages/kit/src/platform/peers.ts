@@ -27,6 +27,8 @@ export interface DevicePeers {
   floor: number;
   /** Players who connect only through the server. */
   relayed: string[];
+  /** Present in a real-time match between matched players, which only the server relays. */
+  matched?: true;
   /** The end the host reported, while the server waits for another device to check it. */
   ending?: DeviceEnd;
 }
@@ -132,11 +134,19 @@ export interface Forward {
   part: string;
 }
 /**
- * Messages a second each end of a forwarded link of a real-time match may
- * send. Larger matches get more in all, up to about twice as many.
+ * Messages a second the host sends on each forwarded link of a real-time
+ * match. Larger matches get more in all, up to about twice as many.
  */
 export const relayPace = (links: number) =>
   links <= 1 ? 14 : Math.max(6, Math.min(10, Math.floor(60 / (2 * links))));
+/**
+ * The same for each guest. Inputs are small, and sending them sooner spares
+ * the guest most corrections.
+ */
+export const relayInputPace = (links: number) => (links <= 3 ? 20 : 15);
+/** Messages a second forwarded in all on the links of one real-time match. */
+export const relayLoad = (links: number) =>
+  Math.max(1, links) * (relayPace(links) + relayInputPace(links));
 
 /** A player asks to open a link, and the host agrees with the same. */
 export const FORWARD_OPEN = 'open';

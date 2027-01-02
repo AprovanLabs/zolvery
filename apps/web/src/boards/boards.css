@@ -36,16 +36,16 @@
   fill: var(--soft);
 }
 .board-podium-top {
-  fill: var(--line-strong);
+  fill: var(--soft-strong, var(--line-strong));
 }
 .board-podium text {
-  fill: #a1a1aa;
+  fill: var(--faint, #a1a1aa);
   font-size: 12px;
   font-weight: 600;
   text-anchor: middle;
 }
 .board-podium-floor {
-  stroke: #d4d4d8;
+  stroke: var(--faint, #d4d4d8);
   stroke-width: 1.5;
   stroke-linecap: round;
 }
@@ -223,7 +223,7 @@ a.board-who:hover .board-name {
   justify-content: center;
   width: var(--rank-width);
   padding: 4px 0;
-  color: #a1a1aa;
+  color: var(--faint, #a1a1aa);
 }
 .board-gap .icon {
   rotate: 90deg;
@@ -349,7 +349,7 @@ a.board-who:hover .board-name {
   margin-left: auto;
 }
 .board-card[data-rated] .tag {
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
 }
 
 /* Inside a leaderboard, entries are sections divided by hairlines. */
@@ -796,7 +796,7 @@ a.board-who:hover .board-name {
   font-weight: 600;
 }
 .entry-choices[data-split] .entry-choice[aria-pressed="true"]::before {
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
 }
 button.entry-choice {
   min-height: 60px;

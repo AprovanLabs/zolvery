@@ -294,7 +294,8 @@ export const BUDGET = {
     socketMessages: 1500,
     /**
      * Pieces and characters forwarded each 10 seconds for one table, and for all.
-     * Real-time tables of more than two people get up to about twice as much.
+     * Real-time tables get more pieces, as many as their pace needs, and those
+     * of more than two people up to about twice as many characters.
      * Other tables get room for one of the largest views for each guest.
      */
     forwardPieces: 400,
@@ -327,6 +328,40 @@ export const BUDGET = {
     /** How far back a hidden player's votes are looked through, and how many go at once. */
     retractMs: 70 * 86_400_000,
     retract: 200,
+  },
+  /** Checking what players write before others see it. */
+  screening: {
+    /** Dollars a day all checks may cost, and the most a moderator may allow. */
+    dollars: 1,
+    mostDollars: 50,
+    /** Checks one account may use in a day. Later entries wait for a moderator. */
+    perDay: 100,
+    /** Entries of one account refused in a day before later ones wait for a moderator. */
+    refusals: 5,
+    /** Accounts counted in one day. */
+    accounts: 20_000,
+    /** Calls to models at once, more waiting, and how long each may wait and run. */
+    calls: 8,
+    queue: 32,
+    waitMs: 1_000,
+    callMs: 1_500,
+    /** Failures in a row after which a model rests for `restMs`. */
+    failures: 5,
+    restMs: 30_000,
+    /** Characters of one submission a model reads. Longer ones wait for a moderator. */
+    chars: 4000,
+    /** Characters of context sent beside it. */
+    context: 500,
+    /** Verdicts remembered, so the same text isn't checked twice. */
+    remembered: 500,
+    /** How often waiting entries are tried again, and how many at a time. */
+    sweepMs: 30_000,
+    sweep: 40,
+    /** How long an entry waits before moderators hear of it. */
+    lateMs: 15 * 60_000,
+    /** Held entries shown to moderators at once. */
+    queueShown: 50,
+    flushMs: 30_000,
   },
   sharing: {
     /** Finished rounds a showcase draws its entries from. */
@@ -744,6 +779,11 @@ export const BUDGET = {
     readsPerMinute: 120,
     /** Games listed as wanted. */
     wanted: 12,
+    /**
+     * Real-time matches under way or offered at once. Each holds two of the
+     * server's table connections and about 25 KB a second of forwarding.
+     */
+    realtime: 20,
   },
   /** Links between installs of the iPhone app and players. */
   consent: {

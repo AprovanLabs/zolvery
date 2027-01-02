@@ -44,7 +44,7 @@ import {
 } from 'zolvery/platform';
 import { fitsWidget, hasMini, type Manifest } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
-import { type App, defineFeature, PLAYERS, seenBy } from '../core/app';
+import { type App, defineFeature, PLAYERS, SCREENING, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, fileBody, type Handler, HttpError, iconReply, Reply } from '../core/http';
 import { limiter, serial } from '../core/limit';
@@ -211,6 +211,14 @@ export default defineFeature({
           slug,
         );
         await store.run('DELETE FROM unlisted_games WHERE slug = ?', old);
+        await store.run(
+          `UPDATE released_games SET slug = ? WHERE slug = ?
+           AND NOT EXISTS (SELECT 1 FROM released_games WHERE slug = ?)`,
+          slug,
+          old,
+          slug,
+        );
+        await store.run('DELETE FROM released_games WHERE slug = ?', old);
         await store.run('UPDATE maker_games SET parent_slug = ? WHERE parent_slug = ?', slug, old);
       }
     });
@@ -219,13 +227,24 @@ export default defineFeature({
     // Worked out from the build, so lifting the limit brings these games back
     // and leaves moderators' own choices alone. Bounded by the built games.
     const most = publicContentLimit(config.env, config.dev);
-    const held = new Set(built.filter((g) => publicContentExceeds(g, most)).map((g) => g.slug));
-    const isAway = (slug: string) => gated && (away.has(slug) || held.has(slug));
-    /** Call in a transaction that changed `unlisted_games`. */
+    const over = new Map(
+      built.filter((g) => publicContentExceeds(g, most)).map((g) => [g.slug, g]),
+    );
+    // A moderator may put one back while screening checks all its entries.
+    let released = new Set(await db.released());
+    const guarded = (slug: string) =>
+      most === 'limited' && !!app.services.find(SCREENING)?.guards(over.get(slug)!);
+    const held = (slug: string, back: ReadonlySet<string> = released) =>
+      over.has(slug) && !(back.has(slug) && guarded(slug));
+    const heldNow = () => [...over.keys()].filter((slug) => held(slug));
+    const isAway = (slug: string) => gated && (away.has(slug) || held(slug));
+    /** Call in a transaction that changed `unlisted_games` or `released_games`. */
     const moved = async () => {
       const next = new Set(await db.unlisted());
+      const back = new Set(await db.released());
       store.afterCommit(() => {
         away = next;
+        released = back;
       });
       db.changed();
     };
@@ -239,7 +258,12 @@ export default defineFeature({
       () => gated,
       built,
       isAway,
-      (slug) => held.has(slug),
+      (slug) =>
+        !held(slug)
+          ? {}
+          : guarded(slug)
+            ? { screened: true as const }
+            : { heldForContent: true as const },
     );
     app.catalog = catalog;
     const mine = (g: GameRow): MakerGame => {
@@ -771,13 +795,21 @@ export default defineFeature({
     const awayNames = async () => {
       const made = [...away].filter((slug) => !house.has(slug));
       const rows = new Map((made.length ? await db.bySlugs(made) : []).map((g) => [g.slug!, g]));
-      return [...new Set([...away, ...held])].flatMap((slug) => {
+      return [...new Set([...away, ...heldNow()])].flatMap((slug) => {
         const b = built.find((g) => g.slug === slug);
         if (b) return [{ slug, manifest: b.manifest }];
         const m = rows.get(slug)?.live_manifest;
         return m ? [{ slug, manifest: JSON.parse(m) as Manifest }] : [];
       });
     };
+    app.onStart(() => {
+      if (!over.size) return;
+      app.services.find(SCREENING)?.onChange(() => {
+        for (const slug of released)
+          if (gated && over.has(slug))
+            unlisters.tell(slug, isAway(slug)).catch((e) => console.error(e));
+      });
+    });
     app.services.provide(LISTINGS, {
       listedAt: db.listedAt,
       async listedAtAll(slugs) {
@@ -902,8 +934,9 @@ export default defineFeature({
       },
       async withheld(slug) {
         const off =
-          gated && inTransaction(store) && !held.has(slug)
-            ? !!(await store.get('SELECT 1 FROM unlisted_games WHERE slug = ?', slug))
+          gated && inTransaction(store)
+            ? (over.has(slug) && held(slug, new Set(await db.released()))) ||
+              !!(await store.get('SELECT 1 FROM unlisted_games WHERE slug = ?', slug))
             : isAway(slug);
         if (!off) return null;
         const g = house.has(slug) ? null : await db.bySlug(slug);
@@ -914,15 +947,34 @@ export default defineFeature({
           unlisted: true,
         };
       },
-      unlisted: async () => (gated ? [...new Set([...(await db.unlisted()), ...held])] : []),
+      unlisted: async () => (gated ? [...new Set([...(await db.unlisted()), ...heldNow()])] : []),
       async setUnlisted(slug, on) {
         if (!gated) throw new HttpError(409, "Games can't be unlisted here");
-        if (held.has(slug)) {
-          if (on) return;
-          throw new HttpError(
-            409,
-            "This game stays unlisted while players' entries can't be shown publicly",
-          );
+        if (over.has(slug)) {
+          const open = guarded(slug);
+          if (!on && !open)
+            throw new HttpError(
+              409,
+              "This game stays unlisted while players' entries can't be shown publicly",
+            );
+          await store.tx(async () => {
+            await store.guard('unlisted_games');
+            const back = new Set(await db.released());
+            if (on) {
+              if (!back.has(slug)) return;
+              await store.run('DELETE FROM released_games WHERE slug = ?', slug);
+            } else {
+              await store.run('DELETE FROM unlisted_games WHERE slug = ?', slug);
+              await store.run(
+                'INSERT INTO released_games (slug, at) VALUES (?, ?) ON CONFLICT DO NOTHING',
+                slug,
+                Date.now(),
+              );
+            }
+            await moved();
+            await unlisters.tell(slug, on);
+          });
+          return;
         }
         await store.tx(async () => {
           await store.guard('unlisted_games');

@@ -165,3 +165,11 @@ CREATE INDEX match_jobs_game ON match_jobs (game, kind);
 export const GUEST_SQL = `
 ALTER TABLE matches ADD COLUMN guest INTEGER;
 `;
+
+/**
+ * Marks matches at tables Zolvery filled with players who were looking for a game. Null
+ * for all others, so adding the column rewrites no rows.
+ */
+export const MATCHED_SQL = `
+ALTER TABLE matches ADD COLUMN matched INTEGER;
+`;

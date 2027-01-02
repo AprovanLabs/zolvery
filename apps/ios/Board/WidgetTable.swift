@@ -124,6 +124,9 @@ struct WidgetShelf {
   private var listFile: URL { dir.appendingPathComponent("games.json") }
   private var ownerFile: URL { dir.appendingPathComponent("owner.json") }
   private var firstFile: URL { dir.appendingPathComponent("first.json") }
+  private var settledFile: URL { dir.appendingPathComponent("settled.json") }
+  private var listedFile: URL { dir.appendingPathComponent("listed.json") }
+  private var heardFile: URL { dir.appendingPathComponent("heard.json") }
   private var pushFile: URL { dir.appendingPathComponent("push.json") }
   private var swapsFile: URL { dir.appendingPathComponent("swaps.json") }
   private var chosenFile: URL { dir.appendingPathComponent("chosen.json") }
@@ -163,10 +166,37 @@ struct WidgetShelf {
     nonmutating set { keep(newValue, in: ownerFile) }
   }
 
-  /// What a widget shows until the player chooses: the first game offered when one first asked.
+  /// What a widget shows until the player chooses: the first game offered when one first
+  /// asked, or the entry that leads the list once a key arrives.
   var first: String? {
     get { load(String.self, firstFile) }
     nonmutating set { keep(newValue, in: firstFile) }
+  }
+
+  /// The digest of the key `first` was settled under.
+  var settled: String? {
+    get { load(String.self, settledFile) }
+    nonmutating set { keep(newValue, in: settledFile) }
+  }
+
+  /// When `games` was last asked for.
+  var listedAt: Date? {
+    get { load(Date.self, listedFile) }
+    nonmutating set { keep(newValue, in: listedFile) }
+  }
+
+  /// The key and push token the server was last told of for a widget on a game.
+  var heard: String? {
+    get { load(String.self, heardFile) }
+    nonmutating set { keep(newValue, in: heardFile) }
+  }
+
+  /// Entries the player dismissed from under a game, each with the turn dismissed.
+  var dismissed: [String: String] {
+    get { load([String: String].self, dir.appendingPathComponent("dismissed.json")) ?? [:] }
+    nonmutating set {
+      keep(newValue.isEmpty ? nil : newValue, in: dir.appendingPathComponent("dismissed.json"))
+    }
   }
 
   /// Where WidgetKit pushes for this device go.
@@ -213,9 +243,16 @@ actor WidgetTable {
   private var busy = Set<String>()
   private var starting: [String: Task<Kept, Error>] = [:]
   private var refreshing: [String: Task<Kept, Error>] = [:]
+  private var listing: Task<[WidgetGame]?, Never>?
 
   /// Seconds an answer that refreshes is shown again without asking.
   static let reuse: TimeInterval = 10
+  /// Seconds a widget on a game waits before looking again for an entry that needs the player.
+  static let look: TimeInterval = 1800
+  /// Seconds the reload after a tap trusts the list it has.
+  static let calm: TimeInterval = 300
+  /// Seconds a game's own words keep the bar before an entry may take their place.
+  static let linger: TimeInterval = 300
 
   init(
     api: WidgetAPI = WidgetAPI(), shelf: WidgetShelf = WidgetShelf(), swaps: Bool = true,
@@ -244,6 +281,7 @@ actor WidgetTable {
     if shelf.owner == key.mark {
       shelf.games = []
       shelf.owner = nil
+      shelf.dismissed = [:]
     }
   }
 
@@ -261,10 +299,20 @@ actor WidgetTable {
       }
       let games = list.games
       shelf.games = games
+      let dismissed = shelf.dismissed
+      if !dismissed.isEmpty {
+        // Only a turn still waiting stays dismissed.
+        let left = shelf.owner == used?.mark
+          ? dismissed.filter { id, turn in games.contains { $0.slug == id && Self.waits($0, on: turn) } }
+          : [:]
+        if left != dismissed { shelf.dismissed = left }
+      }
       if let surface = api.surface { shelf.chosen = list.surface == surface }
       shelf.owner = used?.mark
+      shelf.listedAt = now()
       return games
     } catch {
+      if shelf.owner == key?.mark { shelf.listedAt = now() }
       let seen = shelf.owner == key?.mark ? shelf.games : []
       if seen.isEmpty { throw error }
       return seen
@@ -284,10 +332,14 @@ actor WidgetTable {
   /// The kept game, or a new one. `nil` means the first offered, and a game no longer
   /// offered gives way to another.
   func show(_ chosen: String?, room: [Int]? = nil) async throws -> Kept {
+    if chosen == nil { await settle() }
     var slug = chosen ?? shelf.first ?? (shelf.owner == key?.mark ? shelf.games.first?.slug : nil)
     if slug == nil { slug = try await games().first?.slug }
     guard let slug else { throw WidgetTrouble.empty }
-    if chosen == nil, shelf.first != slug { shelf.first = slug }
+    if chosen == nil, shelf.first != slug {
+      shelf.first = slug
+      if shelf.settled != shelf.owner { shelf.settled = shelf.owner }
+    }
     do {
       if var kept = kept(slug) {
         if let room, kept.room != room {
@@ -338,10 +390,77 @@ actor WidgetTable {
     }
   }
 
-  private func fresh(_ kept: Kept) -> Bool {
-    guard let got = kept.got else { return false }
-    let age = now().timeIntervalSince(got)
-    return age >= 0 && age < Self.reuse
+  private func fresh(_ kept: Kept) -> Bool { within(Self.reuse, kept.got) }
+
+  private func within(_ seconds: TimeInterval, _ at: Date?) -> Bool {
+    guard let at else { return false }
+    let age = now().timeIntervalSince(at)
+    return age >= 0 && age < seconds
+  }
+
+  /// Moves the default to the entry that leads the list, once for each key. Until the
+  /// list comes, the default stays.
+  private func settle() async {
+    let mark = key?.mark
+    guard shelf.settled != mark else { return }
+    guard let mark else {
+      shelf.settled = nil
+      return
+    }
+    guard shelf.first != nil else { return }
+    guard let games = try? await games(), shelf.owner == mark, key?.mark == mark else { return }
+    if let lead = games.first?.slug, WidgetGame.isEntry(lead) { shelf.first = lead }
+    shelf.settled = mark
+  }
+
+  private static func waits(_ g: WidgetGame, on turn: String? = nil) -> Bool {
+    WidgetGame.isEntry(g.slug) && g.strong == true && (turn == nil || turn == (g.turn ?? ""))
+  }
+
+  /// Stops pointing out `id` until it waits on another turn. A tap aimed at an earlier
+  /// turn does nothing.
+  func dismiss(_ id: String, turn: String) {
+    guard let used = key, shelf.owner == used.mark,
+      shelf.games.contains(where: { $0.slug == id && Self.waits($0, on: turn) })
+    else { return }
+    shelf.dismissed[id] = turn
+  }
+
+  /// When the game's own words in the bar of `kept` give way to an entry.
+  func settles(_ kept: Kept) -> Date? {
+    guard WidgetCue.yields(kept.state.picture, in: kept.state) else { return nil }
+    return (kept.got ?? .distantPast).addingTimeInterval(Self.linger)
+  }
+
+  /// The entry to point out under `kept`, a game: the first the list marks `strong` that
+  /// the player hasn't dismissed. `watch` says whether to look again later.
+  func news(over kept: Kept) async -> (entry: WidgetGame?, watch: Bool) {
+    guard !WidgetGame.isEntry(kept.state.game.slug), let used = key else { return (nil, false) }
+    let tapped = kept.state.before != nil || within(60, kept.got)
+    let mine = shelf.owner == used.mark
+    if !mine || !within(tapped ? Self.calm : Self.reuse, shelf.listedAt) {
+      let going = listing ?? Task<[WidgetGame]?, Never> { try? await self.games() }
+      listing = going
+      _ = await soon(3, going)
+      listing = nil
+    }
+    guard key?.mark == used.mark, shelf.owner == used.mark else { return (nil, key != nil) }
+    let games = shelf.games
+    await announce(used, through: games.first { WidgetGame.isEntry($0.slug) }?.slug)
+    let dismissed = shelf.dismissed
+    return (games.first { Self.waits($0) && dismissed[$0.slug] != ($0.turn ?? "") }, true)
+  }
+
+  /// Only a request for an entry carries the push token, so a widget on a game sends one
+  /// for each key and token. Pushes then bring news sooner.
+  private func announce(_ used: WidgetKey, through entry: String?) async {
+    guard let entry, let push = shelf.push else { return }
+    let mark = WidgetKey.digest(used.mark + push)
+    guard shelf.heard != mark else { return }
+    let going = Task<Bool?, Never> {
+      (try? await self.api.play(entry, key: used, push: push)) != nil
+    }
+    if await soon(3, going) == true { shelf.heard = mark }
   }
 
   /// WidgetKit may ask twice at once. Both get the same new game.

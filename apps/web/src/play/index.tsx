@@ -379,14 +379,13 @@ function Table({
       details={
         <>
           {boards && <Slot name="game.boards" props={slot} off={offline} />}
-          {(speeds || match) && (
-            <Section title="Preferences" aside="For every game" optional>
-              <div className="options">
-                {speeds && <SpeedRow />}
-                {match && <Slot name="game.preferences" props={match} />}
-              </div>
-            </Section>
-          )}
+          <Section title="Preferences" aside="For every game" optional>
+            <div className="options">
+              {speeds && <SpeedRow />}
+              {match && <Slot name="game.preferences" props={match} />}
+              <Slot name="game.display" props={{}} />
+            </div>
+          </Section>
           <About
             game={game}
             brief={t.choosing}

@@ -29,7 +29,7 @@
   outline-offset: 2px;
 }
 .z-ability.z-card[data-slot] {
-  opacity: 0.6;
+  opacity: calc(0.6 + var(--z-bold, 0) * 0.4);
 }
 .z-ability-face {
   position: relative;
@@ -137,7 +137,7 @@
   background: var(--z-soft);
 }
 .z-ability-face:is([data-idle], [data-rest]) .z-ability-art {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 .z-ability-face[data-rest] .z-ability-art {
   filter: grayscale(1);

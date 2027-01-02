@@ -63,7 +63,7 @@
   outline: none;
 }
 .z-sketchpad-paper:has(> .z-drawing:focus-visible) {
-  outline: 3px solid #3059d4;
+  outline: 3px solid var(--z-focus, #3059d4);
   outline-offset: 2px;
 }
 .z-sketchpad[data-locked] .z-drawing,

@@ -6,7 +6,7 @@ import { bridge } from './bridge';
 import { crashed } from './crash';
 import { feelPresses } from './motion';
 import { attach, useNativeSession } from './native';
-import { allowHurry } from './prefer';
+import { allowHurry, showContrast } from './prefer';
 import { aliases, routes, Slot, withheld } from './registry';
 import { follow, match, usePath } from './router';
 import { admits, PLATFORM } from './shell';
@@ -119,6 +119,7 @@ if (opened?.reads && admits(opened.webOnly, null))
   askEarly(opened.reads(match(opened.path, location.pathname)!));
 if (bridge) attach(bridge, dismiss);
 feelPresses();
+showContrast();
 const root = document.getElementById('root')!;
 // Drops what the server prerendered for crawlers.
 root.replaceChildren();

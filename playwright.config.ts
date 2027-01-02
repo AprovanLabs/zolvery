@@ -49,6 +49,7 @@ export default defineConfig({
       ZOLVERY_AI_FAKE: '',
       OPENROUTER_API_KEY: '',
       ZOLVERY_AI_PAID_KEY: '',
+      ZOLVERY_SCREENING_KEY: '',
       ZOLVERY_GENERATE_BUDGET: '',
       // e2e/billing-server.ts starts its own server with paid plans.
       ZOLVERY_FLAGS: '',

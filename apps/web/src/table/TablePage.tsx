@@ -6,6 +6,7 @@ import {
   type GoneReason,
   hasAccount,
   MATCHMAKING_FLAG,
+  MATCHMAKING_LIMITS,
   matchmakingPath,
   needsPlan,
   offered,
@@ -307,6 +308,13 @@ function Allowance({ table }: { table: Table }) {
 /** Whether a casual game runs between players' devices. Folded away, with its effect always said. */
 function Wiring(props: Props & { status?: Direct }) {
   const { actor } = useSession();
+  const { table, me } = props;
+  if (table.matched && table.device)
+    return table.players.some((p) => p.id === me) ? (
+      <div className="table-settings table-link">
+        <WireNote>{HIDDEN}</WireNote>
+      </div>
+    ) : null;
   return planned(actor) ? (
     <>
       <PlannedWiring {...props} />
@@ -883,7 +891,7 @@ function Next(props: Props) {
   const { table, game, me, busy, act } = props;
   const finds = useSession().flags?.includes(MATCHMAKING_FLAG);
   const mine = table.players.find((p) => p.id === me);
-  const min = peopleNeeded(game.manifest, table.bots, table.players.length);
+  const min = peopleNeeded(game.manifest, table.bots, table.players.length, table.matched);
   const anew =
     table.matched && finds && mine && !around.talk
       ? matchmakingPath(game.slug, { pace: table.pace ?? 'live', ranked: !table.casual })
@@ -918,7 +926,7 @@ function Next(props: Props) {
   return (
     <>
       <span className="table-wait">Waiting for {names(rest)}</span>
-      {ready.length >= peopleNeeded(game.manifest, table.bots, ready.length) && (
+      {ready.length >= peopleNeeded(game.manifest, table.bots, ready.length, table.matched) && (
         <Button kind="primary" disabled={busy} onClick={() => act('start')}>
           Start without {rest.length === 1 ? rest[0] : 'them'}
         </Button>
@@ -935,7 +943,10 @@ function afterword({ table, game, me }: Props): string | null {
   const uncounted = table.reset ? "Leaderboards were reset, so this game didn't count." : null;
   if (!mine) return uncounted;
   const gone = table.left;
-  if (table.players.length < peopleNeeded(game.manifest, table.bots, table.players.length))
+  if (
+    table.players.length <
+    peopleNeeded(game.manifest, table.bots, table.players.length, table.matched)
+  )
     return gone.length
       ? `${names(gone)} left the table.`
       : "There aren't enough players for another game.";
@@ -992,6 +1003,8 @@ function Banner({
   const lost = useSettled(link === 'lost', 1000);
   const missing = useSettled(away.length > 0);
   const stalled = useSettled(status === 'waiting' && !props.again, 2500);
+  const matchedLive = !!table.matched && !!table.device;
+  const held = useSettled(matchedLive && !!table.claim);
   let strip = null;
   if (lost)
     strip = (
@@ -1011,7 +1024,9 @@ function Banner({
       const held = past ? o.turn.map((s) => o.seats[s]).filter((s) => !s.bot) : [];
       const label = past
         ? 'Carry on'
-        : (o.seats.length === 2 && !game.manifest.coop) || game.manifest.teams?.length === 2
+        : matchedLive ||
+            (o.seats.length === 2 && !game.manifest.coop) ||
+            game.manifest.teams?.length === 2
           ? 'Claim win'
           : 'End game';
       strip = (
@@ -1019,13 +1034,15 @@ function Banner({
           {held.length > 1
             ? `${names(held.map((s) => s.name))} are taking a while`
             : `${slow.name} ${
-                table.matched && table.mover === undefined
-                  ? "hasn't made a first move"
-                  : table.pace
-                    ? `hasn't moved in ${UNHURRIED_DAYS} days`
-                    : slow.here
-                      ? 'has been thinking a while'
-                      : 'is away'
+                matchedLive
+                  ? 'is away'
+                  : table.matched && table.mover === undefined
+                    ? "hasn't made a first move"
+                    : table.pace
+                      ? `hasn't moved in ${UNHURRIED_DAYS} days`
+                      : slow.here
+                        ? 'has been thinking a while'
+                        : 'is away'
               }`}
         </Strip>
       );
@@ -1057,7 +1074,17 @@ function Banner({
             Leaderboards were reset, so this game won't count.
           </Strip>
         );
-    } else if (stalled)
+    } else if (matchedLive && table.claim && slow) {
+      if (missing || held) strip = <Strip end="Their seat is saved">{slow.name} is away</Strip>;
+    } else if (matchedLive && (stalled || missing))
+      strip = away.length ? (
+        <Strip end={`Up to ${MATCHMAKING_LIMITS.realtime.arriveMs / 1000} seconds`}>
+          Waiting for {names(away)} to arrive
+        </Strip>
+      ) : (
+        <Strip end="">Connecting…</Strip>
+      );
+    else if (stalled)
       strip = (
         <Strip end="Up to 3 minutes">
           Waiting for a player's device to carry on. Without one the game ends.
@@ -1169,7 +1196,7 @@ function Room({
         navigate(table.matched && finds && !talk ? matchmakingPath() : playPath(game.slug, ONLINE));
       }
     });
-  const again = !!table.device && planned(actor) && !privy(actor) && !direct;
+  const again = !!table.device && !table.matched && planned(actor) && !privy(actor) && !direct;
   const props: Props = {
     talk,
     again,
@@ -1200,7 +1227,9 @@ function Room({
   const boards = game.manifest.boards.length > 0;
   const note = table.status === 'over' ? afterword(props) : null;
   // Whether forfeiting hands the other player a win.
-  const two = match?.observation.seats.length === 2 && !game.manifest.coop;
+  const two =
+    (match?.observation.seats.length === 2 || (!!table.matched && !!table.device)) &&
+    !game.manifest.coop;
   const pass = inChat() ? null : handoff(table, game, me, location.origin);
   const sharing = pass && (
     <ShareButton of={pass.shared} kind="quiet">
@@ -1298,7 +1327,7 @@ function Room({
                 <Problem>{error}</Problem>
               </Section>
             )}
-            {beside && <MatchPreferences match={beside} />}
+            <MatchPreferences match={beside} />
             {boards && (
               <Slot key={`${game.version}:${table.reset}`} name="game.boards" props={slot} />
             )}
@@ -1408,9 +1437,11 @@ function Room({
               {table.disputed
                 ? "Players' devices disagreed about this game, so it stopped with no result."
                 : (note ??
-                  (table.device
-                    ? 'It stopped before anyone finished, or no device was left to run it.'
-                    : 'It was closed before anyone finished.'))}
+                  (table.matched && table.device
+                    ? "Someone didn't arrive in time, or the game stopped before anyone finished."
+                    : table.device
+                      ? 'It stopped before anyone finished, or no device was left to run it.'
+                      : 'It was closed before anyone finished.'))}
             </p>
           </header>
           <Problem>{error}</Problem>
@@ -1438,8 +1469,8 @@ function Room({
           onGo={() => act('forfeit', { match: match.id })}
           onClose={() => setQuitting(false)}
         >
-          {two
-            ? `${match.observation.seats.find((s) => !s.local)?.name} wins and the game ends now.`
+          {two && !(table.matched && table.device && game.manifest.teams)
+            ? `${(table.matched && table.device ? table.players.find((p) => p.id !== me) : match.observation.seats.find((s) => !s.local))?.name} wins and the game ends now.`
             : game.manifest.teams?.length === 2
               ? 'The other team wins and the game ends now for everyone.'
               : 'The game ends now for everyone at the table.'}
@@ -1499,7 +1530,7 @@ const Arriving = () => (
 
 interface Wired {
   /** Asks to take part in matches devices run even with direct connections off. */
-  need: (on: boolean) => void;
+  need: (on: boolean | 'relay') => void;
   conn: Connection;
   direct: boolean;
   choose: (on: boolean) => void;
@@ -1511,7 +1542,8 @@ function WithGame(props: Wired & { table: Table; link: Link }) {
   const game = useLoad(`${path}@${version}`, () => api<GameDetail>(path), { keep: true });
   const { need } = props;
   const live = game.status === 'ready' && isVersus(game.data.manifest);
-  useEffect(() => need(live), [need, live]);
+  const relayed = !!props.table.matched && !!props.table.device;
+  useEffect(() => need(relayed ? 'relay' : live), [need, live, relayed]);
   if (game.status === 'error' && game.error instanceof ApiFailure && game.error.status === 404)
     return <Page back={BACK}>{outsideApp(game.error) ? <Outside /> : <Removed />}</Page>;
   if (game.status !== 'ready')
@@ -1572,21 +1604,27 @@ export function TablePage({ params }: { params: Params }) {
   // Under plans every device takes part, through Zolvery when it can't or won't connect directly.
   const shield = planned(actor) && privy(actor) && !direct;
   // Real-time tables run between devices even without plans.
-  const [always, setAlways] = useState(false);
-  const peer = planned(actor)
-    ? able && (direct || shield)
-    : always
+  const [always, setAlways] = useState<boolean | 'relay'>(false);
+  const peer =
+    always === 'relay'
       ? able
-      : direct && able && canConnect();
-  const via = shield
-    ? 'shield'
-    : planned(actor)
-      ? canConnect()
-        ? undefined
-        : 'relay'
-      : always && !(direct && canConnect())
-        ? 'relay'
-        : undefined;
+      : planned(actor)
+        ? able && (direct || shield)
+        : always
+          ? able
+          : direct && able && canConnect();
+  const via =
+    always === 'relay'
+      ? 'relay'
+      : shield
+        ? 'shield'
+        : planned(actor)
+          ? canConnect()
+            ? undefined
+            : 'relay'
+          : always && !(direct && canConnect())
+            ? 'relay'
+            : undefined;
   useEffect(() => {
     const c = connect(params.id, peer ? newPeerId() : undefined, via);
     setConn(c);

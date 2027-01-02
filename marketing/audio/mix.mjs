@@ -2,7 +2,7 @@
 // Gain and pitch follow apps/web/src/app/sounds/mixer.ts.
 import { rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { REPO, ff, json } from '../kit/env.mjs';
+import { REPO, WORK, ff, json } from '../kit/env.mjs';
 import { SR, decode, encode, rng } from './dsp.mjs';
 
 const DIR = `${REPO}/apps/web/src/app/sounds`;
@@ -78,10 +78,39 @@ export function lufs(file) {
   return m.length ? +m.at(-1)[1] : -70;
 }
 
-/** cues: [{ t, name, force, pitch, material }]. Returns the loudness reached. */
-export function mix(cues, dur, musicFile, out, { fx = 0.9, music = 0.5 } = {}) {
+const rms = (x) => { let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; return Math.sqrt(s / Math.max(1, x.length)); };
+
+/** Spoken lines on one track, each brought to the same level, and how far the music dips under them (0-1). */
+function speech(lines, n, level) {
+  const V = new Float32Array(n), on = new Float32Array(n);
+  for (const c of lines) {
+    const x = decode(`${WORK}/${c.voice}`);
+    // Level by the louder half, so pauses don't count.
+    const blocks = [];
+    for (let i = 0; i + 2205 <= x.length; i += 2205) blocks.push(rms(x.subarray(i, i + 2205)));
+    blocks.sort((a, b) => b - a);
+    const loud = blocks.slice(0, Math.max(1, blocks.length >> 1));
+    const g = level / Math.max(1e-3, loud.reduce((a, b) => a + b, 0) / Math.max(1, loud.length));
+    const i0 = Math.round(c.t * SR), edge = SR * 0.01, s0 = Math.max(0, -i0);
+    for (let i = s0; i < x.length && i0 + i < n; i++) V[i0 + i] += x[i] * g * Math.min(1, (i - s0) / edge, (x.length - i) / edge);
+    // The dip starts just before the line and holds briefly after it.
+    on.fill(1, Math.max(0, i0 + s0 - Math.round(0.12 * SR)), Math.max(0, Math.min(n, i0 + x.length + Math.round(0.15 * SR))));
+  }
+  const down = 1 - Math.exp(-1 / (0.06 * SR)), up = 1 - Math.exp(-1 / (0.35 * SR));
+  let e = 0;
+  for (let i = 0; i < n; i++) { e += (on[i] - e) * (on[i] > e ? down : up); on[i] = e; }
+  return { V, on };
+}
+
+/**
+ * cues: [{ t, name, force, pitch, material }], or { t, voice: file under WORK } for a spoken line.
+ * `voice` sets the level of speech and `duck` how much music stays under it. Returns the loudness reached.
+ */
+export function mix(all, dur, musicFile, out, { fx = 0.9, music = 0.5, voice = 0.16, duck = 0.4 } = {}) {
   const n = Math.ceil(dur * SR);
+  const cues = all.filter((c) => !c.voice), lines = all.filter((c) => c.voice);
   const [L, R] = effects(cues, n, fx);
+  const said = lines.length ? speech(lines, n, voice) : null;
   const m = decode(musicFile, 2);
   const lim = (x) => { const a = Math.abs(x); return a <= 0.6 ? x : Math.sign(x) * (0.6 + 0.4 * Math.tanh((a - 0.6) / 0.4)); };
   let env = 0;
@@ -89,8 +118,10 @@ export function mix(cues, dur, musicFile, out, { fx = 0.9, music = 0.5 } = {}) {
     const l = lim(L[i]), r = lim(R[i]);
     // The music dips a little under each effect.
     env = Math.max(Math.abs(l), Math.abs(r), env * 0.9998);
-    const g = music * (1 - 0.3 * Math.min(1, env * 2)), fade = Math.min(1, (n - i) / (SR * 0.5));
-    L[i] = ((m[2 * i] ?? 0) * g + l) * fade; R[i] = ((m[2 * i + 1] ?? 0) * g + r) * fade;
+    let g = music * (1 - 0.3 * Math.min(1, env * 2)), v = 0, f = 1;
+    const fade = Math.min(1, (n - i) / (SR * 0.5));
+    if (said) { g *= 1 - (1 - duck) * said.on[i]; f = 1 - 0.4 * said.on[i]; v = said.V[i]; }
+    L[i] = ((m[2 * i] ?? 0) * g + l * f + v) * fade; R[i] = ((m[2 * i + 1] ?? 0) * g + r * f + v) * fade;
   }
   const pre = out + '.pre.wav';
   encode(L, R, pre);

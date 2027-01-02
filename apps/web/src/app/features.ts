@@ -144,6 +144,11 @@ export interface Slots {
    * `mode` `setup`.
    */
   'game.preferences': GameSlot;
+  /**
+   * Rows for choices about how games look on this device. They join
+   * Preferences in the details of every game page and table, offline too.
+   */
+  'game.display': Record<string, never>;
   /** A `Strip` above the game, such as the day's status. */
   'game.banner': GameSlot;
   /** Leaderboards in a game's Scores dialog. */

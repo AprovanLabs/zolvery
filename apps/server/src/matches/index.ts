@@ -41,6 +41,7 @@ import {
   CONCEDED_SQL,
   GUEST_SQL,
   LOGGED_SQL,
+  MATCHED_SQL,
   MATCHES_SQL,
   PLAYED_SQL,
   RULES_SQL,
@@ -96,6 +97,7 @@ export default defineFeature({
     ARRIVAL_SQL,
     APART_SQL,
     GUEST_SQL,
+    MATCHED_SQL,
   ],
   async setup(app) {
     const matches = await createMatches(app);

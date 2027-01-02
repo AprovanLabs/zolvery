@@ -109,6 +109,8 @@ export interface MiniLayout {
   tight?: string;
   /** Words in a watch's bar that were cut off. */
   cut?: string;
+  /** Room in the bar a host may cover. `later` when the game's own words stand there. */
+  spare?: { r: Rect; later: boolean };
 }
 
 /** Where each part of a layout went. */
@@ -684,8 +686,17 @@ function lay(
       : { x: 4, y: h - barH - 4, w: w - 8, h: barH };
     const aside = c.acting && r.live.has(CONTROL.menu);
     const said = watch && !f.over && inBar ? prompt || stock : inBar;
-    cut ??= drawBar(c, f, chrome, sides, bar, inBar, strong, aside, bare, said);
-    return { pen, areas, tight, cut };
+    // Words about a move under way stay in view.
+    const midway = !f.over && strong && !!prompt && prompt !== own && !f.said;
+    let spare: MiniLayout['spare'];
+    const lend =
+      chrome.picker && !watch && !bare && !midway
+        ? (r: Rect, said: boolean) => {
+            spare = { r, later: said && strong };
+          }
+        : undefined;
+    cut ??= drawBar(c, f, chrome, sides, bar, inBar, strong, aside, bare, said, lend);
+    return { pen, areas, tight, cut, spare };
   };
 
   // A match that can only be watched offers the way to the full game.
@@ -718,6 +729,7 @@ function lay(
     status,
     ...(tight || many ? { tight: tight ?? 'More than 100 places to tap' } : {}),
     ...(cut && !f.over ? { cut } : {}),
+    ...(out.spare ? { spare: out.spare } : {}),
   };
 }
 
@@ -754,6 +766,9 @@ function sidesOf(f: MiniFrame): Side[] {
   return sidesFrom(f.me, f.seats, focus).map((seat) => ({ seat, seats: [seat] }));
 }
 
+/** The least width worth offering a host in the bar. */
+const SPARE = 140;
+
 function drawBar(
   c: Ctx,
   f: MiniFrame,
@@ -765,6 +780,7 @@ function drawBar(
   aside: boolean,
   bare: boolean,
   said: string,
+  lend?: (r: Rect, said: boolean) => void,
 ) {
   const { pen, watch } = c;
   const s = f.shown;
@@ -884,6 +900,14 @@ function drawBar(
   const num = (text: string, x: number, align: 'left' | 'right', on: boolean) =>
     pen.text(text, x, cy, fs, { align, fill: on || !any ? INK : MUTED });
   const width = (side: Side) => ring * 2 + (scoreOf(side) ? 4 + measure(scoreOf(side), fs) : 0);
+  /** Offers the room between `a` and `b`, or the whole middle when that is too narrow. */
+  const offer = (a: number, b: number, said: boolean) => {
+    if (!lend) return;
+    const [x, end] = b - a >= SPARE ? [a, b] : [left, right];
+    const from = Math.ceil(x);
+    const w = Math.floor(end) - from;
+    if (w >= SPARE) lend({ x: from, y: bar.y, w, h: bar.h }, said);
+  };
 
   if (f.seats === 1 || f.coop) {
     const score = s.score ?? (s.scores ? String(s.scores[f.me]) : '');
@@ -904,6 +928,7 @@ function drawBar(
       say(text, x, right - sw);
       return cut;
     }
+    offer(x, right - sw, !!text);
     if (text)
       pen.text(text, x + 2, cy, strong ? 14 : 13, {
         align: 'left',
@@ -921,6 +946,7 @@ function drawBar(
     mark(b, right - ring);
     num(scoreOf(b), right - ring * 2 - 4, 'right', lit(b));
     const edge = Math.max(width(a), width(b));
+    offer(left + edge + 2, right - edge - 2, !!words);
     // A long prompt on a watch uses the room beside the shorter score.
     if (watch && words && measure(words, 11) > right - left - 2 * edge - 4)
       say(words, left + width(a), right - width(b));
@@ -938,6 +964,7 @@ function drawBar(
     say(words, left + ring * 2, right - sw);
     return cut;
   }
+  offer(left, left, false);
   const shown = watch ? sides.slice(0, 3) : sides;
   if (watch && !shown.some(lit)) {
     const up = sides.find(lit);

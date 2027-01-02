@@ -71,17 +71,22 @@ struct WidgetBoard<Tap: View>: View {
   let state: WidgetState
   var waiting = false
   var trouble: WidgetTrouble?
+  /// An entry that needs the player, pointed out in the bar.
+  var news: WidgetCue?
   let tap: (WidgetTap, AnyView) -> Tap
   private let image: UIImage?
+  private let icon: UIImage?
 
   init(
-    state: WidgetState, waiting: Bool = false, trouble: WidgetTrouble? = nil,
+    state: WidgetState, waiting: Bool = false, trouble: WidgetTrouble? = nil, news: WidgetCue? = nil,
     tap: @escaping (WidgetTap, AnyView) -> Tap
   ) {
     self.state = state
     self.waiting = waiting
     self.trouble = trouble
+    self.news = news
     self.tap = tap
+    icon = news?.icon.flatMap { WidgetArt.image($0, most: 96) }
     // Decoded once, outside the layout below.
     let p = (waiting ? state.before : nil) ?? state.picture
     image = state.card == nil
@@ -105,6 +110,7 @@ struct WidgetBoard<Tap: View>: View {
       let ratio = stage?.aspect ?? CGFloat(picture.cols) / CGFloat(picture.rows)
       let high = max(0, room.size.height - (barred ? Self.bar + Self.gap : 0))
       let wide = min(room.size.width, high * ratio)
+      let under = max(wide, min(room.size.width, 300))
       VStack(spacing: Self.gap) {
         Group {
           if let stage { self.stage(stage, wide) } else { board }
@@ -113,9 +119,9 @@ struct WidgetBoard<Tap: View>: View {
         if barred {
           WidgetBar(
             standing: Standing(picture, in: state, waiting: waiting, trouble: trouble),
-            game: state.game, pieces: state.pieces, tap: tap
+            game: state.game, pieces: state.pieces, news: cue, width: under, tap: tap
           )
-          .frame(width: max(wide, min(room.size.width, 300)), height: Self.bar)
+          .frame(width: under, height: Self.bar)
         }
       }
       .frame(width: room.size.width, height: room.size.height)
@@ -124,6 +130,10 @@ struct WidgetBoard<Tap: View>: View {
     .padding(.bottom, WidgetRoom.bottom)
     .foregroundStyle(Color.ink)
     .environment(\.layoutDirection, .leftToRight)
+  }
+
+  private var cue: WidgetNews<Tap>? {
+    news.map { WidgetNews(cue: $0, icon: icon, waiting: waiting, tap: tap) }
   }
 
   private var art: some View {
@@ -159,6 +169,11 @@ struct WidgetBoard<Tap: View>: View {
         tap(.again, area).accessibilityLabel("Play again")
       } else if picture.opens != true {
         spots(s, wide)
+      }
+    }
+    .overlay(alignment: .topLeading) {
+      if let cue, let f = cue.cue.place(on: s, width: wide, trouble: failed) {
+        cue.grounded(f.size).padding(.leading, f.minX).padding(.top, f.minY)
       }
     }
     .overlay(alignment: .bottom) {
@@ -248,13 +263,23 @@ struct WidgetBar<Tap: View>: View {
   let standing: Standing
   let game: WidgetGame
   let pieces: [UIImage?]
+  let news: WidgetNews<Tap>?
+  let place: WidgetCue.Place?
   let tap: (WidgetTap, AnyView) -> Tap
 
-  init(standing: Standing, game: WidgetGame, pieces: [Data]?, tap: @escaping (WidgetTap, AnyView) -> Tap) {
+  /// `width` is the bar's, and decides where `news` fits.
+  init(
+    standing: Standing, game: WidgetGame, pieces: [Data]?, news: WidgetNews<Tap>? = nil,
+    width: CGFloat = 0, tap: @escaping (WidgetTap, AnyView) -> Tap
+  ) {
     self.standing = standing
     self.game = game
     self.pieces = (pieces ?? []).map { WidgetArt.image($0, most: 96) }
+    self.news = news
     self.tap = tap
+    let middle = width - 2 * (32 + 4)
+    let between = middle - 2 * (Self.room(standing) + 6)
+    place = news?.cue.place(in: standing, middle: middle, between: between)
   }
 
   /// Tinted and clear Home Screens paint every shape in one color, so a filled
@@ -265,14 +290,26 @@ struct WidgetBar<Tap: View>: View {
   var body: some View {
     HStack(spacing: 4) {
       WidgetPickButton(tap: tap)
-      Link(destination: game.link) {
-        sides
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(standing.spoken)
+      if let news, let place {
+        // Buttons can't sit inside a link, so each side opens the game by itself.
+        if place == .across {
+          news.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+          HStack(spacing: 6) {
+            opens(
+              side(standing.mine, leading: true).frame(minWidth: room, alignment: .leading)
+                .frame(maxHeight: .infinity).contentShape(Rectangle()))
+            news.frame(maxWidth: .infinity, maxHeight: .infinity)
+            Link(destination: game.link) {
+              other.frame(minWidth: room, maxWidth: room, maxHeight: .infinity, alignment: .trailing)
+                .contentShape(Rectangle())
+            }
+            .accessibilityHidden(true)
+          }
+        }
+      } else {
+        opens(sides)
       }
-      .accessibilityLabel(standing.spoken)
-      .accessibilityHint("Opens \(game.name) in Zolvery")
-      .accessibilityIdentifier("widget-standing")
 
       if let b = standing.button {
         tap(b.tap, AnyView(button(b.symbol)))
@@ -284,21 +321,35 @@ struct WidgetBar<Tap: View>: View {
     }
   }
 
+  private func opens(_ face: some View) -> some View {
+    Link(destination: game.link) {
+      face
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(standing.spoken)
+    }
+    .accessibilityLabel(standing.spoken)
+    .accessibilityHint("Opens \(game.name) in Zolvery")
+    .accessibilityIdentifier("widget-standing")
+  }
+
+  @ViewBuilder private var other: some View {
+    if let theirs = standing.theirs { side(theirs, leading: false) } else { Color.clear }
+  }
+
   /// Both sides take the same room, so the middle stays put.
   private var sides: some View {
     HStack(spacing: 6) {
       side(standing.mine, leading: true).frame(minWidth: room, alignment: .leading)
       middle.frame(maxWidth: .infinity)
-      Group {
-        if let theirs = standing.theirs { side(theirs, leading: false) } else { Color.clear }
-      }
-      .frame(minWidth: room, alignment: .trailing)
+      Group { other }
+        .frame(minWidth: room, alignment: .trailing)
     }
     .frame(maxHeight: .infinity)
     .contentShape(Rectangle())
   }
 
-  private var room: CGFloat { standing.mine.score == nil ? 32 : 60 }
+  private static func room(_ s: Standing) -> CGFloat { s.mine.score == nil ? 32 : 60 }
+  private var room: CGFloat { Self.room(standing) }
 
   private func side(_ s: Standing.Side, leading: Bool) -> some View {
     let strong = s.look == .active || s.look == .winner
@@ -378,6 +429,82 @@ struct WidgetBar<Tap: View>: View {
     .frame(width: 28, height: 28)
     .frame(width: 32, height: 36)
     .contentShape(Rectangle())
+  }
+}
+
+/// A pill in the bar that leads to an entry needing the player, with a button that
+/// dismisses it.
+struct WidgetNews<Tap: View>: View {
+  let cue: WidgetCue
+  let icon: UIImage?
+  var waiting = false
+  let tap: (WidgetTap, AnyView) -> Tap
+
+  static var height: CGFloat { 30 }
+  /// The width that takes a touch on the cross. It is as tall as the bar.
+  static var close: CGFloat { 36 }
+  private static var side: CGFloat { 22 }
+
+  @Environment(\.widgetRenderingMode) private var mode
+
+  var body: some View { pill }
+
+  private var pill: some View {
+    HStack(spacing: 0) {
+      tap(waiting ? .nothing : cue.jump, AnyView(face))
+        .accessibilityLabel(cue.spoken)
+        .accessibilityHint("Shows this game in the widget")
+        .accessibilityIdentifier("widget-news")
+      tap(waiting ? .nothing : cue.dismiss, AnyView(cross))
+        .accessibilityLabel("Dismiss")
+        .accessibilityHint("Hides this until the next turn")
+        .accessibilityIdentifier("widget-news-dismiss")
+    }
+    .background {
+      Group {
+        if mode == .accented {
+          Capsule().strokeBorder(Color.ink, lineWidth: 1)
+        } else {
+          Capsule().fill(Color.soft)
+        }
+      }
+      .frame(height: Self.height)
+      .allowsHitTesting(false)
+    }
+  }
+
+  /// The same over a stage's picture, hiding what was drawn there.
+  func grounded(_ size: CGSize) -> some View {
+    ZStack {
+      Color.white
+      pill
+    }
+    .frame(width: size.width, height: size.height)
+  }
+
+  private var face: some View {
+    HStack(spacing: 6) {
+      tile
+      Text(cue.words).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink)
+        .lineLimit(1).minimumScaleFactor(0.8)
+    }
+    .padding(.leading, 4)
+    .frame(maxHeight: .infinity)
+    .contentShape(Rectangle())
+  }
+
+  @ViewBuilder private var tile: some View {
+    if let icon {
+      Image(uiImage: icon).full().aspectRatio(contentMode: .fit).frame(width: Self.side, height: Self.side)
+    } else {
+      Circle().fill(Color.brand).frame(width: 8, height: 8).widgetAccentable().padding(.leading, 6)
+    }
+  }
+
+  private var cross: some View {
+    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.muted)
+      .frame(width: Self.close).frame(maxHeight: .infinity)
+      .contentShape(Rectangle())
   }
 }
 

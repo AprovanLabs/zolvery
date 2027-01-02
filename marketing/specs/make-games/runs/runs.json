@@ -1,0 +1,22 @@
+{
+  "ai-hedge-hoppers": {
+    "prompt": "Two players race rabbits across a garden to reach the carrots first. Fences can be placed to block the other rabbit. Add a computer opponent.",
+    "summary": "I made Hedge Hoppers, a two-player rabbit race to the carrots where you build fences to send your rival the long way round, with a computer opponent to play against.",
+    "ms": 70132
+  },
+  "ai-honeyline": {
+    "prompt": "A daily puzzle where you guide a bee through a flower garden collecting pollen.",
+    "summary": "I made Honeyline, a daily puzzle where your bee zooms in straight lines through a hedged garden, gathers seven flowers' pollen, and flies home in as few flights as possible.",
+    "ms": 63589
+  },
+  "ai-brimful": {
+    "prompt": "Make me a fun quick card game I can play against the computer.",
+    "summary": "I made Brimful, a quick card duel against the computer where you take turns filling a cup and try not to be the one who spills it past 21.",
+    "ms": 48581
+  },
+  "ai-yard-scramble": {
+    "prompt": "A two-player board game where cats and dogs chase each other around a backyard to grab the treats. Computer opponent please.",
+    "summary": "I made Yard Scramble, where your cats race the dogs to five treats, and grabbing one gives that animal the zoomies so it can chase a rival home and steal from them.",
+    "ms": 61680
+  }
+}

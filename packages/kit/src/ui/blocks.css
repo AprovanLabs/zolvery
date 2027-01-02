@@ -79,7 +79,7 @@
   --z-block: var(--z-accent);
 }
 .z-block[data-dim] {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 .z-block-under {
   fill: var(--z-ink);
@@ -98,7 +98,7 @@
   stroke: var(--z-ink);
   stroke-width: 0.035;
   stroke-linecap: round;
-  opacity: 0.5;
+  opacity: calc(0.5 + var(--z-bold, 0) * 0.5);
 }
 .z-block-text {
   fill: var(--z-ink);
@@ -125,7 +125,7 @@
   stroke-width: 0.04;
   stroke-dasharray: 0.14 0.1;
   stroke-linecap: round;
-  opacity: 0.7;
+  opacity: calc(0.7 + var(--z-bold, 0) * 0.3);
 }
 .z-block-ghost[data-kind="hint"] {
   fill: color-mix(in srgb, var(--z-hold) 55%, transparent);
@@ -151,7 +151,7 @@
 }
 .z-block-cell.z-block-any[data-mark="dot"]::after {
   width: 14%;
-  opacity: 0.25;
+  opacity: calc(0.25 + var(--z-bold, 0) * 0.75);
 }
 .z-block-cell[data-selected][data-mark="dot"]::after {
   background: var(--z-paper);
@@ -197,7 +197,7 @@
   background: color-mix(in srgb, var(--z-hold) 55%, white);
 }
 .z-block-slot:focus-visible {
-  outline: 3px solid #3059d4;
+  outline: 3px solid var(--z-focus, #3059d4);
   outline-offset: 1px;
 }
 .z-block-tools {

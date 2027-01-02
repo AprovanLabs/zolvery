@@ -26,7 +26,9 @@ export type Happening =
   /** The match ended with a result. `by` is who ended it, when known. */
   | { kind: 'over'; by: string | null }
   /** `player` asked for a rematch. */
-  | { kind: 'rematch'; player: string };
+  | { kind: 'rematch'; player: string }
+  /** A matched real-time match closed before it began. `came` are the players who arrived. */
+  | { kind: 'missed'; came: string[] };
 
 /** `table` is how the table stood right after. */
 export type TableEvent = Happening & { table: TableBrief };
@@ -78,9 +80,12 @@ export interface Tables {
   open(actor: Actor, o: Partial<OpenTable>): Promise<Table>;
   /**
    * Seats players at a new table nobody else can join and starts its first match on
-   * the server. Returns the table's id. Throws, leaving nothing behind, when it can't.
+   * the server, or for a real-time game through it. Returns the table's id. Throws,
+   * leaving nothing behind, when it can't.
    */
   gather(g: Gathering): Promise<string>;
+  /** How many more real-time matches `gather` can start now. */
+  realtimeRoom(): number;
   /** Why `player` can't be seated at another table of this pace now, or null. */
   refusal(player: string, pace: TablePace): Promise<string | null>;
   /**

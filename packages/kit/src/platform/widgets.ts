@@ -22,6 +22,11 @@ export interface WidgetListing {
   section?: string;
   /** Marks an entry where the player is to move. Only in `WidgetCatalog`, at level 2. */
   strong?: true;
+  /**
+   * Names the turn an entry marked `strong` waits on, and changes with the next. Opaque,
+   * up to `WIDGET_CONTRACT.turn` characters. Only in `WidgetCatalog`, at level 2.
+   */
+  turn?: string;
 }
 
 /** Level 3. A kind of device with a layout of its own. */
@@ -105,6 +110,19 @@ export interface WidgetStage {
   hideBar?: true;
   /** Hidden while the device is locked. */
   private?: true;
+  /**
+   * With `hideBar`, the part of the drawn bar a client may cover to point out an entry.
+   * Sent only to clients that sent `WidgetTap.picker`.
+   */
+  spare?: WidgetSpare;
+}
+
+/** Room in a stage's own bar. */
+export interface WidgetSpare {
+  /** `[x, y, width, height]`, as in `WidgetSpot`. */
+  r: WidgetSpot['r'];
+  /** The game's own words stand here, so they are left in view for a while. */
+  later?: true;
 }
 
 /** One moment of a widget game. Cells count row by row from the top left. */
@@ -238,6 +256,8 @@ export const WIDGET_CONTRACT = {
   /** Characters of a `subtitle` and a `section`. */
   subtitle: 80,
   section: 30,
+  /** Characters of a `turn`. */
+  turn: 40,
   /** The most items one list holds, the same at level 3, and the most tables among them. */
   listed: 40,
   listedMore: 200,
