@@ -80,7 +80,7 @@ struct TapIntent: AppIntent {
     if let action, action.hasPrefix(Self.dismiss) {
       return .dismiss(slug, turn: String(action.dropFirst(Self.dismiss.count)))
     }
-    switch action {
+    return switch action {
     case "open": .open
     case "close": .close
     case "page": .page(turn)
