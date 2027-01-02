@@ -228,6 +228,11 @@ test('plays by voice at a turn-based table the server runs', async ({ browser },
   await play(bo.page, 'row 1 column 1');
   await expect(cell(ada.page, 1, 1)).not.toHaveAccessibleName(/empty/);
   await expect(pill(ada.page)).toHaveText('Listening');
+  await apart(ada.page);
+  const panel = await openPanel(ada.page);
+  await expect(panel.getByRole('button', { name: 'Share table link' })).toBeVisible();
+  await expect(panel.getByRole('group', { name: 'Voice control' })).toBeVisible();
+  await closePanel(ada.page);
 });
 
 test('leaves ranked tables and spectators without voice', async ({ browser }, info) => {
