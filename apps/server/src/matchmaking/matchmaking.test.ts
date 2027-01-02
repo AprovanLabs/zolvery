@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import {
   ANY_MATCH,
+  CLIENT_HEADER,
   MATCHMAKING_LIMITS as L,
   MATCHMAKING_FLAG,
   MATCHMAKING_PATH,
@@ -322,4 +323,60 @@ it('runs on the server under paid plans and respects the daily allowance', async
     a.ids.bob,
   );
   expect(used?.used).toBe(1);
+});
+
+/** Asks as `who` from another client. */
+const from = (client: string, who: string, path: string, body?: unknown, agent = 'test') =>
+  a.call(`/api${path}`, body, {
+    cookie: a.cookies[who],
+    [CLIENT_HEADER]: client,
+    'user-agent': agent,
+  });
+/** Gives `who` another device, signed in apart. */
+async function device(who: string, name: string, client: string, transport = 'web') {
+  a.app.services.get(NOTIFICATIONS).transport('apns') ??
+    a.app.services.get(NOTIFICATIONS).carry('apns', {
+      accept: (o) => ({ endpoint: String(o.endpoint), keys: '' }),
+      send: async (d, alert) => {
+        alerts.push({ ...alert, to: d.endpoint });
+        return 'sent';
+      },
+    });
+  a.cookies[name] = (await signIn(a, who)).cookie;
+  expect((await from(client, name, '/notifications', { endpoint: name, transport })).status).toBe(
+    200,
+  );
+}
+
+it('stays on the website while the apps go without', async () => {
+  await device('ann', 'browser', 'web');
+  await device('ann', 'phone', 'ios/1.2', 'apns');
+  await device('ann', 'chrome', 'android');
+  for (const client of ['ios/1.2', 'android', 'other']) {
+    const ask = (path: string, body?: unknown) => from(client, 'ann', path, body);
+    expect((await ask('/session')).body.flags ?? []).not.toContain(MATCHMAKING_FLAG);
+    expect((await ask('/matchmaking')).status).toBe(404);
+    expect((await ask('/matchmaking/room')).status).toBe(404);
+    expect((await ask('/matchmaking', ANY_MATCH)).status).toBe(404);
+    expect((await ask('/matchmaking/answer', { offer: 'x', accept: true })).status).toBe(404);
+    expect((await ask('/matchmaking/leave', {})).status).toBe(404);
+    expect((await ask('/privacy')).body).toMatchObject({
+      matchmaking: true,
+      matchmakingOnWeb: true,
+    });
+  }
+  await look('ann', { games: ['duel'] });
+  await look('bob', { games: ['duel'] });
+  const sent = await heard();
+  expect(sent.map((g) => g.to)).toEqual(['browser']);
+  expect(sent[0].webOnly).toBe(true);
+  await answer('ann');
+  await answer('bob');
+  const t = await tableOf('ann');
+  // The game itself carries over.
+  expect((await from('android', 'ann', `/tables/${t.id}`)).status).toBe(200);
+
+  flag.onAt(MATCHMAKING_FLAG, 'web', 'android');
+  expect((await from('android', 'ann', '/matchmaking')).status).toBe(200);
+  expect((await a.as(null)('/privacy')).body.matchmakingOnWeb).toBeUndefined();
 });

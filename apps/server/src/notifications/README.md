@@ -5,7 +5,8 @@ Players who turn notifications on hear about invitations and their tables while 
 - At unhurried tables: someone joined, a match started, it's your turn, the match ended, someone wants a rematch. At any table: an invitation.
 - News waits three seconds, so that several events become one notification. It is then checked against the table as the recipient may see it, and dropped when it no longer holds or the recipient has the table in sight.
 - Words come only from a `TableBrief`. The picture is the one [link previews](../previews/README.md) draw. A newer notification about a table replaces the older one, and the badge counts the turns waiting.
-- Other features send news that isn't about a table with `NOTIFICATIONS.tell()`, as [friends lists](../friends/README.md) and [finding players](../../../../docs/matchmaking.md) do. The same wait, limits, and block check apply, and such an alert has no `table`.
+- Other features send news that isn't about a table with `NOTIFICATIONS.tell()`, as [friends lists](../friends/README.md) and [finding players](../../../../docs/matchmaking.md) do. The same wait, limits, and block check apply, and such an alert has no `table`. `reaches` limits it to devices whose client offers the feature, and `webOnly` leaves `shell=alert` off its link so the Android app doesn't claim it.
+- `push_devices.client` remembers which client a device belongs to, from when it was added or last asked about. A device an app has used stays that app's, since Chrome shares devices with the Android app. `apns` and `fcm` devices always belong to their app.
 - One device per session. Signing out, expiry, hiding, and deletion remove it. A guest's device follows them into an account. Browsers and the iPhone app remember that the player chose notifications and register again after the next sign-in.
 - Devices live in `push_devices`. A unique index on `transport` and `endpoint_hash`, a SHA-256 of the endpoint, keeps each endpoint to one session, however long it is. Setup fills in hashes for devices stored before that column existed. `id` orders devices added in the same millisecond.
 - Adding a device checks the session and the limit on devices under a `guard` in the same transaction. The outcome of a delivery applies only to the device it was sent to, so one added meanwhile is spared. The hourly sweep reads devices in pages.
@@ -49,7 +50,8 @@ The Android app runs the site in a browser and can't read the session, so `POST 
 - The app keeps a secret verifier. The challenge, its SHA-256, is stored behind the device's keys. Whoever holds the verifier can renew or remove that one device and nothing else.
 - An approval the player tapped for works once, within ten minutes, and only with the verifier. The session and `can()` are checked again when it is collected. Collecting replaces any web push device of that session in the same transaction.
 - An approval made without asking holds only for a session that has web push, or when the app presents the `owner` its last link answered for the same player. It waits in memory for a day. An app that still holds its device after signing out leaves it in memory for as long, so signing in again links at once.
-- Turning notifications off is remembered in memory for a day, so the app forgets that player.
+- When a linked device is removed without its player turning notifications off, as on signing out or expiry, its challenge and player go to `push_lapsed` in the same transaction for 30 days. Linking again or deleting the account removes them. Each player has as many as they may have devices, and the hourly sweep holds the total to the limit on devices.
+- An app with neither a device nor a lapsed link hears `ended` and forgets that player, unless an approval waits to move it over from web push. Turning notifications off therefore stores nothing and holds across restarts, however late the app asks.
 
 ## Other transports
 

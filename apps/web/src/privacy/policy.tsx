@@ -13,6 +13,8 @@ export function usePrivacy(): {
   widgets: boolean;
   friends: boolean;
   matchmaking: boolean;
+  friendsOnWeb?: boolean;
+  matchmakingOnWeb?: boolean;
   watch: boolean;
   firebase?: boolean;
   emailStays: boolean;
@@ -33,6 +35,8 @@ export function usePrivacy(): {
       widgets: !!loaded.data.widgets,
       friends: !!loaded.data.friends,
       matchmaking: !!loaded.data.matchmaking,
+      friendsOnWeb: !!loaded.data.friendsOnWeb,
+      matchmakingOnWeb: !!loaded.data.matchmakingOnWeb,
       watch: !!loaded.data.watch,
       firebase: !!loaded.data.firebase,
       emailStays: !!loaded.data.emailStays,

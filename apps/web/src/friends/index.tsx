@@ -44,11 +44,19 @@ const Deleting = () =>
     <p className="muted">Your friends list and friend requests are removed too.</p>
   ) : null;
 
-function Privacy({ friends }: Slots['privacy.section']) {
+function Privacy({ friends, friendsOnWeb }: Slots['privacy.section']) {
   if (!friends) return null;
   return (
     <>
       <h3>Friends</h3>
+      {friendsOnWeb && (
+        <p>
+          Friends lists are available only on the website for now. Someone using the website can
+          still send you a friend request if you play only in the app. You'll see it, and any
+          notification about it, only on the website. Invitations to games from friends reach you in
+          the app too.
+        </p>
+      )}
       <p>
         With an account, you can add other players as friends. We store who sent each friend
         request, who received it, whether it was accepted, and when. We use this to show you your

@@ -31,7 +31,7 @@ export default defineFeature({
     const caching = (open: boolean) => (open ? IMMUTABLE : 'private, max-age=3600');
 
     app.route('GET /api/session', ({ actor, req }): Session => {
-      const on = app.services.find(VISIBLE_FLAGS)?.(actor) ?? [];
+      const on = app.services.find(VISIBLE_FLAGS)?.(actor, req) ?? [];
       const providers = app.services.find(OFFERED_PROVIDERS)?.(req) ?? [];
       const analytics = app.services.find(WEB_ANALYTICS)?.config;
       return {

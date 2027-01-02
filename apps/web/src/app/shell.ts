@@ -7,11 +7,13 @@ import {
   APP_PARAM,
   type AppPlatform,
   can,
+  type FlagClient,
   IOS_AGENT,
   inApp,
   isWidgetKey,
   PUSH_LINK,
   SHELL_PARAM,
+  UNKNOWN_CLIENT,
   WIDGET_PAIRING,
 } from 'zolvery/platform';
 import { bridge, hosted } from './bridge';
@@ -60,16 +62,23 @@ export function shellOf(at: Surroundings): Shell {
 /**
  * Whether this page is surely in an ordinary browser, for what must never run
  * in a phone app. Stricter than `shellOf`: any sign of an app, an older build,
- * a widget, or a sign-in an app began rules the tab out.
+ * a widget, or a sign-in an app began rules the tab out. `lenient` accepts the windows
+ * notifications and failed sign-ins open in ordinary browsers, for what players reach that way.
  */
-export function openWeb(at: Surroundings, hosted: boolean, doubt: (now: boolean) => boolean) {
+export function openWeb(
+  at: Surroundings,
+  hosted: boolean,
+  doubt: (now: boolean) => boolean,
+  lenient = false,
+) {
   const { pathname, searchParams: q } = at.url;
   const shell = shellOf(at);
+  const marks = q.getAll(SHELL_PARAM);
   const doubtful =
     hosted ||
     shell === 'store' ||
     /zolvery/i.test(at.agent) ||
-    q.has(SHELL_PARAM) ||
+    (lenient ? marks.some((m) => m !== ALERT_SHELL) : marks.length > 0) ||
     q.get('from') === 'widget' ||
     /^android-app:\/\/[^/]*zolvery/i.test(at.referrer) ||
     // An installed window on a device the app has run on may be the app's.
@@ -78,8 +87,29 @@ export function openWeb(at: Surroundings, hosted: boolean, doubt: (now: boolean)
     (/Android/.test(at.agent) && /; wv\)/.test(at.agent)) ||
     /^\/(widget|chat)(\/|$)/.test(pathname) ||
     // Where a sign-in begun in an app ends when its browser sheet lost track of it.
-    (pathname === '/signin' && (q.has('error') || q.has('done')));
+    (!lenient && pathname === '/signin' && (q.has('error') || q.has('done')));
   return !doubt(doubtful) && shell === 'web';
+}
+
+/** The client release flags are judged for in this tab. */
+export function clientIn(
+  at: Surroundings,
+  app: { surface: string; platform: AppPlatform; version?: string } | null,
+  hosted: boolean,
+  doubt: (now: boolean) => boolean,
+): FlagClient {
+  if (openWeb(at, hosted, doubt, true)) return { platform: 'web' };
+  if (at.framed || /^\/(embed|chat)(\/|$)/.test(at.url.pathname)) return UNKNOWN_CLIENT;
+  if (app) {
+    if (app.surface !== 'app') return UNKNOWN_CLIENT;
+    return app.version
+      ? { platform: app.platform, version: app.version }
+      : { platform: app.platform };
+  }
+  const store = storeOf(at);
+  if (store) return { platform: store };
+  // An installed window on a device the Android app has run on may be the app's.
+  return at.installed && at.known(false) && !hosted ? { platform: 'android' } : UNKNOWN_CLIENT;
 }
 
 /** The one answer to whether prices and ways to buy may be shown. */
@@ -172,6 +202,8 @@ function here(): {
   pairs?: boolean;
   push?: string | null;
   open?: boolean;
+  client?: FlagClient;
+  shared?: boolean;
 } {
   if (
     typeof document === 'undefined' ||
@@ -197,6 +229,8 @@ function here(): {
     shell: bridge ? ('store' as const) : shellOf(at),
     platform: platformOf(at, bridge?.platform),
     open: openWeb(at, hosted(), (now) => marked('closed', now)),
+    client: clientIn(at, bridge, hosted(), (now) => marked('inapp', now)),
+    shared: at.known(false),
   };
   const pairs =
     found.platform === 'android' && marked('pairs', opened.searchParams.has(WIDGET_PAIRING.mark));
@@ -227,3 +261,11 @@ export function appIntent(callback: string, step: string, q: Record<string, stri
 }
 /** Whether this tab is surely an ordinary browser's. False where that can't be told. */
 export const OPEN_WEB = !!now.open;
+/** Where this tab runs, as release flags judge it. Null where that can't be told. */
+export const CLIENT = now.client ?? null;
+/**
+ * The client this browser's notifications belong to. Chrome shares them with the Android
+ * app, so they count as the app's once it has run here.
+ */
+export const ALERTS_CLIENT: FlagClient | null =
+  CLIENT?.platform === 'web' && now.shared ? { platform: 'android' } : CLIENT;

@@ -37,6 +37,8 @@ A code works once, for two minutes, and only with the session cookie the web vie
 
 Native calls send the session cookie (`__Host-zolvery_session` on https, `zolvery_session` on http) in a `Cookie` header. POSTs send `Content-Type: application/json` and a JSON body, `{}` when empty, and no `Origin`. Errors are `{ "error": "text", "code"?: "terms" | "plan" | "limit" }`.
 
+[Release flags](../apps/server/src/flags/README.md#platforms) limited to some platforms read the caller's client. The web app sends `x-zolvery-client`, such as `ios/1.2` with the release from the bridge's `build`. The server knows native iOS calls by the user agent `Zolvery/<release> ZolveryApp/<bridge>`. Other native calls can send the same header.
+
 ## Catalog
 
 `GET /api/app/catalog` needs no session and returns an `AppCatalog`.
@@ -111,7 +113,7 @@ On Android, `fcm` in `transports` means the server delivers through Firebase Clo
 
 For a player who chose notifications before, the page sends `{ challenge, again: true }` and opens nothing. That links a session that has web push, or the player named by `owner`. `waiting` means web push goes on until the app collects it.
 
-Without `code`, a claim brings the app in step. Send `endpoint`, `keys`, and `owner` when held, and `was` when the endpoint changed. `wanted` asks for `endpoint` and `keys`. `ended` means the player turned notifications off. `off: true` unlinks the device. 404 means FCM isn't set up.
+Without `code`, a claim brings the app in step. Send `endpoint`, `keys`, and `owner` when held, and `was` when the endpoint changed. `wanted` asks for `endpoint` and `keys`. `ended` means the app should forget its keys and `owner`: the player turned notifications off, the account was deleted, or more than 30 days passed since the link lapsed, as on signing out. `off: true` unlinks the device. 404 means FCM isn't set up.
 
 ## Inside the apps
 
@@ -119,6 +121,7 @@ The web app applies the apps' limits itself, in `apps/web/src/app/shell.ts`. It 
 
 - Features, routes, and slots marked `webOnly` are left out: the editor, remixing, review, AI help, and moderation tools. Players can still report and block.
 - The Android app keeps moderators' tools for signed-in moderators. Those routes, slots, and navigation items are marked `webOnly: 'staff'`, and every feature's `moderation` parts come with them. A moderator there may open any single game, and moderation pages read the whole catalog. Everyone else, and every iOS user, sees the usual limits. See [the decision](decisions/2027-01-01-moderators-in-android-app.md).
+- Friends lists and finding players stay out of the apps while their flags reach the website alone. The server enforces that, and their pages answer as missing.
 - A link to a game or page left out explains that it isn't available in the app and offers only a way back. Never offer to open it in a browser.
 - Nothing is sold. Prices and links to buy are hidden, as `sells()` decides. The tip link in the home page's footer shows only where `openWeb()` is sure the tab is an ordinary browser's, so no app, embed, or prerendered page has it.
 - The Android app keeps the site's own navigation, sharing, and web push. Its service worker answers narrowed reads offline and hides saved games the apps leave out.

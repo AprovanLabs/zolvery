@@ -273,7 +273,8 @@ export interface Grant {
 }
 
 /** The release flags on for an actor that the browser may know about, offered by the flags feature. */
-export const VISIBLE_FLAGS = serviceKey<(actor: Actor) => string[]>('visible-flags');
+export const VISIBLE_FLAGS =
+  serviceKey<(actor: Actor, req: IncomingMessage) => string[]>('visible-flags');
 
 /** Outside providers the sender of a request may sign in with, offered by the auth feature. */
 export const OFFERED_PROVIDERS =
@@ -536,7 +537,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     res: ServerResponse,
     actor: Actor,
   ) {
-    if (r.options.shown && !r.options.shown(actor)) throw new HttpError(404, 'Not found');
+    if (r.options.shown && !r.options.shown(actor, req)) throw new HttpError(404, 'Not found');
     if (r.options.allow) requireCan(actor, r.options.allow);
     let params: Record<string, string>;
     try {

@@ -286,6 +286,9 @@ export interface Slots {
     voiceTotals?: boolean;
     /** True while players can look for others to play with. */
     matchmaking?: boolean;
+    /** True while that feature is offered on the website alone. */
+    friendsOnWeb?: boolean;
+    matchmakingOnWeb?: boolean;
     /** How visitors come to take part in website analytics, while it is offered. */
     analytics?: AnalyticsConsent;
   };

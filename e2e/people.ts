@@ -7,7 +7,10 @@ import {
   type Page,
   request,
 } from '@playwright/test';
-import { TERMS_VERSION } from 'zolvery/platform';
+import { CLIENT_HEADER, TERMS_VERSION } from 'zolvery/platform';
+
+/** Asks the API as the website does, for features released there alone. */
+export const ON_WEB = { [CLIENT_HEADER]: 'web' };
 
 // Letters that can't spell a word the name filter refuses.
 const SAFE = 'bdgjlqvxy';

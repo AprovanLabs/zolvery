@@ -14,7 +14,7 @@ export interface Shown {
     icon: string;
     badge: string;
     image?: string;
-    data: { path: string };
+    data: { path: string; web?: true };
   };
 }
 
@@ -54,7 +54,7 @@ export function shown(raw: unknown, origin: string): Shown {
       icon: APP_ICONS.small,
       badge: APP_ICONS.badge,
       ...(image ? { image: pathOf(image, origin) } : {}),
-      data: { path },
+      data: m.web_only === true ? { path, web: true } : { path },
     },
   };
 }

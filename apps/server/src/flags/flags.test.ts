@@ -1,9 +1,11 @@
 import { mkdtemp, rm } from 'node:fs/promises';
+import type { IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { type Actor, GUEST, profilePath } from 'zolvery/platform';
+import { type Actor, CLIENT_HEADER, GUEST, profilePath, readClient } from 'zolvery/platform';
 import { auth, signIn } from '../auth/testing';
+import { clientOf } from '../core/http';
 import { testServer } from '../core/testing';
 import { arena } from '../matches/testing';
 import flags, { devFlags, flagsFeature } from '.';
@@ -16,6 +18,7 @@ import {
   OFF,
   RETIRED,
   some,
+  within,
 } from './contract';
 import { posthog, posthogFrom, readFlag } from './posthog';
 import { type createFlags, flagId } from './rules';
@@ -434,4 +437,84 @@ it('polls PostHog with the key and the last ETag', async () => {
   expect(() =>
     posthogFrom({ POSTHOG_SECRET_KEY: 'phs_x', POSTHOG_HOST: 'https://example.com' }),
   ).toThrow();
+});
+
+it('tells clients apart', () => {
+  const of = (said?: string, agent = 'Mozilla/5.0') =>
+    clientOf({ headers: { [CLIENT_HEADER]: said, 'user-agent': agent } } as any as IncomingMessage);
+  expect(of('web')).toEqual({ platform: 'web' });
+  expect(of()).toEqual({ platform: 'other' });
+  expect(of('tv')).toEqual({ platform: 'other' });
+  expect(of('ios/1.2')).toEqual({ platform: 'ios', version: '1.2' });
+  expect(of('android')).toEqual({ platform: 'android' });
+  expect(of('web', 'Mobile/15E148 ZolveryApp/2')).toEqual({ platform: 'ios' });
+  expect(of(undefined, 'Zolvery/1.1 ZolveryApp/2')).toEqual({ platform: 'ios', version: '1.1' });
+  expect(of('ios/1.3', 'Mobile/15E148 ZolveryApp/2')).toEqual({ platform: 'ios', version: '1.3' });
+  expect(of('other', 'Mobile/15E148 ZolveryApp/2')).toEqual({ platform: 'other' });
+  expect(of('web', 'Zolvery/0.1')).toEqual({ platform: 'other' });
+});
+
+it('limits a flag to the places it declares or its rule names', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'flags-'));
+  closers.push(() => rm(dataDir, { recursive: true, force: true }));
+  const W: FlagName = 'zolvery-friends';
+  const r = remote();
+  r.rules.set(W, { rule: ALL });
+  r.rules.set(F, { rule: within(ALL, ['web']) });
+  let s = await boot({ source: r.source, dataDir });
+  const ann = await signIn(s, 'ann');
+  const at = (c: string) => s.flags.on(W, s.flags.subject(ann.actor, readClient(c)));
+  const seen = async (c: string) =>
+    (await s.call('/api/session', undefined, { ...ann.headers, [CLIENT_HEADER]: c })).body.flags;
+  const status = async (n: string) => (await s.status()).flags.find((f) => f.name === n);
+
+  expect(await status(F)).toMatchObject({ mode: 'off', refused: expect.any(String) });
+  expect((await status(W))?.platforms).toEqual(['web']);
+  expect([at('web'), at('ios/9'), at('android'), at('other')]).toEqual([true, false, false, false]);
+  expect(s.flags.on(W, s.flags.subject(ann.actor))).toBe(false);
+  expect(s.flags.granted(W, s.flags.subject(ann.actor))).toBe(true);
+  expect(s.flags.webOnly(W)).toBe(true);
+  expect(s.flags.webOnly(F)).toBe(false);
+  expect(await seen('web')).toEqual([W]);
+  expect(await seen('android')).toBeUndefined();
+  expect((await s.call('/api/session', undefined, ann.headers)).body.flags).toBeUndefined();
+
+  r.rules.set(W, { rule: within(some([await s.idOf(ann.actor)], []), ['ios@1.2', 'web']) });
+  await s.poll();
+  await s.close();
+  r.down = true;
+  s = await boot({ source: r.source, dataDir });
+  expect([at('web'), at('ios/1.2'), at('ios/1.10'), at('ios/1.1.9'), at('ios')]).toEqual([
+    true,
+    true,
+    true,
+    false,
+    false,
+  ]);
+  expect(s.flags.webOnly(W)).toBe(false);
+  expect([...devFlags(`${W}:web+ios@1.2`, [W])]).toEqual([
+    [W, { mode: 'all', platforms: ['ios@1.2', 'web'] }],
+  ]);
+  expect(() => devFlags(`${W}:tv`, [W])).toThrow();
+});
+
+it('reads platforms from PostHog definitions', () => {
+  const on = (...v: string[]) => is('flag_platform', v);
+  const mods = is('flag_group', MODS);
+  expect(readFlag(def([set([on('web', 'IOS@1.2')])]))).toEqual({
+    rule: { mode: 'all', platforms: ['ios@1.2', 'web'] },
+  });
+  expect(
+    readFlag(def([set([mods, on('web')]), set([on('web'), is('flag_account', 'a')])])),
+  ).toEqual({ rule: { mode: 'some', accounts: ['a'], groups: [MODS], platforms: ['web'] } });
+  for (const bad of [
+    [set([on('tv')])],
+    [set([on()])],
+    [set([on('web@1')])],
+    [set([on('ios@soon')])],
+    [set([on('web'), on('ios')])],
+    [set([mods, on('web')]), set([is('flag_account', 'a')])],
+    [set([on('web')]), set([mods, on('ios')])],
+  ])
+    expect(readFlag(def(bad)), JSON.stringify(bad)).toHaveProperty('refused');
 });

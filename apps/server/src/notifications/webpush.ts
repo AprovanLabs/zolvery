@@ -141,12 +141,13 @@ export function message(a: Alert, origin: string): PushMessage {
   return {
     web_push: 8030,
     app_badge: a.badge,
+    ...(a.webOnly ? { web_only: true as const } : {}),
     notification: {
       title: a.title,
       body: a.body,
       lang: 'en',
       // Marked here so that workers from before the mark carry it too.
-      navigate: markAlert(new URL(a.url)).href,
+      navigate: markAlert(new URL(a.url), !a.webOnly).href,
       tag: a.tag,
       renotify: true,
       icon: origin + APP_ICONS.small,
