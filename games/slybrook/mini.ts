@@ -145,7 +145,12 @@ export default defineMini<State>({
             label: `Flip gate ${i + 1}`,
             thing: 'flip',
             value: gain,
-            aliases: [`gate ${i + 1}`, `switch gate ${i + 1}`, `turn gate ${i + 1}`],
+            aliases: [
+              `gate ${i + 1}`,
+              `flip ${i + 1}`,
+              `switch gate ${i + 1}`,
+              `turn gate ${i + 1}`,
+            ],
             about: [
               `sends water ${way(f, ways[f])}`,
               !live(f) && 'dry for now',

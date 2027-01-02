@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { type BrowserContext, expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { billingServer } from './billing-server';
 import { signIn, unique } from './people';
@@ -146,38 +145,31 @@ test.describe('voice control between rounds and in more games', () => {
 
   test('gives a clue, guesses, and moves on in Twins Out', async () => {
     test.setTimeout(120_000);
-    const clues = new Map<string, string[]>();
-    for (const line of readFileSync('games/twins-out/prompts.txt', 'utf8').split('\n'))
-      if (line && !line.startsWith('==')) {
-        const [word, list] = line.split('|');
-        clues.set(word, list.split(' '));
-      }
     const game = await open('twins-out');
     const clue = game.getByRole('textbox', { name: 'Your clue' });
     const guess = game.getByRole('textbox', { name: 'Your guess' });
     const next = game.getByRole('button', { name: 'Next round' });
+    const stat = game.locator('.z-stat b').first();
     let wrote = false;
     let guessed = false;
     while (!wrote || !guessed) {
-      await expect(clue.or(guess).first()).toBeVisible({ timeout: 20_000 });
-      const writing = (await clue.count()) > 0;
-      await expect(pill()).toHaveText(writing ? 'Say 2 to 16 letters' : 'Listening', {
-        timeout: 15_000,
-      });
-      if (writing) {
-        const word = (await game.locator('.g-word b').innerText()).toLowerCase();
-        const pick = clues.get(word)!.at(-1)!;
-        await play(`enter ${pick}`, new RegExp(pick, 'i'));
+      await expect(clue.or(guess).or(next).first()).toBeVisible({ timeout: 20_000 });
+      if (await next.count()) {
+        const was = await stat.innerText();
+        await expect(pill()).toHaveText('Listening', { timeout: 15_000 });
+        await page.waitForTimeout(500);
+        await play('next', /Next round/);
+        await expect(stat).not.toHaveText(was);
+      } else if (await clue.count()) {
+        await expect(pill()).toHaveText('Say 2 to 16 letters', { timeout: 15_000 });
+        // No computer player writes this, so it never has a twin.
+        await play('enter zeppelin', /zeppelin/i);
         wrote = true;
       } else {
+        await expect(pill()).toHaveText('Listening', { timeout: 15_000 });
         await play('enter something', /something/i);
         guessed = true;
       }
-      await expect(next).toBeVisible({ timeout: 20_000 });
-      await expect(pill()).toHaveText('Listening', { timeout: 15_000 });
-      await page.waitForTimeout(500);
-      await play('next', /Next round/);
-      await expect(next).toHaveCount(0);
     }
   });
 
