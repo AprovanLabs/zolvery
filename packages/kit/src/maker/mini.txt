@@ -6,7 +6,8 @@ interface MiniView { prompt?: string; /* Up to 140 characters. `{1}` names seat 
 type MiniColor = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink' | 'brown' | 'gray';
 type MiniTone = 'light' | 'dark' | 'hold' | 'accent' | 'good' | 'bad' | 'quiet' | MiniColor | Seat;
 type MiniMark = 'spade' | 'heart' | 'club' | 'diamond' | 'star' | 'crown' | 'flag' | 'check' | 'cross' | 'dot' | 'ring' | 'up' | 'down' | 'left' | 'right' | 'plus' | 'minus' | 'lock' | 'coin' | 'flower';
-type MiniArt = FigureName | { name: FigureName; tone: MiniTone };
+type MiniArtName = FigureName | `${'happy' | 'sad'}-${AnimalName}`; // 'happy-fox' is <Animal name="fox" mood="happy" />.
+type MiniArt = MiniArtName | { name: MiniArtName; tone: MiniTone };
 interface MiniPiece { seat?: Seat; tone?: 'light' | 'dark' | 'hold' | MiniColor; shape?: 'disc' | 'square' | 'diamond' | 'cross' | 'ring'; art?: MiniArt; mark?: MiniMark; label?: string; /* 2 characters. */ crowned?: boolean; stones?: number }
 interface MiniCell { piece?: MiniPiece; card?: MiniCard; art?: MiniArt; text?: string; /* 6 characters. */ note?: string; tint?: MiniTone; last?: boolean; won?: boolean; off?: boolean; faint?: boolean }
 type MiniCard = PlayingCard | { label?: string; /* 12 characters. */ sub?: string; mark?: MiniMark; art?: MiniArt; tone?: MiniTone; back?: boolean; dim?: boolean; on?: boolean };

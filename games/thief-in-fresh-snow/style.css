@@ -111,6 +111,18 @@
 
 .tf-cell > .tf-fox {
   --z-fig: calc(var(--z-c) * 0.88);
+  display: grid;
+}
+.tf-fox > svg {
+  grid-area: 1 / 1;
+}
+.tf-mark {
+  width: var(--z-fig);
+  height: var(--z-fig);
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 .tf-ghost {
   opacity: 0.85;
@@ -119,7 +131,7 @@
   --z-fig: calc(var(--z-c) * 0.74);
 }
 /* What waits at the end of a route moves to the corner. */
-.tf-end > .tf-ghost ~ .z-figure {
+.tf-end > .tf-ghost ~ :is(.z-figure, .tf-fox) {
   --z-fig: calc(var(--z-c) * 0.5);
   z-index: 2;
   place-self: end;

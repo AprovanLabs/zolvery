@@ -1,19 +1,6 @@
 import type { CSSProperties } from 'react';
-import { Figure, type FigureLayers, seatColor } from 'zolvery';
+import { Animal, type AnimalMood, Figure, type FigureLayers, seatColor } from 'zolvery';
 import { g, ROCK } from './terrain';
-
-const HEAD = [
-  // Tall ears and wide cheeks.
-  'bM8 20L9 3.5l12 9.5h6L39 3.5 40 20l5 9c-8 3-14 8-21 15C17 37 11 32 3 29z',
-  'pM3.5 29.5c8-2.5 15 0 20.5 6 5.5-6 12.5-8.5 20.5-6-7.5 3-13.5 8-20.5 14.5-7-6.5-13-11.5-20.5-14.5z',
-  'kM14 25.5a2.5 2.5 0 1 0 .01 0zM34 25.5a2.5 2.5 0 1 0 .01 0z',
-  'kM21.5 40h5L24 43z',
-];
-// Each fox wears its seat's mark on the forehead.
-const FOX: FigureLayers[] = [
-  [...HEAD, 'pM24 17a4 4 0 1 0 .01 0z'],
-  [...HEAD, 'pM24 16.5l4.8 8h-9.6z'],
-];
 
 const EGG: FigureLayers = [
   'gM24 5c8 0 14 13 14 22a14 14 0 0 1-28 0c0-9 6-22 14-22z',
@@ -22,9 +9,25 @@ const EGG: FigureLayers = [
 ];
 const SHELL: FigureLayers = ['gM24 5c8 0 14 13 14 22a14 14 0 0 1-28 0c0-9 6-22 14-22z'];
 
-/** A fox's head. `ghost` previews where a planned route ends. */
-export const Fox = ({ seat, ghost }: { seat: number; ghost?: boolean }) => (
-  <Figure layers={FOX[seat % 2]} seat={seat} className={ghost ? 'tf-fox tf-ghost' : 'tf-fox'} />
+// Each fox wears the shape of its prints on its forehead.
+const MARKS = ['M24 15.4a3 3 0 1 0 .01 0z', 'M24 15l3.5 6h-7z'];
+
+/** A fox in its seat's color. `ghost` previews where a planned route ends. */
+export const Fox = ({
+  seat,
+  ghost,
+  mood,
+}: {
+  seat: number;
+  ghost?: boolean;
+  mood?: AnimalMood;
+}) => (
+  <span className={ghost ? 'tf-fox tf-ghost' : 'tf-fox'} data-piece={`fox${seat}`}>
+    <Animal name="fox" seat={seat} mood={mood} />
+    <svg className="tf-mark" viewBox="0 0 48 48" aria-hidden="true">
+      <path d={MARKS[seat % 2]} />
+    </svg>
+  </span>
 );
 
 export const Egg = () => <Figure layers={EGG} className="tf-egg" />;

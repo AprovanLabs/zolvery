@@ -339,6 +339,24 @@ it("fills the body of the kit's figures with the color asked for", async () => {
   expect((await at('#0000ff'))[0]).toEqual([0, 0, 255]);
 });
 
+it("fills an animal's fur and mixes its lighter fur with paper", async () => {
+  const draw = a.app.services.get(BOARD_ART);
+  const dir = join(a.app.config.distDir, 'games', GAME_ART);
+  mkdirSync(dir, { recursive: true });
+  const figures = new Map(await figureArt());
+  writeFileSync(join(dir, 'happy-bear.rgba'), figures.get('happy-bear')!);
+  const marks = [
+    { image: 'figure:happy-bear', fill: '#0000ff', width: 0, paths: [], box: [0, 0, 48, 48, 0] },
+  ];
+  const px = decodeSquare(await draw.picture({ marks: marks as any, w: 48, h: 48 }, 1), 48)!;
+  const at = (x: number, y: number) => [...px.subarray((y * 48 + x) * 3, (y * 48 + x) * 3 + 3)];
+  expect(at(24, 16)).toEqual([0, 0, 255]);
+  // Beside the nose, on the muzzle.
+  const [r, , b] = at(18, 34);
+  expect(Math.abs(r - 255 * 0.65)).toBeLessThan(12);
+  expect(b).toBeGreaterThan(245);
+});
+
 it('keeps pictures apart when their resized copies outgrow the room for them', () => {
   const solid = (v: number) =>
     artImage(packPixels(Buffer.alloc(ART_SIDE * ART_SIDE * 4, Buffer.from([v, 0, 255 - v, 255]))));

@@ -9,7 +9,7 @@ const lead = (s: any) => { const t = tally(s.stall, s.picks); return t.score - t
 
 export default widgetVideo({
   concept: 'home',
-  hook: 'Behind the monkey with five picks left',
+  hook: 'Catch up to the monkey stealing mangoes',
   caption: 'A monkey snatches the best mango beside each one you pick. Plan ahead to come out on top.',
   caps: ['The monkey grabs a mango beside yours', 'Play a move of something else', 'Finish with more than the monkey'],
   seed: 69, at: 4, n: [3, 1, 3], other: 'island-bridges',

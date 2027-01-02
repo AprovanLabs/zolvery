@@ -1,0 +1,71 @@
+.own-trumps {
+  gap: 6px;
+}
+.own-trumps .ot-table {
+  padding-block: 6px 10px;
+}
+.ot-trump {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ot-trump > span {
+  display: inline-flex;
+}
+.ot-trump .z-suit {
+  width: 1.15em;
+  height: 1.15em;
+}
+.ot-felt {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: var(--z-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ot-felt[data-wide] {
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+}
+.ot-pile {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+}
+.ot-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+.ot-under {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 74px;
+}
+.ot-under > div {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.ot-beneath {
+  padding-left: 12px;
+  border-left: 2px solid var(--z-faint);
+}
+.ot-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.ot-felt[data-wide] .ot-under {
+  height: 90px;
+}

@@ -78,13 +78,15 @@ Colors come from the shared tones and accents. Where a color is part of the rule
 
 1. A drawing in `art` on `defineMini`.
 2. A picture in the game's `art/` folder.
-3. One of the drawings `<Figure>` knows, such as `'crown'` or `'tree'`.
+3. One of the drawings `<Figure>` knows, such as `'crown'`, `'tree'`, or `'fox'`.
+
+Every animal `<Animal>` knows is also a figure, and both draw the same picture. Its plain name draws it calm. Put its mood in front for another face: `'happy-fox'` is `<Animal name="fox" mood="happy" />`, and `'sad-fox'` looks sad. An entry in `things` named `fox` describes the fox in every mood. [Least Pleased](../games/least-pleased/mini.ts) draws its animals this way.
 
 On a cell, `art` lies under any piece, and the piece is drawn smaller so the edge of the drawing shows around it. `faint` fades it. On a stat, `art` grows into spare room, up to 56 points. In a scene, `{ art, at, size, dim }` draws one in a square centered on `at`. It is silent, so put a spot with words over it.
 
 With a figure or a picture from `art/`, a piece's `label` sits in a badge in its corner, a cell's `text` is written in ink over the middle of the drawing, and a cell's `note` gets a tag of its own.
 
-Figures and recolorable pictures keep the colors they have in the full game. On a piece they take its `seat` or `tone`, on a stat its `tone`, and on a card its `tone` when that is a seat or a named color. To choose a color anywhere, write `art: { name: 'crown', tone: 'accent' }`. `tone` there, and `fill` and `line` in a scene, also take an exact color such as `'#d9a877'` to match the game's art.
+Figures, animals, and recolorable pictures keep the colors they have in the full game. On a piece they take its `seat` or `tone`, on a stat its `tone`, and on a card its `tone` when that is a seat or a named color. To choose a color anywhere, write `art: { name: 'crown', tone: 'accent' }`. `tone` there, and `fill` and `line` in a scene, also take an exact color such as `'#d9a877'` to match the game's art.
 
 For art of your own, put square `.svg` or `.png` files in the game's `art/` folder. `art/rosette.svg` is `<Figure art="rosette" />` in `game.tsx` and `art: 'rosette'` in `mini.ts`. Give an SVG a `viewBox` and fixed colors, since CSS variables don't reach it. A game holds up to 64 pictures and 128 KB in all, apart from the 40 other files a game may have. The build turns them into pixels, and the rules never see them.
 
@@ -130,6 +132,7 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniBid(ctx, { bids, bid, pass, suits })` gives the bids on offer and their moves. With `suits`, a menu asks for the suit after the bid.
 - `miniRecap(ctx, { prompt, columns, rows, next })` gives the scores of a finished hand and the button for the next one.
 - `miniPush(board, { prompt, walker, block, floor })` is the whole view of a game made with `pushBoard(...).game(...)`. One tap steps, pushes, or walks to any open cell.
+- `miniBouts(ctx, { hand, bouts, can, defend, attack })` gives the attacks, hand, and moves of a game of attack and defense. With `reply` and `follow(card, next)`, one card answers and another attacks. `miniShed(ctx, left, out)` shows the cards each player holds and who got out, and `miniShedRecap(ctx, hands, out)` ends the game.
 
 With `puzzle` on the view, Undo, Clear, Check, and Hint are offered in the menu. Controls the view's own moves already offer are left out. Both helpers take `reset` for Start over, `without` to drop controls, `at` to put one on a target of your own, and `says` to word one. Undo in a `sheetPuzzle` takes back the fills made in that widget or by voice, and a hint starts its history over. After a check, the prompt says what it found.
 

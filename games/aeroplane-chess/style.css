@@ -1,0 +1,45 @@
+.ac-hangar {
+  fill: color-mix(in srgb, var(--ac, var(--z-faint)) 20%, white);
+  stroke: color-mix(in srgb, var(--ac, var(--z-faint)) 65%, var(--z-ink));
+  stroke-width: 2px;
+}
+.aero .z-course-spot[data-tinted] {
+  fill: color-mix(in srgb, var(--z-spot) 70%, white);
+}
+.aero .z-course-stop[data-faint] {
+  opacity: 0.6;
+}
+.ac-plane {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.ac-plane .z-figure {
+  --z-fig: calc(var(--z-c) * 0.92);
+}
+.ac-plane[data-base] .z-figure {
+  --z-fig: calc(var(--z-c) * 1.5);
+}
+.ac-plane b {
+  position: absolute;
+  right: -4%;
+  bottom: -4%;
+  min-width: 1.35em;
+  padding: 0 0.2em;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 1em;
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font-size: max(11px, calc(var(--z-c) * 0.34));
+  line-height: 1.3;
+  text-align: center;
+}
+.ac-plane[data-base] b {
+  right: -30%;
+  bottom: -25%;
+}
+.aero .z-course-pen {
+  display: none;
+}

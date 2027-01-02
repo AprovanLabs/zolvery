@@ -9,7 +9,7 @@ import { useSteady } from './steady';
 
 export * from './abilities';
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
-export * from './animal';
+export { Animal, type AnimalMood, type AnimalName } from './animal';
 export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
 export * from './battle';
@@ -17,6 +17,7 @@ export * from './beat';
 export * from './bidding';
 export * from './blocks';
 export { useBoardMotion } from './board';
+export * from './bouts';
 export * from './cards';
 export * from './chess';
 export * from './council';

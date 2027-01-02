@@ -86,8 +86,8 @@ const PACES = [
   {
     value: 'unhurried',
     label: 'Turn-based',
-    about: `Play anytime and send moves over chat. Up to ${UNHURRIED_DAYS} days a turn.`,
-    icon: 'chat',
+    about: `Play whenever you like. Up to ${UNHURRIED_DAYS} days a turn.`,
+    icon: 'hourglass',
   },
 ] as const;
 
@@ -208,7 +208,9 @@ function Mine({
 /** The catalog with the games outside it that this player may open. */
 function useAllGames(games: GameSummary[]) {
   const { actor } = useSession();
-  const more = useLoad(actor.id ?? '', async () => (actor.id ? unlisted(actor.id) : []));
+  const more = useLoad(actor.id ?? '', async () => (actor.id ? unlisted(actor.id) : []), {
+    renew: 0,
+  });
   return more.status === 'ready' && more.data.length ? [...games, ...more.data] : games;
 }
 

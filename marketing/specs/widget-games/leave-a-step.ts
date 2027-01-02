@@ -6,7 +6,7 @@ const show = (e: MiniStep) => `${e.a.levels[e.move[1].from]}>${e.a.levels[e.move
 
 export default widgetVideo({
   concept: 'friends',
-  hook: 'Use the step your friend just left behind',
+  hook: 'Climb the steps your friend leaves behind',
   caption: 'Each square rises when someone steps off it. Race a friend to the fourth level from your home screen.',
   caps: ['Climb up to the third level', 'Theo leaves a fourth level behind him', 'Step onto it in the app to win'],
   seed: 3,
