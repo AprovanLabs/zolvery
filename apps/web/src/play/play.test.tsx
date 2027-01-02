@@ -131,7 +131,7 @@ describe('setup', () => {
         region: choice('Region', 'Mixed', 'South America'),
       },
     });
-    const said = (settings: object) => summarize(m, choicesFor(m, { settings }));
+    const said = (settings: Record<string, string>) => summarize(m, choicesFor(m, { settings }));
     expect(said({})).toEqual(['Easy']);
     expect(said({ rounds: '5', region: 'South America' })).toEqual([
       'Easy',
