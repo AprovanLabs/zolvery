@@ -113,6 +113,8 @@ export default defineMini<State>({
         to: small ? `go:${k}` : at(me, to),
         move: ['move', from] as [string, number],
         step: from,
+        enters: from === START,
+        ends: [at(me, from), at(me, to)],
         hits: hit,
         a11y: {
           label: `${what} ${where}${hit ? ' and capture' : ''}`,

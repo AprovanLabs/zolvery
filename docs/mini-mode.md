@@ -127,8 +127,8 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniGrid(rows, cols, cell, more)` builds a grid.
 - `miniPlaces(cols, rows, at)` and `miniChain(order, loop)` build tracks.
 - `miniButton(label, move, id, a11y)` returns a `part` and its `moves`.
-- `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race. Add `step` and `hits` to each move to mark the leading piece, the rearmost, and captures.
-- `miniCourse(race, state, ctx, { layout })` gives the whole view of a race run by `courseRace`, with buttons where the board is too fine to tap. `courseSummary(race, state, ctx, { layout })` gives its summary.
+- `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race. Add `step` and `hits` to each move to mark the leading piece, the rearmost, and captures. For voice control, `enters` marks a move that brings a waiting piece on, `ends` gives where the piece starts and stops, and `by` and `both` give the count where dice are played one by one. A race that builds its own moves gets the same facts from `miniRaceFacts()`, as [Backgammon](../games/backgammon/mini.ts) does.
+- `miniCourse(race, state, ctx, { layout })` gives the whole view of a race run by `courseRace`, with buttons where the board is too fine to tap. Voice control gets both ends of every move on the board and facts such as "moves 4 forward". `courseSummary(race, state, ctx, { layout })` gives its summary.
 - `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts. It follows a `judge` in `rules`, as `rankRules` and `matchRules` give, and a null `winner` for a tied trick.
 - `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`, and a `puzzle` for its controls. Pass `unit` as `useSheet` takes it, and `wrong` when a check counts something other than cells. A view that makes its own moves can take only `puzzle`.
 - `miniSteps(steps, { from })` gives the same for a `stepPuzzle`. Spread its result into the view. `from` keeps the steps before it, as in a puzzle of several rounds.
@@ -250,7 +250,7 @@ When several taps make one move, the one called Undo names it and keeps the name
 
 A move with `confirm: true` takes its reason from a fact about its cost or from the question in `ask`. Moves in the `'menu'` target and menus that ask which move, such as "What will you do?", get none from that.
 
-Say the rest, as facts this player can see. Leave out advice and anything hidden.
+Say the rest, as facts this player can see. Leave out advice and anything hidden. The decision model is poor at arithmetic and ranking, so work those out: write "moves 4 forward" beside "from 13 to 17".
 
 - What each piece, shaded cell, and colored key means, and how custom art looks.
 - Where places on a track are, and what a scene shows.

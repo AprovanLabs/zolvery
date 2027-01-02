@@ -16,6 +16,7 @@ import { BINARY, type Faces, type Race, sumDice } from '../play/dice';
 import type { Sheet, Steps } from '../play/sheet';
 import { judgeTrick } from '../play/tricks';
 import type { Link, Places } from '../ui/points';
+import { fitFacts, type MiniRaceMove, miniRaceFacts } from './racefacts';
 import type {
   MiniA11y,
   MiniCell,
@@ -93,22 +94,28 @@ export function miniButton(
  */
 export function miniRace(
   race: Race,
-  ctx: Pick<MiniContext, 'me' | 'myTurn' | 'result'>,
+  ctx: Pick<MiniContext, 'me' | 'myTurn' | 'result' | 'voice'>,
   o: {
     faces?: Faces;
     most?: number;
     /**
      * `step` is how far along its path the moving piece is, so the leading
-     * and rearmost can be told apart. `hits` marks a move that captures.
+     * and rearmost can be told apart. `hits` marks a move that captures and
+     * `enters` one that brings a waiting piece onto the board. `by` is the
+     * count a move plays where dice are played one by one, and `both` the dice
+     * it spends together. Voice control reads `ends`, where the piece starts
+     * and stops on the board, in place of `to`.
      */
-    moves: {
+    moves: (MiniRaceMove & {
       to: MiniTarget;
       move: Move;
       from?: MiniTarget;
+      ends?: [from: MiniTarget, to: MiniTarget];
       a11y?: string | MiniA11y;
-      step?: number;
       hits?: boolean;
-    }[];
+    })[];
+    /** What a piece is called and how a count reads. */
+    names?: { one?: string; face?(by: number): string };
     total?: (dice: readonly number[]) => number;
     /** The move that throws. Defaults to `['roll']`. Null leaves throwing out. */
     roll?: Move | null;
@@ -127,8 +134,22 @@ export function miniRace(
     if (live) {
       const steps = o.moves.flatMap((m) => (m.step === undefined ? [] : [m.step]));
       const [front, back] = [Math.max(...steps), Math.min(...steps)];
-      for (const { step, hits, ...m } of o.moves) {
+      const spoken = ctx.voice ? miniRaceFacts(o.moves, o.names) : [];
+      for (const [i, { step, hits, enters, by, both, ends, ...m }] of o.moves.entries()) {
         const a = typeof m.a11y === 'string' ? { label: m.a11y } : (m.a11y ?? {});
+        if (ctx.voice) {
+          const told = fitFacts([
+            ...spoken[i],
+            ...(a.about ?? []),
+            hits && !a.thing && 'captures a piece',
+          ]);
+          const path = ends && ends[0] !== ends[1] ? { ...m, from: ends[0], to: ends[1] } : m;
+          moves.push({
+            ...path,
+            a11y: { icon: hits ? 'attack' : 'move', ...a, ...(told.length ? { about: told } : {}) },
+          });
+          continue;
+        }
         const about = [
           ...(a.about ?? []),
           hits && !a.thing && 'captures a piece',
