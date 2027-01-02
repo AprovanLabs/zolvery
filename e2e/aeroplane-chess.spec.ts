@@ -46,7 +46,7 @@ async function play(game: FrameLocator, press: (l: Locator) => Promise<void>) {
 const step = (page: Page) =>
   page.frames()[1].evaluate((hold) => document.querySelector<HTMLElement>(hold)?.click(), HOLD);
 
-test('plays Aeroplane Chess against computer players @phone', async ({ page, isMobile }) => {
+test('plays Airplane Race against computer players @phone', async ({ page, isMobile }) => {
   const { game, errors, status } = await open(page, '3');
   await expect(game.locator('.z-seat')).toHaveCount(3);
   await expect(game.locator(HOLD).first()).toBeVisible({ timeout: 20_000 });
@@ -77,7 +77,7 @@ test('rolls by hand when automatic rolling is off', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('finishes a game of Aeroplane Chess', async ({ page }) => {
+test('finishes a game of Airplane Race', async ({ page }) => {
   test.setTimeout(90_000);
   const { errors, status } = await open(page, '2', true);
   const again = page.getByRole('button', { name: 'Play again' });
@@ -89,4 +89,15 @@ test('finishes a game of Aeroplane Chess', async ({ page }) => {
   await again.click();
   await expect(again).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test('finds Airplane Race by its new and old names @phone', async ({ page }) => {
+  const row = page.locator('.rows a[href="/play/aeroplane-chess"]').first();
+  for (const q of ['Airplane Race', 'Aeroplane Chess']) {
+    await page.goto(`/?q=${encodeURIComponent(q)}`);
+    await expect(row).toContainText('Airplane Race');
+  }
+  await row.click();
+  await expect(page).toHaveTitle(/Airplane Race/);
+  await expect(page.locator('.entry-head')).toContainText('Airplane Race');
 });

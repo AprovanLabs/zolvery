@@ -27,7 +27,7 @@ async function arranged(mine: number[], theirs: number[], die: number) {
 /** The step of the second of two players on the first player's step `k`. */
 const foe = (k: number) => (k + 18) % 36;
 
-describe('aeroplane chess', () => {
+describe('airplane race', () => {
   it('leaps between squares of one color', () => {
     for (let q = 0; q < 4; q++) {
       const r = routeFrom(q);

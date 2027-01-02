@@ -40,7 +40,7 @@ const scenes: Record<string, Scene> = {
 
 export default video({
   hook: 'Land on the star to fly across the board',
-  caption: 'Aeroplane Chess comes from China. Up to four players race their planes into the center of the board.',
+  caption: 'This board game comes from China. Up to four players race their planes into the center of the board.',
   takes: { a: film(scenes.a), b: film(scenes.b), c: film(scenes.c) },
   parts: [
     { take: 'a', ...follow(2), cap: 'Land on your color to leap ahead' },
