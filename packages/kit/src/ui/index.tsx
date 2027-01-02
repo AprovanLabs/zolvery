@@ -37,6 +37,7 @@ export { type Edge, EdgeBoard, type EdgeCell } from './edges';
 export * from './field';
 export * from './figure';
 export { Beside, Board, Choice } from './frame';
+export * from './freeplay';
 export * from './grid';
 export * from './mahjong';
 export * from './map';

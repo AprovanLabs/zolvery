@@ -343,6 +343,12 @@ The kit plays sounds by itself for pieces in a `Grid`, cards, dice, presses, ref
 - For games with another flow, take single pieces: `sportClock`, `court`, `arcs` for flights with height or curve, and the movement, control, and possession methods of `teamSport`, which accept extra balls from `sport.newBall()`.
 - `useRealtime({ glide: sport.glide(), ...sportSounds(sport, me) })` sounds passes, shots, catches, steals, dashes, bumps, goals, and the clock. Swap single sounds with options such as `{ pass: 'throw', shot: 'throw', bump: 'bounce', dash: false }`, add a `move` loop such as `'gliding'`, and put the game's own extra sounds in its `sounds` option.
 
+### Free-for-all arenas
+
+- For a real-time game where everyone plays for themselves in rounds, create `freeForAll({ court, radius, speed, dash })` once at the top of the file. Spread `start({ goal, seconds, seats }, random)` into state and place everyone with `lineUp(s, spots)`. In `tick`, call `read` and `tick`, and line up again on `restart`. `move`, `dash`, `dashing`, `separate`, and `tidy` work as in `teamSport`.
+- `knock(s, i, from)` takes a runner out and scores without stopping play. `settle(s)` ends the round once one side is left, and the match when that wins it. `aim(s, i, { push, was, far, ok })` picks a rival to throw at. Bots answer with `freePad(seat, x, y, 'main')`.
+- `returnFlight({ speed, range, hang })` flies a throw out and back to its owner, and `recall` turns it early. `pickupField({ kinds, every })` lays power-ups on the field. Draw players with `<FreeRunner>`, which marks each with a shape of its own, and put `<SeatKey seat>` in the `notes` of `<Seats>` to show the same shape there.
+
 ### Mallets and pucks
 
 - For air hockey and other games where a dragged mallet strikes a puck, create `malletTable({ width, height, corner, mouth, puck, mallet })` once at the top of the file. Keep `table.place()` mallets and a `table.rest()` puck in state, run the match with `sportClock`, and call `table.step(puck, mallets, pads)` in `tick` with each seat's `readPad`.
