@@ -144,8 +144,9 @@ describe('from the server', () => {
     ]);
     for (const g of r.got) {
       expect(g.method).toBe('POST');
+      expect(g.headers['x-zolvery-signature']).toBeUndefined();
       expect(g.headers['content-type']).toBe('application/json');
-      expect(g.headers['x-zolvery-signature']).toBe(
+      expect(g.headers['x-hub-signature-256']).toBe(
         `sha256=${createHmac('sha256', SECRET).update(g.raw).digest('hex')}`,
       );
       expect(g.raw.toString()).not.toContain(s.ids.ann);

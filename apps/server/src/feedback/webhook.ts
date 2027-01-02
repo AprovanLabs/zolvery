@@ -26,7 +26,7 @@ export interface FeedbackEvent {
   screenshotUrl: string | null;
 }
 
-export const SIGNATURE = 'X-Zolvery-Signature';
+export const SIGNATURE = 'X-Hub-Signature-256';
 
 /** The value of the signature header for this exact body. */
 export const signature = (secret: string, body: string) =>
@@ -85,7 +85,7 @@ export function feedbackWebhook(
     try {
       const res = await fetcher(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', [SIGNATURE]: signature(secret, body) },
+        headers: { 'Content-Type': 'application/json', [SIGNATURE]: signature(secret, body) },
         body,
         // A redirect could carry feedback somewhere the operator didn't choose.
         redirect: 'manual',

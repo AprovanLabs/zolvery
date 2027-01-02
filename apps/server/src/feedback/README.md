@@ -23,7 +23,7 @@ With only one of the two, or an unusable address, the webhook stays off and the 
 ```http
 POST <FEEDBACK_WEBHOOK_URL>
 Content-Type: application/json
-X-Zolvery-Signature: sha256=<hex>
+X-Hub-Signature-256: sha256=<hex>
 ```
 
 ```json
@@ -52,7 +52,7 @@ Reported mistakes arrive the same way. The body doesn't mark them or carry the p
 
 ### Checking the signature
 
-`X-Zolvery-Signature` is `sha256=` followed by the lowercase hex HMAC-SHA256 of the raw request body, keyed with `FEEDBACK_WEBHOOK_SECRET`. Check it against the bytes received, before parsing them.
+`X-Hub-Signature-256` is `sha256=` followed by the lowercase hex HMAC-SHA256 of the raw request body, keyed with `FEEDBACK_WEBHOOK_SECRET`, in the same format GitHub webhooks use. Check it against the bytes received, before parsing them.
 
 ```js
 import { createHmac, timingSafeEqual } from 'node:crypto';
