@@ -18,7 +18,14 @@ import { ARENAS, CX, clear, field, type Ground, ground, H, MID, SIZE, shove, W }
 
 export const RATE = 60;
 export const RUN = 270;
-export const DASH = 11;
+export const DASH = 12;
+export const DASH_SPEED = 680;
+/** How near a dashing player's path must pass a rival to bonk them. */
+export const ZIP = 36;
+/** Furthest a rival may be for a dash to reach them. */
+export const ZIP_FAR = Math.round((DASH * DASH_SPEED) / RATE) + 16;
+/** Steps the streak of a dash lingers once it ends. */
+export const STREAK = 16;
 export const REST = 90;
 export const RANGE = 400;
 export const THROW = 600;
@@ -81,6 +88,8 @@ export const EV = {
   pop: 10,
   gift: 11,
   burst: 12,
+  zip: 13,
+  bump: 14,
 };
 
 export interface Spinner extends ReturnThrow {
@@ -116,6 +125,10 @@ export interface Hand {
   c: number;
   /** Chance for computer players, drawn at each catch. */
   l: number;
+  /** The streak of the latest dash: where it began, where it ended, and steps left to show it. */
+  m?: [number, number, number, number, number];
+  /** The way a dash went through this player, when one bonked them. */
+  g?: [number, number];
 }
 
 export interface State extends FreeState {
@@ -142,7 +155,7 @@ export const sport = freeForAll<State>({
   radius: SIZE,
   speed: RUN,
   grip: 0.3,
-  dash: { speed: 680, time: DASH / RATE, rest: REST / RATE },
+  dash: { speed: DASH_SPEED, time: DASH / RATE, rest: REST / RATE },
   ready: 1,
   pause: 1.8,
   overtime: OVERTIME,
@@ -296,12 +309,51 @@ export const closeBy = (s: State, i: number) =>
     (j) => gap(s.p[i], s.p[j]) < SWAT && clear(groundOf(s), s.p[i], s.p[j], 0),
   );
 
+/** A rival dashing at player `i`, or -1. */
+export function incoming(s: State, i: number) {
+  const p = s.p[i];
+  for (const n of sport.foes(s, i)) {
+    const o = s.p[n];
+    if (o.dash <= 0) continue;
+    const e = gap(p, o) || 1;
+    const v = Math.sqrt(o.vx * o.vx + o.vy * o.vy) || 1;
+    if (e < ZIP_FAR + 20 && ((p.x - o.x) * o.vx + (p.y - o.y) * o.vy) / (e * v) > 0.8) return n;
+  }
+  return -1;
+}
+
+/** The rival a dash by player `i` along `push` would go for, or -1. */
+export function dashTarget(s: State, i: number, push: Point) {
+  const p = s.p[i];
+  let [dx, dy] = push;
+  let m = Math.sqrt(dx * dx + dy * dy);
+  if (m < 0.2) {
+    dx = p.fx;
+    dy = p.fy;
+    m = 1;
+  }
+  let best = -1;
+  let top = 0.85;
+  for (const j of sport.foes(s, i)) {
+    const q = s.p[j];
+    const d = gap(p, q) || 1;
+    if (d > ZIP_FAR) continue;
+    const c = ((q.x - p.x) * dx + (q.y - p.y) * dy) / (d * m);
+    if (c > top && clear(groundOf(s), p, q, 0)) {
+      top = c;
+      best = j;
+    }
+  }
+  return best;
+}
+
 /** What the main button does for player `i` now. */
 export function action(s: State, i: number): 'Throw' | 'Swat' | 'Recall' {
   if (s.p[i].out) return 'Throw';
   if (!armed(s, i)) return 'Recall';
   if (s.h[i].a > 0) return 'Throw';
   if (closeBy(s, i) >= 0) return 'Swat';
+  if (incoming(s, i) >= 0) return 'Swat';
   const t = threat(s, i, 16);
   return t && t.soon <= GUARD && t.ball.k !== GIANT ? 'Swat' : 'Throw';
 }
@@ -381,7 +433,7 @@ function launch(s: State, i: number, r: Random) {
   did(s, i, quick ? EV.quick : EV.throw);
 }
 
-type Hits = [victim: number, by: number][];
+type Hits = [victim: number, by: number, zip?: [number, number]][];
 
 function swat(s: State, i: number, hits: Hits) {
   const p = s.p[i];
@@ -412,7 +464,8 @@ function sweep(s: State, i: number, hits: Hits) {
     did(s, i, EV.block);
     tell(s, i, EV.block);
   }
-  for (const j of sport.foes(s, i)) {
+  // A dash under way does the bonking itself.
+  for (const j of p.dash > 0 ? [] : sport.foes(s, i)) {
     const q = s.p[j];
     if (gap(p, q) > SWAT + 6 || q.dash > 0 || !clear(groundOf(s), p, q, 0)) continue;
     hits.push([j, i]);
@@ -437,6 +490,80 @@ function knockAway(s: State, b: Spinner) {
 /** Whether a spinner in flight can bonk. */
 export const live = (b: Spinner) => b.leg > 0 && b.k !== -2;
 
+function startDash(s: State, i: number, push: Point) {
+  const p = s.p[i];
+  if (p.rest > 0 || p.out) return;
+  const j = dashTarget(s, i, push);
+  let [dx, dy] = push;
+  if (j >= 0) {
+    const to = sport.lead(p, s.p[j], DASH_SPEED, 0.5);
+    dx = to.x - p.x;
+    dy = to.y - p.y;
+  }
+  if (!sport.dash(p, dx, dy)) return;
+  const h = s.h[i];
+  if (h.w < 0) h.w = 0;
+  p.fx = p.vx / DASH_SPEED;
+  p.fy = p.vy / DASH_SPEED;
+  const x = Math.round(p.x);
+  const y = Math.round(p.y);
+  h.m = [x, y, x, y, DASH + STREAK];
+}
+
+/** Stops a dash and sends the player back from rival `j`. */
+function bounce(s: State, i: number, j: number) {
+  const p = s.p[i];
+  const q = s.p[j];
+  const d = gap(p, q) || 1;
+  p.dash = 0;
+  p.vx = ((p.x - q.x) / d) * 600;
+  p.vy = ((p.y - q.y) / d) * 600;
+  const m = s.h[i].m;
+  if (m) s.h[i].m = [m[0], m[1], Math.round(p.x), Math.round(p.y), STREAK];
+  did(s, i, EV.bump);
+}
+
+/** Rivals a dash runs through on its way from `from`. */
+function zip(s: State, i: number, from: SportSpot, hits: Hits) {
+  const p = s.p[i];
+  const v = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || 1;
+  const ux = p.vx / v;
+  const uy = p.vy / v;
+  const tip = { x: p.x + ux * 12, y: p.y + uy * 12 };
+  for (const j of sport.foes(s, i)) {
+    const q = s.p[j];
+    if ((q.x - from.x) * ux + (q.y - from.y) * uy < 0) continue;
+    if (gapToLine(q, from, tip) > ZIP || !clear(groundOf(s), p, q, 0)) continue;
+    const o = s.h[j];
+    if (q.dash > 0) {
+      bounce(s, i, j);
+      bounce(s, j, i);
+      tell(s, i, EV.bump);
+      return;
+    }
+    if (o.w > 0) {
+      bounce(s, i, j);
+      o.w = 0;
+      q.cool = 10;
+      s.h[i].w = -WHIFF;
+      did(s, j, EV.block);
+      tell(s, j, EV.block);
+      return;
+    }
+    if (hits.some((x) => x[0] === j)) continue;
+    hits.push([j, i, [roundTo(ux), roundTo(uy)]]);
+    if (o.b) {
+      bounce(s, i, j);
+      return;
+    }
+    did(s, i, EV.zip);
+    // Carry on through, clear of the burst.
+    p.dash = Math.max(p.dash, 7);
+    const m = s.h[i].m;
+    if (m) m[4] = p.dash + STREAK;
+  }
+}
+
 function act(s: State, i: number, pad: Pad, r: Random, hits: Hits) {
   const p = s.p[i];
   const h = s.h[i];
@@ -450,8 +577,16 @@ function act(s: State, i: number, pad: Pad, r: Random, hits: Hits) {
 
   const push = sport.push(s, i, pad);
   const facing = [p.fx, p.fy];
-  if (pad.alt && sport.dash(p, push[0], push[1]) && h.w < 0) h.w = 0;
-  if (!sport.dashing(p)) sport.move(p, push[0], push[1], h.w < 0 ? RUN * 0.6 : RUN);
+  const from = { x: p.x, y: p.y };
+  if (sport.dashing(p)) {
+    // The last step of a dash still counts as dashing for what it meets.
+    p.dash++;
+    zip(s, i, from, hits);
+    if (p.dash > 0 && --p.dash === 0 && h.m) {
+      h.m[2] = Math.round(p.x);
+      h.m[3] = Math.round(p.y);
+    }
+  } else sport.move(p, push[0], push[1], h.w < 0 ? RUN * 0.6 : RUN);
 
   if (h.a > 0) {
     const t = s.seats[i];
@@ -577,9 +712,10 @@ function clash(s: State) {
   }
 }
 
-function bonk(s: State, i: number, by: number) {
+function bonk(s: State, i: number, by: number, way?: [number, number]) {
   sport.knock(s, i, by);
   const h = s.h[i];
+  delete h.m;
   h.d = 0;
   h.w = h.q = h.z = h.a = 0;
   h.k = -1;
@@ -591,12 +727,17 @@ function bonk(s: State, i: number, by: number) {
     b.k = b.at = -1;
     if (n >= s.p.length) b.o = -1;
   });
-  tell(s, i, EV.bonk, by);
+  if (way) {
+    h.g = way;
+    // A bonk with a dash readies the next one.
+    s.p[by].rest = 0;
+  }
+  tell(s, i, way ? EV.zip : EV.bonk, by);
 }
 
 function land(s: State, hits: Hits) {
   const done: number[] = [];
-  for (const [i, by] of hits) {
+  for (const [i, by, way] of hits) {
     if (done.includes(i) || s.p[i].out) continue;
     done.push(i);
     const h = s.h[i];
@@ -606,7 +747,7 @@ function land(s: State, hits: Hits) {
       tell(s, i, EV.pop);
       continue;
     }
-    bonk(s, i, by);
+    bonk(s, i, by, way);
   }
 }
 
@@ -616,6 +757,7 @@ export function step(s: State, inputs: readonly unknown[], r: Random) {
   for (const h of s.h) {
     h.e = 0;
     if (h.d < 99) h.d++;
+    if (h.m && --h.m[4] <= 0) delete h.m;
   }
   if (s.note[2] > 0 && --s.note[2] === 0) s.note = [-1, 0, 0, 0];
   if (phase === 'restart') return lineUp(s, r);
@@ -627,6 +769,10 @@ export function step(s: State, inputs: readonly unknown[], r: Random) {
   if (s.rt === CALM) sport.clock.say(s, 'creep', -1, 1.6);
 
   const hits: Hits = [];
+  // Dashes begun together meet each other.
+  pads.forEach((pad, i) => {
+    if (pad.alt) startDash(s, i, sport.push(s, i, pad));
+  });
   for (let i = 0; i < s.p.length; i++) act(s, i, pads[i], r, hits);
   sport.separate(s);
   const g = groundOf(s);
@@ -672,5 +818,12 @@ export function step(s: State, inputs: readonly unknown[], r: Random) {
     tell(s, i, EV.gift, k);
   }
 
-  if (sport.settle(s, s.rt > CALM + CREEP + PRICK * 2)) s.boom = s.boom.filter((b) => b[3] <= 0);
+  if (sport.settle(s, s.rt > CALM + CREEP + PRICK * 2)) {
+    s.boom = s.boom.filter((b) => b[3] <= 0);
+    s.p.forEach((p, i) => {
+      const m = s.h[i].m;
+      if (p.dash > 0 && m) s.h[i].m = [m[0], m[1], Math.round(p.x), Math.round(p.y), STREAK];
+      p.dash = 0;
+    });
+  }
 }

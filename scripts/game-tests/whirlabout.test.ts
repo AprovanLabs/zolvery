@@ -4,7 +4,7 @@ import { play } from 'zolvery/test';
 import { ARENAS, ground, shove } from '../../games/whirlabout/arenas';
 import { choose } from '../../games/whirlabout/bot';
 import { game } from '../../games/whirlabout/game';
-import { type State, start, step } from '../../games/whirlabout/play';
+import { EV, type State, start, step } from '../../games/whirlabout/play';
 
 function luck(n: number): Random {
   const next = () => {
@@ -50,6 +50,22 @@ it('plays better on hard than on easy', () => {
     if (s.scores[g % 2] > s.scores[1 - (g % 2)]) won++;
   }
   expect(won).toBeGreaterThan(5);
+});
+
+it('dashes through rivals now and then', () => {
+  let zips = 0;
+  let bonks = 0;
+  for (let g = 0; g < 4; g++) {
+    const r = luck(300 + g * 7919);
+    match(start('usual', 'mix', 4, r), r, ['hard', 'hard', 'medium', 'medium'], (q) => {
+      for (const h of q.h) {
+        if (h.e === EV.zip) zips++;
+        if (h.e === EV.bonk) bonks++;
+      }
+    });
+  }
+  expect(zips).toBeGreaterThan(0);
+  expect(zips).toBeLessThan(bonks / 2);
 });
 
 it('keeps players out of hedges and the state small in every arena', () => {

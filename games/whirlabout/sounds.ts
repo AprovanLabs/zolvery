@@ -23,9 +23,16 @@ export function lawnSounds(me: Seat | null): { sounds: StepSounds<State> } {
       knockLight: (_, now) => hear(now, EV.catch, 0.25) * 0.8,
       twang: (_, now) => hear(now, EV.recall, 0.25) * 0.5,
       swish: (was, now) =>
-        me !== null && now.p[me] && now.p[me].dash > was.p[me].dash
-          ? 0.6
-          : hear(now, EV.swat, 0.3) * 0.7,
+        Math.max(
+          hear(now, EV.swat, 0.3) * 0.7,
+          ...now.p.map((p, i) => (p.dash > (was.p[i]?.dash ?? 0) ? (i === me ? 0.8 : 0.35) : 0)),
+        ),
+      snap: (_, now) => hear(now, EV.zip, 0.7),
+      flutter: (_, now) => {
+        const f = hear(now, EV.zip, 0.6);
+        return f > 0 && { force: f, delay: 60 };
+      },
+      boing: (_, now) => hear(now, EV.bump, 0.5) * 0.8,
       clack: (_, now) => Math.max(hear(now, EV.block, 0.5), hear(now, EV.clash, 0.5) * 0.8),
       brush: (_, now) => hear(now, EV.hedge, 0.3) * 0.6,
       smack: (_, now) => hear(now, EV.bonk, 0.7),

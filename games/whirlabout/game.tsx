@@ -21,7 +21,7 @@ import {
   type ViewProps,
 } from 'zolvery';
 import { ARENAS, CX, H, MID, SIZE, W } from './arenas';
-import { Brambles, Edge, Lawn, Puff, Sign, Whirl } from './art';
+import { Brambles, Edge, Gust, Lawn, Puff, Sign, Streak, Whirl, Zip, ZipMark } from './art';
 import { choose } from './bot';
 import {
   AFTER,
@@ -32,6 +32,8 @@ import {
   CALM,
   CREEP,
   creep,
+  DASH,
+  dashTarget,
   EV,
   FUSE,
   GIANT,
@@ -43,8 +45,10 @@ import {
   PRICK,
   RATE,
   REST,
+  RUN,
   SEEKER,
   type Spinner,
+  STREAK,
   type State,
   SWAT,
   SWING,
@@ -97,8 +101,9 @@ export const game = defineGame({
 
 const GLIDE = sport.glide(['f.*.x', 'f.*.y']);
 const HINT = {
-  touch: 'Drag to run. Throw your spinner, then Recall to pull it back. Dash slips through throws.',
-  keys: 'Move with the arrow keys or mouse. Space or click throws and recalls. E or right-click dashes.',
+  touch:
+    'Drag to run. Throw your spinner, then Recall to pull it back. Dash through a rival to bonk them.',
+  keys: 'Move with the arrow keys or mouse. Space or click throws. E or right-click dashes through rivals.',
 };
 
 const grow = (v: FieldView) => Math.max(1, Math.min(1.3, v.px / 1.5));
@@ -122,6 +127,7 @@ function Figure({
   const swing = h.w > 0 ? 1 - h.w / SWING : -1;
   const size = h.k === GIANT ? 1.1 : 0.78;
   const wind = h.a > 0 ? 1 - h.a / WIND : -1;
+  const dashing = p.dash > 0;
   return (
     <g
       data-player={i}
@@ -167,22 +173,33 @@ function Figure({
         ring={mine ? 'mine' : null}
         dim={h.w < 0}
         held={
-          <g>
-            <circle cx={14} cy={-19} r={6.5} fill="var(--z-ink)" />
-            {has && swing < 0 ? (
-              <g
-                transform={`translate(${24 + (size - 0.78) * 30 - (wind >= 0 ? 22 * wind : 0)} 20)`}
-              >
-                <Whirl
-                  fill={h.q > 0 ? 'var(--z-hold)' : seatColor(i)}
-                  scale={size}
-                  turn={wind >= 0 ? s.t * 30 : 20}
-                />
-              </g>
-            ) : (
-              <circle cx={14} cy={19} r={6.5} fill="var(--z-ink)" />
-            )}
-          </g>
+          dashing ? (
+            <g>
+              <Gust seat={i} k={p.dash / DASH} />
+              {has && (
+                <g transform="translate(44 0)">
+                  <Whirl fill={seatColor(i)} scale={size * 0.85} turn={s.t * 40} />
+                </g>
+              )}
+            </g>
+          ) : (
+            <g>
+              <circle cx={14} cy={-19} r={6.5} fill="var(--z-ink)" />
+              {has && swing < 0 ? (
+                <g
+                  transform={`translate(${24 + (size - 0.78) * 30 - (wind >= 0 ? 22 * wind : 0)} 20)`}
+                >
+                  <Whirl
+                    fill={h.q > 0 ? 'var(--z-hold)' : seatColor(i)}
+                    scale={size}
+                    turn={wind >= 0 ? s.t * 30 : 20}
+                  />
+                </g>
+              ) : (
+                <circle cx={14} cy={19} r={6.5} fill="var(--z-ink)" />
+              )}
+            </g>
+          )
         }
       />
       {h.b > 0 && (
@@ -309,6 +326,8 @@ function noteOf(s: State, me: number | null) {
   const [i, e, , detail] = s.note;
   if (i < 0) return '';
   if (e === EV.bonk) return i === me ? 'Bonked!' : detail === me && me !== null ? '+1' : 'Bonk!';
+  if (e === EV.zip) return i === me ? 'Zipped!' : detail === me && me !== null ? 'Zip! +1' : 'Zip!';
+  if (e === EV.bump) return 'Boing!';
   if (e === EV.block) return 'Blocked!';
   if (e === EV.pop) return 'Pop!';
   if (e === EV.gift) return `${POWERS[detail]}!`;
@@ -327,6 +346,10 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   const to = can && armed(s, me!) ? s.seats[me!].to : -1;
   const main = me !== null && mine ? action(s, me) : 'Throw';
   const [bx, by] = creep(s);
+  const zipTo =
+    can && mine && mine.rest === 0 && mine.dash === 0
+      ? dashTarget(s, me!, [mine.vx / RUN, mine.vy / RUN])
+      : -1;
   const full = s.extra ? OVERTIME * RATE : s.full;
   const creeping = s.rt >= CALM;
 
@@ -400,7 +423,18 @@ export default function View({ me, result }: ViewProps<typeof game>) {
                     <g opacity={0.35}>
                       <SeatEmblem seat={i} x={x} y={y} r={11} fill={seatColor(i)} />
                     </g>
-                    {d < 36 && <Puff x={x} y={y} seat={i} k={d / 36} />}
+                    {d < 36 &&
+                      (s.h[i].g ? (
+                        <Zip
+                          x={x}
+                          y={y}
+                          seat={i}
+                          k={d / 36}
+                          turn={fieldAngle(v, p.x, p.y, s.h[i].g![0], s.h[i].g![1])}
+                        />
+                      ) : (
+                        <Puff x={x} y={y} seat={i} k={d / 36} />
+                      ))}
                   </g>
                 );
               })}
@@ -529,7 +563,23 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         {to >= 0 && mine && main === 'Throw' && (
           <TargetMark data-to={to} at={s.p[to]} from={mine} r={SIZE + 14} />
         )}
-        {s.p.map((p, i) => p.dash > 0 && <SportTrail key={i} ball={p} r={14} from={300} />)}
+        {zipTo >= 0 && mine && (
+          <ZipMark ax={mine.x} ay={mine.y} bx={s.p[zipTo].x} by={s.p[zipTo].y} seat={me!} />
+        )}
+        {s.h.map(
+          ({ m }, i) =>
+            m && (
+              <Streak
+                key={i}
+                ax={m[0]}
+                ay={m[1]}
+                bx={s.p[i].dash > 0 ? s.p[i].x : m[2]}
+                by={s.p[i].dash > 0 ? s.p[i].y : m[3]}
+                seat={i}
+                k={Math.min(1, m[4] / STREAK)}
+              />
+            ),
+        )}
         {s.f.map(
           (b, n) =>
             live(b) && (

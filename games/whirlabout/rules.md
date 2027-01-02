@@ -5,7 +5,7 @@ Throw your spinner, dodge everyone else's, and be the last one standing.
 1. Throw your spinner at a rival. It flies out and comes back to you.
 2. One hit bonks a player out for the rest of the round.
 3. While your spinner is out, press Recall to pull it straight back.
-4. Dash to slip through a throw. Catching your spinner readies your dash again.
+4. Dash through a rival to bonk them, or through a throw to dodge it.
 5. Each bonk scores 1 point. Winning the round scores 1 more.
 
 ## Power-ups
@@ -24,6 +24,8 @@ Trio, Giant, Seeker, and Burst last for three throws.
 - Space or a click throws, recalls, or swats. E, Shift, or a right-click dashes.
 - Your throw aims at the rival in the dashed ring. Run toward another rival to pick them.
 - Up close, Throw becomes Swat. A swat bonks a rival beside you or knocks away an incoming spinner. A miss slows you for a moment.
+- Arrows point at a rival your dash can reach. Bonking someone with a dash, or catching your spinner, readies your dash again.
+- Two dashes that meet bounce apart. Swat as a dash comes at you to knock it back.
 - Move sideways while your spinner is out to bend its way back through a rival.
 - Throw again right after a catch for a faster throw.
 - Hedges stop spinners on the way out. Spinners that collide bounce home.

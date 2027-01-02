@@ -22,13 +22,15 @@ async function tap(page: Page, name: string | RegExp) {
   await hand.up();
 }
 
-/** Remembers brief moments of seat `i`: a dash, a throw, and a bonk. */
+/** Remembers brief moments of seat `i`: a dash, its streak, a throw, and a bonk. */
 const watch = (page: Page, i = 0) =>
   field(page).evaluate((el, i) => {
     const seen: Record<string, boolean> = {};
     (window as any).seen = seen;
     new MutationObserver(() => {
       if (el.querySelector(`[data-player="${i}"][data-dash]`)) seen.dash = true;
+      if (el.querySelector(`[data-streak="${i}"]`)) seen.streak = true;
+      if (el.querySelector('[data-zip]')) seen.zip = true;
       if (el.querySelector(`[data-spinner="${i}"]`)) seen.throw = true;
       if (el.querySelector(`[data-out="${i}"]`)) seen.out = true;
     }).observe(el, { attributes: true, childList: true, subtree: true });
@@ -68,6 +70,7 @@ test('runs, throws, and dashes in Whirlabout @phone', async ({ page, isMobile })
     await page.keyboard.press('e');
   }
   await saw(page, 'dash');
+  await saw(page, 'streak');
   expect(errors).toEqual([]);
 });
 
@@ -116,6 +119,28 @@ test('plays Whirlabout online', async ({ page, browser, baseURL }) => {
   await expect(frameOf(t.guest).getByRole('img', { name: '2 of 6' })).toBeVisible();
   await forfeit(t.guest);
   await expect(page.getByText('You won by forfeit')).toBeVisible();
+  expect(errors).toEqual([]);
+  await t.close();
+});
+
+test('bonks a rival with a dash online', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const errors = watchErrors(page);
+  const t = await seatLive(page, browser, baseURL!, 'whirlabout', {
+    settings: { arena: 'clover', length: 'short' },
+    start: true,
+  });
+  await underWay(page);
+  await watch(page, 1);
+  await watch(t.guest, 1);
+  await page.keyboard.down('ArrowRight');
+  await t.guest.keyboard.down('ArrowLeft');
+  await expect(frameOf(page).locator('[data-zip-mark]')).toBeAttached();
+  await page.keyboard.press('e');
+  await saw(t.guest, 'zip');
+  await page.keyboard.up('ArrowRight');
+  await t.guest.keyboard.up('ArrowLeft');
+  await expect(frameOf(t.guest).getByRole('img', { name: '2 of 6' })).toBeVisible();
   expect(errors).toEqual([]);
   await t.close();
 });
