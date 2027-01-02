@@ -248,6 +248,16 @@ export const TAG_INFO = {
     'brain teaser',
   ),
   matching: t('logic', 'Matching', 'Find pairs and clear them away.', 'pairs', 'tile matching'),
+  'block-pusher': t(
+    'logic',
+    'Block pusher',
+    'Walk around a board and push blocks into place.',
+    'block pushing',
+    'box pushing',
+    'crate puzzle',
+    'pushing puzzle',
+    'warehouse puzzle',
+  ),
 
   // Word
   'word-guessing': t(

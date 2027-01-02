@@ -122,7 +122,7 @@ test.describe('voice control', () => {
     await say('move the', false);
     await expect(pill()).toHaveText(/move the/);
     expect(await frame.boundingBox()).toEqual(before);
-    await say('banana smoothie');
+    await say('jump smoothie');
     await expect(pill()).toContainText("That move isn't available");
     expect(await frame.boundingBox()).toEqual(before);
 
@@ -164,6 +164,58 @@ test.describe('voice control', () => {
     await expect(pill()).toHaveCount(0);
     await toggle().click();
     await expect(pill()).toBeVisible();
+  });
+
+  test('lets background talk pass @phone', async () => {
+    await microphone();
+    let asked = 0;
+    page.on('request', (r) => {
+      if (r.url().endsWith('/api/voice/decide')) asked++;
+    });
+    const talk = async (text: string) => {
+      const answered = page.waitForResponse('**/api/voice/decide');
+      await say(text);
+      await answered;
+      await expect(pill()).not.toHaveAttribute('data-kind', 'hear');
+    };
+    await open('/play/chess?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+
+    await say('did you feed', false);
+    await expect(pill()).toHaveAttribute('data-kind', 'hear');
+    await talk('did you feed the dog yet');
+    await expect(pill()).toHaveText('Listening');
+
+    // A question and a waiting move outlast it.
+    await say('knight');
+    await expect(pill()).toContainText('Which one?');
+    await talk('tell me the truth');
+    await expect(pill()).toContainText('Which one?');
+    await say('move my pawn to e4');
+    await expect(pill()).toHaveAttribute('data-kind', 'go');
+    await talk('is dinner ready');
+    await expect(sq('e4')).toHaveAccessibleName('e4, white pawn');
+    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
+      timeout: 15_000,
+    });
+
+    for (const line of ['did you feed the dog yet', 'tell me the truth', 'is dinner ready'])
+      await talk(line);
+    await talk('I never thought I would see you again');
+    await expect(pill()).toContainText('Lots of background talk');
+    await expect(pill()).toContainText('Tap to talk helps in a noisy room');
+    expect(await fits(page)).toBe(true);
+    await apart().toBe(true);
+    await expect(pill()).toHaveText('Listening for moves', { timeout: 8000 });
+
+    const before = asked;
+    await say('did you feed', false);
+    await say('did you feed the dog yet');
+    await expect(pill()).toHaveText('Listening for moves');
+    await say('move my pawn to d4');
+    await expect(sq('d4')).toHaveAccessibleName('d4, white pawn');
+    expect(asked).toBe(before + 1);
   });
 
   test('keeps the microphone open through a restart @phone', async () => {

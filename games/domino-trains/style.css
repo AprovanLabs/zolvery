@@ -1,0 +1,232 @@
+.dt.z-board {
+  gap: 10px;
+}
+.dt .dt-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  padding: 8px 6px;
+}
+/* The trains keep their room under the count, so the table holds still. */
+.dt-table > * {
+  grid-area: 1 / 1;
+}
+.dt-table:has(.dt-over) .dt-yard {
+  visibility: hidden;
+}
+.dt-yard {
+  --dt-h: calc(30px * var(--z-grow, 1));
+  --dt-gap: 6px;
+  --dt-pad: 14px;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+.dt-yard[data-few] {
+  --dt-h: calc(36px * var(--z-grow, 1));
+  --dt-gap: 10px;
+}
+.dt-yard[data-many] {
+  --dt-h: calc(25px * var(--z-grow, 1));
+  --dt-gap: 4px;
+  --dt-pad: 10px;
+}
+
+/* The hub sits on a rail that every train leaves from. */
+.dt-hub {
+  --z-card-w: calc(var(--dt-h) * 1.05);
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding-right: 10px;
+}
+.dt-hub::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--dt-h) / 2 + var(--dt-pad) / 2);
+  bottom: calc(var(--dt-h) / 2 + var(--dt-pad) / 2);
+  left: calc(50% - 5px);
+  border-left: 4px solid var(--z-ink);
+  translate: -2px 0;
+}
+.dt-hub .z-card {
+  z-index: 1;
+}
+
+.dt-lanes {
+  display: grid;
+  flex: 1;
+  gap: var(--dt-gap);
+  min-width: 0;
+}
+.dt-lane {
+  position: relative;
+  min-width: 0;
+}
+.dt-lane::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: calc(10px + var(--dt-h) * 0.53);
+  border-top: 4px solid var(--z-ink);
+  translate: 0 -2px;
+}
+.dt-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(var(--dt-h) + var(--dt-pad));
+  padding: 0 5px 0 6px;
+  border: var(--z-line-thin) solid transparent;
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  box-shadow: inset 4px 0 0 var(--dt-seat, var(--z-faint));
+  transition: background var(--z-speed);
+}
+.dt-lane[data-target] .dt-row {
+  border-color: var(--z-ink);
+  box-shadow:
+    inset 4px 0 0 var(--dt-seat, var(--z-faint)),
+    var(--z-shadow-sm);
+  cursor: pointer;
+}
+.dt-lane[data-target] .dt-row:is(:hover, :focus-visible),
+.dt-lane[data-over] .dt-row {
+  background: color-mix(in srgb, var(--z-hold) 35%, white);
+}
+.dt-lane[data-target] .dt-row:active {
+  translate: 0 2px;
+}
+.dt-lane[data-aside] .dt-row > * {
+  opacity: 0.6;
+}
+.dt-lane[data-shut] .dt-row {
+  background: none;
+  border-color: var(--z-used);
+  box-shadow: none;
+}
+.dt-who {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  margin-left: 2px;
+}
+
+/* Newest first from the right. Older dominoes wrap out of sight. */
+.dt-track {
+  display: flex;
+  flex: 1;
+  flex-flow: row-reverse wrap;
+  align-content: flex-start;
+  justify-content: flex-end;
+  gap: 20px 1px;
+  min-width: calc(var(--dt-h) * 2);
+  height: calc(var(--dt-h) * 1.1);
+  overflow: hidden;
+}
+.dt-tile {
+  flex: none;
+  width: calc(var(--dt-h) * 2);
+  height: calc(var(--dt-h) * 1.1);
+}
+.dt-lane[data-shut] .dt-track {
+  opacity: 0.7;
+}
+.dt-lane[data-shut][data-aside] .dt-track {
+  opacity: 0.55;
+}
+.dt-word {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.dt-open {
+  padding: 1px 7px 1px 4px;
+  border-radius: var(--z-pill);
+  background: color-mix(in srgb, var(--z-good) 40%, white);
+  color: var(--z-ink);
+}
+.dt-shut {
+  flex: none;
+}
+.dt-end {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: max(28px, var(--dt-h));
+  height: max(28px, var(--dt-h));
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  font: var(--z-font-number);
+  font-size: calc(max(28px, var(--dt-h)) * 0.58);
+}
+.dt-lane[data-shut] .dt-end {
+  border-color: var(--z-faint);
+  background: none;
+  color: var(--z-muted);
+}
+.dt-lane[data-target] .dt-end {
+  border-radius: 8px;
+  background: var(--z-hold);
+}
+
+/* Colors for the higher numbers, beside the kit's own. */
+.dt .z-dom-pips[data-pips="7"] {
+  fill: #0b7285;
+}
+.dt .z-dom-pips[data-pips="8"] {
+  fill: #b0246f;
+}
+.dt .z-dom-pips[data-pips="9"] {
+  fill: #5f6f00;
+}
+.dt .z-card.z-dom[data-face]:is([aria-pressed="true"], [data-selected]) .z-dom-pips,
+.dt .z-dom-laid[data-last] .z-dom-pips {
+  fill: var(--z-ink);
+}
+
+.dt .dt-status {
+  min-height: 2.6em;
+}
+.dt .z-actions {
+  align-items: center;
+}
+
+.dt-over {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 4px;
+}
+.dt-hands {
+  display: grid;
+  gap: 8px;
+}
+.dt-hands li {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+}
+.dt-hands li > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.dt-hands b {
+  font: var(--z-font-number);
+}
+.dt-none {
+  color: var(--z-muted);
+  font-weight: 600;
+}

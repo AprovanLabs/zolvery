@@ -207,6 +207,8 @@ export type PreviewResult =
       frame: string;
       /** Rules program for local play through `previewRules`. */
       rules: string;
+      /** Where the server plays the game's mini view, when it has one. */
+      mini?: string;
       /** How long the server keeps `frame`, when it expires. */
       keepMs?: number;
     };

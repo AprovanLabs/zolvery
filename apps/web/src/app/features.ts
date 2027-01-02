@@ -147,6 +147,8 @@ export interface Slots {
     /** Starts another match that deals this entry. */
     play: (entry: NonNullable<MatchConfig['dealt']>[number]) => void;
   };
+  /** The mini view of a draft in the editor. `path` is where the server plays it. */
+  'preview.mini': { path: string; name: string };
   /** Somewhere else to play, last under the result on a game page. Tables leave it out. */
   'game.next': GameSlot;
   /** A `Section` at the end of a game's details dialog, such as similar games. */

@@ -1,0 +1,39 @@
+// Only mini.ts may import these. Limits on text are strict. Everything below also takes `a11y?: string | MiniA11y`.
+function defineMini<V>(mini: { view(view: V, ctx: MiniContext): MiniView; accent?: Accent; lines?: 0 | 1 | 2; /* Kept for the prompt. */ players?: number; settings?: Settings; things?: Record<string, string | MiniA11y> }): Mini<V>;
+type MiniA11y = { label?: string; /* Up to 80 characters. */ about?: (string | false)[]; /* Up to 5 short facts. */ aliases?: string[]; value?: number; thing?: string };
+interface MiniContext { me: Seat; myTurn: boolean; watching: boolean; /* `view` is then the spectator's. */ seats: number; settings: Settings; turn: Seat[]; result: Result | null; seq: number; daily: boolean }
+interface MiniView { prompt?: string; /* Up to 140 characters. `{1}` names seat 1. */ parts: MiniPart[]; /* At most 8, top to bottom. */ moves: MiniMove[]; scores?: number[]; unit?: string; score?: number | string; /* Solo, up to 12 characters. */ sides?: MiniPiece[]; private?: boolean; puzzle?: any }
+type MiniColor = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink' | 'brown' | 'gray';
+type MiniTone = 'light' | 'dark' | 'hold' | 'accent' | 'good' | 'bad' | 'quiet' | MiniColor | Seat;
+type MiniMark = 'spade' | 'heart' | 'club' | 'diamond' | 'star' | 'crown' | 'flag' | 'check' | 'cross' | 'dot' | 'ring' | 'up' | 'down' | 'left' | 'right' | 'plus' | 'minus' | 'lock' | 'coin' | 'flower';
+type MiniArt = FigureName | { name: FigureName; tone: MiniTone };
+interface MiniPiece { seat?: Seat; tone?: 'light' | 'dark' | 'hold' | MiniColor; shape?: 'disc' | 'square' | 'diamond' | 'cross' | 'ring'; art?: MiniArt; mark?: MiniMark; label?: string; /* 2 characters. */ crowned?: boolean; stones?: number }
+interface MiniCell { piece?: MiniPiece; card?: MiniCard; art?: MiniArt; text?: string; /* 6 characters. */ note?: string; tint?: MiniTone; last?: boolean; won?: boolean; off?: boolean; faint?: boolean }
+type MiniCard = PlayingCard | { label?: string; /* 12 characters. */ sub?: string; mark?: MiniMark; art?: MiniArt; tone?: MiniTone; back?: boolean; dim?: boolean; on?: boolean };
+interface MiniStat { label?: string; /* 16 characters. */ value?: number | string; of?: number; look?: 'number' | 'pips' | 'meter' | 'prize'; tone?: MiniTone; mark?: MiniMark; art?: MiniArt }
+type MiniPart = { id?: string; /* Defaults to the kind. */ optional?: boolean; panel?: boolean } & (
+  | { grid: { rows: number; cols: number; cells: (MiniCell | null)[]; look?: 'tiles' | 'framed' | 'checkered' | 'holes'; flip?: boolean; regions?: number[]; marks?: boolean; clues?: { top?: string[]; left?: string[] } } }
+  | { track: { places: Places; cells: ((MiniCell & { count?: number }) | null)[]; links?: [number, number][]; look?: 'tiles' | 'dots' | 'none' } }
+  | { hand: { cards: MiniCard[]; most?: number; look?: 'cards' | 'tiles' } }
+  | { table: { piles?: { id?: string; card?: MiniCard | null; cards?: MiniCard[]; count?: number; label?: string; value?: number | string; seat?: Seat }[]; trick?: { seat: Seat; card: MiniCard }[]; winner?: Seat; most?: number } }
+  | { dice: { dice: number[]; most?: number; kept?: number[]; total?: boolean | number; look?: 'pips' | 'numbers' } }
+  | { choices: { items?: { id?: string; label: string; /* 40 characters. */ value?: number | string; sub?: string; mark?: MiniMark; art?: MiniArt; seat?: Seat; main?: boolean }[]; range?: { min: number; max: number; step?: number; label?: string; move: MiniMoveCall }; look?: 'buttons' | 'chips' | 'list'; cols?: number; most?: number } }
+  | { stats: MiniStat[] }
+  | { keys: { layout: 'rack' | 'letters' | 'digits' | 'pad'; keys?: string | { key: string; tone?: MiniTone; off?: boolean }[]; cols?: number } }
+  | { roster: { players: (Seat | { seat: Seat; tag?: string; out?: boolean })[] } });
+// An index on the first part that isn't stats, or 'part:id' such as 'hand:3', 'choices:bank', 'keys:5', or 'menu'.
+type MiniTarget = number | string;
+type MiniMove =
+  | { to?: MiniTarget; from?: MiniTarget; path?: MiniTarget[]; move: Move; label?: string; ask?: string; confirm?: boolean }
+  | { auto: Move; label?: string }
+  | { pick: { from: MiniTarget[]; min?: number; max?: number; values?: Json[]; label?: string; move: MiniMoveCall } }
+  | { enter: { length: number; min?: number; as?: 'text' | 'lower' | 'upper' | 'number' | 'indexes'; label?: string; auto?: boolean; move: MiniMoveCall } };
+type MiniMoveCall = Move | [string, any];
+const MINI_INPUT: '$mini'; // Stands in a move's arguments for what was picked, entered, or chosen.
+function miniGrid(rows: number, cols: number, cell: (i: number, row: number, col: number) => MiniCell | null, more?: { look?: 'tiles' | 'framed' | 'checkered' | 'holes'; flip?: boolean; marks?: boolean }): { grid: any };
+function miniPlaces(cols: number, rows: number, at: [col: number, row: number][]): Places;
+function miniChain(order: number[], loop?: boolean): [number, number][];
+function miniButton(label: string, move: Move, id?: string, a11y?: string | MiniA11y): { part: MiniPart; moves: MiniMove[] };
+function miniTrick(ctx: MiniContext, o: { hand: PlayingCard[]; trick: Play[]; play: (card: PlayingCard) => Move; rules?: TrickRules; legal?: PlayingCard[]; most?: number; last?: { plays: Play[]; winner: Seat } | null }): MiniView;
+function miniSheet(s: Sheet, o: { most: number; cols?: number; tools?: { value: number; label: string; mark?: MiniMark }[] }): { parts: MiniPart[]; moves: MiniMove[]; puzzle: any };
+function miniSteps(s: Steps): { puzzle: any };

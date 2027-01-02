@@ -61,6 +61,8 @@ export interface WordListOptions {
   letters?: string;
   /** More words to leave out. */
   drop?: readonly string[];
+  /** The longest rarer word kept. Defaults to `longest`. */
+  rarest?: number;
 }
 
 /** Words of the repository's lists, split into common and rare. */
@@ -94,7 +96,7 @@ export function gatherWords(o: WordListOptions = {}) {
     shortest,
     longest,
     common: sorted.filter((w) => common.has(w)),
-    rare: sorted.filter((w) => !common.has(w)),
+    rare: sorted.filter((w) => !common.has(w) && w.length <= (o.rarest ?? longest)),
   };
 }
 
@@ -105,6 +107,16 @@ export function packWords(words: readonly string[], shortest: number, longest: n
   for (let n = shortest; n <= longest; n++)
     out += `${sorted.filter((w) => w.length === n).join('')}\n`;
   return out;
+}
+
+/** Where the words come from, and the notice their license asks for. */
+export function wordNotice() {
+  const notice = read('anagrams/LICENSE.md');
+  const source = /generated from the (.*?), using American spellings from sizes up to 50\./.exec(
+    notice,
+  );
+  if (!source) throw new Error('The notice of the source word list changed');
+  return { source: source[0], notice: notice.slice(notice.indexOf('Copyright')) };
 }
 
 /**
@@ -118,16 +130,12 @@ export function writeWordList(
 ) {
   const { shortest, longest, common, rare } = gatherWords(o);
   const text = packWords(common, shortest, longest) + packWords(rare, shortest, longest);
-  const notice = read('anagrams/LICENSE.md');
-  const source = /generated from the (.*?), using American spellings from sizes up to 50\./.exec(
-    notice,
-  );
-  if (!source) throw new Error('The notice of the source word list changed');
+  const { source, notice } = wordNotice();
   const license = [
     '# Word list',
     '',
     [
-      `\`words.txt\` holds words of ${shortest} to ${longest} letters ${source[0]}`,
+      `\`words.txt\` holds words of ${shortest} to ${longest} letters ${source}`,
       'Abbreviations, names, and offensive entries were removed.',
       o.letters ? 'So were words with letters the game leaves out.' : '',
       `\`pnpm puzzles ${slug}\` builds it from the lists of other games here.`,
@@ -136,7 +144,7 @@ export function writeWordList(
       .filter(Boolean)
       .join(' '),
     '',
-    notice.slice(notice.indexOf('Copyright')),
+    notice,
   ].join('\n');
   console.log(
     `${common.length} common and ${rare.length} rarer words, ${Math.round(text.length / 1024)} KB`,

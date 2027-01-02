@@ -1,0 +1,20 @@
+.cm-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.cm-side {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.cm-goal {
+  flex: 1;
+  min-width: 0;
+}
+.cm-tries {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}

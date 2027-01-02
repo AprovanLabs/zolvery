@@ -170,7 +170,9 @@ export function Preview({
   const [round, setRound] = useState(0);
   const [more, setMore] = useState(false);
   const [turned, setTurned] = useState(false);
-  const turns = playsSideways(manifest);
+  const [small, setSmall] = useState(false);
+  const mini = small ? build.mini : undefined;
+  const turns = playsSideways(manifest) && !mini;
   const sideways = turns && turned;
   const [live, setLive] = useState<{
     host: LocalHost;
@@ -199,7 +201,7 @@ export function Preview({
       ? localBlock({ manifest, rules: build.rules })
       : null;
   const missing = a.needsContent && !setup.content.trim();
-  const idle = !!blocked || missing;
+  const idle = !!blocked || missing || !!mini;
 
   useEffect(() => {
     let alive = true;
@@ -267,122 +269,140 @@ export function Preview({
   return (
     <div className="ed-preview">
       <div className="ed-toolbar">
-        {manifest.daily?.optional && (
+        {build.mini && (
           <Choose
-            label={simple ? 'Mode' : 'Match'}
-            value={a.daily ? 'daily' : 'free'}
+            label="View"
+            value={mini ? 'mini' : 'full'}
             options={[
-              { value: 'daily', label: 'Daily' },
-              { value: 'free', label: simple ? 'Practice' : 'Ordinary' },
+              { value: 'full', label: 'Full game' },
+              { value: 'mini', label: 'Mini mode' },
             ]}
-            onChange={(v) => set({ daily: v === 'daily' })}
-          />
-        )}
-        {counts.length > 1 && (
-          <Choose
-            label={simple ? 'Players' : 'Seats'}
-            value={a.count}
-            options={counts.map((n) => ({ value: n, label: String(n) }))}
-            onChange={(count) => set({ choices: { ...a.choices, count } })}
-          />
-        )}
-        {(opponents.length > 0 || manifest.hasBot) && (
-          <Choose<string>
-            label={simple || manifest.group ? 'Play' : 'Players'}
-            value={a.watch ? 'watch' : a.count > 1 ? a.choices.opponent : 'you'}
-            options={[
-              ...(a.count > 1
-                ? opponents.map((o) => ({
-                    value: o,
-                    label:
-                      o === 'person'
-                        ? simple
-                          ? 'Pass and play'
-                          : 'Same device'
-                        : `${levelName(o)} ${simple ? 'computer' : 'bot'}`,
-                  }))
-                : [{ value: 'you', label: 'You' }]),
-              ...(manifest.hasBot
-                ? [{ value: 'watch', label: simple ? 'Watch the computer' : 'Watch bots' }]
-                : []),
-            ]}
-            onChange={(v) => {
-              if (v === 'watch') set({ watch: true });
-              else if (v === 'you') set({ watch: false });
-              else
-                set({
-                  watch: false,
-                  choices: { ...a.choices, opponent: v as Choices['opponent'] },
-                });
+            onChange={async (v) => {
+              if (v === 'mini') await renew().catch(() => {});
+              setSmall(v === 'mini');
             }}
           />
         )}
-        {turns && (
-          <Choose
-            label="Phone"
-            value={turned ? 'sideways' : 'upright'}
-            options={[
-              { value: 'upright', label: 'Upright' },
-              { value: 'sideways', label: 'Sideways' },
-            ]}
-            onChange={(v) => setTurned(v === 'sideways')}
-          />
-        )}
-        {settings && simple && (
-          <Button kind="quiet" aria-expanded={more} onClick={() => setMore(!more)}>
-            Settings
-          </Button>
-        )}
-        {live && !idle && !a.watch && !failed && (
-          <RegroupButton manifest={live.build.manifest} host={live.host} />
-        )}
-        {simple ? (
-          <span className="ed-push">
-            <SoundButton />
-            {a.daily ? (
-              <BarButton
-                icon="shuffle"
-                label="Another day"
-                onClick={() => set({ day: addDays(setup.day, 1) })}
-              />
-            ) : (
-              <BarButton
-                icon="restart"
-                label="Restart"
-                onClick={() => set({ seed: randomSeed() })}
+        {!mini && (
+          <>
+            {manifest.daily?.optional && (
+              <Choose
+                label={simple ? 'Mode' : 'Match'}
+                value={a.daily ? 'daily' : 'free'}
+                options={[
+                  { value: 'daily', label: 'Daily' },
+                  { value: 'free', label: simple ? 'Practice' : 'Ordinary' },
+                ]}
+                onChange={(v) => set({ daily: v === 'daily' })}
               />
             )}
-          </span>
-        ) : (
-          <>
-            <span className="ed-seed">
-              <Control label="Seed">
-                <Later value={setup.seed} set={(seed) => set({ seed })} />
-              </Control>
-              <BarButton
-                icon="shuffle"
-                label="New seed"
-                compact
-                onClick={() => set({ seed: randomSeed() })}
+            {counts.length > 1 && (
+              <Choose
+                label={simple ? 'Players' : 'Seats'}
+                value={a.count}
+                options={counts.map((n) => ({ value: n, label: String(n) }))}
+                onChange={(count) => set({ choices: { ...a.choices, count } })}
               />
-            </span>
-            <Control label="Day">
-              <input
-                type="date"
-                value={setup.day}
-                onChange={(e) => isDay(e.target.value) && set({ day: e.target.value })}
+            )}
+            {(opponents.length > 0 || manifest.hasBot) && (
+              <Choose<string>
+                label={simple || manifest.group ? 'Play' : 'Players'}
+                value={a.watch ? 'watch' : a.count > 1 ? a.choices.opponent : 'you'}
+                options={[
+                  ...(a.count > 1
+                    ? opponents.map((o) => ({
+                        value: o,
+                        label:
+                          o === 'person'
+                            ? simple
+                              ? 'Pass and play'
+                              : 'Same device'
+                            : `${levelName(o)} ${simple ? 'computer' : 'bot'}`,
+                      }))
+                    : [{ value: 'you', label: 'You' }]),
+                  ...(manifest.hasBot
+                    ? [{ value: 'watch', label: simple ? 'Watch the computer' : 'Watch bots' }]
+                    : []),
+                ]}
+                onChange={(v) => {
+                  if (v === 'watch') set({ watch: true });
+                  else if (v === 'you') set({ watch: false });
+                  else
+                    set({
+                      watch: false,
+                      choices: { ...a.choices, opponent: v as Choices['opponent'] },
+                    });
+                }}
               />
-            </Control>
+            )}
+            {turns && (
+              <Choose
+                label="Phone"
+                value={turned ? 'sideways' : 'upright'}
+                options={[
+                  { value: 'upright', label: 'Upright' },
+                  { value: 'sideways', label: 'Sideways' },
+                ]}
+                onChange={(v) => setTurned(v === 'sideways')}
+              />
+            )}
+            {settings && simple && (
+              <Button kind="quiet" aria-expanded={more} onClick={() => setMore(!more)}>
+                Settings
+              </Button>
+            )}
+            {live && !idle && !a.watch && !failed && (
+              <RegroupButton manifest={live.build.manifest} host={live.host} />
+            )}
+            {simple ? (
+              <span className="ed-push">
+                <SoundButton />
+                {a.daily ? (
+                  <BarButton
+                    icon="shuffle"
+                    label="Another day"
+                    onClick={() => set({ day: addDays(setup.day, 1) })}
+                  />
+                ) : (
+                  <BarButton
+                    icon="restart"
+                    label="Restart"
+                    onClick={() => set({ seed: randomSeed() })}
+                  />
+                )}
+              </span>
+            ) : (
+              <>
+                <span className="ed-seed">
+                  <Control label="Seed">
+                    <Later value={setup.seed} set={(seed) => set({ seed })} />
+                  </Control>
+                  <BarButton
+                    icon="shuffle"
+                    label="New seed"
+                    compact
+                    onClick={() => set({ seed: randomSeed() })}
+                  />
+                </span>
+                <Control label="Day">
+                  <input
+                    type="date"
+                    value={setup.day}
+                    onChange={(e) => isDay(e.target.value) && set({ day: e.target.value })}
+                  />
+                </Control>
+              </>
+            )}
+            {settings && !simple && (
+              <Button kind="quiet" aria-expanded={more} onClick={() => setMore(!more)}>
+                Settings
+              </Button>
+            )}
+            {!simple && <SoundButton />}
           </>
         )}
-        {settings && !simple && (
-          <Button kind="quiet" aria-expanded={more} onClick={() => setMore(!more)}>
-            Settings
-          </Button>
-        )}
-        {!simple && <SoundButton />}
       </div>
-      {((more && settings) || a.needsContent) && (
+      {!mini && ((more && settings) || a.needsContent) && (
         <div className="ed-settings">
           {more &&
             (manifest.group && a.choices.group ? (
@@ -417,7 +437,9 @@ export function Preview({
         data-sideways={sideways || undefined}
       >
         {stale && <p className="ed-stale">Showing the last version that built</p>}
-        {blocked ? (
+        {mini ? (
+          <Slot name="preview.mini" props={{ path: mini, name: manifest.name }} />
+        ) : blocked ? (
           <Notice title={blocked.title}>
             {simple
               ? 'Ask for computer players to preview this game here.'

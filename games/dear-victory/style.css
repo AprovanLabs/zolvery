@@ -1,0 +1,248 @@
+.dear-victory {
+  gap: 10px;
+}
+
+/* Cards */
+.v-card.z-card[data-face] {
+  height: calc(var(--z-w) * 1.25);
+  border-width: clamp(2px, calc(var(--z-w) * 0.04), 2.5px);
+}
+.v-small.z-card[data-face] {
+  --z-lift: 2px;
+  height: calc(var(--z-w) * 1.2);
+  border-width: 1.5px;
+  border-radius: 7px;
+}
+.v-flat.z-card[data-face] {
+  height: calc(var(--z-w) * 0.95);
+}
+.v-card .v-face {
+  height: 100%;
+}
+.v-face text {
+  fill: var(--z-ink);
+  font: 800 32px / 1 var(--z-display);
+}
+.v-face text[data-wide] {
+  font-size: 30px;
+  letter-spacing: -1.5px;
+}
+.v-small .v-face text {
+  font-size: 23px;
+}
+.v-small .v-face text[data-wide] {
+  font-size: 22px;
+  letter-spacing: -1px;
+}
+.v-face rect {
+  fill: var(--z-used);
+}
+.v-face rect[data-on] {
+  fill: var(--z-ink);
+}
+.v-face .v-band {
+  fill: var(--seat);
+}
+/* A card just received. */
+.v-card.z-card[data-mark] {
+  background: color-mix(in srgb, var(--seat) 40%, var(--z-paper));
+}
+.v-flat.z-card[data-mark] {
+  background: color-mix(in srgb, var(--seat) 65%, var(--z-paper));
+}
+.v-card.z-card[data-mark]::after {
+  display: none;
+}
+
+/* Hands */
+.v-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.dear-victory.v-both {
+  gap: 2px;
+}
+.v-both .v-trick {
+  --z-card-w: calc(64px * var(--z-grow-cards, 1));
+}
+
+/* Table */
+.v-table.z-table {
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+.v-track {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.v-track li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 44px;
+}
+.v-track li[data-side="high"] {
+  justify-content: flex-start;
+}
+.v-track li[data-side="low"] {
+  justify-content: flex-end;
+}
+.v-track b {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 30px;
+  height: 28px;
+  border: 1.5px solid var(--z-muted);
+  border-radius: var(--z-pill);
+  color: var(--z-ink);
+  font: 700 14px / 1 var(--z-display);
+}
+.v-track li[data-now] b {
+  border: var(--z-line-thin) solid var(--z-ink);
+  background: var(--z-gold);
+  color: var(--z-ink);
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--z-ink);
+}
+.v-track li[data-side] b {
+  border: var(--z-line-thin) solid var(--z-ink);
+  background: var(--seat);
+  color: var(--z-ink);
+}
+
+.v-trick {
+  --z-card-w: calc(84px * var(--z-grow-cards, 1));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: calc(400px * var(--z-grow-cards, 1));
+  margin-block: auto;
+  padding-top: 6px;
+}
+.v-place,
+.v-stake {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.v-spot,
+.v-prize {
+  position: relative;
+  height: calc(var(--z-card-w) * 1.25);
+}
+.v-spot {
+  width: var(--z-card-w);
+}
+.v-spot > * {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.v-spot .v-card.z-card[data-face]:not([data-slot]) {
+  --z-lift: 4px;
+  border-width: var(--z-line);
+}
+.v-spot .v-card.z-card[data-slot] {
+  border: var(--z-line-thin) dashed var(--z-faint);
+}
+.v-place[data-state="wait"] .v-card.z-card[data-slot] {
+  border-color: var(--z-ink);
+  background: color-mix(in srgb, var(--seat) 35%, transparent);
+}
+.v-place[data-state="won"] .v-card.z-card[data-face]:not([data-slot]) {
+  outline: 5px solid var(--seat);
+  outline-offset: 0;
+}
+.v-place[data-state="lost"] .v-card.z-card[data-face] {
+  opacity: 0.5;
+  box-shadow: none;
+}
+.v-under {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  white-space: nowrap;
+}
+.v-under .z-tag {
+  color: var(--z-ink);
+}
+
+.v-prize {
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-card-w) * 1.15);
+}
+.v-prize b {
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-card-w) * 1.1);
+  aspect-ratio: 1;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-gold);
+  box-shadow:
+    inset 0 0 0 5px var(--z-gold),
+    inset 0 0 0 7px rgb(0 0 0 / 0.18),
+    var(--z-shadow);
+  font: 800 calc(var(--z-card-w) * 0.52) / 1 var(--z-display);
+}
+.v-prize[data-won] b {
+  background: var(--seat);
+  box-shadow:
+    inset 0 0 0 5px var(--seat),
+    inset 0 0 0 7px rgb(0 0 0 / 0.18),
+    var(--z-shadow);
+  font-size: calc(var(--z-card-w) * 0.42);
+}
+
+.v-between {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-block: auto;
+}
+.v-rounds {
+  width: 100%;
+  max-width: 340px;
+}
+.v-hint.z-status {
+  min-height: 44px;
+}
+
+@media (max-width: 460px) {
+  .dear-victory {
+    gap: 6px;
+  }
+  .v-table.z-table {
+    gap: 6px;
+    padding: 8px 8px 10px;
+  }
+  .v-track {
+    gap: 3px;
+  }
+  .v-track li {
+    height: 40px;
+  }
+  .v-trick {
+    --z-card-w: calc(74px * var(--z-grow-cards, 1));
+    gap: 6px;
+  }
+  .v-both .v-trick {
+    --z-card-w: calc(60px * var(--z-grow-cards, 1));
+  }
+}

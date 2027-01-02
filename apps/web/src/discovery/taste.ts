@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { GameSummary } from 'zolvery/platform';
 import { api, shared, useLoad, useSession } from '../app/api';
 import { recall, remember } from '../app/memory';
+import { onRenew } from '../app/renew';
 
 const KEY = 'dismissed';
 const KEPT = 200;
@@ -21,6 +22,12 @@ function write(next: string[]) {
   remember(KEY, held);
   for (const l of listeners) l();
 }
+onRenew(() => {
+  const was = read();
+  held = null;
+  if (read().join() === was.join()) held = was;
+  else for (const l of listeners) l();
+});
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);

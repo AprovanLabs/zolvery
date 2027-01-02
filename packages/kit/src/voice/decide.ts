@@ -75,13 +75,14 @@ export interface DecisionModel {
 export type VoiceDecision =
   | { kind: 'go'; pick: number; icon?: VoiceIcon }
   | { kind: 'ask'; options: number[]; icon?: VoiceIcon }
-  | { kind: 'miss' };
+  /** `aside` marks words the model is sure choose nothing, as talk in the room does. */
+  | { kind: 'miss'; aside?: true };
 
 /** What the player-facing side calls, wherever the model runs. */
 export type Decider = (ask: VoiceAsk, signal?: AbortSignal) => Promise<VoiceDecision>;
 
 /** Thresholds tuned on spoken commands. */
-export const GATE = { go: 0.8, sure: 0.4, ask: 0.3, option: 0.08, none: 0.5 };
+export const GATE = { go: 0.8, sure: 0.4, ask: 0.3, option: 0.08, none: 0.5, aside: 0.9 };
 
 const prob = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 1;
 
@@ -112,7 +113,9 @@ export function gate({ choices, none, sure = 1, icon }: VoiceScores): VoiceDecis
   if (!top) return { kind: 'miss' };
   if (none > top.p)
     return none >= GATE.none || !options.length
-      ? { kind: 'miss' }
+      ? none >= GATE.aside
+        ? { kind: 'miss', aside: true }
+        : { kind: 'miss' }
       : { kind: 'ask', options, ...look };
   if (top.p >= GATE.go && sure >= GATE.sure) return { kind: 'go', pick: top.i, ...look };
   if (top.p >= GATE.ask || options.length > 1)
@@ -189,11 +192,11 @@ export function readAsk(v: unknown): VoiceAsk | null {
 /** Checks a decision that came over the network. */
 export function readDecision(v: unknown, n: number): VoiceDecision | null {
   if (typeof v !== 'object' || v === null) return null;
-  const { kind, pick, options, icon } = v as Record<string, unknown>;
+  const { kind, pick, options, icon, aside } = v as Record<string, unknown>;
   const at = (i: unknown): i is number =>
     Number.isInteger(i) && (i as number) >= 0 && (i as number) < n;
   const look = isVoiceIcon(icon) ? { icon } : {};
-  if (kind === 'miss') return { kind };
+  if (kind === 'miss') return aside === true ? { kind, aside } : { kind };
   if (kind === 'go' && at(pick)) return { kind, pick, ...look };
   if (
     kind === 'ask' &&

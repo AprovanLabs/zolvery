@@ -33,7 +33,7 @@ const UnlistedGames = later(() => import('./Unlisting').then((m) => m.UnlistedGa
 const Panel = later(() => import('./Panel').then((m) => m.Panel));
 
 function Shared({ who }: { who: string }) {
-  const list = useLoad(who, () => sharedGames.get(who));
+  const list = useLoad(who, () => sharedGames.get(who), { renew: 0 });
   if (list.status !== 'ready' || !list.data.length) return null;
   return (
     <Section title="Shared with you" aside="Private">

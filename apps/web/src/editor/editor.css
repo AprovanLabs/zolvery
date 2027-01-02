@@ -472,7 +472,7 @@
   outline-offset: -1px;
   border-radius: 16px;
 }
-.ed-stage[data-stale] > .play-stage {
+.ed-stage[data-stale] > :is(.play-stage, .widget-trial) {
   opacity: 0.55;
 }
 .ed-stale {

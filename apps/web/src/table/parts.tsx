@@ -208,7 +208,9 @@ function Mine({
 /** The catalog with the games outside it that this player may open. */
 function useAllGames(games: GameSummary[]) {
   const { actor } = useSession();
-  const more = useLoad(actor.id ?? '', async () => (actor.id ? unlisted(actor.id) : []));
+  const more = useLoad(actor.id ?? '', async () => (actor.id ? unlisted(actor.id) : []), {
+    renew: 0,
+  });
   return more.status === 'ready' && more.data.length ? [...games, ...more.data] : games;
 }
 

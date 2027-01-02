@@ -14,8 +14,11 @@ export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from
 export { Button, Die, seatColor } from './base';
 export * from './battle';
 export * from './beat';
+export * from './bidding';
+export * from './blocks';
 export { useBoardMotion } from './board';
 export * from './cards';
+export * from './chess';
 export * from './council';
 export * from './crossword';
 export * from './dice';
@@ -40,7 +43,9 @@ export * from './partyview';
 export * from './pieces';
 export * from './piles';
 export { type FieldPick, type FieldView, Playfield, type PlayfieldProps } from './playfield';
+export * from './push';
 export * from './puzzle';
+export * from './recap';
 export {
   type Clip,
   type ClipSound,
@@ -64,6 +69,7 @@ export {
 } from './sound';
 export type * from './sounds';
 export * from './sport';
+export * from './sportplay';
 export * from './sportSounds';
 export { Steady } from './steady';
 export { SteerPad } from './steer';

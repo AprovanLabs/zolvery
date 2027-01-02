@@ -123,9 +123,12 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniPlaces(cols, rows, at)` and `miniChain(order, loop)` build tracks.
 - `miniButton(label, move, id, a11y)` returns a `part` and its `moves`.
 - `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race. Add `step` and `hits` to each move to mark the leading piece, the rearmost, and captures.
-- `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts.
+- `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts. It follows a `judge` in `rules`, as `rankRules` and `matchRules` give, and a null `winner` for a tied trick.
 - `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`, and a `puzzle` for its controls. Pass `unit` as `useSheet` takes it, and `wrong` when a check counts something other than cells. A view that makes its own moves can take only `puzzle`.
 - `miniSteps(steps, { from })` gives the same for a `stepPuzzle`. Spread its result into the view. `from` keeps the steps before it, as in a puzzle of several rounds.
+- `miniBid(ctx, { bids, bid, pass, suits })` gives the bids on offer and their moves. With `suits`, a menu asks for the suit after the bid.
+- `miniRecap(ctx, { prompt, columns, rows, next })` gives the scores of a finished hand and the button for the next one.
+- `miniPush(board, { prompt, walker, block, floor })` is the whole view of a game made with `pushBoard(...).game(...)`. One tap steps, pushes, or walks to any open cell.
 
 With `puzzle` on the view, Undo, Clear, Check, and Hint are offered in the menu. Controls the view's own moves already offer are left out. Both helpers take `reset` for Start over, `without` to drop controls, `at` to put one on a target of your own, and `says` to word one. Undo in a `sheetPuzzle` takes back the fills made in that widget or by voice, and a hint starts its history over. After a check, the prompt says what it found.
 
@@ -277,3 +280,7 @@ Compiling a game's rules ignores `mini.ts` and leaves out the kit code in `packa
 - At tables, a turn that is stuck or too tight for the client's room shows what spectators see, with a button that opens the full game. A chosen tool outlives the move made with it.
 - Watches ask with `surface=watch` ([contract](widget-contract.md#watches)). They list only games that suit a watch, including `defineWidget` games while the flag is off. Other matches show the game's art, without scores counted in `material` unless the game sets `scored`.
 - `describeMini()`, `seatMini()`, and `playMini()` ignore the flag, so other features can use a game's moves and words.
+
+## In the editor
+
+A maker's draft can have a `mini.ts` too, and [AI help](../apps/server/src/assist/README.md) writes one when asked. The editor's preview then offers **Mini mode** under **View**. The server plays and draws it as a widget would, through `POST /api/maker/games/:id/mini/:preview`, for the draft's owner alone and whatever the release flag says. Errors from the game are shown as they are. Widgets and voice control still offer only Zolvery's own games, and remixes of those games leave `mini.ts` out. See [this decision](decisions/2027-01-01-ai-builder-kit.md).

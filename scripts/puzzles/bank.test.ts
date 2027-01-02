@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defineGame } from '../../packages/kit/src/core';
-import { botTrial, playtest, vetted } from './bank';
+import { botTrial, inParallel, playtest, vetted } from './bank';
 
 const coin = defineGame({
   name: 'Coin',
@@ -49,4 +49,13 @@ describe('vetting maps', () => {
       expect(k.mean).toBeLessThanOrEqual(0.7);
     }
   });
+});
+
+it('collects seeded puzzles in the same order however they are split', async () => {
+  const make = (seed: string) => (seed.endsWith('3') ? null : seed.slice(-1));
+  const run = () => {
+    const seen = new Set<string>();
+    return inParallel('x', make, 'easy', 5, (p) => !seen.has(p) && !!seen.add(p), 1);
+  };
+  expect(await run()).toEqual(['0', '1', '2', '4', '5']);
 });

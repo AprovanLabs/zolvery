@@ -8,7 +8,7 @@ Moderators and Zolvery Max subscribers who aren't invited makers may keep up to 
 
 List `publish` in `after` and get `PUBLISHING` from `service.ts`, or look it up with `app.services.find` at request time. Callers check `can()` themselves.
 
-- **AI help:** `draft(id)`, `create`, `save`, and `remove` handle drafts. `check(owner, files)` runs the publish checks on proposed files and `preview(id, files)` builds them.
+- **AI help:** `draft(id)`, `create`, `save`, and `remove` handle drafts. `check(owner, files)` runs the publish checks on proposed files and `preview(id, files)` builds them. `previewRules(id, key)` returns the rules kept for a preview with a [mini view](../../../../docs/mini-mode.md#in-the-editor).
 - **Other features:** `onPublish(fn)` runs inside the transaction that makes a version live, with the previous version and whether boards were reset. `addCheck` adds a publish check, which also receives the owner's id and a `meter` to run rules through.
 - **Moderation:** `setHidden(slug, hidden)`. A maker can't publish or delete a hidden game.
 - **Listing:** `LISTINGS.listedAt(slug)` says when a maker game was listed, or null while it is private. `onChange(fn)` runs inside the transaction that lists or unlists one. Listing starts leaderboards fresh. `catalog.list()` omits private games, and `catalog.get()` returns them marked `private`, so use `gameFor()` for anything a caller names. Files of unlisted versions have expiring addresses from `catalog.files`.
@@ -29,7 +29,7 @@ A board whose results can't be compared with earlier ones starts fresh by itself
 
 Deleting a game, or its maker's account, closes its open matches and online tables and removes its daily content.
 
-Files in the `published` storage folder (`DATA_DIR/published` by default) that no version uses are removed after each deletion, at startup, and hourly. A new column that refers to such a file must be added to `used` in `db.ts`. Preview frames in the `previews` storage folder last an hour, go with their game or maker, and aren't backed up.
+Files in the `published` storage folder (`DATA_DIR/published` by default) that no version uses are removed after each deletion, at startup, and hourly. A new column that refers to such a file must be added to `used` in `db.ts`. Preview frames in the `previews` storage folder, and the rules kept beside those with a mini view, last an hour, go with their game or maker, and aren't backed up.
 
 ## Storage
 
@@ -43,7 +43,7 @@ Files in the `published` storage folder (`DATA_DIR/published` by default) that n
 Types are in `packages/kit/src/platform/editor.ts`.
 
 - `GET` and `POST /api/maker/games`
-- `GET` and `POST /api/maker/games/:id`, `GET .../icon` for the draft's icon, then `POST .../preview`, `/check`, `/publish`, `/delete`
+- `GET` and `POST /api/maker/games/:id`, `GET .../icon` for the draft's icon, then `POST .../preview`, `/check`, `/publish`, `/delete`. `POST .../mini/:preview` is served by widgets.
 - `GET .../versions[/:number]`, `POST .../versions/:number/live`
 - `GET` and `POST /api/remix/:slug`, `GET /api/maker/types`
 

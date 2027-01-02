@@ -270,7 +270,7 @@ export interface MiniPile extends MiniDescribed {
 /** Cards on the table. Targets are pile ids or indexes, or `'table:2.1'` for card 1 of pile 2. */
 export interface MiniTable {
   piles?: MiniPile[];
-  /** A trick, each card placed toward the seat that played it. */
+  /** A trick, each card placed toward the seat that played it. Of several from one seat, the latest shows. */
   trick?: { seat: Seat; card: MiniCard }[];
   /** The seat that took the trick. */
   winner?: Seat;
