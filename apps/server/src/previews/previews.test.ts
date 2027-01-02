@@ -415,14 +415,21 @@ it('serves icon tiles for widgets, named by their contents', async () => {
   const px = decodeSquare(Buffer.from(await (await fetchPath(own)).arrayBuffer()), n)!;
   const mid = ((n / 2) * n + n / 2) * 3;
   expect([...px.subarray(mid, mid + 3)]).toEqual([0xee, 0x33, 0x33]);
-  // Only the latest match's tile has a colored ground.
-  const ground = async (path: string) => {
-    const p = decodeSquare(Buffer.from(await (await fetchPath(path)).arrayBuffer()), n)!;
-    const i = ((n / 2) * n + 12) * 3;
-    return [...p.subarray(i, i + 3)];
-  };
-  expect(await ground(own)).toEqual([255, 255, 255]);
-  expect(await ground(all[2])).toEqual([0x30, 0x59, 0xd4]);
+  // The latest match's drawing is black and white, inside the box a game's art takes.
+  const latest = decodeSquare(Buffer.from(await (await fetchPath(all[2])).arrayBuffer()), n)!;
+  let [inked, tinted, reach] = [0, 0, 0];
+  for (let y = 20; y < n - 20; y++)
+    for (let x = 20; x < n - 20; x++) {
+      const i = (y * n + x) * 3;
+      const [r, g, b] = latest.subarray(i, i + 3);
+      tinted = Math.max(tinted, Math.abs(r - g), Math.abs(g - b));
+      if (r > 128) continue;
+      inked++;
+      reach = Math.max(reach, Math.abs(x - n / 2), Math.abs(y - n / 2));
+    }
+  expect(tinted).toBe(0);
+  expect(inked).toBeGreaterThan(n * n * 0.08);
+  expect(reach).toBeLessThan(n * 0.35);
   expect((await fetchPath(`/preview/tile/${v}.png`)).headers.get('cache-control')).toBe('no-cache');
   for (const bad of [`${'0'.repeat(32)}-a.png`, 'other-a.png', 'plain', 'plain-a-b.png'])
     expect((await fetchPath(`/preview/tile/${bad}`)).status).toBe(404);

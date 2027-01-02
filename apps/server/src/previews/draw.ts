@@ -50,7 +50,6 @@ const HOLD = rgb('#ffd84d');
 const RULE = rgb('#dcdce0');
 const SOFT = rgb('#eeeef1');
 const FAINT = rgb('#a1a1aa');
-const BRAND = rgb('#3059d4');
 const SEATS = ['#7aa2ff', '#ff9a62', '#5fcf95', '#c3a6ff', '#ff9ec4', '#6fd3e0'].map(rgb);
 const ACCENTS: Record<NonNullable<Sketch['accent']>, Rgb> = {
   sky: rgb('#7aa2ff'),
@@ -323,51 +322,45 @@ export function drawPiece(p: WidgetPiece, all: Record<string, PieceArt>, side: n
 /** Tiles that stand for no one game: the latest match, and a game without art. */
 export type StockTile = 'latest' | 'plain';
 
-/** A clock inside an arrow going round, on a blue ground no game's tile has. */
-function drawLatest(c: Canvas, u: number) {
-  const mid = 50 * u;
-  const r = 29 * u;
-  const from = (-60 * Math.PI) / 180;
-  const to = (230 * Math.PI) / 180;
-  const at = (a: number) => [mid + Math.cos(a) * r, mid + Math.sin(a) * r] as const;
-  const steps = 32;
-  const arc = Array.from({ length: steps }, (_, i) => {
-    const [x0, y0] = at(from + ((to - from) * i) / steps);
-    const [x1, y1] = at(from + ((to - from) * (i + 1)) / steps);
-    return line(x0, y0, x1, y1, 8 * u);
-  });
-  const [x, y] = at(to);
-  const [nx, ny] = [Math.cos(to) * u, Math.sin(to) * u];
-  // `ahead` along the way round, `out` away from the middle.
-  const tip = (ahead: number, out: number) =>
-    [x - ny * ahead + nx * out, y + nx * ahead + ny * out] as const;
-  const head = outset(polygon([tip(13, 0), tip(-2, 11), tip(-2, -11)]), 2 * u);
-  c.fill(union(...arc, head), PAPER);
-  c.fill(
-    union(line(mid, mid, mid, 36 * u, 7.5 * u), line(mid, mid, 61 * u, 57 * u, 7.5 * u)),
-    HOLD,
-  );
+/**
+ * Two players, one behind the other, in ink and white. Drawn in the box and with
+ * the outline weight of a game's icon, so it sits well beside them.
+ */
+function drawLatest(c: Canvas, at: number, side: number) {
+  const u = side / 100;
+  const half = 2.75 * u;
+  const [x, y] = [(v: number) => at + v * u, (v: number) => at + (v - 2) * u];
+  /** Shoulders: a box rounded on top and nearly square below. */
+  const body = (l: number, t: number, r: number, b: number, k: number): Shape => {
+    const top = rect(x(l), y(t), (r - l) * u, (b - t + k) * u, k * u);
+    const foot = rect(x(l), y(t), (r - l) * u, (b - t) * u);
+    return { box: foot.box, at: (px, py) => Math.max(top.at(px, py), foot.at(px, py)) };
+  };
+  const player = (shapes: Shape[], fill: Rgb) => {
+    for (const s of shapes) c.inked(outset(s, half), fill, INK, 2 * half);
+  };
+  player([circle(x(67), y(29), 13 * u), body(45, 50, 91, 80, 20)], INK);
+  player([circle(x(37), y(35), 16 * u), body(9, 58, 65, 88, 22)], PAPER);
 }
 
 /**
  * A finished icon for choosing a widget's game, since some pickers can't style one:
  * a game's art, or a stock drawing, on a white rounded tile with clear corners.
- * The latest match has a blue tile of its own, so it passes for no game.
  */
 export function drawTile(art: Uint8Array | StockTile): Buffer {
   const n = WIDGET_CONTRACT.icon;
   const tile = rect(0, 0, n, n, n * 0.22);
   const edge = n / 48;
-  const u = n / 100;
-  if (art === 'latest') return shaped(n, BRAND, tile, (c) => drawLatest(c, u));
   return shaped(n, RULE, tile, (c) => {
     c.fill(outset(tile, -edge), PAPER);
+    const side = Math.round(n * 0.7);
+    const at = Math.round((n - side) / 2);
+    if (art === 'latest') return drawLatest(c, at, side);
     if (typeof art !== 'string') {
-      const side = Math.round(n * 0.7);
-      const at = Math.round((n - side) / 2);
       c.paste(scaled(art, ICON_SIDE, side), side, at, at, rect(at, at, side, side, side * 0.1));
       return;
     }
+    const u = n / 100;
     const box = (x: number, y: number, s: number) => rect(x * u, y * u, s * u, s * u, s * u * 0.22);
     const ink = 5 * u;
     for (let i = 0; i < 4; i++)
