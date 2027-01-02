@@ -15,7 +15,7 @@ import { splitSummary, withSummary } from 'zolvery/runtime';
 import { choose } from '../games/cards-and-marbles/bot';
 import type { View } from '../games/cards-and-marbles/rules';
 import { billingServer } from './billing-server';
-import { closePanel, fits, idOf, openPanel, saved, signIn, unique } from './people';
+import { closePanel, fits, foldedAction, idOf, openPanel, saved, signIn, unique } from './people';
 
 let s: Awaited<ReturnType<typeof billingServer>>;
 const cleanup: (() => unknown)[] = [];
@@ -249,7 +249,7 @@ test('leaves ranked tables and spectators without voice', async ({ browser }, in
   await expect(modes(ada.page)).toHaveCount(0);
   await post(bo, `/tables/${ranked.id}/join`);
   await ready(ada.page);
-  await expect(ada.page.getByRole('button', { name: 'Forfeit' })).toBeVisible();
+  await expect(foldedAction(ada.page, 'Forfeit')).toBeAttached();
   await expect(toggle(ada.page)).toHaveCount(0);
   await expect(pill(ada.page)).toHaveCount(0);
 

@@ -67,7 +67,7 @@ test('shows the rules before the first match of each game @phone', async ({ page
 
 test('opens the rules in one tap from the top bar @phone', async ({ page, isMobile }) => {
   await page.goto('/play/tic-tac-toe');
-  await expect(bar(page)).toHaveAttribute('title', 'Rules');
+  await expect(bar(page)).toHaveAttribute('data-tip', 'Rules');
   expect((await bar(page).boundingBox())!.width).toBeLessThanOrEqual(40);
   await bar(page).click();
   await button(page, 'Done').click();

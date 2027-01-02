@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
-import { choose, fits, player, startGame } from './people';
+import { choose, fits, gameAction, player, startGame } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -76,7 +76,7 @@ test('ends a shared game at a table', async ({ page, browser }) => {
   await expect(bo.page.getByText(`${ada.name} wants to play again.`)).toBeVisible();
   await button(bo.page, 'Play again').click();
 
-  await button(ada.page, 'Forfeit').click();
+  await (await gameAction(ada.page, 'Forfeit')).click();
   const ask = ada.page.getByRole('dialog');
   await expect(ask).toContainText('The game ends now for everyone at the table.');
   await ask.getByRole('button', { name: 'Forfeit' }).click();

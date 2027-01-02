@@ -1,7 +1,7 @@
 // Shared steps for browser tests of real-time games for several seats.
 import { type Browser, expect, type Locator, type Page } from '@playwright/test';
 import { tablePath } from 'zolvery/platform';
-import { signIn, unique } from './people';
+import { gameAction, signIn, unique } from './people';
 
 export const frameOf = (page: Page) => page.frameLocator('iframe');
 export const field = (page: Page) => frameOf(page).locator('.z-arena-svg');
@@ -127,6 +127,6 @@ export async function seatLive(
 }
 
 export async function forfeit(page: Page) {
-  await page.getByRole('button', { name: 'Forfeit' }).click();
+  await (await gameAction(page, 'Forfeit')).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Forfeit' }).click();
 }

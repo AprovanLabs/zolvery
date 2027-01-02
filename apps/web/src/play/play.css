@@ -391,17 +391,13 @@
 }
 
 @media (max-width: 899px) {
-  /* The game's bar holds every action, so tablets show icons alone too. */
+  /* Tablets get larger targets, and the way back shows its arrow alone. */
   .page:has(> .play) > .topbar .bar-btn {
     width: 40px;
     height: 40px;
     padding: 0;
   }
-  .page:has(> .play) > .topbar .bar-btn .icon {
-    width: 18px;
-    height: 18px;
-  }
-  .page:has(> .play) > .topbar .bar-label {
+  .page:has(> .play) > .topbar .back .bar-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -485,17 +481,13 @@
   gap: 0;
   margin: auto 0 0;
 }
-.page:has(> .play[data-sideways]) > .topbar .topbar-end > .bar-btn,
+.page:has(> .play[data-sideways]) > .topbar .bar-icons > .bar-btn,
 .page:has(> .play[data-sideways]) > .topbar > .bar-btn {
   width: 42px;
   height: 40px;
   padding: 0;
 }
-.page:has(> .play[data-sideways]) > .topbar .topbar-end > .bar-btn .icon {
-  width: 18px;
-  height: 18px;
-}
-.page:has(> .play[data-sideways]) > .topbar :is(.topbar-title, .topbar-end > .bar-btn .bar-label) {
+.page:has(> .play[data-sideways]) > .topbar .topbar-title {
   position: absolute;
   width: 1px;
   height: 1px;

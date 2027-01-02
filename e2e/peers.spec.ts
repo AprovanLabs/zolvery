@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
-import { choose, closePanel, fits, openPanel, player as someone } from './people';
+import { choose, closePanel, fits, gameAction, openPanel, player as someone } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -171,7 +171,7 @@ test('fills seats with bots @phone', async ({ page, browser }) => {
     .poll(async () => (await get(ada.page, `/tables/${idOf(link)}`)).match.observation.turn)
     .toEqual([0]);
 
-  await button(ada.page, 'Forfeit').click();
+  await (await gameAction(ada.page, 'Forfeit')).click();
   await ada.page.getByRole('dialog').getByRole('button', { name: 'Forfeit' }).click();
   await button(ada.page, 'Rematch').click();
   await expect(hint(ada.page)).toHaveText('Your turn. Roll the dice.');

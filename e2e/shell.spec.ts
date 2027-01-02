@@ -7,6 +7,7 @@ import {
   fits,
   gameAction,
   maker,
+  openMore,
   openPanel,
   signIn,
   startGame,
@@ -183,13 +184,13 @@ test('opens everything in the top bar in the same dialog @phone', async ({ page,
   await page.goto(GAME);
   await expect(cell(page)).toBeVisible();
   const entries = page.locator('.topbar [aria-haspopup="dialog"]');
-  const names = await entries.evaluateAll((all) => all.map((e) => e.getAttribute('title')!));
+  const names = await entries.evaluateAll((all) => all.map((e) => e.getAttribute('data-tip')!));
   expect(names).toEqual(
     expect.arrayContaining(isMobile ? ['Rules', 'More'] : ['Rules', 'Share', 'Scores']),
   );
 
   const looks = new Set<string>();
-  for (const name of isMobile ? [...names, 'Share', 'Feedback'] : names) {
+  for (const name of [...names, ...(isMobile ? ['Share'] : []), 'Feedback']) {
     if (names.includes(name))
       await page.locator('.topbar').getByRole('button', { name, exact: true }).click();
     else await (await gameAction(page, name)).click();
@@ -239,6 +240,80 @@ test('opens everything in the top bar in the same dialog @phone', async ({ page,
   await expect(scores.getByRole('link', { name: 'Full leaderboard' })).toBeVisible();
   await page.keyboard.press('PageDown');
   await expect.poll(() => body.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+});
+
+test('shows icons in the top bar and labels the rest under More @phone', async ({
+  page,
+  isMobile,
+}) => {
+  await signIn(page.request, 'e2e-mod');
+  await page.goto(GAME);
+  await expect(cell(page)).toBeVisible();
+  const bar = page.locator('.topbar .bar-icons');
+  const named = (name: string) => bar.getByRole('button', { name, exact: true });
+  await expect(named('Restart')).toBeVisible();
+  const icons = await bar.locator('.bar-btn').allTextContents();
+  expect(icons).toEqual(
+    isMobile
+      ? ['Rules', 'Mute sound', 'Restart', 'More']
+      : ['Rules', 'Mute sound', 'Restart', 'Favorite', 'Share', 'Scores', 'More'],
+  );
+  for (const label of await bar.locator('.bar-label').all())
+    expect((await label.boundingBox())!.width).toBeLessThanOrEqual(1);
+
+  const tip = page.locator('.tip');
+  const menu = await openMore(page);
+  await expect(menu.locator('.bar-btn')).toHaveText(
+    isMobile ? ['Favorite', 'Share', 'Unlist', 'Feedback'] : ['Unlist', 'Feedback'],
+  );
+  await expect(menu.getByText('Feedback')).toBeInViewport({ ratio: 1 });
+  if (isMobile) {
+    await closePanel(page);
+    // The setup screen has room for the icons, and lists the rest in a sheet.
+    await page.goto('/play/tic-tac-toe');
+    await expect(named('Scores')).toBeVisible();
+    await named('More').click();
+    const sheet = page.getByRole('dialog', { name: 'More' });
+    await sheet.getByRole('button', { name: 'Feedback' }).click();
+    await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    return;
+  }
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.menu-list')).toHaveCount(0);
+  await expect(named('More')).toBeFocused();
+
+  await named('Share').hover();
+  await expect(tip).toHaveText('Share');
+  await named('Favorite').hover();
+  await expect(tip).toHaveText('Add to favorites');
+  await page.mouse.move(400, 400);
+  await expect(tip).toHaveCount(0);
+
+  // The keyboard reaches the same names and actions.
+  await named('Scores').focus();
+  await page.keyboard.press('Tab');
+  await expect(tip).toHaveText('More');
+  await page.keyboard.press('Enter');
+  await expect(menu.getByRole('button', { name: 'Unlist' })).toBeFocused();
+  await expect(tip).toHaveCount(0);
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('button', { name: 'Feedback' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
+  await expect(page.locator('.menu-list')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // A tablet keeps the same bar, and a press outside closes the menu.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  expect(await bar.locator('.bar-btn').allTextContents()).toEqual(icons);
+  expect(await fits(page)).toBe(true);
+  await openMore(page);
+  await expect(menu.getByText('Feedback')).toBeInViewport({ ratio: 1 });
+  await page.mouse.click(100, 600);
+  await expect(page.locator('.menu-list')).toHaveCount(0);
 });
 
 test('offers makers embed code', async ({ page, baseURL }) => {
