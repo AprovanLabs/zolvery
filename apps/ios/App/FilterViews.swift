@@ -44,14 +44,15 @@ struct ChipRow<Lead: View>: View {
   var removes = false
   let choose: (Choice) -> Void
   @ViewBuilder var lead: () -> Lead
+  @Environment(\.room) private var room
 
   private var led: Bool { Lead.self != EmptyView.self }
-  private var inset: CGFloat { led ? 8 : 16 }
+  private var inset: CGFloat { led ? 8 : room.edge }
 
   var body: some View {
     let picked = choices.first(where: \.isOn)?.id
     HStack(spacing: 0) {
-      lead().fixedSize().padding(.leading, 16)
+      lead().fixedSize().padding(.leading, room.edge)
       ScrollViewReader { row in
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 8) {
@@ -65,7 +66,7 @@ struct ChipRow<Lead: View>: View {
               .padding(.horizontal, inset).id(c.id).padding(.horizontal, -inset)
             }
           }
-          .padding(.leading, inset).padding(.trailing, 16)
+          .padding(.leading, inset).padding(.trailing, room.edge)
           .id(Self.start)
         }
         .mask {

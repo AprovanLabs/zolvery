@@ -6,10 +6,17 @@ struct GamesView: View {
   @State private var finding = false
   @State private var filtering = false
   @AppStorage("helpSeen") private var helpSeen = false
+  @Environment(\.room) private var room
+  @FocusState private var typing: Bool
 
   var body: some View {
     Group {
-      if let c = model.catalog {
+      if let c = model.catalog, room.wide {
+        VStack(spacing: 0) {
+          header(c)
+          list(c)
+        }
+      } else if let c = model.catalog {
         list(c)
           .searchable(
             text: $browser.text, isPresented: $finding,
@@ -25,28 +32,69 @@ struct GamesView: View {
     }
     .background(Color.white)
     .sheet(isPresented: $filtering) { FilterSheet(browser: browser) }
-    .navigationTitle("Zolvery")
+    .titled("Zolvery", room)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      ToolbarItem(placement: .principal) {
-        HStack(spacing: 8) {
-          Logo(size: 26)
-          Text("Zolvery").font(.title3.weight(.bold)).tracking(-0.4).foregroundStyle(Color.ink)
+      ToolbarItem(placement: .principal) { brand(26, .title3) }
+    }
+  }
+
+  private func brand(_ size: CGFloat, _ font: Font) -> some View {
+    HStack(spacing: 8) {
+      Logo(size: size)
+      Text("Zolvery").font(font.weight(.bold)).tracking(-0.4).foregroundStyle(Color.ink)
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
+  }
+
+  /// The brand and the search field side by side in a wide window, as on the site.
+  private func header(_ c: Catalog) -> some View {
+    HStack(spacing: 16) {
+      brand(32, .title2).fixedSize()
+      Spacer(minLength: 0)
+      HStack(spacing: 8) {
+        Button { typing = true } label: {
+          Image(systemName: "magnifyingglass").foregroundStyle(Color.muted)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .keyboardShortcut("f", modifiers: .command)
+        .accessibilityLabel("Search")
+        TextField("Search \(c.games.count) games", text: $browser.text)
+          .foregroundStyle(Color.ink).autocorrectionDisabled().submitLabel(.search)
+          .focused($typing).accessibilityIdentifier("search")
+        if !browser.text.isEmpty {
+          Button { browser.text = "" } label: {
+            Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted)
+              .frame(width: 32, height: 40).contentShape(Rectangle())
+          }
+          .accessibilityLabel("Clear text")
+        }
+      }
+      .padding(.leading, 14).padding(.trailing, 6).frame(maxWidth: 420, minHeight: 44)
+      .background(Color.soft, in: Capsule())
+      if finding {
+        Button("Cancel") {
+          browser.text = ""
+          finding = false
+        }
+        .font(.body.weight(.medium))
       }
     }
+    .clearOfCorner()
+    .padding(.horizontal, room.edge).padding(.top, 12).padding(.bottom, 4)
+    .onAppear { finding = false }
+    .onChange(of: typing) { _, now in if now { finding = true } }
+    .onChange(of: finding) { _, now in if !now { typing = false } }
   }
 
   private func list(_ c: Catalog) -> some View {
     let b = browser.shown
     return ScrollViewReader { page in
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: 24) {
+        LazyVStack(alignment: .leading, spacing: room.wide ? 32 : 24) {
           if model.offline {
             Label("You're offline. Games need a connection.", systemImage: "wifi.slash")
-              .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, 16)
+              .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, room.edge)
           }
           controls(b)
           if browser.active {
@@ -55,7 +103,7 @@ struct GamesView: View {
             home(c)
           }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, room.wide ? 16 : 12)
         .id("top")
       }
       .scrollDismissesKeyboard(.immediately)
@@ -135,7 +183,7 @@ struct GamesView: View {
                 Chip(label: w.label, id: "way-\(w.id)") { pick(w) }
               }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, room.edge)
           }
         }
       } else {
@@ -147,7 +195,7 @@ struct GamesView: View {
             Text(b.title).font(.footnote.weight(.semibold)).foregroundStyle(Color.muted)
               .accessibilityAddTraits(.isHeader).accessibilityIdentifier("results-title")
           }
-          .padding(.horizontal, 16)
+          .padding(.horizontal, room.edge)
           rows(found)
         }
         .opacity(browser.stale ? 0.6 : 1)
@@ -167,21 +215,34 @@ struct GamesView: View {
     let waiting = model.tables.filter(\.myTurn)
     if !waiting.isEmpty {
       section("Your turn") {
-        VStack(spacing: 0) {
-          ForEach(waiting.prefix(2)) { t in
-            Button { model.visit(Site.path(table: t.id)) } label: { TableRow(table: t, catalog: c) }
+        if room.wide {
+          LazyVGrid(columns: room.grid(2, spacing: 16), spacing: 12) {
+            ForEach(waiting.prefix(2)) { t in
+              Button { model.visit(Site.path(table: t.id)) } label: {
+                TableRow(table: t, catalog: c).padding(.horizontal, 14).padding(.vertical, 4)
+                  .background(Color.soft, in: RoundedRectangle(cornerRadius: 14))
+              }
               .buttonStyle(Pressed())
+            }
           }
+          .padding(.horizontal, room.edge)
+        } else {
+          VStack(spacing: 0) {
+            ForEach(waiting.prefix(2)) { t in
+              Button { model.visit(Site.path(table: t.id)) } label: { TableRow(table: t, catalog: c) }
+                .buttonStyle(Pressed())
+            }
+          }
+          .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 16)
       }
     }
     let featured = c.games.filter { $0.featured == true }
     if !featured.isEmpty {
       ScrollView(.horizontal, showsIndicators: false) {
-        LazyHStack(spacing: 14) {
+        LazyHStack(spacing: room.wide ? 16 : 14) {
           ForEach(featured.prefix(8)) { g in
-            Button { model.open(g) } label: { Feature(game: g) }
+            Button { model.open(g) } label: { Feature(game: g, room: room) }
               .buttonStyle(Pressed())
               .contextMenu { GameMenu(model: model, game: g) }
               .accessibilityIdentifier("featured-\(g.slug)")
@@ -189,7 +250,7 @@ struct GamesView: View {
         }
         .scrollTargetLayout()
       }
-      .contentMargins(.horizontal, 16, for: .scrollContent)
+      .contentMargins(.horizontal, room.edge, for: .scrollContent)
       .scrollTargetBehavior(.viewAligned)
     }
     if !helpSeen {
@@ -218,7 +279,7 @@ struct GamesView: View {
       }
       .padding(12)
       .background(Color.soft, in: RoundedRectangle(cornerRadius: 14))
-      .padding(.horizontal, 16)
+      .padding(.horizontal, room.edge)
     }
     let recent = model.recent.compactMap(c.game)
     if !recent.isEmpty { shelf("Recently played", recent, prefix: "recent") }
@@ -229,23 +290,23 @@ struct GamesView: View {
 
   private func grid(_ games: [Game]) -> some View {
     LazyVGrid(
-      columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4),
-      spacing: 18
+      columns: room.grid(room.tiles, spacing: room.wide ? 16 : 8),
+      spacing: room.wide ? 26 : 18
     ) {
       ForEach(games) { g in
-        Button { model.open(g) } label: { Tile(game: g) }
+        Button { model.open(g) } label: { Tile(game: g, room: room) }
           .buttonStyle(Pressed())
           .contextMenu { GameMenu(model: model, game: g) }
           .accessibilityIdentifier("open-\(g.slug)")
       }
     }
-    .padding(.horizontal, 12)
+    .padding(.horizontal, room.edge - 4)
   }
 
   private func section<V: View>(_ title: String, @ViewBuilder _ content: () -> V) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(title).font(.title3.weight(.bold)).foregroundStyle(Color.ink)
-        .padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
+    VStack(alignment: .leading, spacing: room.wide ? 14 : 8) {
+      Text(title).font((room.wide ? Font.title2 : .title3).weight(.bold)).foregroundStyle(Color.ink)
+        .padding(.horizontal, room.edge).accessibilityAddTraits(.isHeader)
       content()
     }
   }
@@ -255,65 +316,86 @@ struct GamesView: View {
   {
     section(title) {
       ScrollView(.horizontal, showsIndicators: false) {
-        LazyHStack(alignment: .top, spacing: 12) {
+        LazyHStack(alignment: .top, spacing: room.wide ? 16 : 12) {
           ForEach(games) { g in
             Button { model.open(g, daily ? g.dailyPath : nil) } label: {
-              Tile(game: g).frame(width: 80)
+              Tile(game: g, room: room).frame(width: room.wide ? 124 : 80)
             }
             .buttonStyle(Pressed())
             .contextMenu { GameMenu(model: model, game: g) }
             .accessibilityIdentifier("\(prefix)-\(g.slug)")
           }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, room.edge)
       }
     }
   }
 
+  @ViewBuilder
   private func rows(_ games: [Game]) -> some View {
-    LazyVStack(spacing: 0) {
-      ForEach(games) { g in
-        Button { model.open(g) } label: {
-          HStack(spacing: 12) {
-            GameIcon(game: g, size: 60)
-            VStack(alignment: .leading, spacing: 2) {
-              Text(g.name).font(.body.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1)
-              if let d = g.description, !d.isEmpty {
-                Text(d).font(.subheadline).foregroundStyle(Color.muted).lineLimit(2)
-              }
-              if !g.facts.isEmpty {
-                Text(g.facts).font(.caption).foregroundStyle(Color.muted)
-              }
-            }
-            Spacer(minLength: 0)
-          }
-          .padding(.vertical, 10)
-          .accessibilityElement(children: .combine)
-        }
-        .buttonStyle(Pressed())
-        .contextMenu { GameMenu(model: model, game: g) }
-        .accessibilityIdentifier("open-\(g.slug)")
-        if g != games.last { Divider().padding(.leading, 72) }
+    if room.wide {
+      LazyVGrid(columns: room.grid(room.rows, spacing: 28), spacing: 8) {
+        ForEach(games) { g in row(g) }
       }
+      .padding(.horizontal, room.edge).padding(.top, 6)
+    } else {
+      LazyVStack(spacing: 0) {
+        ForEach(games) { g in
+          row(g)
+          if g != games.last { Divider().padding(.leading, 72) }
+        }
+      }
+      .padding(.horizontal, 16)
     }
-    .padding(.horizontal, 16)
+  }
+
+  private func row(_ g: Game) -> some View {
+    Button { model.open(g) } label: {
+      HStack(spacing: 12) {
+        GameIcon(game: g, size: room.wide ? 72 : 60)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(g.name).font(.body.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1)
+          if let d = g.description, !d.isEmpty {
+            Text(d).font(.subheadline).foregroundStyle(Color.muted).lineLimit(2)
+          }
+          if !g.facts.isEmpty {
+            Text(g.facts).font(.caption).foregroundStyle(Color.muted)
+          }
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(.vertical, 10)
+      .accessibilityElement(children: .combine)
+    }
+    .buttonStyle(Pressed())
+    .contextMenu { GameMenu(model: model, game: g) }
+    .accessibilityIdentifier("open-\(g.slug)")
   }
 }
 
 private struct Tile: View {
   let game: Game
+  let room: Room
   var body: some View {
-    GameTile(name: game.name) { GameIcon(game: game, size: 72) }
+    if room.wide {
+      GameTile(name: game.name, gap: 8, font: .subheadline.weight(.medium)) {
+        GameIcon(game: game, size: room.icon)
+      }
+    } else {
+      GameTile(name: game.name) { GameIcon(game: game, size: room.icon) }
+    }
   }
 }
 
 private struct Feature: View {
   let game: Game
+  let room: Room
   var body: some View {
-    HStack(spacing: 14) {
-      GameIcon(game: game, size: 88)
+    HStack(spacing: room.wide ? 18 : 14) {
+      GameIcon(game: game, size: room.wide ? 112 : 88)
       VStack(alignment: .leading, spacing: 4) {
-        Text(game.name).font(.headline).foregroundStyle(Color.ink).lineLimit(1)
+        Text(game.name).font(room.wide ? .title3.weight(.semibold) : .headline)
+          .foregroundStyle(Color.ink).lineLimit(1)
         Text(game.description ?? game.facts).font(.subheadline).foregroundStyle(Color.muted)
           .lineLimit(2, reservesSpace: true)
         Text("Play").font(.footnote.weight(.semibold)).foregroundStyle(.white)
@@ -322,8 +404,8 @@ private struct Feature: View {
       }
       Spacer(minLength: 0)
     }
-    .padding(14)
-    .containerRelativeFrame(.horizontal) { w, _ in w - 40 }
+    .padding(room.wide ? 18 : 14)
+    .containerRelativeFrame(.horizontal) { [room] w, _ in room.feature(w, gap: 16) }
     .background(Color.soft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     .accessibilityElement(children: .combine)
   }
