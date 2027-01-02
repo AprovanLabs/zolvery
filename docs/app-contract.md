@@ -120,7 +120,7 @@ The web app applies the apps' limits itself, in `apps/web/src/app/shell.ts`. It 
 - Features, routes, and slots marked `webOnly` are left out: the editor, remixing, review, AI help, and moderation tools. Players can still report and block.
 - The Android app keeps moderators' tools for signed-in moderators. Those routes, slots, and navigation items are marked `webOnly: 'staff'`, and every feature's `moderation` parts come with them. A moderator there may open any single game, and moderation pages read the whole catalog. Everyone else, and every iOS user, sees the usual limits. See [the decision](decisions/2027-01-01-moderators-in-android-app.md).
 - A link to a game or page left out explains that it isn't available in the app and offers only a way back. Never offer to open it in a browser.
-- Nothing is sold. Prices and links to buy are hidden, as `sells()` decides.
+- Nothing is sold. Prices and links to buy are hidden, as `sells()` decides. The tip link in the home page's footer shows only where `openWeb()` is sure the tab is an ordinary browser's, so no app, embed, or prerendered page has it.
 - The Android app keeps the site's own navigation, sharing, and web push. Its service worker answers narrowed reads offline and hides saved games the apps leave out.
 
 ## Entry pages
