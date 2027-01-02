@@ -1,25 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   can,
   DISLIKES,
+  type Dislike,
   type GameDetail,
   hasAccount,
+  isPublic,
   type Rating,
-  type RatingAsk,
   type UsageReview,
 } from 'zolvery/platform';
 import type { MatchHost } from 'zolvery/runtime';
 import { api, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
-import { Chips, Detail, Icon, later, optionsOf } from '../app/ui';
+import { Chips, Detail, Icon, later, optionsOf, Tabs } from '../app/ui';
 import { liveOf } from '../boards/live';
-import { reported } from '../stats/watch';
-import { loadRating, ratingPath, useRating } from './mine';
+import { useFavorites } from '../favorites/use';
+import { asking, closeAsking, keyFor, useRating, watchRating } from './mine';
 import './usage.css';
 
 const Totals = later(() => import('./Manage').then((m) => m.Totals), null);
 const ForReview = later(() => import('./Manage').then((m) => m.ForReview), null);
 const Review = later(() => import('./Manage').then((m) => m.Review), null);
+const Popularity = later(() => import('./Popularity').then((m) => m.Popularity), null);
 const Exclude = later(() => import('./Manage').then((m) => m.Exclude), null);
 
 function Thumbs({ rating, onRate }: { rating: Rating | null; onRate: (r: Rating) => void }) {
@@ -52,66 +54,144 @@ function Reasons({ rating, onRate }: { rating: Rating; onRate: (r: Rating) => vo
   );
 }
 
-// One question per match, however often its result is drawn.
-const asks = new WeakMap<MatchHost, Promise<boolean>>();
-function ask(host: MatchHost, who: string, slug: string) {
-  let a = asks.get(host);
-  if (!a) {
-    a = reported()
-      .then(() => api<RatingAsk>(`${ratingPath(slug)}/ask`, {}))
-      .then(
-        async ({ ask }) => {
-          await loadRating(who, slug).catch(() => {});
-          return ask;
-        },
-        () => false,
-      );
-    asks.set(host, a);
-  }
-  return a;
+const REASONS = optionsOf(DISLIKES).map((o) => ({ id: o.value, label: o.label }));
+
+/** Reasons on one line, which a mouse can page through. */
+function ReasonRow({ rating, onRate }: { rating: Rating; onRate: (r: Rating) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  const page = () => {
+    const el = row.current?.firstElementChild;
+    if (!el) return;
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    el.scrollBy({ left: end ? -el.scrollWidth : el.clientWidth * 0.7, behavior: 'smooth' });
+  };
+  return (
+    <>
+      <div className="rate-reasons" ref={row}>
+        <Tabs<Dislike | ''>
+          chips
+          scroll
+          label="What went wrong?"
+          tabs={REASONS}
+          value={rating.reason ?? ''}
+          onChange={(r) =>
+            r && onRate(rating.reason === r ? { up: false } : { up: false, reason: r })
+          }
+        />
+      </div>
+      <button
+        type="button"
+        className="rate-close rate-more"
+        aria-label="More reasons"
+        title="More reasons"
+        tabIndex={-1}
+        onClick={page}
+      >
+        <Icon name="next" />
+      </button>
+    </>
+  );
 }
 
 function Prompt({ game, host, who }: { game: GameDetail; host: MatchHost; who: string }) {
-  const [shown, setShown] = useState(false);
-  const mine = useRating(game);
+  const [asked] = useState(() => asking(host, who, game));
+  const [shown, setShown] = useState(asked.shown);
+  const box = useRef<HTMLElement>(null);
+  const refocus = useRef(false);
+  const mine = useRating(game, 'prompt');
+  const known = useMemo(() => [game], [game]);
+  const f = useFavorites(known);
   useEffect(() => {
     let live = true;
-    ask(host, who, game.slug).then((yes) => live && setShown(yes));
+    asked.answer.then(() => live && setShown(asked.shown));
     return () => {
       live = false;
     };
-  }, [host, who, game.slug]);
-  if (!shown || !mine) return null;
-  const { rating, error, give } = mine;
+  }, [asked]);
+  const rating = mine?.rating ?? null;
+  const step = !rating ? 'ask' : rating.up ? 'liked' : 'disliked';
+  useEffect(() => {
+    if (!refocus.current || step === 'ask') return;
+    refocus.current = false;
+    box.current?.querySelector<HTMLElement>('.rate-choices button, .rate-close')?.focus();
+  }, [step]);
+  if (!shown) return null;
+  const give = (r: Rating) => mine?.give(r);
   const close = () => {
-    asks.set(host, Promise.resolve(false));
+    closeAsking(host, game, !rating);
     setShown(false);
-    if (!rating) api(`${ratingPath(game.slug)}/dismiss`, {}).catch(() => {});
   };
-  const choosing = rating && !rating.up;
+  const loved = f.has(game.slug);
+  const offering = rating?.up && isPublic(game) && f.ready;
+  const said =
+    mine?.error ??
+    (!rating
+      ? `Did you enjoy ${game.manifest.name.length > 22 ? 'this game' : game.manifest.name}?`
+      : !rating.up && !rating.reason
+        ? 'What went wrong?'
+        : 'Thanks for rating');
   return (
-    <section className="rate" aria-label="Rate this game">
+    <section
+      ref={box}
+      className="rate"
+      aria-label="Rate this game"
+      data-replay="hide"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') close();
+      }}
+    >
       <div className="rate-line">
-        <p aria-live="polite">
-          {error ??
-            (!rating
-              ? `Did you enjoy ${game.manifest.name}?`
-              : choosing && !rating.reason
-                ? 'What went wrong?'
-                : 'Thanks for rating')}
+        {rating && !mine?.error && (
+          <span className="rate-mark" aria-hidden="true">
+            <Icon name={rating.up ? 'up' : 'dislike'} size={14} />
+          </span>
+        )}
+        <p aria-live="polite" title={said}>
+          {said}
         </p>
-        <Thumbs rating={rating} onRate={give} />
         <button
           type="button"
           className="rate-close"
           aria-label={rating ? 'Done rating' : 'Skip rating'}
-          title={rating ? 'Done' : 'Skip'}
+          title={rating ? 'Done' : 'Not now'}
           onClick={close}
         >
           <Icon name="close" />
         </button>
       </div>
-      {choosing && rating && <Reasons rating={rating} onRate={give} />}
+      <div className="rate-choices" key={step}>
+        {!rating ? (
+          [true, false].map((up) => (
+            <button
+              key={String(up)}
+              type="button"
+              className="rate-pick"
+              onClick={(e) => {
+                // Keep the keyboard's place when these buttons give way.
+                refocus.current = e.detail === 0;
+                give({ up });
+              }}
+            >
+              <Icon name={up ? 'up' : 'dislike'} size={18} />
+              {up ? 'Like' : 'Dislike'}
+            </button>
+          ))
+        ) : !rating.up ? (
+          <ReasonRow rating={rating} onRate={give} />
+        ) : offering ? (
+          <button
+            type="button"
+            className="rate-pick"
+            aria-pressed={loved}
+            onClick={() => f.set(game.slug, !loved)}
+          >
+            <Icon name="heart" size={18} filled={loved} />
+            {loved ? 'In your favorites' : 'Add to favorites'}
+          </button>
+        ) : (
+          <span className="rate-note">Your rating helps others find good games.</span>
+        )}
+      </div>
     </section>
   );
 }
@@ -119,9 +199,10 @@ function Prompt({ game, host, who }: { game: GameDetail; host: MatchHost; who: s
 function AfterGame({ game, host }: Slots['game.result']) {
   const { actor } = useSession();
   const o = host.get();
-  if (!hasAccount(actor) || !can(actor, 'game.rate', game)) return null;
+  const live = liveOf(host);
+  if (!hasAccount(actor) || !can(actor, 'game.rate', game) || live?.guest) return null;
   if (!o.result || o.result.forfeit !== undefined || !o.seats.some((s) => s.local)) return null;
-  return <Prompt key={liveOf(host)?.id} game={game} host={host} who={actor.id!} />;
+  return <Prompt key={live?.id ?? keyFor(host)} game={game} host={host} who={actor.id!} />;
 }
 
 function Mine({ game }: GameSlot) {
@@ -130,6 +211,7 @@ function Mine({ game }: GameSlot) {
   return (
     <>
       {game.liked !== undefined && <Detail label="Rating">{game.liked}% liked it</Detail>}
+      {game.trending !== undefined && <Detail label="This week">Trending</Detail>}
       {mine?.can && (
         <>
           <Detail label="Your rating">
@@ -165,6 +247,7 @@ function ExcludeAction({ profile }: Slots['profile.section']) {
 }
 
 export default defineFeature({
+  watch: (game, _, actor, seated) => watchRating(game, actor ?? seated?.actor),
   moderation: [
     {
       area: 'catalog',
@@ -172,6 +255,7 @@ export default defineFeature({
       component: Review,
       waiting: async () => (await api<UsageReview>('/usage/review')).held.length,
     },
+    { area: 'catalog', order: 50, component: Popularity },
   ],
   slots: {
     'game.result': [{ order: 90, component: AfterGame }],

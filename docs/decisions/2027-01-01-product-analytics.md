@@ -1,6 +1,6 @@
 # Product analytics from two sources
 
-- **Status**: accepted. Extends [website analytics](2027-01-01-website-analytics.md), [telemetry](2027-01-01-otlp-telemetry.md), and [0034](0034-usage-ranking-and-ratings.md).
+- **Status**: accepted. Extends [website analytics](2027-01-01-website-analytics.md), [telemetry](2027-01-01-otlp-telemetry.md), [0034](0034-usage-ranking-and-ratings.md), and [game popularity](2027-01-01-game-popularity.md).
 - **Date**: 2027-01-01
 
 ## Context
@@ -13,8 +13,9 @@ Product events in PostHog answer these questions. See [the README](../../apps/se
 
 - One vocabulary in `zolvery/platform` and `zolvery/browse` describes players, matches, and games for browsers and the server. Every event about a game carries its traits, so any question can be split by them.
 - Browsers that take part in website analytics send events about visits, matches, actions, sharing, and browsing. Each event and property is declared in one list.
-- The server can send daily totals of players, returns, ratings, and matches across everyone, worked out from records it already keeps. It is off unless `ZOLVERY_INSIGHTS` is set, stores nothing new, and leaves out games and groups with fewer than five players.
-- Features offer further totals through `offerTotals()` in `core/totals.ts`. Records kept for one stated purpose, such as notifications, favorites, and searches for players, stay out, and devices report nothing new.
+- The server can send daily totals of players, returns, ratings, favorites, and matches across everyone, worked out from records it already keeps. It is off unless `ZOLVERY_INSIGHTS` is set, stores nothing new, and leaves out games and groups with fewer than five players.
+- Features offer further totals through `offerTotals()` in `core/totals.ts`. Records kept for one stated purpose, such as notifications and searches for players, stay out, and devices report nothing new.
+- Favorites appear only as totals and rates per game and per group of games, read from the popularity report. `/privacy` allows totals of favorites for improving Zolvery, and both store labels cover them. No website event says that one visitor favorited a game.
 - Splitting those totals by platform or plan, and counting games started from chat, each wait behind a switch of their own.
 - Analytics inside the phone apps and iMessage is left for later, including events without an identifier.
 
@@ -27,5 +28,5 @@ Product events in PostHog answer these questions. See [the README](../../apps/se
 ## Consequences
 
 - Website figures describe only visitors who agreed. Server figures about returns describe only accounts.
-- Ratings and popularity come from the usage feature. `planOf()` is the one place analytics reads plans.
+- Ratings, favorite totals, and popularity come from `USAGE.popularity()`. `planOf()` is the one place analytics reads plans.
 - Hourly counts are held in memory and are lost if the server crashes.

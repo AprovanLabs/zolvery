@@ -1,13 +1,14 @@
 // Totals of one day of play across every player. Nothing here names a player.
 import { createHash } from 'node:crypto';
 import { traitsOf } from 'zolvery/browse';
-import { type GameSummary, type Traits, tenureOf } from 'zolvery/platform';
+import { type GameSummary, type PopularityReport, type Traits, tenureOf } from 'zolvery/platform';
 import { addDays, daysBetween, periodEnd } from 'zolvery/runtime';
 import type { Total } from '../core/totals';
 import type { ServerEvent } from '../flags/posthog';
 import type { MatchOutline, MoveTimes } from '../matches/service';
 import { type Played, playedTogether } from '../usage/score';
 import { type Around, grouped, habits, mean, pairs, rate, sitters, tally, wayOf } from './played';
+import { popularityOf } from './popularity';
 
 export const DAY_EVENT = 'zolvery daily players';
 export const GAME_EVENT = 'zolvery daily game';
@@ -213,8 +214,8 @@ export interface DayInput {
   /** Matches started in the `WEEK` days ending on `day`, that day's included. */
   week?: readonly MatchOutline[];
   times?: ReadonlyMap<string, MoveTimes>;
-  /** More about each game, such as its ratings. */
-  more?: ReadonlyMap<string, Traits>;
+  /** Ratings, favorites, and trends of games. */
+  popularity?: PopularityReport;
   /** When each game joined the catalog. */
   since?: ReadonlyMap<string, number>;
   /** When each account among players and sitters joined. Others are guests. */
@@ -291,7 +292,8 @@ function activation(
 }
 
 export function dayReport(input: DayInput) {
-  const { day, games, matches, more, plans, least, most, joined } = input;
+  const { day, games, matches, plans, least, most, joined } = input;
+  const popular = popularityOf(input.popularity, least);
   const start = dayStart(day);
   const at = start + 12 * 3600_000;
   const events: ServerEvent[] = [];
@@ -308,7 +310,7 @@ export function dayReport(input: DayInput) {
   const of = (slug: string) => {
     let t = traits.get(slug);
     if (!t) {
-      t = { ...traitsOf(known.get(slug)!), ...more?.get(slug) };
+      t = { ...traitsOf(known.get(slug)!), ...popular.game(slug) };
       traits.set(slug, t);
     }
     return t;
@@ -381,6 +383,7 @@ export function dayReport(input: DayInput) {
     week_match_players: sitWeek.size,
     week_online_players: sitters(week.filter((m) => !m.solo)).size,
     ...pairs(week),
+    ...popular.over(known.keys()),
   });
   if (plans)
     for (const [plan, ages] of agesOf(
@@ -433,6 +436,7 @@ export function dayReport(input: DayInput) {
         week_seconds: t.seconds,
         week_decided: t.decided,
         week_won: t.won,
+        ...popular.over(slugs, facet === 'category' ? value : undefined),
       });
     }
   }

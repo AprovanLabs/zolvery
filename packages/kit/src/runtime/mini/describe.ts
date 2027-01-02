@@ -3,6 +3,7 @@
 import type { Move, Seat } from '../../api';
 import type { MiniIcon } from '../../mini';
 import type { MiniCues } from '../../mini/areas';
+import { slotPlace } from '../../mini/places';
 import { cardName } from '../../play/cards';
 import { dominoName } from '../../play/dominoes';
 import type { Accent } from '../../ui/pieces';
@@ -46,7 +47,6 @@ import {
   outlying,
   pieceColor,
   placeOf,
-  slotPlace,
   takes,
   travels,
 } from './facts';

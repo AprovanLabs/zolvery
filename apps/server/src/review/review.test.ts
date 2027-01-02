@@ -512,7 +512,7 @@ describe('catalog listings', () => {
     expect(await ok(undefined, '/games')).toEqual([]);
     await ok(mod, `/review/${sub.id}`, { ...approve, seen: next });
     expect(await ok(undefined, '/games')).toMatchObject([{ slug: g.slug, meta: next }]);
-    expect(await ok(bob, `/games/${g.slug}/rating`)).toEqual({ can: false, rating: null });
+    expect(await ok(bob, `/games/${g.slug}/rating`)).toMatchObject({ can: false, rating: null });
 
     const later = { category: 'cards' };
     await propose(later);

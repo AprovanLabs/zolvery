@@ -38,7 +38,7 @@ Every event carries `app = zolvery-web`, so a shared project can filter on it.
 ## What is sent
 
 - `$pageview` and `$pageleave`, with `route` and, for public games, `game`.
-- Product events about visits, matches, actions, sharing, and browsing, listed in [product analytics](../insights/README.md#website-events).
+- Product events about visits, matches, ratings, actions, sharing, and browsing, listed in [product analytics](../insights/README.md#website-events). Other features send events through `track()` in `state.ts`.
 - `$autocapture`, `$rageclick`, `$dead_click`, and heatmaps on pages that may be recorded, with only the tag, classes, and cleaned link of what was clicked.
 - `$exception` for uncaught errors, pages that fail to draw (`source = page`), and games that fail (`source = rules` or `view`).
 - `$web_vitals`.

@@ -1,12 +1,15 @@
 // What voice control reads of the moves in a race.
 import { describe, expect, it } from 'vitest';
-import { miniRaceFacts } from 'zolvery';
 import { describeMini, directRules, type Match, observe, observedMini } from 'zolvery/runtime';
 import { choicesOf, seatNames, situationOf } from '../apps/web/src/voice/choices';
 import { game as ur } from '../games/royal-game-of-ur/game';
 import urMini from '../games/royal-game-of-ur/mini';
 import { game as uckers } from '../games/uckers/game';
 import uckersMini from '../games/uckers/mini';
+import { type MiniRaceMove, raceWords } from '../packages/kit/src/mini/race';
+
+const facts = (moves: MiniRaceMove[]) =>
+  raceWords({ voice: true }, moves).map((w) => w.about ?? []);
 
 async function open(game: any, mini: any) {
   const rules = directRules(game, undefined, undefined, undefined, mini);
@@ -46,7 +49,7 @@ async function arranged(mine: number[], theirs: number[], dice: number[]) {
 
 describe('races by voice', () => {
   it('ranks only the pieces on the board', () => {
-    const [enter, back, mid, front] = miniRaceFacts([
+    const [enter, back, mid, front] = facts([
       { step: -1, enters: true },
       { step: 2 },
       { step: 5 },
@@ -56,7 +59,7 @@ describe('races by voice', () => {
     expect(back[0]).toMatch(/rearmost/);
     expect(mid[0]).toMatch(/middle/);
     expect(front[0]).toMatch(/leading/);
-    expect(miniRaceFacts([{ step: 3 }, { step: 3 }])).toEqual([[], []]);
+    expect(facts([{ step: 3 }, { step: 3 }])).toEqual([[], []]);
   });
 
   it('says how far each move goes', async () => {
@@ -67,7 +70,7 @@ describe('races by voice', () => {
     expect(find('square 13 to square 23')).toMatch(
       /moves 10 forward, both dice, the total of 4 and 6.*leading/,
     );
-    expect(find('Launch')).toMatch(/uses the 6; brings a new piece/);
+    expect(find('Launch')).toMatch(/brings a new piece into play; uses the 6/);
     expect(find('Launch')).not.toMatch(/rearmost/);
     // Every move earns the extra roll, so it tells none apart.
     expect(texts.join()).not.toMatch(/another roll/);

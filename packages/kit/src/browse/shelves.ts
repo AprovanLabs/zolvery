@@ -33,6 +33,15 @@ import {
   tagCounts,
 } from './likeness';
 import { search, type Topic } from './search';
+import {
+  byPlace,
+  byRating,
+  isTopRated,
+  isTrending,
+  MARKED_LEAST,
+  trendingCategories,
+  trendingTags,
+} from './standing';
 import { CADENCE_LABELS, plural } from './words';
 
 /** Catalogs longer than this offer filters and shelves. */
@@ -143,6 +152,8 @@ export interface Group {
   face: GameSummary;
   /** Tags listed under it. */
   tags: Tag[];
+  /** Set while its games are gaining players. */
+  trending?: true;
 }
 
 /** The category most of `known` belong to, once at least two do. */
@@ -157,14 +168,15 @@ function favorite(known: readonly GameSummary[]): Category | undefined {
 }
 
 /**
- * The categories of a catalog, largest first after the one `known` games favor.
+ * The categories of a catalog, largest first after the one `known` games favor
+ * and those trending.
  * Each tag sits under its home category, or where most of its games are.
  */
 export function groups(all: readonly GameSummary[], known: readonly GameSummary[] = []): Group[] {
   const games = fold(all.filter(isPublic)).kept;
-  const order = categories(games);
+  const hot = trendingCategories(games);
   const first = favorite(known);
-  if (first && order.includes(first)) order.splice(0, 0, ...order.splice(order.indexOf(first), 1));
+  const order = [...new Set([...(first ? [first] : []), ...hot, ...categories(games)])];
   const within = (c: Category) => games.filter((g) => g.meta?.category === c);
   const under = new Map<Category, Tag[]>(order.map((c) => [c, []]));
   for (const t of offeredTags(all)) {
@@ -182,6 +194,7 @@ export function groups(all: readonly GameSummary[], known: readonly GameSummary[
       count: list.length,
       face: house.find((g) => g.slug === CATEGORY_INFO[category].face) ?? house[0] ?? list[0],
       tags: under.get(category)!,
+      ...(hot.includes(category) ? { trending: true as const } : {}),
     };
   });
 }
@@ -207,6 +220,8 @@ export interface Spot {
   count: number;
   /** The fewest and most players across its games. */
   players: { min: number; max: number };
+  /** Set while its games are gaining players. */
+  trending?: true;
 }
 
 /** Games a tag needs to be featured, while any tag has that many. */
@@ -253,15 +268,20 @@ function spotlight(
   const offered = TAG_IDS.filter((t) => !isBroad(t) && offers(counts, t));
   const full = offered.filter((t) => counts.get(t)! >= SPOT_LEAST);
   const games = fold(all.filter(isPublic)).kept;
-  return spotOrder(full.length ? full : offered, day).map((tag) => {
+  const turns = spotOrder(full.length ? full : offered, day);
+  const hot = trendingTags(games)
+    .filter((t) => turns.includes(t))
+    .slice(0, 2);
+  return [...hot, ...turns.filter((t) => !hot.includes(t))].map((tag) => {
     const list = games.filter((g) => g.meta?.tags?.includes(tag));
     const open = list.filter((g) => !skip(g));
     const pool = open.length >= 3 ? open : list;
     // Games this tag describes best lead.
-    const rank = (g: GameSummary) => (kinds(g)[0] === tag ? 0 : 1);
+    const rank = (g: GameSummary) => (kinds(g)[0] === tag ? 0 : 1) - (isTrending(g) ? 2 : 0);
     const ranges = list.map((g) => playersOf(g.manifest));
     return {
       tag,
+      ...(hot.includes(tag) ? { trending: true as const } : {}),
       games: shuffled(pool, day)
         .sort((a, b) => rank(a) - rank(b))
         // One more icon says more than "+1".
@@ -398,7 +418,21 @@ export function arrange(
   const played = [...new Set([...loved, ...recent.flatMap((s) => bySlug.get(s) ?? [])])];
   const grid = groups(shown, played);
   const spots = spotlight(shown, day, (g) => skip(g) || recent.includes(g.slug));
+  add(
+    'Trending',
+    byPlace(games.filter(isTrending), 'trending'),
+    cap.shelf,
+    { sort: 'trending' },
+    MARKED_LEAST,
+  );
   add('Popular', games, cap.popular, { sort: 'popular' });
+  add(
+    'Top rated',
+    byPlace(games.filter(isTopRated), 'topRated'),
+    cap.shelf,
+    { rated: true },
+    MARKED_LEAST,
+  );
   add(
     'New',
     games.filter((g) => g.listedAt && now - g.listedAt < NEW_DAYS * 86_400_000).sort(newest),
@@ -451,7 +485,13 @@ export function byline(g: GameSummary, remixes = 0): string {
 
 // ---- Browsing
 
-export const SORTS = { popular: 'Popular', newest: 'Newest', az: 'A–Z' } as const;
+export const SORTS = {
+  popular: 'Popular',
+  trending: 'Trending',
+  rated: 'Top rated',
+  newest: 'Newest',
+  az: 'A–Z',
+} as const;
 export type Sort = keyof typeof SORTS;
 
 export const COUNTS = {
@@ -472,6 +512,7 @@ export const SWITCHES = {
   offline: 'Works offline',
   shared: 'Pass and play',
   realtime: 'Real-time',
+  rated: 'Top rated only',
 } as const;
 export type Switch = keyof typeof SWITCHES;
 
@@ -491,6 +532,7 @@ export interface Browse {
   offline?: true;
   shared?: true;
   realtime?: true;
+  rated?: true;
   collection?: string;
   /** The slug of a game whose remixes to show. */
   remixes?: string;
@@ -502,6 +544,7 @@ export interface Browse {
 const own = <T extends object>(set: T, v: string | null): (keyof T & string) | undefined =>
   v !== null && Object.hasOwn(set, v) ? (v as keyof T & string) : undefined;
 const SWITCH_IDS = Object.keys(SWITCHES) as Switch[];
+const WAYS = SWITCH_IDS.filter((s) => s !== 'rated');
 
 export function readBrowse(query: string): Browse {
   const p = new URLSearchParams(query);
@@ -577,9 +620,10 @@ export function matches(g: GameSummary, b: Browse): boolean {
   if (b.length && g.meta?.length !== b.length) return false;
   if (b.tag && !g.meta?.tags?.includes(b.tag)) return false;
   if (b.collection && !g.collections?.includes(b.collection)) return false;
-  if (SWITCH_IDS.some((s) => b[s])) {
+  if (b.rated && !isTopRated(g)) return false;
+  if (WAYS.some((s) => b[s])) {
     const f = facts(g);
-    if (SWITCH_IDS.some((s) => b[s] && !f[s])) return false;
+    if (WAYS.some((s) => b[s] && !f[s])) return false;
   }
   return true;
 }
@@ -607,16 +651,22 @@ export function browse(all: GameSummary[], b: Browse, favorites: readonly string
     b.remixes || b.favorites
       ? { kept: list, count: new Map<string, number>() }
       : fold(list, family);
+  const usual = () => (q || b.favorites || b.like ? shown.filter((g) => found.includes(g)) : found);
+  const sort = b.sort ?? (b.rated && !q && !b.favorites && !b.like ? 'rated' : undefined);
   const games =
-    b.sort === 'newest'
+    sort === 'newest'
       ? [...found].sort(newest)
-      : b.sort === 'az'
+      : sort === 'az'
         ? [...found].sort((x, y) =>
             x.manifest.name.localeCompare(y.manifest.name, 'en', { numeric: true }),
           )
-        : b.sort === 'popular' && (q || b.favorites || b.like)
-          ? shown.filter((g) => found.includes(g))
-          : found;
+        : sort === 'trending'
+          ? byPlace(usual(), 'trending')
+          : sort === 'rated'
+            ? byRating(usual())
+            : sort === 'popular'
+              ? usual()
+              : found;
   return { games, count };
 }
 
@@ -634,16 +684,18 @@ export function active(b: Browse): { label: string; without: Browse }[] {
   return out;
 }
 
-/** Specific tags offered to players, those of the most popular games first. */
+/** Specific tags offered to players, those of trending and popular games first. */
 export function offeredTags(all: readonly GameSummary[], among = all): Tag[] {
   const counts = tagCounts(all);
   const weight = new Map<Tag, number>();
   fold(among.filter(isPublic)).kept.forEach((g, i) => {
     for (const t of g.meta?.tags ?? [])
       if (isTag(t) && !isBroad(t) && offers(counts, t))
-        weight.set(t, (weight.get(t) ?? 0) + 1 + 1 / (1 + i / 20));
+        weight.set(t, (weight.get(t) ?? 0) + 1 + 1 / (1 + i / 20) + (isTrending(g) ? 0.5 : 0));
   });
-  return [...weight.keys()].sort((a, b) => weight.get(b)! - weight.get(a)!);
+  const hot = trendingTags(fold(among.filter(isPublic)).kept).slice(0, 3);
+  const lead = (t: Tag) => (hot.includes(t) ? hot.indexOf(t) : hot.length);
+  return [...weight.keys()].sort((a, b) => lead(a) - lead(b) || weight.get(b)! - weight.get(a)!);
 }
 
 /** Choices in the Filter control that would narrow this catalog, or the part of it `within`. */
@@ -700,7 +752,7 @@ export function quick(
 }
 
 function kindsOf(games: GameSummary[], b: Browse): Quick[] {
-  const kinds = categories(games);
+  const kinds = [...new Set([...trendingCategories(fold(games).kept), ...categories(games)])];
   if (b.category && !kinds.includes(b.category)) kinds.push(b.category);
   if (kinds.length)
     return [
@@ -784,6 +836,8 @@ const ROOMY = 15;
 export interface Overview {
   /** The game to start with. */
   lead: GameSummary;
+  /** Games of the category gaining players. Empty while too few are. */
+  trending: GameSummary[];
   shelves: { tag: Tag; games: GameSummary[] }[];
   /** Games none of the shelves shows. */
   rest: GameSummary[];
@@ -800,6 +854,12 @@ export function overview(all: GameSummary[], topic: Topic, columns = 1): Overvie
   const house = games.filter((g) => g.ownerId === null);
   const lead = games.find((g) => g.featured) ?? house.find((g) => !g.manifest.realtime) ?? games[0];
   const taken = new Set([lead.slug]);
+  const rising = byPlace(
+    games.filter((g) => isTrending(g) && !taken.has(g.slug)),
+    'trending',
+  );
+  const trending = rising.length >= 2 ? rising.slice(0, caps(columns).shelf) : [];
+  for (const g of trending) taken.add(g.slug);
   const shelves: Overview['shelves'] = [];
   for (const { id } of narrowing(all, topic)) {
     if (!isTag(id)) continue;
@@ -811,5 +871,5 @@ export function overview(all: GameSummary[], topic: Topic, columns = 1): Overvie
     shelves.push({ tag: id, games: got });
   }
   if (shelves.length < 2) return null;
-  return { lead, shelves, rest: games.filter((g) => !taken.has(g.slug)) };
+  return { lead, trending, shelves, rest: games.filter((g) => !taken.has(g.slug)) };
 }

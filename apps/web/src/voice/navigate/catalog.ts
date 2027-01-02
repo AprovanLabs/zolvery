@@ -42,6 +42,8 @@ const WAYS: [string, Browse, string[]][] = [
   ['Long games', { length: 'long' }, []],
   ['Newest games', { sort: 'newest' }, ['new games', 'latest games', 'newest']],
   ['Popular games', { sort: 'popular' }, ['most popular', 'popular']],
+  ['Trending games', { sort: 'trending' }, ['trending', "what's trending", 'whats trending']],
+  ['Top rated games', { sort: 'rated' }, ['top rated', 'best games', 'highest rated']],
   ['Offline games', { offline: true }, ['offline']],
   ['Real-time games', { realtime: true }, ['realtime']],
   ['Pass and play games', { shared: true }, ['pass and play']],

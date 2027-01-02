@@ -22,7 +22,6 @@ import { MATCHES } from '../matches/service';
 import { CHAT_OPENED, TABLES, type TableEvent, type TableSetup } from '../tables/events';
 import { USAGE } from '../usage/service';
 import { sitters, span } from './played';
-import { ratingsOf } from './ratings';
 import { ARRIVALS, dayReport, dayStart, lookbackFrom, WEEK } from './report';
 import { tally } from './tally';
 
@@ -126,17 +125,6 @@ export const insightsFeature = (
           } catch (e) {
             warn(e);
           }
-        const seen = new Map<string, Set<string>>();
-        for (const r of rows) {
-          if (!games.has(r.game)) continue;
-          const s = seen.get(r.game) ?? new Set();
-          seen.set(r.game, s.add(r.player));
-        }
-        const more = await ratingsOf(
-          usage,
-          [...seen].filter(([, s]) => s.size >= least).map(([slug]) => slug),
-          least,
-        );
         let held: Map<string, string> | undefined;
         if (plans && billing(app).enabled) {
           held = new Map();
@@ -150,8 +138,10 @@ export const insightsFeature = (
           matches: played,
           week,
           times,
-          more,
-          since: await usage.sinceAll([...seen.keys()]),
+          popularity: await usage.popularity(),
+          since: await usage.sinceAll(
+            [...new Set(rows.map((r) => r.game))].filter((g) => games.has(g)),
+          ),
           joined,
           arrivals,
           totals,

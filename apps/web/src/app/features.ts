@@ -466,10 +466,15 @@ export interface Feature {
   unlisted?: (player: string) => Promise<GameSummary[]>;
   /**
    * Called for each match a game page opens. `mode` is `local` for play on this device.
-   * `actor` is given for matches on the game page itself, and `table` for those at an
-   * online table, as it stood when the match opened.
+   * `actor` is given for matches on the game page itself. `seated` is given for those at an
+   * online table: who sits there and how the table stood when the match opened.
    */
-  watch?: (game: GameDetail, mode: string, actor?: Actor, table?: Table) => MatchWatch | null;
+  watch?: (
+    game: GameDetail,
+    mode: string,
+    actor?: Actor,
+    seated?: { actor: Actor; table: Table },
+  ) => MatchWatch | null;
   /**
    * Asked before a game page opens a match on this device while online. Null lets it
    * open at once. A promise that rejects with `Unavailable` keeps it closed.

@@ -20,6 +20,7 @@ import {
 import { onMove } from '../app/router';
 import { installed } from '../app/shell';
 import { erase } from './consent';
+import type { EventName, EventProps } from './events';
 import { gate } from './gate';
 import { BLOCKED, maskAttribute, maskText, stars } from './mask';
 import { measure, type Source } from './measure';
@@ -27,7 +28,7 @@ import { type Moment, product } from './product';
 import { cleanUrl, type Known, pageOf } from './scrub';
 
 export interface Client {
-  track(event: string, props: Record<string, unknown>): void;
+  track<E extends EventName>(event: E, props: EventProps<E>): void;
   fail(error: unknown, props?: Record<string, unknown>): void;
   /** Hears what happens in the match on screen. */
   play(m: Moment): void;

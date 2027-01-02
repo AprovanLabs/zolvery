@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { gameAction, idOf, listen, signIn, toSetup, unique } from './people';
+import { choose, gameAction, idOf, listen, signIn, startGame, toSetup, unique } from './people';
 import { allowed, move, posthog } from './posthog';
 
 /** Offers analytics on the shared test server, which keeps it off. */
@@ -140,6 +140,39 @@ test('describes online matches and signing in', async ({ page, context, browser,
   await other.close();
 });
 
+test('describes ratings with the traits of the game', async ({ page, context }) => {
+  test.setTimeout(60_000);
+  const ph = await offer(context);
+  await signIn(page.request, unique('rater'));
+  await page.goto('/play/tic-tac-toe');
+  await ph.seen('visit started');
+  await choose(page, 'Opponent', 'person');
+  await startGame(page);
+  for (const [r, c] of [
+    [1, 1],
+    [2, 1],
+    [1, 2],
+    [2, 2],
+    [1, 3],
+  ])
+    await page
+      .frameLocator('iframe')
+      .getByRole('button', { name: new RegExp(`Row ${r}, column ${c}`) })
+      .click();
+  expect(await ph.first('rating asked')).toMatchObject({ game: 'tic-tac-toe', category: 'board' });
+  await page
+    .getByRole('region', { name: 'Rate this game' })
+    .getByRole('button', { name: 'Like', exact: true })
+    .click();
+  expect(await ph.first('game rated')).toMatchObject({
+    game: 'tic-tac-toe',
+    rating: 'like',
+    source: 'prompt',
+    category: 'board',
+    account: 'account',
+  });
+});
+
 test('the privacy page describes totals only while they are sent @phone', async ({
   page,
   context,
@@ -151,6 +184,8 @@ test('the privacy page describes totals only while they are sent @phone', async 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'How games are played' })).toBeVisible();
   await expect(page.getByText('whether you won, lost, or drew')).toBeVisible();
+  await expect(page.getByText('whether you liked or disliked a game you rated')).toBeVisible();
+  await expect(page.getByText('how many keep each game as a favorite')).toBeVisible();
   await expect(page.getByText('games started from a chat')).toHaveCount(0);
   await context.unroute('**/api/privacy');
   await context.route('**/api/privacy', (route) =>

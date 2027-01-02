@@ -406,6 +406,12 @@
   color: var(--ink);
   font-weight: 550;
 }
+.rising,
+.groups small.rising {
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 550;
+}
 .every {
   display: grid;
   margin-top: 24px;

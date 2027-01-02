@@ -7,13 +7,15 @@ const Privacy = ({ insights, insightsPlatforms, insightsPlans }: Slots['privacy.
       <h3 id="insights">How games are played</h3>
       <p>
         To learn which games people enjoy and come back to, our server sends PostHog totals once a
-        day, worked out from the records described under Popular games and ratings, Matches, and
-        Shared entries, and from when accounts were created. They cover everyone together, on the
-        website and in the app. The totals say how many accounts played each public game, how many
-        were new to it, how many came back on a later day, how many days in a row people played, and
-        which games the same people tend to play. They also say how many accounts were created and
-        how many of those went on to play, how often we asked for a rating, and how many liked or
-        disliked a game and the reasons given.
+        day, worked out from the records described under Popular games and ratings, Favorites,
+        Matches, and Shared entries, and from when accounts were created. They cover everyone
+        together, on the website and in the app. The totals say how many accounts played each public
+        game, how many were new to it, how many came back on a later day, how many days in a row
+        people played, and which games the same people tend to play. They also say how many accounts
+        were created and how many of those went on to play, how often we asked for a rating and how
+        many answered or skipped, how many liked or disliked a game and the reasons given, how many
+        keep each game as a favorite, and where a game stands in the list and whether play of it is
+        rising.
       </p>
       <p>
         The same totals count matches started, finished, left unfinished, and played again in each

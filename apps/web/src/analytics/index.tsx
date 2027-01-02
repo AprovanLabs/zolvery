@@ -94,10 +94,14 @@ function Privacy({ analytics, webTelemetry }: Slots['privacy.section']) {
           won, lost, or drew. Your moves, scores, and the names of other players aren't included.
         </li>
         <li>
+          When we ask whether you liked a game, whether you answered or skipped, and whether you
+          liked or disliked a game you rated.
+        </li>
+        <li>
           Some things you do, such as opening or joining a table, looking for players, sending a
-          friend request, sharing or copying a link, rating or favoriting a game, starting to make a
-          game, or opening checkout. We also note which categories and filters you browse and
-          whether you searched, but never what you typed, and when a request to our server failed.
+          friend request, sharing or copying a link, starting to make a game, or opening checkout.
+          We also note which categories and filters you browse and whether you searched, but never
+          what you typed, and when a request to our server failed.
         </li>
         <li>
           Where you click on public pages, such as the home page and game pages, including whether
@@ -153,7 +157,8 @@ function Privacy({ analytics, webTelemetry }: Slots['privacy.section']) {
 export default defineFeature({
   ...(offered
     ? {
-        watch(game, mode, actor, table) {
+        watch(game, mode, actor, seated) {
+          const table = seated?.table;
           learn(`/games/${game.slug}`, game);
           if (!(actor || table) || !isPublic(game)) return null;
           const about = { game: game.slug, mode };

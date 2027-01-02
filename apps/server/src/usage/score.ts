@@ -1,5 +1,6 @@
 // Pure arithmetic behind the order of the catalog. See docs/decisions.
-import { daysBetween } from 'zolvery/runtime';
+import { PUBLIC_RATINGS } from 'zolvery/platform';
+import { daysBetween, platformDay } from 'zolvery/runtime';
 
 const DAY = 86_400_000;
 
@@ -33,6 +34,28 @@ export const SCORE = {
   reserved: [3, 8],
   top: 10,
   perMaker: 2,
+  /** Share of likes assumed before many ratings exist, and how many ratings that assumption weighs. */
+  usualLike: 0.7,
+  likePrior: 10,
+  /** The same for the share of a game's players who keep it as a favorite. */
+  usualKeep: 0.1,
+  keepPrior: 20,
+  /** Favorites one account may keep before each counts for less. */
+  keeps: 20,
+  /** Ratings of one kind an account gives before mostly disliking weighs its dislikes down. */
+  harsh: 8,
+  /** Ratings one way for one game on one day that count in full. */
+  ratingFloor: 10,
+  /** Accounts that must have played before anything trends. */
+  crowd: 50,
+  /** Days compared with as many before. */
+  trendDays: 7,
+  /** Players a trending game needs lately, how far above expected, and how many games trend. */
+  trendLeast: 8,
+  trendRise: 0.3,
+  trendMost: 12,
+  /** Quality a top rated game needs. */
+  topQuality: 0.75,
 };
 
 export interface Played {
@@ -66,13 +89,106 @@ export function lowerBound({ up, down }: Likes): number {
   return Math.max(0, (mid - spread) / (1 + (z * z) / n));
 }
 
-/** Between 0.8 and 1.2. Few ratings stay near 1. */
-export function likeFactor(l: Likes | undefined): number {
-  if (!l) return 1;
-  const n = l.up + l.down;
-  if (!n) return 1;
-  const sure = n / (n + 20);
-  return 1 + 0.4 * sure * (lowerBound(l) - 0.5);
+/** `part` of `whole`, drawn toward `usual` as if `weight` more had gone that way. */
+export const shrunk = (part: number, whole: number, usual: number, weight: number) =>
+  (part + usual * weight) / (whole + weight);
+
+export const share = (part: number, whole: number) => (whole > 0 ? part / whole : null);
+
+const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+
+/** The share of likes across the catalog. */
+export function usualLike(all: Iterable<Likes>): number {
+  let up = 0;
+  let n = 0;
+  for (const l of all) {
+    up += l.up;
+    n += l.up + l.down;
+  }
+  return shrunk(up, n, SCORE.usualLike, 50);
+}
+
+/** How well liked a game is likely to be. */
+export const quality = (l: Likes | undefined, usual: number = SCORE.usualLike) =>
+  shrunk(l?.up ?? 0, (l?.up ?? 0) + (l?.down ?? 0), usual, SCORE.likePrior);
+
+/** Between 0.75 and 1.25. Few or ordinary ratings stay near 1. */
+export function likeFactor(l: Likes | undefined, usual: number = SCORE.usualLike): number {
+  return clamp(1 + 0.8 * (quality(l, usual) - usual), 0.75, 1.25);
+}
+
+/** Between 0.9 and 1.15, by the share of players who keep the game as a favorite. */
+export function keepFactor(kept: number, players: number, usual: number = SCORE.usualKeep) {
+  const rate = shrunk(kept, players, usual, SCORE.keepPrior);
+  return clamp(1 + (rate - usual), 0.9, 1.15);
+}
+
+export interface Rated {
+  game: string;
+  player: string;
+  up: boolean | number;
+  at: number;
+}
+
+/**
+ * Ratings weighed against abuse. New accounts, accounts loyal to one maker,
+ * accounts that dislike nearly everything, and bursts on one day count less.
+ */
+export function weighRatings(
+  games: readonly Candidate[],
+  rows: readonly Rated[],
+  joined: ReadonlyMap<string, number>,
+  makers: ReadonlyMap<string, ReadonlySet<string>>,
+  now: number,
+): Map<string, Likes> {
+  const owner = new Map(games.map((g) => [g.slug, g.ownerId]));
+  const each = new Map<string, Likes>();
+  const bursts = new Map<string, { row: Rated; w: number }[]>();
+  for (const r of rows) {
+    const o = owner.get(r.game);
+    const since = joined.get(r.player);
+    if (o === undefined || o === r.player || since === undefined) continue;
+    const e = each.get(r.player) ?? { up: 0, down: 0 };
+    if (r.up) e.up++;
+    else e.down++;
+    each.set(r.player, e);
+    const key = `${r.game} ${r.up ? 1 : 0} ${platformDay(r.at)}`;
+    const narrow = o !== null && makers.get(r.player)?.size === 1;
+    const list = bursts.get(key) ?? [];
+    list.push({ row: r, w: trust(since, now) * (narrow ? SCORE.narrow : 1) });
+    bursts.set(key, list);
+  }
+  // A usual day for each game and direction, leaving out its busiest.
+  const sizes = new Map<string, number[]>();
+  const side = (key: string) => key.slice(0, key.lastIndexOf(' '));
+  for (const [key, list] of bursts) {
+    const k = side(key);
+    const got = sizes.get(k) ?? [];
+    got.push(list.length);
+    sizes.set(k, got);
+  }
+  const limits = new Map([...sizes].map(([k, n]) => [k, dayLimit(n, SCORE.ratingFloor)]));
+  const out = new Map<string, Likes>();
+  for (const [key, list] of bursts) {
+    const cap = Math.min(1, limits.get(side(key))! / list.length);
+    for (const { row, w } of list) {
+      const l = out.get(row.game) ?? { up: 0, down: 0 };
+      if (row.up) l.up += w * cap;
+      else {
+        const e = each.get(row.player)!;
+        const n = e.up + e.down;
+        l.down += w * cap * (n >= SCORE.harsh && e.down / n > 0.75 ? 0.5 : 1);
+      }
+      out.set(row.game, l);
+    }
+  }
+  return out;
+}
+
+/** How much one day may add, given how busy each day was. The busiest doesn't set its own limit. */
+function dayLimit(counts: number[], floor: number) {
+  const others = [...counts].sort((a, b) => a - b).slice(0, -1);
+  return Math.max(floor, SCORE.surge * median(others));
 }
 
 /** Between 0.9 and 1.2, by the share of players who came back another day. */
@@ -96,11 +212,45 @@ const median = (xs: number[]) => {
 export interface Scored {
   score: number;
   players: number;
+  playerDays: number;
+  returning: number;
+  /** Accounts in the last days and in as many before. */
+  recent: number;
+  previous: number;
+  /** Days of play in those spans. */
+  recentDays: number;
+  previousDays: number;
+  /** `recent` and `previous` weighed like play. */
+  heat: number;
+  was: number;
+  favorited: number;
+  quality: number;
+}
+
+/** Whose games each player plays. First-party games count as someone else's. */
+export function makersOf(
+  games: readonly Candidate[],
+  rows: readonly Played[],
+): Map<string, Set<string>> {
+  const owner = new Map(games.map((g) => [g.slug, g.ownerId]));
+  const makers = new Map<string, Set<string>>();
+  for (const r of rows) {
+    const o = owner.get(r.game);
+    if (o === undefined || o === r.player) continue;
+    let m = makers.get(r.player);
+    if (!m) {
+      m = new Set();
+      makers.set(r.player, m);
+    }
+    m.add(o ?? '');
+  }
+  return makers;
 }
 
 /**
  * Scores each candidate from play in the window. `joined` holds when each
- * counted account was made; accounts missing from it don't count.
+ * counted account was made; accounts missing from it don't count. `kept`
+ * holds who keeps each game as a favorite.
  */
 export function scoreGames(
   games: readonly Candidate[],
@@ -109,10 +259,14 @@ export function scoreGames(
   likes: ReadonlyMap<string, Likes>,
   today: string,
   now: number,
+  kept: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
 ): Map<string, Scored> {
   const owner = new Map(games.map((g) => [g.slug, g.ownerId]));
-  // Whose games each player plays. First-party games count as someone else's.
-  const makers = new Map<string, Set<string>>();
+  const makers = makersOf(games, rows);
+  const usual = usualLike(likes.values());
+  const keeps = new Map<string, number>();
+  for (const who of kept.values()) for (const p of who) keeps.set(p, (keeps.get(p) ?? 0) + 1);
+  const keepWeight = (p: string) => Math.min(1, SCORE.keeps / (keeps.get(p) ?? 1));
   const byGame = new Map<string, Played[]>();
   const ages = new Map<string, number>();
   const ageOf = (day: string) => {
@@ -126,14 +280,7 @@ export function scoreGames(
   for (const r of rows) {
     const age = ageOf(r.day);
     if (!owner.has(r.game) || !joined.has(r.player) || age < 0 || age >= SCORE.window) continue;
-    const o = owner.get(r.game)!;
-    if (o === r.player) continue;
-    let m = makers.get(r.player);
-    if (!m) {
-      m = new Set();
-      makers.set(r.player, m);
-    }
-    m.add(o ?? '');
+    if (owner.get(r.game) === r.player) continue;
     let list = byGame.get(r.game);
     if (!list) {
       list = [];
@@ -142,22 +289,46 @@ export function scoreGames(
     list.push(r);
   }
 
+  const pairs = new Set<string>();
+  let keptPairs = 0;
+  for (const [game, list] of byGame)
+    for (const r of list) {
+      const k = `${game} ${r.player}`;
+      if (pairs.has(k)) continue;
+      pairs.add(k);
+      if (kept.get(game)?.has(r.player)) keptPairs += keepWeight(r.player);
+    }
+  const usualKeep = shrunk(keptPairs, pairs.size, SCORE.usualKeep, 100);
+
   const out = new Map<string, Scored>();
   for (const g of games) {
     const list = byGame.get(g.slug) ?? [];
     const perDay = new Map<string, number>();
     for (const r of list) perDay.set(r.day, (perDay.get(r.day) ?? 0) + 1);
-    // The busiest day is left out, so one surge doesn't set its own limit.
-    const others = [...perDay.values()].sort((a, b) => a - b).slice(0, -1);
-    const limit = Math.max(SCORE.dayFloor, SCORE.surge * median(others));
+    const limit = dayLimit([...perDay.values()], SCORE.dayFloor);
 
-    const each = new Map<string, { served: number; local: number; n: number }>();
+    const each = new Map<
+      string,
+      { served: number; local: number; n: number; heat: number; was: number }
+    >();
+    let recentDays = 0;
+    let previousDays = 0;
     for (const r of list) {
-      const w = 0.5 ** (ageOf(r.day) / SCORE.halfLife) * Math.min(1, limit / perDay.get(r.day)!);
+      const age = ageOf(r.day);
+      const cap = Math.min(1, limit / perDay.get(r.day)!);
+      const w = 0.5 ** (age / SCORE.halfLife) * cap;
       let e = each.get(r.player);
       if (!e) {
-        e = { served: 0, local: 0, n: 0 };
+        e = { served: 0, local: 0, n: 0, heat: 0, was: 0 };
         each.set(r.player, e);
+      }
+      const once = cap * (r.served ? 1 : SCORE.local);
+      if (age < SCORE.trendDays) {
+        recentDays++;
+        e.heat = Math.max(e.heat, once);
+      } else if (age < 2 * SCORE.trendDays) {
+        previousDays++;
+        e.was = Math.max(e.was, once);
       }
       if (r.served) e.served += w;
       else e.local += w * SCORE.local;
@@ -166,9 +337,24 @@ export function scoreGames(
     let served = 0;
     let local = 0;
     let back = 0;
+    let recent = 0;
+    let previous = 0;
+    let heat = 0;
+    let was = 0;
+    let favorited = 0;
+    let loved = 0;
+    const fans = kept.get(g.slug);
     for (const [player, e] of each) {
       const narrow = g.ownerId !== null && makers.get(player)!.size === 1;
       const t = trust(joined.get(player)!, now) * (narrow ? SCORE.narrow : 1);
+      if (e.heat > 0) recent++;
+      if (e.was > 0) previous++;
+      heat += e.heat * t;
+      was += e.was * t;
+      if (fans?.has(player)) {
+        favorited++;
+        loved += keepWeight(player);
+      }
       const s = Math.min(SCORE.perPlayer, e.served);
       served += s * t;
       local += Math.min(SCORE.perPlayer - s, e.local) * t;
@@ -177,12 +363,107 @@ export function scoreGames(
     const free = Math.max(SCORE.localFloor, served);
     if (local > free) local = free + Math.sqrt((local - free) * free);
     const usage = Math.log1p(served + local);
+    const l = likes.get(g.slug);
     out.set(g.slug, {
-      score: usage * returnFactor(each.size, back) * likeFactor(likes.get(g.slug)),
+      score:
+        usage *
+        returnFactor(each.size, back) *
+        likeFactor(l, usual) *
+        keepFactor(loved, each.size, usualKeep),
       players: each.size,
+      playerDays: list.length,
+      returning: back,
+      recent,
+      previous,
+      recentDays,
+      previousDays,
+      heat,
+      was,
+      favorited,
+      quality: quality(l, usual),
     });
   }
   return out;
+}
+
+/** How much play across the catalog grew between the two spans compared. */
+export function growth(heat: number, was: number) {
+  return clamp((heat + 10) / (was + 10), 0.5, 4);
+}
+
+/** The log of play lately over what the span before and `grew` predict, steadied for small numbers. */
+export const rise = (heat: number, was: number, grew: number) =>
+  Math.log((heat + 5) / (was * grew + 5));
+
+/**
+ * Each game's trend and the games to call trending, best first. Nothing
+ * trends while few play or there is no earlier span to compare with.
+ */
+export function trends(
+  games: readonly Candidate[],
+  scored: ReadonlyMap<string, Scored>,
+  held: ReadonlySet<string>,
+  players: number,
+  usual: number = SCORE.usualLike,
+) {
+  let heat = 0;
+  let was = 0;
+  for (const [slug, s] of scored)
+    if (!held.has(slug)) {
+      heat += s.heat;
+      was += s.was;
+    }
+  const sparse = players < SCORE.crowd;
+  const grew = growth(heat, was);
+  const of = new Map<string, number>();
+  const rising: { g: Candidate; v: number }[] = [];
+  for (const g of games) {
+    const s = scored.get(g.slug);
+    if (!s) continue;
+    const up = rise(s.heat, s.was, grew);
+    const v = up * Math.log1p(s.heat) * clamp(1 + (s.quality - usual), 0.75, 1.25);
+    of.set(g.slug, v);
+    if (held.has(g.slug) || s.heat < SCORE.trendLeast || up < SCORE.trendRise) continue;
+    if (s.quality < usual - 0.15) continue;
+    rising.push({ g, v });
+  }
+  const top: string[] = [];
+  if (!sparse && was >= SCORE.crowd / 2) {
+    const byMaker = new Map<string, number>();
+    for (const { g } of rising.sort((a, b) => b.v - a.v || a.g.slug.localeCompare(b.g.slug))) {
+      if (top.length >= SCORE.trendMost) break;
+      if (g.ownerId) {
+        const n = byMaker.get(g.ownerId) ?? 0;
+        if (n >= SCORE.perMaker) continue;
+        byMaker.set(g.ownerId, n + 1);
+      }
+      top.push(g.slug);
+    }
+  }
+  return { of, top, sparse };
+}
+
+/**
+ * The best rated games, best first. `raw` must reach the public minimum and
+ * `weighed` must hold up once abuse is discounted.
+ */
+export function topRated(
+  games: readonly Candidate[],
+  raw: ReadonlyMap<string, Likes>,
+  weighed: ReadonlyMap<string, Likes>,
+): string[] {
+  const usual = usualLike(weighed.values());
+  return games
+    .flatMap((g) => {
+      const r = raw.get(g.slug);
+      const w = weighed.get(g.slug);
+      if (!r || !w || r.up + r.down < PUBLIC_RATINGS) return [];
+      if (w.up + w.down < PUBLIC_RATINGS / 2) return [];
+      const q = quality(w, usual);
+      return q >= SCORE.topQuality && lowerBound(r) >= 0.6 ? [{ slug: g.slug, q }] : [];
+    })
+    .sort((a, b) => b.q - a.q || a.slug.localeCompare(b.slug))
+    .map((x) => x.slug);
 }
 
 /** Whether `count` players on one day is a sudden rise over the week before. */

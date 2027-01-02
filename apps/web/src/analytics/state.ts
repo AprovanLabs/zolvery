@@ -5,6 +5,7 @@ import { onRead } from '../app/api';
 import { onCrash } from '../app/crash';
 import type { Client } from './client';
 import { type Choice, choose, erase, type Standing, standing, visitor } from './consent';
+import type { EventName, EventProps } from './events';
 
 /** Each game seen, or false for one outside the public catalog. */
 const games = new Map<string, GameSummary | false>();
@@ -30,6 +31,11 @@ export function tell(fn: (c: Client) => void) {
   if (!now?.on) return;
   if (client) fn(client);
   else if (waiting.length < 20) waiting.push(fn);
+}
+
+/** Counts something a visitor did with a public game, if they take part. */
+export function track<E extends EventName>(event: E, game: GameSummary, props: EventProps<E> = {}) {
+  if (isPublic(game)) tell((c) => c.track(event, { ...props, game: game.slug }));
 }
 
 const idle = (fn: () => void) => {

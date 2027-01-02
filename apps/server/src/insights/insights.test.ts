@@ -1,11 +1,17 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import { CLIENT_HEADER, type GameSummary } from 'zolvery/platform';
+import {
+  CLIENT_HEADER,
+  type GamePopularity,
+  type GameSummary,
+  type PopularityReport,
+} from 'zolvery/platform';
 import { addDays, platformDay } from 'zolvery/runtime';
 import { collector } from 'zolvery/telemetry/testing';
 import { signInFrom } from '../auth/testing';
 import { BILLING, defineFeature, NO_BILLING, telemetry } from '../core/app';
 import { offerTotals } from '../core/totals';
+import favorites from '../favorites';
 import { posthogEvents, type ServerEvent } from '../flags/posthog';
 import { MATCHES, type MatchOutline } from '../matches/service';
 import { arena } from '../matches/testing';
@@ -19,10 +25,10 @@ import { TABLES } from '../tables/events';
 import { atTable, rally } from '../tables/testing';
 import { telemetryFeature } from '../telemetry';
 import usage from '../usage';
-import type { Usage } from '../usage/service';
+import { USAGE } from '../usage/service';
 import feature, { INSIGHTS, type InsightsConfig, insightsFeature, insightsFrom } from '.';
 import { tally as played } from './played';
-import { ratingsOf } from './ratings';
+import { popularityOf } from './popularity';
 import {
   DAY_EVENT,
   dayReport,
@@ -75,6 +81,7 @@ async function start(more: Partial<InsightsConfig> = {}, others: any[] = []) {
   sent.length = 0;
   const tomorrow = async () => {
     await s.app.services.get(TABLES).told();
+    await s.app.services.get(USAGE).recompute();
     clock += 86_400_000;
     await svc.run();
   };
@@ -186,17 +193,24 @@ it('leaves out games with few players and names no one', () => {
 });
 
 it('reports a day of play once', async () => {
-  const { s, sent, svc, tomorrow, named } = await start();
+  const { s, sent, svc, tomorrow, named } = await start({}, [favorites]);
   expect((await s.as(null)('/privacy')).body).toMatchObject({ insights: true });
   const m = await s.play('ann', 'solo', ['win']);
   await s.play('bob', 'solo', ['win']);
   await s.as('ann')('/games/solo/rating', { up: true });
   await s.as('bob')('/games/solo/rating', { up: false, reason: 'hard' });
+  await s.as('ann')('/favorites/solo', { account: s.ids.ann, on: true });
   const t = await atTable(s).started();
   await tomorrow();
   await svc.run();
   expect(named(DAY_EVENT)).toHaveLength(1);
-  expect(named(DAY_EVENT)[0]).toMatchObject({ segment: 'all', players: 2, new_players: 2 });
+  expect(named(DAY_EVENT)[0]).toMatchObject({
+    segment: 'all',
+    players: 2,
+    new_players: 2,
+    like_rate: 0.5,
+    favorite_rate: 0.5,
+  });
   expect(named(GAME_EVENT)).toEqual([
     expect.objectContaining({
       game: 'solo',
@@ -206,6 +220,10 @@ it('reports a day of play once', async () => {
       dislikes: 1,
       like_rate: 0.5,
       top_dislike: 'hard',
+      favorites: 1,
+      favorited: 1,
+      favorite_players: 2,
+      favorite_rate: 0.5,
       started: 2,
       finished: 2,
       won: 2,
@@ -235,7 +253,12 @@ it('reports a day of play once', async () => {
     expect.objectContaining({ by: 'tenure', value: 'new', players: 2 }),
   );
   expect(named(GROUP_EVENT)).toContainEqual(
-    expect.objectContaining({ by: 'has_leaderboard', value: 'true', week_won: 2 }),
+    expect.objectContaining({
+      by: 'has_leaderboard',
+      value: 'true',
+      week_won: 2,
+      favorite_rate: 0.5,
+    }),
   );
   expect(named(TOTAL_EVENT)).toContainEqual(
     expect.objectContaining({ what: 'ratings', game: 'solo', likes: 1, dislikes: 1 }),
@@ -451,21 +474,87 @@ it('sums up matches', () => {
   });
 });
 
-it('prefers the popularity snapshot for ratings', async () => {
-  const ratings = vi.fn();
-  const source = {
-    ratings,
-    popularity: async () => ({
+it('reports popularity of games and pools it over small ones', () => {
+  const game = (g: Partial<GamePopularity>) =>
+    ({
+      rank: 1,
+      players: 0,
+      likes: 0,
+      dislikes: 0,
+      likeRate: null,
+      reasons: {},
+      quality: 0.8,
+      favorites: 0,
+      favorited: 0,
+      favoriteRate: null,
+      asked: 0,
+      dismissed: 0,
+      responseRate: null,
+      trend: 0.4,
+      trending: false,
+      topRated: false,
+      ...g,
+    }) as GamePopularity;
+  const got = popularityOf(
+    {
       games: [
-        { slug: 'a', likes: 9, dislikes: 1, reasons: { dull: 1 }, quality: 0.8, trending: true },
-        { slug: 'b', likes: 1, dislikes: 0, reasons: {}, quality: 0.7, trending: false },
+        game({
+          slug: 'a',
+          players: 10,
+          likes: 9,
+          dislikes: 1,
+          likeRate: 0.9,
+          reasons: { dull: 1 },
+          favorites: 6,
+          favorited: 5,
+          favoriteRate: 0.5,
+          asked: 8,
+          dismissed: 2,
+          responseRate: 0.75,
+          trending: true,
+        }),
+        game({
+          slug: 'b',
+          rank: 2,
+          players: 2,
+          likes: 1,
+          likeRate: 1,
+          favorites: 1,
+          favorited: 1,
+          favoriteRate: 0.5,
+          asked: 1,
+          responseRate: 1,
+        }),
       ],
-    }),
-  } as unknown as Usage;
-  const got = await ratingsOf(source, ['a', 'b'], 5);
-  expect(ratings).not.toHaveBeenCalled();
-  expect(got.get('a')).toMatchObject({ liked: 90, liked_band: '90-100', trending: true });
-  expect(got.get('b')).toEqual({ trending: false });
+      categories: [{ category: 'puzzle', trend: 1.5, trending: true }],
+    } as unknown as PopularityReport,
+    5,
+  );
+  expect(got.game('a')).toMatchObject({
+    liked: 90,
+    liked_band: '90-100',
+    response_rate: 0.75,
+    favorites: 6,
+    favorite_rate: 0.5,
+    trend: 0.4,
+    trending: true,
+  });
+  expect(got.game('b')).toEqual({ rank: 2, trending: false, top_rated: false });
+  expect(got.over(['b'])).toEqual({});
+  expect(got.over(['a', 'b'], 'puzzle')).toEqual({
+    likes: 10,
+    dislikes: 1,
+    ratings: 11,
+    like_rate: 0.909,
+    asked: 9,
+    dismissed: 2,
+    favorites: 7,
+    favorited: 6,
+    favorite_players: 12,
+    favorite_rate: 0.5,
+    trend: 1.5,
+    trending: true,
+  });
 });
 
 it('bounds counts and sends them in one batch', async () => {

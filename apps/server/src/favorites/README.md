@@ -4,7 +4,7 @@ Games a player keeps close. See [ADR 0057](../../../../docs/decisions/0057-favor
 
 ## Storage
 
-- Accounts keep up to `FAVORITES_MAX` favorites in the `favorites` table, ordered by when they were added. Only that account can read them. Changes to one account's list are guarded, so two at once can't pass the limit.
+- Accounts keep up to `FAVORITES_MAX` favorites in the `favorites` table, ordered by when they were added. Only that account can read its list. Changes to one account's list are guarded, so two at once can't pass the limit.
 - Everyone else, guests at tables included, keeps them in `localStorage` under `zolvery.favorites`. After sign-in the browser sends them to `POST /api/favorites` and clears them once the server has them.
 - Only public games can be favorites. The `game.favorite` action in `can()` decides.
 
@@ -22,7 +22,7 @@ Types are in `packages/kit/src/platform/favorites.ts`. Every answer is `Favorite
 - `POST /api/favorites` with `AdoptFavorites`
 - `POST /api/favorites/:slug` with `SetFavorite`
 
-Other features read an actor's favorites through `FAVORITES` in `service.ts`.
+Other features read an actor's favorites through `FAVORITES` in `service.ts`. `FAVORITES.all` serves [usage](../usage/README.md), which counts them toward popularity and shows moderators totals only. [Insights](../insights/README.md#popularity) may send those totals on.
 
 ## Web
 

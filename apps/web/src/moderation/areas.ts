@@ -36,7 +36,7 @@ export const AREAS: { id: ModerationArea; label: string; icon: IconName; about: 
     id: 'catalog',
     label: 'Catalog',
     icon: 'hidden',
-    about: 'Games taken out of the catalog, and unusual play.',
+    about: 'Games taken out of the catalog, unusual play, and popularity.',
   },
   {
     id: 'settings',

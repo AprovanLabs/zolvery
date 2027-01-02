@@ -10,6 +10,7 @@ import {
 } from 'zolvery/platform';
 import { counts, hasTables, matchKinds } from '../runtime/manifest';
 import { facts, kinds } from './likeness';
+import { isTopRated, isTrending } from './standing';
 
 /** The share of players who liked a game, in bands that can be compared. */
 export const likedBand = (percent: number | undefined) =>
@@ -23,9 +24,6 @@ export const likedBand = (percent: number | undefined) =>
           ? '50-74'
           : '0-49';
 
-/** Public marks a game may carry beside `liked`. */
-type Marked = GameSummary & { trending?: number; topRated?: number };
-
 /** Traits of a public game, read from its listing and rules. */
 export function traitsOf(g: GameSummary): Traits {
   const m = g.manifest;
@@ -36,7 +34,6 @@ export function traitsOf(g: GameSummary): Traits {
   const boards = (m.boards ?? []).filter((b) => reachable.some((k) => counts(b, k)));
   const scored = boards.filter((b) => b.kind === 'score');
   const voted = boards.some((b) => b.kind === 'votes');
-  const marks = g as Marked;
   return {
     game: g.slug,
     category: isCategory(g.meta?.category) ? g.meta.category : 'none',
@@ -67,7 +64,7 @@ export function traitsOf(g: GameSummary): Traits {
     leaderboards: scored.length,
     liked_band: likedBand(g.liked),
     ...(g.liked === undefined ? {} : { liked: g.liked }),
-    trending: !!marks.trending,
-    top_rated: !!marks.topRated,
+    trending: isTrending(g),
+    top_rated: isTopRated(g),
   };
 }

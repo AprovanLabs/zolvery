@@ -12,11 +12,10 @@ import {
   suitOf,
   type TrickRules,
 } from '../play/cards';
-import { BINARY, type Faces, type Race, sumDice } from '../play/dice';
 import type { Sheet, Steps } from '../play/sheet';
 import { judgeTrick } from '../play/tricks';
 import type { Link, Places } from '../ui/points';
-import { fitFacts, type MiniRaceMove, miniRaceFacts } from './racefacts';
+import { type MiniEntity, type MiniOfferAction, miniOffer } from './offer';
 import type {
   MiniA11y,
   MiniCell,
@@ -31,9 +30,10 @@ import type {
   MiniPuzzleOptions,
   MiniStat,
   MiniTap,
-  MiniTarget,
   MiniView,
 } from './types';
+
+export { type MiniRaceMove, miniRace } from './race';
 
 /** Stands in a move's arguments for what the player picked, entered, or chose. */
 export const MINI_INPUT = '$mini';
@@ -88,119 +88,12 @@ export function miniButton(
 }
 
 /**
- * The dice, prompt, and moves of a race run by `raceTurns`. Each entry of
- * `moves` is where to tap and the move it makes. Throwing is
- * played for the player.
- */
-export function miniRace(
-  race: Race,
-  ctx: Pick<MiniContext, 'me' | 'myTurn' | 'result' | 'voice'>,
-  o: {
-    faces?: Faces;
-    most?: number;
-    /**
-     * `step` is how far along its path the moving piece is, so the leading
-     * and rearmost can be told apart. `hits` marks a move that captures and
-     * `enters` one that brings a waiting piece onto the board. `by` is the
-     * count a move plays where dice are played one by one, and `both` the dice
-     * it spends together. Voice control reads `ends`, where the piece starts
-     * and stops on the board, in place of `to`.
-     */
-    moves: (MiniRaceMove & {
-      to: MiniTarget;
-      move: Move;
-      from?: MiniTarget;
-      ends?: [from: MiniTarget, to: MiniTarget];
-      a11y?: string | MiniA11y;
-      hits?: boolean;
-    })[];
-    /** What a piece is called and how a count reads. */
-    names?: { one?: string; face?(by: number): string };
-    total?: (dice: readonly number[]) => number;
-    /** The move that throws. Defaults to `['roll']`. Null leaves throwing out. */
-    roll?: Move | null;
-    /** Said before the prompt, such as "Another throw." */
-    lead?: string;
-    /** The lead in fewer words, for a watch. */
-    brief?: string;
-  },
-): MiniView & { parts: MiniPart[]; moves: MiniMove[] } {
-  const count = o.total ?? sumDice;
-  const n = count(race.dice);
-  const live = race.dice.length > 0;
-  const moves: MiniMove[] = [];
-  let prompt = '';
-  if (ctx.myTurn && !ctx.result) {
-    if (live) {
-      const steps = o.moves.flatMap((m) => (m.step === undefined ? [] : [m.step]));
-      const [front, back] = [Math.max(...steps), Math.min(...steps)];
-      const spoken = ctx.voice ? miniRaceFacts(o.moves, o.names) : [];
-      for (const [i, { step, hits, enters, by, both, ends, ...m }] of o.moves.entries()) {
-        const a = typeof m.a11y === 'string' ? { label: m.a11y } : (m.a11y ?? {});
-        if (ctx.voice) {
-          const told = fitFacts([
-            ...spoken[i],
-            ...(a.about ?? []),
-            hits && !a.thing && 'captures a piece',
-          ]);
-          const path = ends && ends[0] !== ends[1] ? { ...m, from: ends[0], to: ends[1] } : m;
-          moves.push({
-            ...path,
-            a11y: { icon: hits ? 'attack' : 'move', ...a, ...(told.length ? { about: told } : {}) },
-          });
-          continue;
-        }
-        const about = [
-          ...(a.about ?? []),
-          hits && !a.thing && 'captures a piece',
-          step !== undefined &&
-            front > back &&
-            (step === front ? 'your leading piece' : step === back && 'your rearmost piece'),
-        ].filter(Boolean);
-        moves.push({
-          ...m,
-          a11y: { icon: hits ? 'attack' : 'move', ...a, ...(about.length ? { about } : {}) },
-        });
-      }
-      prompt = `${o.lead ? `${o.lead} ` : ''}Move a piece ${n}`;
-    } else if (o.roll !== null)
-      moves.push({ auto: o.roll ?? ['roll'], label: 'Roll', a11y: { icon: 'roll' } });
-  }
-  const passed = race.passed.filter((t) => t.seat === ctx.me).pop();
-  if (prompt && passed && !o.lead) prompt = `No move for ${count(passed.dice)}. Now move ${n}`;
-  const lead = o.brief ?? o.lead;
-  const brief = !prompt
-    ? undefined
-    : lead
-      ? `${lead} Move ${n}`
-      : passed
-        ? `Stuck on ${count(passed.dice)}. Move ${n}`
-        : undefined;
-  return {
-    prompt,
-    ...(brief && brief.length <= 40 ? { brief } : {}),
-    parts: [
-      {
-        dice: {
-          race: { turn: race.turn, dice: race.dice, thrown: race.thrown, passed: [], throws: 0 },
-          faces: o.faces,
-          look: o.faces === BINARY ? 'lots' : undefined,
-          most: o.most ?? (race.dice.length || race.thrown?.dice.length || 2),
-          total: o.total ? count(live ? race.dice : (race.thrown?.dice ?? [])) : true,
-        },
-      },
-    ],
-    moves,
-  };
-}
-
-/**
  * The trick, hand, prompt, and moves of a trick-taking game. While the trick
  * is empty, `last` shows the one just taken. With a `judge` in `rules`, any
  * card may be played unless `legal` says otherwise.
  */
 export function miniTrick(
-  ctx: Pick<MiniContext, 'me' | 'myTurn' | 'result'> & { seats?: number },
+  ctx: Pick<MiniContext, 'me' | 'myTurn' | 'result' | 'voice'> & { seats?: number },
   o: {
     hand: readonly PlayingCard[];
     trick: readonly Play[];
@@ -244,28 +137,41 @@ export function miniTrick(
   const best = judgeTrick(o.trick, rules);
   const face = (card: PlayingCard): PlayingCard | MiniFace =>
     rules.power || rules.suit ? { card, a11y: { value: power(card) } } : card;
-  const told = (card: PlayingCard): MiniA11y => {
+  const open = mine ? o.hand.flatMap((c, i) => (legal.includes(c) ? [{ c, i }] : [])) : [];
+  const things: Record<string, MiniEntity> = {};
+  const actions = open.map(({ c: card, i }): MiniOfferAction => {
     const tried = judged && led ? judgeTrick([...o.trick, { seat: ctx.me, card }], rules) : null;
     const wins = judged ? tried?.seat === ctx.me : !!best && beats(card, best.card, led, rules);
     const trump = !judged && !!rules.trump && suit(card) === rules.trump;
-    return {
-      label: `${led ? 'Play' : 'Lead'} the ${cardName(card).toLowerCase()}`,
-      icon: 'card',
-      about: [
-        trump && 'trump',
-        led &&
-          (wins
-            ? o.trick.length + 1 === ctx.seats
-              ? 'wins the trick'
-              : 'would win the trick so far'
-            : judged && !tried
-              ? 'would tie the trick'
-              : 'would not win the trick'),
-        led && !judged && suit(card) !== led && !trump && 'off suit',
-        ...(o.about?.(card, wins) ?? []),
-      ],
+    const name = `the ${cardName(card).toLowerCase()}`;
+    things[`c${i}`] = {
+      name,
+      kind: 'card',
+      has: {
+        trump,
+        off: !!led && !judged && suit(card) !== led && !trump && 'off suit',
+      },
     };
-  };
+    const closes = o.trick.length + 1 === ctx.seats;
+    return {
+      do: 'play',
+      on: `c${i}`,
+      say: `${led ? 'Play' : 'Lead'} ${name}`,
+      has: { beaten: !!led && !wins && !(judged && !tried) && 'would not win the trick' },
+      effects: [
+        !!led &&
+          (wins
+            ? {
+                is: 'win',
+                what: 'trick',
+                say: closes ? 'wins the trick' : 'would win the trick so far',
+              }
+            : judged && !tried && { is: 'end', what: 'trick', say: 'would tie the trick' }),
+      ],
+      note: o.about?.(card, wins) ?? [],
+    };
+  });
+  const words = miniOffer(ctx, { things, actions });
   return {
     prompt,
     a11y: best
@@ -288,11 +194,7 @@ export function miniTrick(
       },
       { hand: { cards: o.hand.map(face), most: o.most } },
     ],
-    moves: mine
-      ? o.hand.flatMap((c, i) =>
-          legal.includes(c) ? [{ to: `hand:${i}`, move: o.play(c), a11y: told(c) }] : [],
-        )
-      : [],
+    moves: open.map(({ c, i }, k) => ({ to: `hand:${i}`, move: o.play(c), a11y: words[k] })),
   };
 }
 

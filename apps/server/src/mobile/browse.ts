@@ -70,7 +70,7 @@ function read(query: URLSearchParams, account: boolean): Browse {
     if (!b.q) delete b.q;
   }
   // The usual order, left over from a search, would hold the list open with nothing to remove.
-  if (b.sort === 'popular' && !b.q && !b.favorites && !b.like) delete b.sort;
+  if (b.sort === 'popular' && !b.q && !b.favorites && !b.like && !b.rated) delete b.sort;
   return b;
 }
 
@@ -209,6 +209,8 @@ const fingerprint = (games: readonly GameSummary[]) =>
       g.collections,
       g.also,
       g.liked,
+      g.trending,
+      g.topRated,
     ]),
   );
 

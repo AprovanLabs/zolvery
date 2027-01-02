@@ -37,12 +37,10 @@ export const EVENTS = {
   'link shared': ['kind', 'how', ...TABLE],
   /** A search or filter of the catalog. Search text is never sent. */
   browsed: ['searched', 'category', 'tag', 'players', 'length', 'ways', 'sort', 'scope'],
-  // Sent by the ratings and favorites features.
+  // Sent by the usage feature through `track()`.
   'rating asked': ['game'],
   'rating dismissed': ['game'],
   'game rated': ['game', 'rating', 'source'],
-  'game favorited': ['game'],
-  'game unfavorited': ['game'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type EventName = keyof typeof EVENTS;
