@@ -55,6 +55,24 @@ struct WidgetSpot: Codable, Equatable {
   }
 }
 
+/// Room in a stage's own bar that may be covered to point out an entry.
+struct WidgetSpare: Codable, Equatable {
+  var r: [Double]
+  /// The game's own words stand here.
+  var later: Bool?
+
+  private enum Keys: String, CodingKey { case r, later }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: Keys.self)
+    r = try c.decode([Double].self, forKey: .r)
+    later = try? c.decodeIfPresent(Bool.self, forKey: .later)
+    guard r.count == 4, r.allSatisfy(\.isFinite), r[2] > 0, r[3] > 0 else {
+      throw DecodingError.dataCorruptedError(forKey: .r, in: c, debugDescription: "invalid")
+    }
+  }
+}
+
 /// Freely placed areas over a picture of any shape, in place of the grid.
 struct WidgetStage: Codable, Equatable {
   static let side = 10000.0
@@ -69,8 +87,9 @@ struct WidgetStage: Codable, Equatable {
   var bare: Bool?
   var hideBar: Bool?
   var `private`: Bool?
+  var spare: WidgetSpare?
 
-  private enum Keys: String, CodingKey { case w, h, spots, idle, bare, hideBar, `private` }
+  private enum Keys: String, CodingKey { case w, h, spots, idle, bare, hideBar, `private`, spare }
   private struct Maybe: Decodable {
     let spot: WidgetSpot?
     init(from decoder: Decoder) throws { spot = try? WidgetSpot(from: decoder) }
@@ -90,13 +109,15 @@ struct WidgetStage: Codable, Equatable {
     bare = try? c.decodeIfPresent(Bool.self, forKey: .bare)
     hideBar = try? c.decodeIfPresent(Bool.self, forKey: .hideBar)
     `private` = try? c.decodeIfPresent(Bool.self, forKey: .private)
+    spare = try? c.decodeIfPresent(WidgetSpare.self, forKey: .spare)
   }
 
   var aspect: CGFloat { w / h }
 
   /// Where a spot lies on a stage shown `width` wide, cut to its edges. Nil when outside.
-  func frame(_ spot: WidgetSpot, width: CGFloat) -> CGRect? {
-    let r = spot.r
+  func frame(_ spot: WidgetSpot, width: CGFloat) -> CGRect? { frame(spot.r, width: width) }
+
+  func frame(_ r: [Double], width: CGFloat) -> CGRect? {
     let cut = CGRect(x: r[0], y: r[1], width: r[2], height: r[3])
       .intersection(CGRect(x: 0, y: 0, width: w, height: h))
     guard !cut.isNull, cut.width > 0, cut.height > 0 else { return nil }

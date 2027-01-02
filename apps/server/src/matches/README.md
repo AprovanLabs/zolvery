@@ -21,6 +21,7 @@ List `matches` or `boards` in `after` and get `MATCHES` from `matches/service.ts
 - **Archive:** `create({ entry })` plays an entry of a series unranked, such as `dayRef(slug, day)` for a past daily match. See [archive](../archive/README.md).
 - **Judged boards:** vote boards with a `style` run in rounds (`platform/judging.ts` in the kit, `boards/judged.ts` here). `list` and `overview` default to the latest results, and sealed rounds answer with none. `sheet` deals a batch, `deal` chooses entries for a match, and `entry` finds an entry by id in any round. `BUDGET.judging` bounds them. See the [decision](../../../../docs/decisions/2026-12-31-judged-rounds.md).
 - **Shared entries:** `BOARDS.sharing` opens entries by link, lists a showcase, and keeps reactions apart from votes. `POST /api/matches` with `challenge` starts a replay in the `challenge` series that is dealt one entry. See [shared entries](../showcase/README.md).
+- **Screening:** `BOARDS.screening.check()` runs before a finished match with vote entries is saved and may refuse the move. See [entry screening](../screening/README.md).
 - **Moderation:** `BOARDS.entry`, `hide`, `onHide`, and `hidePlayer`. Lists and ballots leave out players the viewer blocked. `BOARDS.oversight` holds, withdraws, and reviews judged entries, `inspect` lists a round for moderators, and `pause` stops entries and judging in one game. See [moderation](../moderation/README.md).
 - **New rankings:** register a `Ranking` in `app.rankings`. Add `standings` to answer for many boards in one read and `drain` to remove a player's rows in batches. A ranking that may hold more than 3,000 rows for one player needs `drain`, or deleting that account fails.
 
@@ -49,7 +50,7 @@ Queries in `matches/` and `boards/` use only SQL that both SQLite and Postgres a
 Types are in `packages/kit/src/platform/matches.ts` and `boards.ts`.
 
 - `POST /api/matches`, `GET /api/matches/:id`, `POST /api/matches/:id/moves`
-- `GET /api/games/:slug/unfinished` says how the player's open ranked match was set up, so the setup screen can offer to resume it.
+- `GET /api/games/:slug/unfinished` says how the player's open ranked match was set up, so the setup screen can offer to resume it. `POST /api/matches/:id/close` ends such a match without a result, as starting another would. It refuses daily matches and matches at tables.
 - `GET /api/games/:slug/today`, `GET /api/today`, `GET /api/players/:id/matches`
 - `GET /api/games/:slug/boards[/:board]`, `GET .../entries`, `POST .../entries/:entry`
 - `POST .../hide` (moderators) and `POST .../reset` (maker or moderator)

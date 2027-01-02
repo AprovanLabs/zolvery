@@ -110,7 +110,7 @@ export interface BoardArt {
 }
 export const BOARD_ART = serviceKey<BoardArt>('board-art');
 
-const SITE = { title: 'Zolvery', description: 'Small games to make and play.' };
+const SITE = { title: 'Zolvery', description: '150+ free games, from solitaire to hockey.' };
 const SITE_PATH = '/preview/site.png';
 /** Raised when pictures are redrawn in a new style, so cached ones give way. */
 const STYLE = 4;

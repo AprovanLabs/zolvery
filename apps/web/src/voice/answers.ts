@@ -1,5 +1,5 @@
 // Reads free answers and asks each area what a command means.
-import type { Json, MiniAction, MiniAnswered, MiniCueKind } from 'zolvery/runtime';
+import type { Json, MiniAction, MiniAnswered } from 'zolvery/runtime';
 import {
   afterLead,
   distinctLabels,
@@ -14,7 +14,14 @@ import {
   spokenWord,
   VOICE_LIMITS,
 } from 'zolvery/voice';
-import { AREAS, type AreaReading, type AreaStep, type Hearing, type VoiceArea } from './areas';
+import {
+  AREAS,
+  type AreaName,
+  type AreaReading,
+  type AreaStep,
+  type Hearing,
+  type VoiceArea,
+} from './areas';
 import type { Choice, Moment } from './choices';
 import { unnamedWords } from './unnamed';
 
@@ -36,7 +43,8 @@ function safely<T>(fn: () => T | null | undefined): T | null {
   }
 }
 
-const cuesOf = (m: Moment, name: MiniCueKind) => m.seen.cues?.[name];
+const cuesOf = (m: Moment, name: AreaName) => (name === 'page' ? undefined : m.seen.cues?.[name]);
+const areasOf = (m: Moment): readonly VoiceArea[] => (m.own ? [m.own] : AREAS);
 const hearing = (x: VoiceArea, m: Moment, list: readonly Choice[], heard: string): Hearing => ({
   m,
   list,
@@ -47,19 +55,19 @@ const hearing = (x: VoiceArea, m: Moment, list: readonly Choice[], heard: string
 /** The choices of a moment as the areas adjust them. */
 export function areaChoices(m: Moment, list: Choice[]): Choice[] {
   let out = list;
-  for (const x of AREAS)
+  for (const x of areasOf(m))
     if (x.choices) out = safely(() => x.choices!(m, out, cuesOf(m, x.name))) ?? out;
   return out;
 }
 
 /** What the first area to understand `heard` makes of it. */
 export function areaReading(
-  when: 'read' | 'fallback',
+  when: 'read' | 'fallback' | 'fixed',
   m: Moment,
   list: readonly Choice[],
   heard: string,
 ): AreaReading | null {
-  for (const x of AREAS) {
+  for (const x of areasOf(m)) {
     const r = x[when] && safely(() => x[when]!(hearing(x, m, list, heard)));
     if (r) return r;
   }
@@ -67,12 +75,12 @@ export function areaReading(
 }
 
 export function areaFollow(step: AreaStep, m: Moment, heard: string): AreaReading | null {
-  const x = AREAS.find((y) => y.name === step.area);
+  const x = areasOf(m).find((y) => y.name === step.area);
   return x?.follow ? safely(() => x.follow!(step, hearing(x, m, step.among, heard))) : null;
 }
 
 export function areaShortlist(list: readonly Choice[], heard: string, m: Moment): Choice[] | null {
-  for (const x of AREAS) {
+  for (const x of areasOf(m)) {
     const r = x.shortlist && safely(() => x.shortlist!(list, heard, m));
     if (r) return r;
   }
@@ -139,7 +147,7 @@ function valuesOf(m: Moment, a: MiniAction, heard: string, asked: boolean): Json
     case 'letter':
       return one(spokenLetter(heard, asked));
     case 'custom': {
-      const x = AREAS.find((y) => y.name === s.reader);
+      const x = areasOf(m).find((y) => y.name === s.reader);
       return x?.value ? one(safely(() => x.value!(heard, a, m, asked))) : [];
     }
     case 'text': {

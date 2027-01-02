@@ -1,10 +1,5 @@
 import { type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import {
-  type GameDetail,
-  VOICE_READERS,
-  type VoiceReader,
-  type VoiceRequest,
-} from 'zolvery/platform';
+import type { GameDetail, VoiceReader } from 'zolvery/platform';
 import {
   describeMini,
   hasMiniView,
@@ -12,23 +7,20 @@ import {
   miniSession,
   sharedDrafts,
 } from 'zolvery/runtime';
-import { type Decider, readDecision, VOICE_LIMITS } from 'zolvery/voice';
-import { ApiFailure, api, explain } from '../app/api';
 import { drafts } from '../app/drafts';
 import type { GameSlot, MatchSlot } from '../app/features';
-import { host as around } from '../app/host';
 import { fetchRules } from '../app/local';
-import { Link } from '../app/router';
-import { BarButton, Button, ChoiceRow, Dialog, ModeBar, SwitchRow, Toast } from '../app/ui';
+import { BarButton, ModeBar, Toast } from '../app/ui';
 import { SETUP } from '../play/model';
 import { Coords } from './Coords';
 import { type Moment, seatNames } from './choices';
-import { type Control, createControl, type Face } from './control';
+import { Consent, Docked, decider, none, Settings, useRecognizer, usual, WAITING } from './common';
+import { type Control, createControl } from './control';
 import { Marks, pointsAt } from './Highlights';
-import { announce, Pill } from './Pill';
+import { carries, carry, matchHas, matchMic, sharedMic, useShared } from './navigate/handoff';
 import { useRoom } from './room';
-import { findRecognizer, handedOver, type Recognizer, speak } from './speech';
-import { preferVoice, useOffer, useVoice, voiceOn, voiceState } from './state';
+import { handedOver } from './speech';
+import { useOffer, useVoice, voiceOn, voiceState } from './state';
 import './voice.css';
 
 /** Games where saying a move aloud can give away a secret. */
@@ -42,76 +34,27 @@ const Secret = () => (
   </p>
 );
 
-let found: Promise<Recognizer | null> | undefined;
-/** Undefined while looking, null when this device has none. */
-function useRecognizer() {
-  const [r, set] = useState<Recognizer | null | undefined>(undefined);
-  useEffect(() => {
-    let live = true;
-    found ??= findRecognizer();
-    void found.then((x) => {
-      // An app slow to say hello may answer later.
-      if (!x && around.ear) found = undefined;
-      if (live) set(x);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return r;
-}
-
 function Agree({ game, onClose: close }: { game: GameDetail; onClose: () => void }) {
   const v = useVoice();
-  const r = useRecognizer();
-  const agree = () => {
-    v.agree();
-    close();
-  };
   return (
-    <Dialog
+    <Consent
       title="Play by voice"
+      reader={v.reader}
+      sends="To pick your move, the text of each command and the position you see go to"
+      onAgree={v.agree}
       onClose={close}
-      footer={
-        <>
-          <Button kind="quiet" onClick={close}>
-            Not now
-          </Button>
-          <Button kind="primary" onClick={agree}>
-            Turn on
-          </Button>
-        </>
-      }
     >
-      <div className="voice-about">
-        <p>
-          Say the move you want in your own words. Each move plays after a short countdown. Voice
-          control stays on for your account until you turn it off.
-        </p>
-        <ul>
-          <li>“Cancel” stops a move and “yes” plays it now.</li>
-          <li>“What can I say?” lists some of your moves.</li>
-          <li>“Stop listening” pauses the microphone.</li>
-        </ul>
-        {secret(game) && <Secret />}
-        {r === null && (
-          <p className="voice-warn">
-            {around.ear
-              ? "This version of the app can't listen yet. You can type commands or use your keyboard's dictation."
-              : "This browser can't recognize speech. You can type commands or use your keyboard's dictation."}
-          </p>
-        )}
-        <p className="muted">
-          {r !== null &&
-            'Your browser or device turns speech into text, sometimes through its maker’s speech service. Zolvery never receives audio. '}
-          To pick your move, the text of each command and the position you see go to{' '}
-          {v.reader && VOICE_READERS[v.reader]}. We don't store what you say.{' '}
-          <Link className="text-link" to="/privacy">
-            Privacy
-          </Link>
-        </p>
-      </div>
-    </Dialog>
+      <p>
+        Say the move you want in your own words. Each move plays after a short countdown. Voice
+        control stays on for your account until you turn it off.
+      </p>
+      <ul>
+        <li>“Cancel” stops a move and “yes” plays it now.</li>
+        <li>“What can I say?” lists some of your moves.</li>
+        <li>“Stop listening” pauses the microphone.</li>
+      </ul>
+      {secret(game) && <Secret />}
+    </Consent>
   );
 }
 
@@ -183,25 +126,6 @@ export function Preference({ game, mode }: GameSlot) {
   );
 }
 
-const decider =
-  (game: string, reader: VoiceReader): Decider =>
-  async ({ heard, situation, choices }) => {
-    const sent = { game, reader, heard, situation, choices } satisfies VoiceRequest;
-    const d = readDecision(
-      await api('/voice/decide', sent).catch((e) => {
-        // The reader changed. Learning the new one turns voice off until the player agrees.
-        if (e instanceof ApiFailure && e.status === 409) void voiceOn.load();
-        throw e;
-      }),
-      choices.length,
-    );
-    if (!d) throw new Error("Voice control couldn't answer. Try again.");
-    return d;
-  };
-
-const WAITING: Face = { kind: 'idle', note: 'Getting ready' };
-const none = () => () => {};
-
 /** Narrowest window with room beside a game. */
 const WIDE = 1000;
 
@@ -270,12 +194,12 @@ function Live({
   const r = useRecognizer();
   const typed = r === null || prefs.type;
   const [control, set] = useState<Control | null>(null);
-  const [text, setText] = useState('');
   const restart = useRef(again);
   restart.current = again;
   const canAgain = !!again;
   // One open microphone serves every match played here.
-  const mic = useMemo(() => (r ? handedOver(r) : null), [r]);
+  const shared = useShared().beside;
+  const mic = useMemo(() => (r ? (shared ? sharedMic(r) : handedOver(r)) : null), [r, shared]);
   const dock = useRef<HTMLElement>(null);
   const held = useRef(waits);
   held.current = waits;
@@ -302,49 +226,52 @@ function Live({
         told: describeMini(got.frame, { names: seatNames(names.length), accent, people: true }),
       };
     };
+    if (shared) matchHas(true);
     const c = createControl({
       host,
       game: game.manifest.name,
       look,
       session,
       decide: decider(game.slug, reader),
-      recognizer: typed ? null : mic,
-      wait: () => voiceState().prefs.wait,
-      linger: 450,
+      recognizer: typed ? null : shared && mic ? matchMic(mic) : mic,
+      ...usual(),
       wide: () => Math.min(560, (dock.current?.clientWidth || innerWidth) - 16),
       points: (list, ask) => pointsAt(dock.current?.previousElementSibling, list, ask),
-      once: () => voiceState().prefs.once,
       again: canAgain ? () => restart.current?.() : undefined,
-      say: speak,
-      speaks: () => voiceState().prefs.speak,
-      over: (e) =>
-        e instanceof ApiFailure && (e.code === 'limit' || [401, 403, 404, 409].includes(e.status)),
-      explain,
+      outside: shared?.read,
     });
     set(c);
     // A microphone opened from elsewhere, or out of sight, waits for a tap.
-    if (typed || !(voiceState().prefs.once || held.current || document.hidden)) c.start();
+    const ready = !(voiceState().prefs.once || held.current || document.hidden);
+    if (typed || (shared && !document.hidden ? carries(ready) : ready)) c.start();
     mic?.free();
     const hide = () => document.hidden && !typed && c.pause();
     document.addEventListener('visibilitychange', hide);
     return () => {
       document.removeEventListener('visibilitychange', hide);
+      if (shared && mic) carry(c.listening());
       if (mic) mic.hand(c.close);
       else c.close();
       session.close();
       set(null);
     };
-  }, [host, game, version, reader, r, mic, typed, canAgain]);
+  }, [host, game, version, reader, r, mic, typed, canAgain, shared]);
+
+  // Kept through restarts, so voice navigation doesn't step in between matches.
+  useEffect(() => {
+    if (!shared) return;
+    return () => matchHas(false);
+  }, [shared]);
 
   useEffect(() => {
-    if (!mic) return;
+    if (!mic || shared) return;
     const hide = () => document.hidden && mic.free();
     document.addEventListener('visibilitychange', hide);
     return () => {
       document.removeEventListener('visibilitychange', hide);
       mic.close();
     };
-  }, [mic]);
+  }, [mic, shared]);
 
   const beside = useBeside(dock);
   const face = useSyncExternalStore(control?.subscribe ?? none, () => control?.get() ?? WAITING);
@@ -359,37 +286,10 @@ function Live({
       data-typed={typed || undefined}
       data-beside={beside || undefined}
     >
-      <div className="sr-only" role="status" aria-live="polite">
-        {prefs.speak ? '' : announce(live)}
-      </div>
-      <Coords control={control} dock={dock} />
-      <Marks control={control} dock={dock} />
-      <div className="voice-hold">
-        {control && host && <Pill face={face} control={control} typed={typed} />}
-        {typed && (
-          <form
-            className="voice-type field"
-            onSubmit={(e) => {
-              e.preventDefault();
-              control?.hear(text);
-              setText('');
-            }}
-          >
-            <input
-              aria-label="Command"
-              placeholder="Type a move"
-              autoComplete="off"
-              enterKeyHint="send"
-              maxLength={VOICE_LIMITS.heard}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
-            <Button type="submit" kind="primary" disabled={!control || !text.trim()}>
-              Send
-            </Button>
-          </form>
-        )}
-      </div>
+      <Docked control={host ? control : null} face={live} typed={typed}>
+        <Coords control={control} dock={dock} />
+        <Marks control={control} dock={dock} over={shared?.over} />
+      </Docked>
     </section>
   );
 }
@@ -406,50 +306,6 @@ export function Dock(props: MatchSlot) {
     <>
       {offer && on && reader && <Live {...props} waits={was.waits} reader={reader} />}
       <Unsaved problem={problem} />
-    </>
-  );
-}
-
-const WAITS = [
-  { value: 1500, label: '1.5 s' },
-  { value: 3000, label: '3 s' },
-  { value: 0, label: 'Ask me' },
-];
-
-/** How voice behaves on this device, shown under its switch during a match. */
-function Settings() {
-  const { prefs } = useVoice();
-  const r = useRecognizer();
-  return (
-    <>
-      <ChoiceRow
-        label="Before a move"
-        value={prefs.wait}
-        options={WAITS}
-        onChange={(wait) => preferVoice({ wait })}
-      />
-      {r && !prefs.type && (
-        <SwitchRow
-          label="Tap to talk"
-          hint="Listen for one command after each tap"
-          on={prefs.once}
-          onChange={(once) => preferVoice({ once })}
-        />
-      )}
-      {typeof speechSynthesis !== 'undefined' && (
-        <SwitchRow
-          label="Spoken replies"
-          on={prefs.speak}
-          onChange={(speak) => preferVoice({ speak })}
-        />
-      )}
-      {r && (
-        <SwitchRow
-          label="Type commands"
-          on={prefs.type}
-          onChange={(type) => preferVoice({ type })}
-        />
-      )}
     </>
   );
 }

@@ -122,7 +122,7 @@ const LISTED = 200;
  * First-party games followed by the games makers published. `gated` says
  * whether unlisted games are kept private. `built` holds the first-party games
  * and `unlisted` says which of them a moderator or the server keeps out of the
- * catalog. `held` says which of those the server keeps out for their content.
+ * catalog. `held` marks those the server keeps out for their content.
  */
 export async function makerCatalog(
   base: Catalog,
@@ -134,7 +134,7 @@ export async function makerCatalog(
   gated: () => boolean = () => false,
   built: readonly GameSummary[] = [],
   unlisted: (slug: string) => boolean = () => false,
-  held: (slug: string) => boolean = () => false,
+  held: (slug: string) => Pick<GameSummary, 'heldForContent' | 'screened'> = () => ({}),
 ): Promise<
   Catalog & {
     detail(g: GameRow, v: VersionRow): Promise<GameDetail>;
@@ -209,7 +209,7 @@ export async function makerCatalog(
           ...gate.sign(first.version, first.icon),
           private: true,
           unlisted: true,
-          ...(held(first.slug) ? { heldForContent: true as const } : {}),
+          ...held(first.slug),
         };
       if (first) return first;
       const g = await db.bySlug(slug);

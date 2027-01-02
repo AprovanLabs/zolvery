@@ -119,5 +119,14 @@ export default defineFeature({
         body,
       ),
     );
+    app.route('DELETE /api/games/:slug/archive/:day', async ({ actor, params }) => {
+      await series.discard(
+        actor,
+        await gameFor(app, actor, params.slug, 'game.play'),
+        CALENDAR,
+        params.day,
+      );
+      return { ok: true };
+    });
   },
 });

@@ -125,6 +125,26 @@ it('waits until the day can no longer be finished', async () => {
   expect((await replay('ann', day)).status).toBe(200);
 });
 
+it('discards an unfinished replay and keeps finished ones', async () => {
+  const drop = (who: string | null, day = past(2)) =>
+    a.as(who)(`/games/daily/archive/${day}`, {}, 'DELETE');
+  const m = await move('ann', (await replay('ann', past(2))).body, 'bump');
+  expect((await drop(null)).status).toBe(401);
+  expect((await drop('ann', 'soon')).status).toBe(400);
+  expect((await drop('bob')).status).toBe(200);
+  expect((await list('ann')).unfinished).toBe(past(2));
+
+  expect((await drop('ann')).status).toBe(200);
+  expect((await list('ann')).unfinished).toBeUndefined();
+  expect((await list('ann')).days[1].replay).toBeUndefined();
+  const next = (await replay('ann', past(2))).body;
+  expect(next.id).not.toBe(m.id);
+
+  await move('ann', next);
+  await drop('ann');
+  expect((await replay('ann', past(2))).body).toMatchObject({ id: next.id, status: 'finished' });
+});
+
 it('resumes a replay apart from the daily match and keeps one per day', async () => {
   const today = (await a.as('ann')('/matches', { game: 'daily', daily: true })).body;
   const m = await move('ann', (await replay('ann', past(2))).body, 'bump');

@@ -25,14 +25,17 @@ struct WidgetGame: Codable, Hashable {
   var section: String?
   /// Emphasizes the subtitle, as when it is the player's turn.
   var strong: Bool?
+  /// Names the turn a `strong` entry waits on. Compared only for equality.
+  var turn: String?
 
-  private enum Keys: String, CodingKey { case slug, name, path, icon, subtitle, section, strong }
+  private enum Keys: String, CodingKey { case slug, name, path, icon, subtitle, section, strong, turn }
 
   init(
     slug: String, name: String, path: String, icon: String? = nil, subtitle: String? = nil,
-    section: String? = nil, strong: Bool? = nil
+    section: String? = nil, strong: Bool? = nil, turn: String? = nil
   ) {
     self.strong = strong
+    self.turn = turn
     self.slug = slug
     self.name = name
     self.path = path
@@ -56,6 +59,7 @@ struct WidgetGame: Codable, Hashable {
     subtitle = words(.subtitle, 80)
     section = words(.section, 30)
     strong = try? c.decodeIfPresent(Bool.self, forKey: .strong)
+    turn = words(.turn, 40)
   }
 
   /// Opens the full game in the app.
@@ -198,6 +202,7 @@ struct WidgetState: Codable, Equatable {
     game.subtitle = nil
     game.section = nil
     game.strong = nil
+    game.turn = nil
     token = try c.decode(String.self, forKey: .token)
     pieces = try c.decodeIfPresent([Data].self, forKey: .pieces)
     before = try c.decodeIfPresent(WidgetPicture.self, forKey: .before)

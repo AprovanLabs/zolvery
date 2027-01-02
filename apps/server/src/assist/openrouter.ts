@@ -96,14 +96,14 @@ function failureOf(res: Response, data: any, free: boolean) {
   // A request larger than a whole limit never fits, however long it waits.
   const never = header('x-should-retry') === 'false';
   const passing = (status === 429 || crowded) && !never;
-  const failure: ModelFailure = {
-    ...(reason ? { reason } : {}),
-    ...(free && passing ? { retry: afterMs === undefined ? {} : { afterMs } } : {}),
-  };
-
   const declined =
     DECLINED.has(type ?? '') ||
     (status === 403 && (Array.isArray(meta.reasons) || Array.isArray(meta.patterns)));
+  const failure: ModelFailure = {
+    ...(reason ? { reason } : {}),
+    ...(free && passing ? { retry: afterMs === undefined ? {} : { afterMs } } : {}),
+    ...(declined ? { declined: true as const } : {}),
+  };
   const message =
     passing || (!never && BUSY.has(type ?? ''))
       ? `The AI service is busy. Try again ${soon(afterMs)}.`

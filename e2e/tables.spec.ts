@@ -216,6 +216,36 @@ test('manages seats and hands over hosting @phone', async ({ page, browser }) =>
   await expect(bo.page.getByRole('list', { name: 'Players' })).toContainText('Host');
 });
 
+test('closes and forfeits tables from a list @phone', async ({ page, browser }) => {
+  const slug = await s.real('tic-tac-toe');
+  const ada = await player(browser, page, 'Ada');
+  const bo = await player(browser, page, 'Bo');
+  const menu = (p: Page) => button(p, 'Options for Tic Tac Toe table');
+  const item = (p: Page, name: string) => p.locator('.menu-list').getByRole('button', { name });
+
+  await openTable(ada.page, slug);
+  await ada.page.goto(`${s.url}/play/${slug}`);
+  await menu(ada.page).click();
+  await item(ada.page, 'Close table').click();
+  await expect(menu(ada.page)).toHaveCount(0);
+
+  await join(bo.page, await openTable(ada.page, slug));
+  await expect(game(ada.page).getByRole('button', { name: /Row 1, column 1/ })).toBeVisible();
+  await bo.page.goto(`${s.url}/tables`);
+  await menu(bo.page).click();
+  expect(await fits(bo.page)).toBe(true);
+  await item(bo.page, 'Forfeit').click();
+  const ask = bo.page.getByRole('dialog');
+  await expect(ask).toContainText(`${ada.name} wins and the game ends now.`);
+  await ask.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(menu(bo.page)).toBeVisible();
+  await menu(bo.page).click();
+  await item(bo.page, 'Forfeit').click();
+  await ask.getByRole('button', { name: 'Forfeit' }).click();
+  await expect(bo.page.getByText('No games waiting')).toBeVisible();
+  await expect(ada.page.getByText('You won by forfeit')).toBeVisible();
+});
+
 test('shows why a table could not open', async ({ page, browser }) => {
   const ada = await player(browser, page, 'Ada');
   await ada.page.route('**/api/tables', (r) =>

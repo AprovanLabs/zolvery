@@ -1,5 +1,5 @@
 // Shared by sports games.
-import { type Cap, drag } from 'kit';
+import { type Cap, drag, ease } from 'kit';
 
 /** Maps table units to the page. */
 export async function lens(c: Cap) {
@@ -50,4 +50,24 @@ export async function linger(c: Cap, sec: number, live = 0.4) {
   if (sec <= live) return;
   await c.fev(() => { (window as any).__clock.step = async () => 0; });
   await c.rec(sec - live);
+}
+
+/**
+ * On a `cue` or `flick` table, swings the aim from `from` onto the line of `shot` and pulls the
+ * power bar, which lies outside the frame. The game receives `move` exactly. `far` is how far
+ * along the line the finger works, in table units. `swing: 0` leaves the aim as it stands.
+ */
+export async function aimAndPull(c: Cap, move: any, from: readonly number[], shot: { x: number; y: number; power: number }, o: { far?: number; swing?: number; sec?: number; pull?: number; mark?: string } = {}) {
+  const at = await lens(c), a = Math.atan2(shot.y, shot.x), far = o.far ?? 200, k = o.swing ?? 0.25;
+  const aim = (d: number) => at([from[0] + Math.cos(a + d) * far, from[1] + Math.sin(a + d) * far]);
+  await exact(c, move);
+  if (k) await drag(c, [aim(k), aim(k / 2), aim(-k / 6), aim(0)], o.sec ?? 0.7, { hold: 0.08, end: 0.1 });
+  const bar = await c.box('.z-power'), m = c.page.mouse, x = bar.x + bar.width / 2, y = bar.y + 20;
+  const len = Math.max(80, bar.height * 0.72) * Math.max(0.12, shot.power / 1000);
+  await m.move(x, y); await m.down();
+  await c.rec(o.pull ?? 0.5, (i, n) => m.move(x, y + len * ease((i + 1) / n)));
+  await c.rec(0.12);
+  c.mark(o.mark ?? 'shot');
+  await m.up(); await m.move(1, 1); await c.settle();
+  if (!(await c.recUntil(() => c.loc('.z-shots-table[data-rolling]').count(), 1))) throw new Error(`${c.slug}: the power bar sent no shot`);
 }

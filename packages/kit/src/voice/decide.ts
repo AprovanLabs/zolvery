@@ -46,6 +46,16 @@ export const VOICE_LIMITS = {
   options: 3,
 } as const;
 
+/** Tighter bounds on a command that moves around the app, which the device mostly settles itself. */
+export const NAVIGATING = {
+  game: 'Zolvery',
+  rules:
+    'An app for playing small games. Players browse and search its catalog, open a game, set it up, and start it.',
+  choices: 30,
+  choice: 120,
+  situation: 200,
+} as const;
+
 /** What was said and what can be done, in words this player may see. */
 export interface VoiceAsk {
   heard: string;
@@ -54,6 +64,8 @@ export interface VoiceAsk {
   situation?: string;
   /** Each choice as `describeChoice()` writes it. */
   choices: string[];
+  /** Set when the choices are controls of the app around its games. */
+  app?: true;
 }
 
 /** A model's reading of an ask. Every number is a probability from 0 to 1. */
@@ -186,6 +198,21 @@ export function readAsk(v: unknown): VoiceAsk | null {
     ...(rules ? { rules } : {}),
     ...(situation ? { situation } : {}),
     choices,
+  };
+}
+
+/** The same ask as a command around the app, within `NAVIGATING`. Null with too many choices. */
+export function appAsk({ heard, situation, choices }: VoiceAsk): VoiceAsk | null {
+  const N = NAVIGATING;
+  if (choices.length > N.choices) return null;
+  const about = clip(situation, N.situation);
+  return {
+    heard,
+    game: N.game,
+    rules: N.rules,
+    ...(about ? { situation: about } : {}),
+    choices: choices.map((c) => fit(c, N.choice)),
+    app: true,
   };
 }
 

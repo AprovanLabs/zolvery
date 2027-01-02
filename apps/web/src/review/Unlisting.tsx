@@ -64,6 +64,13 @@ export function UnlistDialog({
           ? `It leaves the home page for everyone. Only moderators${game.ownerId ? ` and ${game.author}` : ''} will be able to play it, and you'll find it under Catalog in Moderation. Leaderboards, favorites, and games in progress are kept, and come back when you relist it.`
           : 'Everyone will be able to find and play it again, with its leaderboards and games in progress as they were.'}
       </p>
+      {!on && game.screened && (
+        <p className="muted">
+          Players share what they write here. New entries are screened, and those held wait for a
+          moderator under Entries. Entries made before screening began aren't checked. If screening
+          is turned off, the game is unlisted again.
+        </p>
+      )}
       <Problem>{error}</Problem>
     </Dialog>
   );
@@ -88,7 +95,9 @@ const GameRow = ({
     detail={
       g.heldForContent
         ? "Players' entries can't be public for now"
-        : `By ${g.author} · ${playersOf(g.manifest).label}`
+        : g.screened
+          ? 'Can return with entry screening'
+          : `By ${g.author} · ${playersOf(g.manifest).label}`
     }
     actions={
       verb && (
@@ -172,6 +181,7 @@ export function UnlistedGames() {
   const { actor } = useSession();
   const loaded = useLoad(actor.id ?? '', () => api<GameSummary[]>('/unlisted'), { keep: true });
   const [back, setBack] = useState<string[]>([]);
+  const [asked, setAsked] = useState<GameSummary | null>(null);
   const { busy, error, run } = useAction();
   const { say, toast } = useSaid();
   const left = (all: GameSummary[]) => all.filter((g) => !back.includes(g.slug));
@@ -179,6 +189,15 @@ export function UnlistedGames() {
   const again = (g: GameSummary) => {
     setBack((b) => b.filter((s) => s !== g.slug));
     loaded.retry();
+  };
+  const returned = (g: GameSummary) => {
+    setBack((b) => [...b, g.slug]);
+    say(`${g.manifest.name} is back in the catalog`, () =>
+      run(async () => {
+        await setUnlisted(g.slug, true);
+        again(g);
+      }),
+    );
   };
   return (
     <>
@@ -197,16 +216,12 @@ export function UnlistedGames() {
                       verb="Relist"
                       disabled={busy}
                       onClick={() =>
-                        run(async () => {
-                          await setUnlisted(g.slug, false);
-                          setBack((b) => [...b, g.slug]);
-                          say(`${g.manifest.name} is back in the catalog`, () =>
-                            run(async () => {
-                              await setUnlisted(g.slug, true);
-                              again(g);
-                            }),
-                          );
-                        })
+                        g.screened
+                          ? setAsked(g)
+                          : run(async () => {
+                              await setUnlisted(g.slug, false);
+                              returned(g);
+                            })
                       }
                     />
                   ),
@@ -221,6 +236,16 @@ export function UnlistedGames() {
         </Load>
         <Problem>{error}</Problem>
       </Section>
+      {asked && (
+        <UnlistDialog
+          game={asked}
+          onClose={() => setAsked(null)}
+          done={() => {
+            setAsked(null);
+            returned(asked);
+          }}
+        />
+      )}
       <Finder
         away={new Set(list.map((g) => g.slug))}
         done={(g) => {

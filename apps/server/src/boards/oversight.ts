@@ -6,8 +6,8 @@ import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import type { BoardRef } from '../core/ranking';
 import { namer } from '../core/shared';
-import { HELD, WITHDRAWN } from './judged';
 import { REVIEWER, reactions } from './reactions';
+import { HELD, PENDING, WITHDRAWN } from './screened';
 import { key, SHOWN } from './standings';
 
 const L = BUDGET.judging;
@@ -145,12 +145,14 @@ export function createOversight(
         const row = await find(id);
         if (!row || row.player !== author) throw new HttpError(404, 'That entry is gone');
         if (row.hidden === WITHDRAWN) return;
-        if (row.hidden && row.hidden !== HELD) throw new HttpError(409, 'That entry is hidden');
+        if (row.hidden && row.hidden !== HELD && row.hidden !== PENDING)
+          throw new HttpError(409, 'That entry is hidden');
         await store.run(
           `UPDATE board_entries SET hidden = ${WITHDRAWN}, entry = 'null', secret = NULL, grp = '', share_key = NULL
            WHERE id = ?`,
           id,
         );
+        await store.run('DELETE FROM board_screening WHERE entry = ?', id);
         await taken(row, 'withdrawn');
       }),
 
@@ -197,7 +199,12 @@ export function createOversight(
           sum: x.total,
           reports: x.reports,
           ...(x.hidden
-            ? { state: x.hidden === HELD ? ('held' as const) : ('hidden' as const) }
+            ? {
+                state:
+                  x.hidden === HELD || x.hidden === PENDING
+                    ? ('held' as const)
+                    : ('hidden' as const),
+              }
             : {}),
           ...(x.shown === null ? {} : { shown: !!x.shown }),
         })),

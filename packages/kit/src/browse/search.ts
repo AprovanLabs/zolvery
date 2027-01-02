@@ -320,3 +320,56 @@ export function search(games: GameSummary[], query: string): GameSummary[] {
     (w, v) => close(w, v) || (slack(w) > 0 && w.length > 4 && w[0] === v[0] && near(w, v, 2)),
   );
 }
+
+const split = (s: string) =>
+  plain(s)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+/**
+ * A search rewritten in the catalog's own words, or null when the catalog has
+ * no word for one of them or finds nothing. What comes back is a game's name,
+ * a category, a tag, or single words from first-party games, so words said
+ * aloud never pass through as they were.
+ */
+export function catalogWords(games: GameSummary[], said: string): string | null {
+  const words = split(said);
+  if (!words.length || words.length > GUESSED) return null;
+  const whole = words.join(' ');
+  const own = games.filter((g) => !g.ownerId);
+  for (const g of own) {
+    const e = entry(g);
+    if (split(e.name).join(' ') === whole) return g.manifest.name;
+    const alias = g.meta?.aliases?.find((a) => split(a).join(' ') === whole);
+    if (alias) return alias;
+  }
+  const k = key(words);
+  const topic = TOPICS.find((n) => n.keys.includes(k));
+  if (topic && search(games, topic.name).length) return topic.name;
+
+  const { asks, rest } = parse(words);
+  const vocabulary = new Map<string, string>();
+  const learn = (w: string) => {
+    if (!vocabulary.has(stem(w))) vocabulary.set(stem(w), w);
+    vocabulary.set(w, w);
+  };
+  for (const n of TOPICS) for (const w of split(n.name)) learn(w);
+  for (const g of own) for (const w of entry(g).vocabulary) learn(w);
+  for (const g of own) for (const w of split(g.manifest.description ?? '')) learn(w);
+  const out: string[] = [];
+  for (const a of asks) {
+    const [n] = a.text.split(' ');
+    out.push(a.strict ? `${count(n)} players` : a.text);
+  }
+  for (const w of rest) {
+    if (FILLER.has(w)) continue;
+    const known =
+      vocabulary.get(w) ??
+      vocabulary.get(stem(w)) ??
+      (w.length > 4 ? [...vocabulary.values()].find((v) => v[0] === w[0] && close(w, v)) : null);
+    if (!known) return null;
+    if (!out.includes(known)) out.push(known);
+  }
+  const q = out.join(' ');
+  return q && search(games, q).length ? q : null;
+}

@@ -18,7 +18,7 @@ export interface SeriesView {
   valid(key: string): boolean;
   /** The entitlement that opens locked entries, if one does. */
   unlock?: Entitlement;
-  /** Where `POST` starts an entry. */
+  /** Where `POST` starts an entry and `DELETE` discards an unfinished one. */
   api(slug: string, key: string): string;
   load(slug: string, limit: number, cursor?: string): Promise<SeriesPage>;
   /** The cursor of a page that starts at `key`. */

@@ -10,6 +10,7 @@ import {
   LATEST_WIDGET,
   tablePath,
   tableWidget,
+  turnKey,
   turnPath,
   type WidgetAction,
   type WidgetCard,
@@ -227,6 +228,7 @@ export async function entries(
           path: tablePath(t.brief.id),
           subtitle: t.ranked && !m.winners ? `${short} · Ranked` : short,
           strong: isMine(t, h.actor.id!),
+          turn: turnKey(m.id, m.seq),
         });
       }),
     ]);

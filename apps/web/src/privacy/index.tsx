@@ -7,6 +7,7 @@ import {
   GUEST_DAYS,
   GUEST_MAX_DAYS,
   OPERATOR,
+  SCREENING_KEEP_DAYS,
 } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature } from '../app/features';
@@ -30,7 +31,10 @@ function Privacy() {
     emailStays,
     voice,
     voiceTotals,
+    voiceNavigation,
+    voiceNavigationOnWeb,
     analytics,
+    screening,
   } = usePrivacy();
   const { actor } = useSession();
   const plans = billingOn(actor, 'table.private');
@@ -584,6 +588,42 @@ function Privacy() {
           once results are out.
         </p>
 
+        {screening && (
+          <>
+            <h3>Checking entries</h3>
+            <p>
+              In games where players write entries that others vote on or judge, including games
+              made by other players, we check the text automatically before anyone else sees it. We
+              do this to keep Zolvery safe. The check can let an entry through, refuse it, or hold
+              it for a moderator to decide.
+            </p>
+            <p>
+              For the check we send the text of your entry, any text the game keeps with it, the
+              game's name and description, and the prompt you answered to OpenRouter, which passes
+              them to an AI model from Microsoft, or from TypeSafe when Microsoft's doesn't answer.
+              Your name, email, and account identifier aren't included. We use only providers that
+              don't keep that data or train on it. The one exception is that OpenRouter screens
+              requests for child sexual abuse material and may keep and report what it flags.
+            </p>
+            <p>
+              If your entry passes, we keep only anonymous daily totals. If it is refused, we don't
+              store it, though our server counts your refusals for the rest of the day to limit
+              repeated attempts. If it is held, we store why, the model's scores, which model
+              answered, and the prompt. Moderators see these with the entry and your name. We delete
+              that record {SCREENING_KEEP_DAYS} days after a moderator decides, or sooner when you
+              withdraw the entry or delete your account. To enforce a daily budget and prevent
+              abuse, we also keep how many checks your account used each day and what they cost, for
+              about 90 days. Deleting your account deletes that too.
+              {contact && (
+                <>
+                  {' '}
+                  If you think a check got your entry wrong, you can <Reach contact={contact} />.
+                </>
+              )}
+            </p>
+          </>
+        )}
+
         <h3>Making games</h3>
         <p>
           Drafts are private to you. Previews of drafts stay on our server for up to an hour, and
@@ -637,6 +677,8 @@ function Privacy() {
             friends,
             voice,
             voiceTotals,
+            voiceNavigation,
+            voiceNavigationOnWeb,
             matchmaking,
             friendsOnWeb,
             matchmakingOnWeb,
