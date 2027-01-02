@@ -1,0 +1,8 @@
+{
+  "category": "board",
+  "tags": ["territory", "capture", "planning", "original", "strategy"],
+  "length": "quick",
+  "aliases": ["high ground", "area control", "territory game", "generated map"],
+  "playerContent": "none",
+  "app": { "chat": true }
+}
