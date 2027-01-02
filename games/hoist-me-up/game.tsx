@@ -109,6 +109,11 @@ export const game = defineGame({
   boards: { today: FASTEST_SOLVE },
 });
 
+const SIDES: Record<number, string[]> = {
+  1: ['Only'],
+  2: ['Left', 'Right'],
+  3: ['Left', 'Middle', 'Right'],
+};
 const holdsText = (a: number) => (holds(a) ? `holds ${holds(a)}` : 'holds nobody');
 const describe = (a: number) => `${nameOf(a)}, ${tall(a)} tall, ${holdsText(a)}`;
 
@@ -216,11 +221,15 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
             const h = heightOf(t);
             const weak = strained(t);
             const label = `${sn.owner >= 0 ? `Snack for ${nameOf(sn.owner)}` : snackName(i)} at height ${sn.height}. Tower is ${h} tall${done[i] ? ', reached' : ''}`;
+            const side = SIDES[s.snacks.length]?.[i];
             return (
+              // biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout
               <div
                 key={i}
                 className="h-col"
                 data-drop={i}
+                role="group"
+                aria-label={`${side ? `${side} tower` : `Tower ${i + 1}`}, ${h} of ${sn.height}`}
                 data-active={(live && i === active) || undefined}
                 data-done={done[i] || undefined}
                 data-over={drag.over === String(i) || undefined}
