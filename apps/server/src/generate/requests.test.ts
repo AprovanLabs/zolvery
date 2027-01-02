@@ -16,6 +16,7 @@ import { generateFeature } from '.';
 import type { Chargeable } from './charge';
 import { createMaker, type LineMaker, makerProblem, weekday } from './maker';
 import { Crowded, localMaker, MAKER_LIMITS, type MakerHost } from './makers';
+import { screen } from './prompt';
 import { createGenerate, GENERATE } from './service';
 
 const R = BUDGET.requests;
@@ -369,4 +370,26 @@ it('reuses the lines a script gives fill and drops repeats', async () => {
   ]);
   expect(makerProblem({ supply: {}, lines: { group: () => [] } })).toMatch(/group/);
   expect(makerProblem({ supply: { proof: 'start' }, lines: { make: () => '' } })).toMatch(/check/);
+});
+
+it('tells boards made by code from links and email addresses', () => {
+  const coded = (c: unknown) => screen(c, false, true);
+  for (const board of [
+    '..#.../..@.../...rf./.*..../.f*..*/.#..^.=ddrudrruullldlluurd',
+    '..#.#/#.b.s/#.#../.@.../.bb../...## 3=uurlddlddrulurrrllddrulur',
+  ]) {
+    expect(coded(board)).toBe(board);
+    expect(() => screen(board)).toThrow(/link/);
+    expect(() => screen(board, true)).toThrow(/link/);
+  }
+  for (const bad of [
+    'see https://example.com',
+    'www.example.org',
+    'ada@example.com',
+    'Write to Ada.L+go@mail.example-site.co.uk.',
+    'mailto:ada@example.com/x',
+    '(ada@bücher.example)',
+    '..@../..b..=ada@example.com',
+  ])
+    expect(() => coded({ a: [bad] })).toThrow(/link/);
 });
