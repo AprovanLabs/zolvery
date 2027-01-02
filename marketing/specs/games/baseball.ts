@@ -106,7 +106,7 @@ export default video({
   caption: 'A quick game of baseball with two strikes and two outs. Up to six people can play online.',
   takes: { a: show(films.a, look), b: show(films.b, look), c: show(films.c, look) },
   parts: [
-    { take: 'a', ...view, cam: pull, cap: 'A hit into the gap scores from second' },
+    { take: 'a', ...view, cam: pull, cap: 'Drive in the runner from second' },
     { take: 'b', ...view, cam: [{ at: 0, z: 1.3, x: 0.52, y: 0.6, over: 0 }], cap: 'Turn a double play on defense' },
     { take: 'c', ...view, cam: pull, cap: 'Take the lead with a two-run homer' },
   ],

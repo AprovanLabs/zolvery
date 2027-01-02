@@ -142,11 +142,11 @@ const view = { from: 0.05, to: 'end', crop: [0.03, 0.07, 0.94, 0.86] as [number,
 const lean = (y: number) => ({ at: 0, y, over: 0 });
 
 export default video({
-  hook: 'Set up a teammate and spike it over the net',
+  hook: 'Set the ball for a teammate to spike',
   caption: 'Three on three volleyball, where blocks stop spikes and soft lobs float over blocks. Up to six can play online.',
   takes: { a: show(films.a), b: show(films.b), c: show(films.c) },
   parts: [
-    { take: 'a', ...view, cam: [lean(0.7), { at: 'wind-0.6', y: 0.3, over: 0.6 }], cap: 'Time your spike and aim for open court' },
+    { take: 'a', ...view, cam: [lean(0.7), { at: 'wind-0.6', y: 0.3, over: 0.6 }], cap: 'Time your spike into the open court' },
     { take: 'b', ...view, cam: [lean(0.4)], cap: 'Jump at the net to block their spike' },
     { take: 'c', ...view, cam: [lean(0.7), { at: 'wind-0.6', y: 0.3, over: 0.6 }], cap: 'Dive to keep the winning rally alive' },
   ],

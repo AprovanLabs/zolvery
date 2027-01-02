@@ -174,7 +174,7 @@ export default video({
   takes: { a: show(films.a, look), b: show(films.b, look), c: show(films.c, look) },
   parts: [
     { take: 'a', ...view, cap: 'Sidestep a throw and hit them back' },
-    { take: 'b', ...view, cap: 'Catch a throw to free frozen teammates' },
+    { take: 'b', ...view, cap: 'A catch frees your frozen teammates' },
     { take: 'c', ...view, cap: 'One last catch wins the game' },
   ],
   find: {
