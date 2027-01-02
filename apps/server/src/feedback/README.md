@@ -78,7 +78,7 @@ function genuine(rawBody, header, secret) {
 
 - The body holds no player id, name, email, or IP address. The text and the screenshot can still show names or other personal details.
 - Anyone holding a `screenshotUrl` can fetch that image until it expires. Keep it out of logs. The address shows the bucket name and the access key id.
-- While the webhook is on, the feedback form and the privacy page tell players that an automated service receives feedback.
+- While the webhook is on, the feedback form and the privacy page tell players that "an automated, secure internal service" receives feedback.
 - Deleting feedback here doesn't reach copies the receiver kept.
 - Anyone can write feedback. Treat `text` and screenshots as untrusted input.
 - Server logs name only the feedback id and the outcome.

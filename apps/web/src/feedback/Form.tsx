@@ -163,7 +163,7 @@ export function FeedbackForm({
         </label>
         <p className="hint">
           {feedbackSent === true &&
-            'Moderators and an automated service that helps us sort feedback see this. '}
+            'Moderators and an automated, secure internal service that helps us sort feedback see this. '}
           {feedbackSent === false && 'Only moderators see this. '}We include{' '}
           {moment.mistake?.match ? 'the day of this puzzle, ' : ''}
           the game's version and your screen size

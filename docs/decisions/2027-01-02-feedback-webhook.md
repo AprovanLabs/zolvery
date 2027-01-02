@@ -14,7 +14,7 @@
 - The body carries the feedback itself without the sender's id or name.
 - A screenshot goes as a presigned S3 address good for an hour. This is the one exception to [0087](0087-stored-files-in-s3.md), where the server serves every file itself. `Blobs.link()` makes the address, and files on disk have none.
 - Delivery runs in the background with a few retries and keeps what waits in memory. Each attempt rereads the row, so deleted feedback stays behind.
-- While the webhook is on, the feedback form and the privacy page say that an automated service receives feedback.
+- While the webhook is on, the feedback form and the privacy page say that "an automated, secure internal service" receives feedback.
 
 ## Alternatives
 

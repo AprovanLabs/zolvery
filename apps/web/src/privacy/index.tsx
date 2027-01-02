@@ -535,7 +535,7 @@ function Privacy() {
           report a mistake in one, the size and pixel density of your browser window, the time, and
           your account or guest name if you have one.{' '}
           {feedbackSent
-            ? 'Moderators see it. When you send it, we also pass it to an automated service that helps us sort and review feedback, which may use AI. That service gets what you wrote, your screenshot, the game and its version, your window size, and the time, without your account or guest name. It can see anything your message or screenshot shows.'
+            ? 'Moderators see it. When you send it, we also pass it to an automated, secure internal service that helps us sort and review feedback, which may use AI. That service gets what you wrote, your screenshot, the game and its version, your window size, and the time, without your account or guest name. It can see anything your message or screenshot shows.'
             : 'Only moderators see it.'}{' '}
           We use it to fix and improve games.
         </p>

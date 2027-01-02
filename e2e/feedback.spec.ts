@@ -148,8 +148,12 @@ test('says when an automated service reads feedback', async ({ page }) => {
   );
   await open(page);
   await (await gameAction(page, 'Feedback')).click();
-  await expect(form).toContainText('an automated service that helps us sort feedback');
+  await expect(form).toContainText(
+    'an automated, secure internal service that helps us sort feedback',
+  );
   await expect(form).not.toContainText('Only moderators');
   await page.goto('/privacy');
-  await expect(page.getByRole('main')).toContainText('an automated service that helps us sort');
+  await expect(page.getByRole('main')).toContainText(
+    'an automated, secure internal service that helps us sort',
+  );
 });
