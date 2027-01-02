@@ -36,6 +36,7 @@ test('keeps the catalog and hands other pages to the app @phone', async ({ page,
     (await page.locator('.spot').first().getAttribute('href'))!,
   );
   const href = (await card.getAttribute('href'))!;
+  const y = await page.evaluate(() => scrollY);
   await card.click();
   await app.find('route', (r) => r.path === href && r.canGoBack === true);
   await page.getByRole('button', { name: 'Share' }).click();
@@ -43,7 +44,7 @@ test('keeps the catalog and hands other pages to the app @phone', async ({ page,
   await back(page).click();
   await expect.poll(() => at(page)).toBe('/');
   await expect(card).toHaveAttribute('href', href);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate((was) => Math.abs(scrollY - was), y)).toBeLessThan(3);
 
   // A page opened from elsewhere sits one step above home.
   await page.getByRole('link', { name: 'All categories' }).click();
@@ -103,6 +104,17 @@ test('searches from the field at the top @phone', async ({ page, baseURL }) => {
   expect(await app.tell('search')).toBe(true);
   await expect(field(page)).toBeFocused();
   await expect.poll(() => at(page)).toBe('/?all=1');
+
+  // Leaving any other way puts the keyboard away too.
+  for (const leave of [() => app.tell('back'), () => app.tell('navigate', { path: '/' })]) {
+    await field(page).click();
+    await expect.poll(() => at(page)).toBe('/?all=1');
+    await expect(field(page)).toBeFocused();
+    await leave();
+    await expect.poll(() => at(page)).toBe('/');
+    await expect(field(page)).not.toBeFocused();
+  }
+
   await app.tell('navigate', { path: '/browse' });
   await expect(page.locator('.group').first()).toBeVisible();
   expect(await app.tell('search')).toBe(true);
