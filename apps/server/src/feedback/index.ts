@@ -20,6 +20,7 @@ import { caller } from '../matches/caller';
 import { MATCHES } from '../matches/service';
 import { PUBLISHING } from '../publish/service';
 import { jpegSize } from './jpeg';
+import { FEEDBACK_WEBHOOK, feedbackWebhook, webhookConfig } from './webhook';
 
 const SQL = `
 CREATE TABLE feedback (
@@ -152,6 +153,32 @@ export default defineFeature({
     );
     const { sweep } = shots;
 
+    const to = webhookConfig(app.config);
+    const hook =
+      to &&
+      feedbackWebhook(to, async (id) => {
+        const r = await store.get<Omit<Row, 'player'>>(
+          'SELECT id, game, version, width, height, scale, text, at, shot FROM feedback WHERE id = ?',
+          id,
+        );
+        if (!r) return null;
+        return {
+          id: r.id,
+          game: r.game,
+          version: r.version,
+          text: r.text,
+          viewport: { width: r.width, height: r.height, scale: r.scale },
+          createdAt: new Date(r.at).toISOString(),
+          screenshotUrl: r.shot
+            ? shots.link(r.shot, BUDGET.feedbackWebhook.linkSeconds, 'image/jpeg')
+            : null,
+        };
+      });
+    if (hook) {
+      app.services.provide(FEEDBACK_WEBHOOK, { on: true });
+      app.onClose(hook.close);
+    }
+
     people.onDelete(async (id) => {
       if ((await store.run('DELETE FROM feedback WHERE player = ?', id)).changes)
         return async () => void sweep();
@@ -218,9 +245,9 @@ export default defineFeature({
               if (!now) throw new HttpError(401, 'Sign in first');
               requireCan(now, 'game.feedback', game);
               await allow(now);
-              await store.run(
+              const { id } = (await store.get<{ id: number }>(
                 `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
                 game.slug,
                 game.manifest.name,
                 version,
@@ -235,7 +262,8 @@ export default defineFeature({
                 shot?.length ?? 0,
                 mistake ? 1 : 0,
                 day,
-              );
+              ))!;
+              if (hook) store.afterCommit(() => hook.send(id));
             });
           if (shot) await shots.keep(shot, record);
           else await record(null);

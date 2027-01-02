@@ -21,6 +21,11 @@ export interface Blobs {
   get(hash: string): Promise<Buffer | null>;
   /** The same blob as a response body. */
   file(hash: string): Promise<FileBody | null>;
+  /**
+   * An address anyone holding it can fetch the blob from for `seconds`, served as
+   * `type`. It skips the server's own checks. Null where files are kept on disk.
+   */
+  link(hash: string, seconds: number, type: string): string | null;
   /** Removes a blob, after any running backup. The caller makes sure nothing else refers to it. */
   delete(hash: string): Promise<void>;
   /**
@@ -59,6 +64,8 @@ export interface Backend {
   read(path: string, hash: string): Promise<Buffer | null>;
   file(path: string, hash: string): Promise<FileBody | null>;
   open(path: string, hash: string): Promise<AsyncIterable<Buffer> | null>;
+  /** See `Blobs.link`. Absent where files have no address of their own. */
+  link?(path: string, seconds: number, type: string): string;
   /** The name `file()` caches under. */
   cacheKey(path: string): string;
   /** Removes a blob. A synchronous adapter returns nothing. */
@@ -194,6 +201,8 @@ function folderOver(backend: Backend, folder: string, dataDir: string, retryMs: 
       return hash;
     },
     get: async (hash) => (isBlob(hash) ? backend.read(path(hash), hash) : null),
+    link: (hash, seconds, type) =>
+      isBlob(hash) ? (backend.link?.(path(hash), seconds, type) ?? null) : null,
     file: async (hash) => (isBlob(hash) ? backend.file(path(hash), hash) : null),
     async delete(hash) {
       if (isBlob(hash)) await drop([hash]);

@@ -14,6 +14,8 @@ export function usePrivacy(): {
   friends: boolean;
   watch: boolean;
   firebase?: boolean;
+  /** Undefined until the server has answered. */
+  feedbackSent?: boolean;
   emailStays: boolean;
   voice?: PrivacyContact['voice'];
   voiceTotals?: boolean;
@@ -32,6 +34,7 @@ export function usePrivacy(): {
       friends: !!loaded.data.friends,
       watch: !!loaded.data.watch,
       firebase: !!loaded.data.firebase,
+      feedbackSent: !!loaded.data.feedbackSent,
       emailStays: !!loaded.data.emailStays,
       voice: loaded.data.voice,
       voiceTotals: !!loaded.data.voiceTotals,

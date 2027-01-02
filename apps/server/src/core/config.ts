@@ -504,6 +504,19 @@ export const BUDGET = {
     /** Pieces of feedback in one answer to moderators. */
     page: 20,
   },
+  /** The webhook that sends each new piece of feedback to the operator's receiver. */
+  feedbackWebhook: {
+    /** Pieces waiting to be sent, and being sent at once. */
+    waiting: 100,
+    inFlight: 2,
+    /** How long the receiver has to answer. */
+    callMs: 10_000,
+    /** Attempts at one piece, and the pause after the first fails. It doubles each time. */
+    attempts: 4,
+    retryMs: 5_000,
+    /** Seconds a link to a screenshot works. */
+    linkSeconds: 3600,
+  },
   compile: {
     /** Games compile one at a time. */
     queue: 6,
