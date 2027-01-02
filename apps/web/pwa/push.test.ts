@@ -54,3 +54,9 @@ it('marks a new window as opened by a notification', () => {
   const navigate = `${o}/table/t?turn=a.1&shell=alert`;
   expect(shown({ notification: { navigate } }, o).path).toBe('/table/t?turn=a.1');
 });
+
+it('keeps pages only the website offers unmarked', () => {
+  const n = shown({ web_only: true, notification: { navigate: `${o}/friends` } }, o);
+  expect(n.options.data).toEqual({ path: '/friends', web: true });
+  expect(alertPath('/friends', false)).toBe('/friends');
+});

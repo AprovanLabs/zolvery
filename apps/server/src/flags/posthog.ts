@@ -1,7 +1,7 @@
 // Reads flag definitions from PostHog. Nothing about players is sent there.
 import { BUDGET } from '../core/config';
 import { readCapped } from '../core/http';
-import { ALL, GROUPS, isGroup, OFF, type Rule, some } from './contract';
+import { ALL, GROUPS, isGroup, OFF, places, type Rule, some, within } from './contract';
 import type { FlagSource, Reading } from './source';
 
 /** API hosts and the console of each. */
@@ -43,6 +43,9 @@ function ruleOf(flag: Record<string, any>): Rule {
   let everyone = false;
   const accounts = new Set<string>();
   const groups: string[] = [];
+  /** The places every set names, as text. */
+  let where: string | undefined;
+  let platforms: string[] | undefined;
   for (const set of f.groups) {
     if (!isObject(set)) refuse("A condition set can't be read.");
     const share = set.rollout_percentage ?? 100;
@@ -51,12 +54,24 @@ function ruleOf(flag: Record<string, any>): Rule {
     if (set.aggregation_group_type_index != null) refuse("PostHog groups aren't supported.");
     const props = set.properties ?? [];
     if (!Array.isArray(props)) refuse("A condition set can't be read.");
-    if (props.length > 1) refuse('Put each condition in a set of its own.');
-    if (!props.length) {
+    const limits = props.filter((p: unknown) => isObject(p) && p.key === 'flag_platform');
+    const rest = props.filter((p: unknown) => !limits.includes(p));
+    if (rest.length > 1 || limits.length > 1) refuse('Put each condition in a set of its own.');
+    platforms = limits.length
+      ? (places(values(limits[0])) ??
+        refuse(
+          'flag_platform must be web, ios, android, or an app and its first release, such as ios@1.2.',
+        ))
+      : undefined;
+    const here = platforms?.join(',') ?? '';
+    if (where !== undefined && where !== here)
+      refuse('Give every condition set the same flag_platform.');
+    where = here;
+    if (!rest.length) {
       everyone = true;
       continue;
     }
-    const [p] = props;
+    const [p] = rest;
     if (!isObject(p)) refuse("A condition can't be read.");
     if (p.key === 'flag_account') for (const v of values(p)) accounts.add(v);
     else if (p.key === 'flag_group')
@@ -64,11 +79,11 @@ function ruleOf(flag: Record<string, any>): Rule {
         groups.push(
           isGroup(g) ? g : refuse(`flag_group must be ${Object.keys(GROUPS).join(' or ')}.`),
         );
-    else refuse('Use only flag_account or flag_group in conditions.');
+    else refuse('Use only flag_account, flag_group, or flag_platform in conditions.');
     if (accounts.size > BUDGET.flags.accounts)
       refuse(`Name at most ${BUDGET.flags.accounts} accounts.`);
   }
-  return everyone ? ALL : some(accounts, groups);
+  return within(everyone ? ALL : some(accounts, groups), platforms);
 }
 
 /** Turns one PostHog flag definition into a rule. */

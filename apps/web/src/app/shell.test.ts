@@ -1,6 +1,16 @@
 import { expect, it } from 'vitest';
 import { GUEST } from 'zolvery/platform';
-import { admits, gameIn, narrowed, offersHere, openWeb, platformOf, sells, shellOf } from './shell';
+import {
+  admits,
+  clientIn,
+  gameIn,
+  narrowed,
+  offersHere,
+  openWeb,
+  platformOf,
+  sells,
+  shellOf,
+} from './shell';
 
 const around = (
   path: string,
@@ -122,4 +132,25 @@ it('counts only an ordinary browser as the open web', () => {
   expect(open('/signin?error=expired')).toBe(false);
   expect(open('/embed/x')).toBe(false);
   expect(open('/', { framed: true })).toBe(false);
+});
+
+it('names the client release flags are judged for', () => {
+  const of = (...a: Parameters<typeof around>) => clientIn(around(...a), null, false, (n) => n);
+  const web = { platform: 'web' };
+  const other = { platform: 'other' };
+  expect(of('/')).toEqual(web);
+  expect(of('/', { known: true })).toEqual(web);
+  expect(of('/t/x?shell=alert')).toEqual(web);
+  expect(of('/signin?error=expired')).toEqual(web);
+  expect(of('/?shell=android')).toEqual({ platform: 'android' });
+  expect(of('/t/x?shell=alert', { app: true, known: true })).toEqual({ platform: 'android' });
+  expect(of('/', { app: true, known: true })).toEqual({ platform: 'android' });
+  expect(of('/', { agent: 'Mobile/15E148 ZolveryApp/1' })).toEqual({ platform: 'ios' });
+  expect(of('/?shell=alert&shell=other')).toEqual(other);
+  expect(of('/widget/pick')).toEqual(other);
+  expect(of('/', { framed: true })).toEqual(other);
+  expect(clientIn(around('/'), null, true, (n) => n)).toEqual(other);
+  const app = { surface: 'app', platform: 'ios' as const, version: '1.2' };
+  expect(clientIn(around('/'), app, true, (n) => n)).toEqual({ platform: 'ios', version: '1.2' });
+  expect(clientIn(around('/'), { ...app, surface: 'chat' }, true, (n) => n)).toEqual(other);
 });

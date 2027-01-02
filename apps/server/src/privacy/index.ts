@@ -31,6 +31,8 @@ export default defineFeature({
       const voice = app.services.find(VOICE);
       const reader = voice?.offered();
       const analytics = app.services.find(WEB_ANALYTICS)?.config.consent;
+      const friends = app.services.find(FRIENDS);
+      const matchmaking = app.services.find(MATCHMAKING);
       return {
         ...body,
         ...(reader ? { voice: reader } : {}),
@@ -39,9 +41,11 @@ export default defineFeature({
         ...(billing(app).disclosed(actor) ? { plans: true } : {}),
         // Opponents of anyone with the feature can appear in that player's widget.
         ...(app.services.find(WIDGET_KEYS)?.offered() ? { widgets: true } : {}),
-        ...(app.services.find(FRIENDS)?.offered() ? { friends: true } : {}),
+        ...(friends?.offered() ? { friends: true } : {}),
+        ...(friends?.offered() && friends.webOnly() ? { friendsOnWeb: true } : {}),
         ...(app.services.find(NOTIFICATIONS)?.transport(FCM) ? { firebase: true } : {}),
-        ...(app.services.find(MATCHMAKING)?.offered() ? { matchmaking: true } : {}),
+        ...(matchmaking?.offered() ? { matchmaking: true } : {}),
+        ...(matchmaking?.offered() && matchmaking.webOnly() ? { matchmakingOnWeb: true } : {}),
         // The watch app ships once mini mode is on for everyone.
         ...(app.services.find(FLAGS_SERVICE)?.everyone('zolvery-mini-mode') ? { watch: true } : {}),
         ...(app.issuer && !app.config.dev && !app.issuer.forget ? { emailStays: true } : {}),

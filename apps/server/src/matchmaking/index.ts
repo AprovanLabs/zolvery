@@ -95,8 +95,12 @@ export function matchmakingFeature(now = () => Date.now()) {
       const players = app.services.get(PLAYERS);
       const blocks = app.services.get(BLOCKS);
       const tables = app.services.get(TABLES);
-      const on = (a: Actor) => flags.on(MATCHMAKING_FLAG, flags.subject(a));
-      app.services.provide(MATCHMAKING, { offered: () => flags.anyone(MATCHMAKING_FLAG) });
+      const on = (a: Actor, from: Parameters<typeof flags.subject>[1]) =>
+        flags.on(MATCHMAKING_FLAG, flags.subject(a, from));
+      app.services.provide(MATCHMAKING, {
+        offered: () => flags.anyone(MATCHMAKING_FLAG),
+        webOnly: () => flags.webOnly(MATCHMAKING_FLAG),
+      });
 
       /** Every search under way, at most `B.searches`. */
       const line = new Map<string, Waiting>();
@@ -223,7 +227,12 @@ export function matchmakingFeature(now = () => Date.now()) {
       /** Whether this player can still be seated. */
       async function able(id: string, pace: TablePace) {
         const a = await players.get(id);
-        return !!a && on(a) && can(a, 'table.match') && !(await tables.refusal(id, pace));
+        return (
+          !!a &&
+          flags.granted(MATCHMAKING_FLAG, flags.subject(a)) &&
+          can(a, 'table.match') &&
+          !(await tables.refusal(id, pace))
+        );
       }
 
       /** Starts the group's match. False when it couldn't. */
@@ -284,6 +293,8 @@ export function matchmakingFeature(now = () => Date.now()) {
             path: MATCHMAKING_PATH,
             tag: 'find-players',
             ttl: L.acceptMs / 1000,
+            reaches: on,
+            webOnly: flags.webOnly(MATCHMAKING_FLAG),
             words: async () =>
               offers.has(o.id) && !o.accepted.has(p)
                 ? {

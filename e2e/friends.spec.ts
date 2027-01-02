@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 import { FRIENDS_FLAG, type Table } from 'zolvery/platform';
 import { billingServer } from './billing-server';
-import { fits, idOf, signIn, signInOnPage, unique } from './people';
+import { fits, idOf, ON_WEB, signIn, signInOnPage, unique } from './people';
 
 let s: Awaited<ReturnType<typeof billingServer>>;
 const cleanup: (() => unknown)[] = [];
@@ -21,7 +21,7 @@ test.afterEach(async () => {
 });
 
 async function post(api: APIRequestContext, path: string, data: object = {}) {
-  const r = await api.post(`/api${path}`, { data });
+  const r = await api.post(`/api${path}`, { data, headers: ON_WEB });
   expect(r.ok(), await r.text()).toBe(true);
   return r.json();
 }
@@ -68,7 +68,7 @@ test('stays hidden while the flag is off', async ({ page }) => {
   await expect(page.getByRole('link', { name: /^Friends/ })).toHaveCount(0);
   await page.goto('/friends');
   await expect(page.getByRole('heading', { name: 'Nothing here' })).toBeVisible();
-  expect((await page.request.get('/api/friends')).status()).toBe(404);
+  expect((await page.request.get('/api/friends', { headers: ON_WEB })).status()).toBe(404);
 });
 
 test('adds a friend by name, invites them, and removes them @phone', async ({ browser }, info) => {
@@ -180,7 +180,7 @@ test('adds someone from a table and ends it by blocking', async ({ browser }, in
   await expect(d).toContainText('This also ends your friendship');
   await d.getByRole('button', { name: 'Block', exact: true }).click();
   await expect(ada.page.getByRole('link', { name: `Invite ${cy.who} to a game` })).toHaveCount(0);
-  expect(await (await cy.api.get('/api/friends')).json()).toEqual([]);
+  expect(await (await cy.api.get('/api/friends', { headers: ON_WEB })).json()).toEqual([]);
 });
 
 test('invites a friend again after they declined', async ({ browser }, info) => {

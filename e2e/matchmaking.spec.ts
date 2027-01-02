@@ -14,7 +14,7 @@ import {
   TERMS_VERSION,
 } from 'zolvery/platform';
 import { billingServer } from './billing-server';
-import { choose, fits, idOf, signIn, unique } from './people';
+import { choose, fits, idOf, ON_WEB, signIn, unique } from './people';
 
 // Players in one test would be matched with those of another.
 test.describe.configure({ mode: 'serial' });
@@ -34,12 +34,12 @@ test.afterEach(async () => {
 });
 
 async function post(api: APIRequestContext, path: string, data: object = {}) {
-  const r = await api.post(`/api${path}`, { data });
+  const r = await api.post(`/api${path}`, { data, headers: ON_WEB });
   expect(r.ok(), await r.text()).toBe(true);
   return r.json();
 }
 const get = async <T>(api: APIRequestContext, path: string): Promise<T> =>
-  (await api.get(`/api${path}`)).json();
+  (await api.get(`/api${path}`, { headers: ON_WEB })).json();
 
 async function visitor(browser: Browser, info: TestInfo) {
   const { viewport, isMobile, hasTouch, userAgent } = info.project.use;
@@ -61,7 +61,7 @@ async function player(browser: Browser, info: TestInfo, name: string) {
   const page = await visitor(browser, info);
   const who = unique(name);
   await signIn(page.request, who);
-  cleanup.push(() => page.request.post('/api/matchmaking/leave', { data: {} }));
+  cleanup.push(() => page.request.post('/api/matchmaking/leave', { data: {}, headers: ON_WEB }));
   return {
     page,
     name: who,
@@ -78,7 +78,7 @@ const soon = { timeout: 15_000 };
 
 test('stays hidden while the flag is off', async ({ page }) => {
   await signIn(page.request, unique('ada'));
-  expect((await page.request.get('/api/matchmaking')).status()).toBe(404);
+  expect((await page.request.get('/api/matchmaking', { headers: ON_WEB })).status()).toBe(404);
   await page.goto('/play/mancala?mode=online');
   await expect(button(page, 'Open a table')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Find players' })).toHaveCount(0);
