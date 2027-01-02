@@ -7,6 +7,7 @@ import {
   type MiniWords,
   type Move,
   miniInputMove,
+  type Outcome,
 } from 'zolvery/runtime';
 import {
   describeChoice,
@@ -27,7 +28,7 @@ import {
   type VoiceIcon,
 } from 'zolvery/voice';
 import { areaChoices, areaShortlist } from './answers';
-import type { AreaStep } from './areas/types';
+import type { AreaStep, VoiceArea } from './areas/types';
 import { inLine, rangeLabel, statusLine, thingName } from './wording';
 
 export { inputHint } from './wording';
@@ -57,6 +58,8 @@ export interface Choice {
   quick?: boolean;
   /** Words to understand in the moment after this move plays. */
   afterward?: string;
+  /** Does what the choice says, for one that isn't a move of the match. */
+  run?(): Promise<Outcome>;
   /** What `text` was written from, for moves that name a place on a grid. */
   grid?: GridFacts;
 }
@@ -90,6 +93,8 @@ export interface Moment {
   seen: MiniDescription;
   /** The same with seats numbered, for the model. */
   told: MiniDescription;
+  /** The one area that reads this moment, in place of the readers for games. */
+  own?: VoiceArea;
 }
 
 /** Names for the model, which never learns who is playing. */
@@ -408,7 +413,7 @@ export function within(list: readonly Choice[], heard: string, m?: Moment): Choi
  * long for one question that nothing else cuts down. Null when there are none.
  */
 export function firstTry(list: readonly Choice[], heard: string, m?: Moment): Choice[] | null {
-  if (list.length <= VOICE_LIMITS.choices) return null;
+  if (list.length <= VOICE_LIMITS.choices || m?.own) return null;
   const few = shortlistFirst(
     list.map((c) => c.text),
     heard,

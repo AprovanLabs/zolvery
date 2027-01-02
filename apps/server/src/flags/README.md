@@ -37,7 +37,7 @@ Put one filter in each set. Sets at 0% are ignored. Visitors and guests get a fl
 
 ## Platforms
 
-A flag that declares `platforms` in `contract.ts` reaches only those places. `zolvery-friends` and `zolvery-matchmaking` declare `['web']`. See [the decision](../../../../docs/decisions/2027-01-01-web-only-flags.md).
+A flag that declares `platforms` in `contract.ts` reaches only those places. `zolvery-friends`, `zolvery-matchmaking`, and `zolvery-voice-navigation` declare `['web']`. See [the decision](../../../../docs/decisions/2027-01-01-web-only-flags.md).
 
 Without a `flag_platform` condition they stay there. To change where such a flag reaches, add one `flag_platform` condition to every condition set, with the same values in each. Alone in a set it means everyone in those places. Beside `flag_account` or `flag_group` it limits that set.
 

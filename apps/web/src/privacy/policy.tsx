@@ -21,6 +21,8 @@ export function usePrivacy(): {
   voice?: PrivacyContact['voice'];
   voiceTotals?: boolean;
   screening?: boolean;
+  voiceNavigation?: boolean;
+  voiceNavigationOnWeb?: boolean;
   analytics?: PrivacyContact['analytics'];
 } {
   const loaded = useLoad('privacy', async () => {
@@ -42,6 +44,8 @@ export function usePrivacy(): {
       emailStays: !!loaded.data.emailStays,
       voice: loaded.data.voice,
       voiceTotals: !!loaded.data.voiceTotals,
+      voiceNavigation: !!loaded.data.voiceNavigation,
+      voiceNavigationOnWeb: !!loaded.data.voiceNavigationOnWeb,
       analytics: loaded.data.analytics,
       screening: !!loaded.data.screening,
     };

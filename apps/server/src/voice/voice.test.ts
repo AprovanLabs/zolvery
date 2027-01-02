@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { can, GUEST, VOICE_FLAG } from 'zolvery/platform';
-import type { VoiceAsk } from 'zolvery/voice';
+import { CLIENT_HEADER, can, GUEST, NAVIGATE_FLAG, VOICE_FLAG } from 'zolvery/platform';
+import { NAVIGATING, questionsFor, type VoiceAsk } from 'zolvery/voice';
 import { ModelError } from '../assist/provider';
 import { BUDGET } from '../core/config';
 import { createTally } from '../core/ledger';
@@ -98,6 +98,45 @@ it('decides with the game named by the server', async () => {
   expect((await a.as('ann')('/voice?game=rally')).body.offered).toBe(false);
   expect((await a.as('ann')('/voice?game=theirs')).status).toBe(403);
   expect((await say('ann', { choices: [] })).status).toBe(400);
+});
+
+it('decides commands around the app behind a flag of their own', async () => {
+  const around = { game: null, heard: 'open chess', choices: ['Open Chess', 'Go home'] };
+  expect((await say('ann', around)).status).toBe(404);
+  expect((await a.as(null)('/privacy')).body.voiceNavigation).toBeUndefined();
+  flags.on(NAVIGATE_FLAG);
+  expect((await a.as(null)('/privacy')).body).toMatchObject({
+    voiceNavigation: true,
+    voiceNavigationOnWeb: true,
+  });
+  // Apps get it only once the rule names them.
+  a.headers[CLIENT_HEADER] = 'android';
+  expect((await say('ann', around)).status).toBe(404);
+  expect((await say('ann')).status).toBe(200);
+  flags.onAt(NAVIGATE_FLAG, 'web', 'android');
+  expect((await say('ann', around)).status).toBe(200);
+  expect((await a.as(null)('/privacy')).body.voiceNavigationOnWeb).toBeUndefined();
+  a.headers[CLIENT_HEADER] = 'web';
+  flags.on(NAVIGATE_FLAG);
+  asked = [];
+  expect((await say(null, around)).status).toBe(401);
+  expect((await say('ann', { ...around, reader: 'own' })).status).toBe(409);
+  expect((await say('ann', { ...around, rules: 'made up' })).body).toEqual({ kind: 'go', pick: 0 });
+  expect(asked[0]).toEqual({
+    heard: 'open chess',
+    game: NAVIGATING.game,
+    rules: NAVIGATING.rules,
+    choices: around.choices,
+    app: true,
+  });
+  expect(Object.keys(questionsFor(asked[0]).questions)).toEqual(['move', 'sure']);
+  const many = Array.from({ length: NAVIGATING.choices + 1 }, (_, i) => `Game ${i}`);
+  expect((await say('ann', { ...around, choices: many })).status).toBe(400);
+  // Shares the limits and counts of voice control.
+  expect((await a.as('ann')('/voice')).body.left).toBe(L.perDay - 3);
+  flags.off(VOICE_FLAG);
+  expect((await say('ann', around)).status).toBe(404);
+  expect((await a.as(null)('/privacy')).body.voiceNavigation).toBeUndefined();
 });
 
 it('sends nothing to a reader the player did not agree to', async () => {

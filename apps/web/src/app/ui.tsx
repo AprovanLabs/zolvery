@@ -37,6 +37,7 @@ import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { later as deferred } from './later';
 import logo from './logo.svg';
+import { menuAt } from './menus';
 import { leaves, useLeave } from './motion';
 import { usePicture } from './pictures';
 import { nav, Slot } from './registry';
@@ -804,6 +805,10 @@ const tellModals = () => {
   for (const l of modalWatchers) l();
 };
 
+/** The topmost open dialog, or null. */
+export const useModal = () => useSyncExternalStore(watchModals, topModal, () => null);
+export const modalNow = topModal;
+
 /** Closes the topmost dialog or menu. False when none is open. */
 export function dismiss() {
   const d = topModal();
@@ -842,7 +847,7 @@ export function Toast({
     return () => clearTimeout(t);
   }, [lasts]);
   // A modal dialog covers the page, so a problem is told inside it.
-  const over = useSyncExternalStore(watchModals, topModal, () => null);
+  const over = useModal();
   const toast = (
     <div ref={leaves} className="toast" data-replay="hide" role={alert ? 'alert' : 'status'}>
       {icon && <Icon name={icon} />}
@@ -1613,7 +1618,14 @@ export function Pick<T extends string | number>({
   field?: boolean;
 }) {
   const id = useId();
+  const ref = useRef<HTMLButtonElement>(null);
   const { open, show, close } = useFloating();
+  useLayoutEffect(() =>
+    menuAt(ref.current!, {
+      labels: options.map((o) => o.label),
+      choose: (i) => options[i].value !== value && onChange(options[i].value),
+    }),
+  );
   const list = open && options.length > 0 && (
     <PickList
       id={id}
@@ -1631,6 +1643,7 @@ export function Pick<T extends string | number>({
   return (
     <>
       <button
+        ref={ref}
         type="button"
         className="pick"
         role="combobox"
