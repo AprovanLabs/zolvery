@@ -246,7 +246,7 @@ Much is worked out already, so leave it out:
 
 When several taps make one move, the one called Undo names it and keeps the names of other buttons among them as aliases. A move without arguments that several targets make, such as a hint, gets no facts about any of them. Worked-out positions and extremes go in `derived` on the description and stay out of what screen readers read. A long track may be turned to fit, so give it `upright: true` when directions matter.
 
-`caution` on an action of `describeMini()` is the reason to ask before playing it. Voice control shows that reason and waits for a yes. Give one on a move, on its `thing`, or on the target it taps. `false` turns off a worked-out one. Tapping in widgets ignores it.
+`caution` on an action of `describeMini()` is the reason to ask before playing it. Voice control shows that reason and waits for a yes, even when it only guessed the move. A single guess at any other move plays after a longer countdown. Give one on a move, on its `thing`, or on the target it taps. `false` turns off a worked-out one. Tapping in widgets ignores it.
 
 A move with `confirm: true` takes its reason from a fact about its cost or from the question in `ask`. Moves in the `'menu'` target and menus that ask which move, such as "What will you do?", get none from that.
 
