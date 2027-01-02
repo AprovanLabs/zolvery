@@ -263,8 +263,16 @@ export function buildGame(plan) {
     for (const [x, name, force = 0.8] of s.sfx ?? []) cues.push(cue(start + local(x), name, force));
     // Quiet games get a soft tap on each move.
     if (cues.length === before) for (const f of new Set([...Object.values(m.marks), ...m.taps.map((p) => p.f)])) { const w = timeOf(c.seg, f); if (w) cues.push(cue(start + w.t, 'place', 0.7)); }
+    // Color leaves just after the part arrives and, unless the part says otherwise, stays to its end.
+    let gray;
+    if (s.gray) {
+      const [g0, g1] = s.gray === true ? [] : s.gray;
+      gray = { t: g0 === undefined ? 0.4 : local(g0), end: g1 === undefined ? dur + 1 : local(g1) };
+      if (Math.min(gray.end, dur) - gray.t < 2) warn.push(`part ${i} is gray for under 2s`);
+      cues.push(cue(start + gray.t, 'brush', 0.35));
+    }
     caps.push({ txt: cap, t: start, end: t0 + len });
-    prev = { ...c, t0: start, dur, cam, think: 0, cut: cut && !F.think };
+    prev = { ...c, t0: start, dur, cam, think: 0, cut: cut && !F.think, gray };
     shots.push(prev);
   });
   cues.push(cue(BODY - 0.1, 'swish', 0.4), closing(BODY));

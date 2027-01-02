@@ -11,12 +11,24 @@ const GAME = {
 };
 const { shot, search } = paced(GAME as any);
 
+/** Points at a color first, which lights up the tiles it would take. */
+async function aim(c: Cap, m: any) {
+  const chip = c.loc('.c-chip').nth(m.mv[1]), p = await c.mid(chip);
+  await c.page.mouse.move(p.x - 2, p.y);
+  await c.page.mouse.move(p.x, p.y);
+  await c.settle();
+  await c.rec(0.6);
+  await tap(c, chip);
+  await c.page.mouse.move(1, 1);
+  await c.settle();
+}
+
 export default video({
   hook: 'Wall off tiles and they all become yours',
-  caption: 'Two players spread out from opposite corners. Whoever holds 41 of the 81 tiles first wins.',
-  takes: { a: shot(51, 8, 4), b: shot(28, 19, 3), c: shot(30, -3, 3) },
+  caption: 'Race a friend to 41 of the 81 tiles. Every color has a symbol, and most of our games are color-blind friendly.',
+  takes: { a: shot(51, 8, 3, { lead: 0.7, act: aim }), b: shot(28, 19, 3), c: shot(30, -3, 3) },
   parts: [
-    { take: 'a', from: 0, to: 'end', cap: 'Pick a color to spread your patch' },
+    { take: 'a', from: 0, to: 'end', gray: true, cap: 'Every color has a symbol of its own' },
     { take: 'b', from: 0, to: 'end', cap: 'Cut off tiles and they join your patch' },
     { take: 'c', from: 0, to: 'end', cap: 'Hold more than half the board to win' },
   ],
