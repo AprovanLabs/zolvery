@@ -54,10 +54,11 @@ function Privacy() {
           same people play to suggest games.
         </p>
         <p>
-          We don't sell your information or use it for advertising. Apart from what other people
-          see, as described below, it goes only to the services that help us run Zolvery, such as
-          our hosting provider, the sign-in service, and the push services that deliver
-          notifications
+          We don't sell your information, share it with ad platforms, or use it to target ads. We
+          may look at overall totals of how often each game is played to decide which games to
+          promote. Apart from what other people see, as described below, it goes only to the
+          services that help us run Zolvery, such as our hosting provider, the sign-in service, and
+          the push services that deliver notifications
           {analytics ? ', and the service described under Website analytics' : ''}.
         </p>
 
@@ -653,8 +654,8 @@ function Privacy() {
           copies of games so you can play offline. Manage those in{' '}
           <Link to="/offline">Offline games</Link>, or clear this site's data in your browser.{' '}
           {analytics
-            ? 'Zolvery uses no advertising. The only outside service that measures visits in your browser is the website analytics described above.'
-            : 'Zolvery uses no advertising or third-party tracking.'}
+            ? 'Zolvery shows no ads and uses no ad trackers. The only outside service that measures visits in your browser is the website analytics described above.'
+            : 'Zolvery shows no ads and uses no ad trackers or other third-party tracking.'}
         </p>
         <p>
           On the website, searching for a game happens on your device, and we don't keep what you
