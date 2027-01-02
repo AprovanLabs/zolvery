@@ -272,6 +272,15 @@ export const TOPICS: Topic[] = [
     with: ['realtime'],
   },
   {
+    id: 'freeplay',
+    title: 'Free-for-all arenas',
+    parts: ['play/freeplay', 'ui/freeplay'],
+    words: w(
+      'free.?for.?all|death ?match|battle royale|last (one|player|man|person) standing|every (one|player|man) for (them|him|her)sel|boomerangs?\\b|power.?ups?\\b|arena (brawl|battle|fight|shooter)|brawler|knock(ing)? (each other|rivals|opponents) out',
+    ),
+    with: ['realtime', 'sports'],
+  },
+  {
     id: 'mallets',
     title: 'Mallets and pucks',
     parts: ['play/mallet'],

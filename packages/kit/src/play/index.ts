@@ -44,6 +44,7 @@ export * from './effects';
 export * from './explore';
 export * from './flood';
 export * from './fog';
+export * from './freeplay';
 export * from './generate';
 export * from './geo';
 export * from './grid';

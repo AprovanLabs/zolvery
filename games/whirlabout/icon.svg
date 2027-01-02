@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Whirlabout</title>
+  <path d="M40 196c-14-40-6-84 22-112" fill="none" stroke-dasharray="4 30"/>
+  <g transform="translate(142 112) rotate(-20)">
+    <path d="M0 0C24-22 92-40 98-4 92 30 34 30 0 0z" fill="#ff9a62"/>
+    <path d="M0 0C24-22 92-40 98-4 92 30 34 30 0 0z" fill="#ff9a62" transform="rotate(120)"/>
+    <path d="M0 0C24-22 92-40 98-4 92 30 34 30 0 0z" fill="#ff9a62" transform="rotate(240)"/>
+    <circle r="22"/>
+  </g>
+  <circle cx="62" cy="214" r="20" fill="#7aa2ff"/>
+</svg>
