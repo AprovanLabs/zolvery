@@ -115,15 +115,16 @@ export interface Listings {
   /** Makes a listed game private again. `revoke` withdraws approval of every version. */
   unlist(slug: string, revoke?: boolean): Promise<void>;
   /**
-   * What `can()` needs to know about a game a moderator unlisted, or null for
-   * any other. Such a game is private and missing from `catalog.list()`.
+   * What `can()` needs to know about a game a moderator or the server unlisted,
+   * or null for any other. Such a game is private and missing from `catalog.list()`.
    */
   withheld(slug: string): Promise<Resource | null>;
-  /** Slugs of the games moderators unlisted, newest first. */
+  /** Slugs of the games moderators unlisted, newest first, then those the server holds. */
   unlisted(): Promise<string[]>;
   /**
    * Takes a listed game of any kind out of the catalog, or puts it back. Its
-   * listing, approvals, and results stay as they are. Needs `gate()`.
+   * listing, approvals, and results stay as they are. Needs `gate()`. Refuses
+   * to put back a game the server holds for its player content.
    */
   setUnlisted(slug: string, on: boolean): Promise<void>;
   /** Runs inside the transaction in which `setUnlisted` changes a game. */

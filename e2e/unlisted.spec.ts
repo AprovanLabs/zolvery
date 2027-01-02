@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
+import { type GameSummary, publicContentExceeds } from 'zolvery/platform';
+import { billingServer } from './billing-server';
 import {
   cleanUp,
   fits,
@@ -120,4 +123,52 @@ test('a moderator unlists and relists a game @phone', async ({ page, browser, ba
   await mod.request.post('/api/moderation/act', { data: { target, hidden: false } });
 
   for (const p of [mod, player, visitor]) await p.context().close();
+});
+
+test('games with public player content stay unlisted until the limit is lifted @phone', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const built: GameSummary[] = JSON.parse(readFileSync('dist/games/index.json', 'utf8'));
+  const held = built.filter((g) => publicContentExceeds(g, 'limited'));
+  test.skip(!held.length, 'No game shows the public free content');
+  const { slug, manifest } = held[0];
+  const s = await billingServer({ ZOLVERY_FLAGS: '', ZOLVERY_PUBLIC_CONTENT: 'limited' });
+  const open = async () =>
+    (await browser.newContext({ baseURL: s.url, viewport: page.viewportSize() })).newPage();
+  const mod = await open();
+  const visitor = await open();
+  try {
+    const find = `/?q=${encodeURIComponent(manifest.name)}`;
+    const row = (p: Page) => p.locator(`a[href="/play/${slug}"]`);
+    await visitor.goto(`/play/${slug}`);
+    await expect(visitor.getByText('Game not found')).toBeVisible();
+    await visitor.goto(find);
+    await expect(visitor.getByRole('searchbox').first()).toHaveValue(manifest.name);
+    await expect(row(visitor)).toHaveCount(0);
+
+    await signIn(mod.request, 'e2e-mod');
+    await mod.goto('/moderation/catalog');
+    const shelf = mod.locator('section.section', { hasText: 'Unlisted games' });
+    await expect(shelf.locator('a[href^="/play/"]')).toHaveCount(held.length);
+    await expect(row(mod)).toContainText("Players' entries can't be public for now");
+    await expect(shelf.getByRole('button', { name: /^Relist/ })).toHaveCount(0);
+    expect(await fits(mod)).toBe(true);
+    await row(mod).click();
+    await expect(mod.locator('.play-notice')).toContainText(
+      "Unlisted · Players' entries can't be public for now",
+    );
+    await expect(button(mod, 'Relist')).toHaveCount(0);
+    expect(await fits(mod)).toBe(true);
+
+    await s.restart({ ZOLVERY_PUBLIC_CONTENT: 'free' });
+    await visitor.goto(find);
+    await expect(row(visitor).first()).toBeVisible();
+    await mod.goto('/moderation/catalog');
+    await expect(mod.getByText('No games are unlisted.')).toBeVisible();
+  } finally {
+    for (const p of [mod, visitor]) await p.context().close();
+    await s.close();
+  }
 });

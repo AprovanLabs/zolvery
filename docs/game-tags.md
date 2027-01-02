@@ -73,6 +73,12 @@ Use `social-deduction` alone for a hidden traitor. Add `cooperative` or `bluffin
 
 `packages/kit/src/platform/content.ts` reads it from any `GameSummary`, on the server and in the browser. `playerContentWithin(game)` is true only for a game known to have none, and `playerContentWithin(game, 'limited')` also accepts limited content. `playerContentOf(game)` returns the declaration. Maker games have none, so both treat them as unknown. [Finding players](matchmaking.md) offers only games with none.
 
+### Public entries
+
+A vote board shows entries to people their author didn't choose. The server keeps every first-party game with a vote board and `free` content unlisted, so only moderators can open it. Games played at invited tables or on one screen stay listed.
+
+`ZOLVERY_PUBLIC_CONTENT` sets the freest content a listed game may show that way. `limited` is the default, `none` also holds games with `limited` entries, and `free` lists them all again with their entries and results. Development servers default to `free`, so these games can still be tried and tested there. `publicContentExceeds()` makes the choice. See [the decision](decisions/2027-01-01-held-public-content.md).
+
 ## Every tag
 
 The list lives in `packages/kit/src/platform/tags.ts`, with each tag's search words. Add a tag there when several games share a way of playing that players would look for. Tags describe play and never name a brand. Ids are stored, so keep old ones valid.

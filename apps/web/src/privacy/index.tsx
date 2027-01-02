@@ -54,10 +54,11 @@ function Privacy() {
           same people play to suggest games.
         </p>
         <p>
-          We don't sell your information or use it for advertising. Apart from what other people
-          see, as described below, it goes only to the services that help us run Zolvery, such as
-          our hosting provider, the sign-in service, and the push services that deliver
-          notifications
+          We don't sell your information, share it with ad platforms, or use it to target ads. We
+          may look at overall totals of how often each game is played to decide which games to
+          promote. Apart from what other people see, as described below, it goes only to the
+          services that help us run Zolvery, such as our hosting provider, the sign-in service, and
+          the push services that deliver notifications
           {analytics ? ', and the service described under Website analytics' : ''}.
         </p>
 
@@ -471,7 +472,9 @@ function Privacy() {
               you turn notifications off, the app deletes its keys and asks Google to delete the
               identifier the next time you open or leave the app. After you sign out, the app keeps
               them, with a scrambled mark that lets it recognize you, for up to 30 days and then
-              deletes them the next time it runs.
+              deletes them the next time it runs. For that time we keep the scrambled form of the
+              secret, linked to your account, so the app knows it may keep them. We delete it sooner
+              when notifications come back on there or when your account or guest data is deleted.
             </p>
           </>
         )}
@@ -653,8 +656,8 @@ function Privacy() {
           copies of games so you can play offline. Manage those in{' '}
           <Link to="/offline">Offline games</Link>, or clear this site's data in your browser.{' '}
           {analytics
-            ? 'Zolvery uses no advertising. The only outside service that measures visits in your browser is the website analytics described above.'
-            : 'Zolvery uses no advertising or third-party tracking.'}
+            ? 'Zolvery shows no ads and uses no ad trackers. The only outside service that measures visits in your browser is the website analytics described above.'
+            : 'Zolvery shows no ads and uses no ad trackers or other third-party tracking.'}
         </p>
         <p>
           On the website, searching for a game happens on your device, and we don't keep what you

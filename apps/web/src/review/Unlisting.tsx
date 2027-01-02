@@ -76,19 +76,31 @@ const GameRow = ({
   onClick,
 }: {
   g: GameSummary;
-  verb: string;
+  /** Absent for a game the server holds, which moderators can't relist. */
+  verb?: string;
   disabled?: boolean;
-  onClick: () => void;
+  onClick?: () => void;
 }) => (
   <Row
     to={playPath(g.slug)}
     icon={<GameIcon src={g.icon} name={g.manifest.name} size={40} />}
     title={g.manifest.name}
-    detail={`By ${g.author} · ${playersOf(g.manifest).label}`}
+    detail={
+      g.heldForContent
+        ? "Players' entries can't be public for now"
+        : `By ${g.author} · ${playersOf(g.manifest).label}`
+    }
     actions={
-      <Button small disabled={disabled} aria-label={`${verb} ${g.manifest.name}`} onClick={onClick}>
-        {verb}
-      </Button>
+      verb && (
+        <Button
+          small
+          disabled={disabled}
+          aria-label={`${verb} ${g.manifest.name}`}
+          onClick={onClick}
+        >
+          {verb}
+        </Button>
+      )
     }
   />
 );
@@ -175,26 +187,30 @@ export function UnlistedGames() {
           {() =>
             list.length ? (
               <Rows>
-                {list.map((g) => (
-                  <GameRow
-                    key={g.slug}
-                    g={g}
-                    verb="Relist"
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        await setUnlisted(g.slug, false);
-                        setBack((b) => [...b, g.slug]);
-                        say(`${g.manifest.name} is back in the catalog`, () =>
-                          run(async () => {
-                            await setUnlisted(g.slug, true);
-                            again(g);
-                          }),
-                        );
-                      })
-                    }
-                  />
-                ))}
+                {list.map((g) =>
+                  g.heldForContent ? (
+                    <GameRow key={g.slug} g={g} />
+                  ) : (
+                    <GameRow
+                      key={g.slug}
+                      g={g}
+                      verb="Relist"
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          await setUnlisted(g.slug, false);
+                          setBack((b) => [...b, g.slug]);
+                          say(`${g.manifest.name} is back in the catalog`, () =>
+                            run(async () => {
+                              await setUnlisted(g.slug, true);
+                              again(g);
+                            }),
+                          );
+                        })
+                      }
+                    />
+                  ),
+                )}
               </Rows>
             ) : (
               <Empty icon="hidden" title="No games are unlisted.">

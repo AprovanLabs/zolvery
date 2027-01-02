@@ -7,6 +7,7 @@ import {
   playerContentOf,
   playerContentProblem,
   playerContentWithin,
+  publicContentExceeds,
 } from './content';
 import { metaProblem, readListing } from './discovery';
 
@@ -77,4 +78,18 @@ it('trusts only what first-party games declare', () => {
     expect(playerContentWithin(unknown, 'free')).toBe(false);
   }
   expect(playerContentWithin(of({ words: 'wild' } as any), 'free')).toBe(false);
+});
+
+it('finds games that show the public freer content than allowed', () => {
+  const over = (manifest: Manifest, playerContent?: PlayerContent, most: any = 'limited') =>
+    publicContentExceeds({ ownerId: null, manifest, playerContent }, most);
+  expect(over(entries, { words: 'free' })).toBe(true);
+  expect(over(entries, { images: 'limited' })).toBe(false);
+  expect(over(entries, { images: 'limited' }, 'none')).toBe(true);
+  expect(over(entries, {}, 'none')).toBe(false);
+  expect(over(entries)).toBe(true);
+  expect(over(entries, undefined, 'free')).toBe(false);
+  expect(over(entries, { words: 'free' }, 'free')).toBe(false);
+  for (const m of [table, room, solo]) expect(over(m, { words: 'free' }, 'none')).toBe(false);
+  expect(publicContentExceeds({ ownerId: 'maker', manifest: entries }, 'none')).toBe(false);
 });

@@ -50,7 +50,8 @@ The Android app runs the site in a browser and can't read the session, so `POST 
 - The app keeps a secret verifier. The challenge, its SHA-256, is stored behind the device's keys. Whoever holds the verifier can renew or remove that one device and nothing else.
 - An approval the player tapped for works once, within ten minutes, and only with the verifier. The session and `can()` are checked again when it is collected. Collecting replaces any web push device of that session in the same transaction.
 - An approval made without asking holds only for a session that has web push, or when the app presents the `owner` its last link answered for the same player. It waits in memory for a day. An app that still holds its device after signing out leaves it in memory for as long, so signing in again links at once.
-- Turning notifications off is remembered in memory for a day, so the app forgets that player.
+- When a linked device is removed without its player turning notifications off, as on signing out or expiry, its challenge and player go to `push_lapsed` in the same transaction for 30 days. Linking again or deleting the account removes them. Each player has as many as they may have devices, and the hourly sweep holds the total to the limit on devices.
+- An app with neither a device nor a lapsed link hears `ended` and forgets that player, unless an approval waits to move it over from web push. Turning notifications off therefore stores nothing and holds across restarts, however late the app asks.
 
 ## Other transports
 
