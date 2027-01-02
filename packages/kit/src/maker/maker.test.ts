@@ -392,3 +392,24 @@ it('eases self-play off hard bots only once a match grows costly', async () => {
   expect(await levels(1)).toEqual(['hard']);
   expect(await levels(350)).toEqual(['hard', 'medium', 'easy']);
 });
+
+it('batches self-play by what the rules cost to load, whatever a summary costs', async () => {
+  const files = {
+    'game.tsx': long,
+    'summary.ts': `import { defineSummary } from 'zolvery'; export default defineSummary(() => ({ note: 'Going' }));`,
+  };
+  let spent = 0;
+  let most = 0;
+  const r = await checkGame(files, kit, {
+    spent: () => spent,
+    run(p, a) {
+      const batch = a.length === 3 && typeof a[1] === 'string';
+      if (batch) most = Math.max(most, a[2] as number);
+      spent +=
+        a.length === 1 && typeof a[0] !== 'string' ? 1 : 160 + (batch ? 30 * (a[2] as number) : 0);
+      return box.run(p, a);
+    },
+  });
+  expect(r.report.problems).toEqual([]);
+  expect(most).toBeGreaterThanOrEqual(4);
+});

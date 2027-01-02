@@ -139,6 +139,13 @@ function Privacy({ plans }: Slots['privacy.section']) {
         With Zolvery Max, we also store the AI credits you received and spent, and when you
         confirmed that you are 18 or older. We delete these with your account.
       </p>
+      <p>
+        If you have AI make daily puzzles for a game of yours, we send your description, the game's
+        name and rules, and some of its daily content to OpenRouter, which passes them to an AI
+        model provider. We ask for providers that don't collect that data. Your name and email
+        aren't included. We keep your five latest requests for each game and delete them with the
+        game or your account.
+      </p>
     </>
   );
 }

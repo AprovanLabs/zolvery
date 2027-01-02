@@ -24,8 +24,20 @@ const KNOWN: Record<string, Price> = {
   'openai/gpt-6.2-sol': { input: 2, output: 10 },
   'openai/gpt-6.1-terra': { input: 1, output: 5 },
   'openai/gpt-6-luna': { input: 0.1, output: 0.5 },
-  'google/gemini-helium': { input: 1.5, output: 7.5 },
 };
+/**
+ * Providers whose terms allow a service open to players aged 13 and up.
+ * Add one only after checking its terms.
+ */
+const ALLOWED = ['anthropic', 'openai'];
+
+/** Why `model` can't be used, or null. */
+function modelProblem(model: string): string | null {
+  const [provider, name] = model.replace(/^~/, '').split('/');
+  return name && ALLOWED.includes(provider)
+    ? null
+    : `${model} can't be used. Choose a model from ${ALLOWED.join(' or ')}, whose terms allow players aged 13 and up.`;
+}
 /** How AI help runs models that need more thought or room than the defaults. */
 const TUNED: Record<string, { effort?: Effort; maxOutput?: number }> = {
   'openai/gpt-6-luna': { effort: 'medium', maxOutput: 20_000 },
@@ -178,6 +190,8 @@ export function failure(
 
 /** The price of `model`: `given` as "input,output", or the known one. `setting` names where it came from. */
 export function priceOf(model: string, given: string | undefined, setting: string): Price {
+  const bad = modelProblem(model);
+  if (bad) throw new Error(bad);
   if (given) {
     const [input, output, ...rest] = given.split(',').map(Number);
     const ok = (n: number) => Number.isFinite(n) && n > 0 && n <= 100;

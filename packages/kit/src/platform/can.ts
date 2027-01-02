@@ -57,6 +57,7 @@ export type Action =
   | 'game.publish'
   | 'game.delete'
   | 'game.author'
+  | 'game.generate'
   | 'game.remix'
   | 'game.report'
   | 'game.invite'
@@ -136,6 +137,12 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'game.delete': publishes,
   // Daily content. First-party games have no owner, so moderators supply theirs.
   'game.author': (a, r) => (r.ownerId === null ? signedIn(a) && a.moderator : edits(a, r)),
+  // Puzzles made with AI. Zolvery pays for its own games, and a maker's credits pay for theirs.
+  // Asking also takes `game.author`.
+  'game.generate': (a, r) =>
+    r.ownerId === null
+      ? signedIn(a) && a.moderator
+      : publishes(a, r) && !r.unlisted && paysForAi(a),
   'game.remix': (a, r) => drafts(a) && !r.hidden && !r.private,
   'game.report': reports,
   'game.invite': (a, r) => publishes(a, r) && !r.unlisted,

@@ -64,7 +64,7 @@ const camera = (sc: Scene, f: ReturnType<typeof solve>): Cam[] => sc.still
 
 function scene(sc: Scene, f: ReturnType<typeof solve>): Take {
   return {
-    open: { seed: 3, count: sc.spots.length, w: 560, h: 1100, dpr: 3.2, speed: 'normal', hold: true, patch: f.patch },
+    open: { seed: 3, settings: { lawn: 'classic' }, count: sc.spots.length, w: 560, h: 1100, dpr: 3.2, speed: 'normal', hold: true, patch: f.patch },
     crop: '.z-shots-table', pad: 0,
     setup: (c) => c.skip(600),
     async play(c) {

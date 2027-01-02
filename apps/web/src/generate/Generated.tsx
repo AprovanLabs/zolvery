@@ -32,7 +32,11 @@ const LABEL: Record<GeneratedStatus, string> = {
 /** Told when requested puzzles join the schedule. */
 export const scheduled = new Set<() => void>();
 
-type Act = (game: string, day: string, what: 'approve' | 'drop' | 'retry') => Promise<void>;
+/** Told when a moderator asks for a day to be made again. */
+export const retried = new Set<() => void>();
+
+type What = 'approve' | 'drop' | 'retry';
+type Act = (game: string, day: string, what: What) => Promise<void>;
 
 function Day({
   g,
@@ -49,7 +53,7 @@ function Day({
   added?: boolean;
 }) {
   const run = useAction();
-  const go = (what: 'approve' | 'drop' | 'retry') => run.run(() => act(g.game, d.day, what));
+  const go = (what: What) => run.run(() => act(g.game, d.day, what));
   const future = d.day > today;
   const again = g.active && future && d.status !== 'replaced';
   const approve = (future || added) && d.status === 'held';
@@ -61,8 +65,7 @@ function Day({
         ? 'Live'
         : 'In the archive'
       : LABEL[d.status];
-  const acts =
-    approve || drop || (again && d.status !== 'making' && (d.status !== 'waiting' || d.error));
+  const acts = approve || drop || again;
   return (
     <Item
       label={`${g.name} ${shortDay(d.day)}`}
@@ -107,24 +110,6 @@ function Day({
 function Panel({ initial }: { initial: GenerateStatus }) {
   const [st, setSt] = useState(initial);
   const { day: today } = useSession();
-  const busy = st.games.some((g) =>
-    g.days.some(
-      (d) =>
-        d.status === 'making' ||
-        (g.active && st.cap > 0 && d.status === 'waiting' && !d.error && d.day > today),
-    ),
-  );
-  // Follows work in progress for a while. A day held back by its budget can wait until tomorrow.
-  const [polls, setPolls] = useState(0);
-  useEffect(() => {
-    if (!busy || polls > 60) return;
-    const t = setTimeout(() => {
-      api<GenerateStatus>('/generate')
-        .then(setSt, () => {})
-        .finally(() => setPolls((n) => n + 1));
-    }, 3000);
-    return () => clearTimeout(t);
-  }, [busy, polls]);
   useEffect(() => {
     const again = () => void api<GenerateStatus>('/generate').then(setSt, () => {});
     scheduled.add(again);
@@ -132,13 +117,14 @@ function Panel({ initial }: { initial: GenerateStatus }) {
   }, []);
   const update = (next: GenerateStatus) => {
     setSt(next);
-    setPolls(0);
     recount();
   };
-  const act: Act = async (game, day, what) =>
+  const act: Act = async (game, day, what) => {
     update(
       await api<GenerateStatus>(`/generate/games/${encodeURIComponent(game)}/${day}/${what}`, {}),
     );
+    if (what === 'retry') for (const f of retried) f();
+  };
 
   return (
     <Stack>
@@ -151,7 +137,7 @@ function Panel({ initial }: { initial: GenerateStatus }) {
             saved={update}
             label="Generation cap in dollars"
             action="Set generation cap"
-            hint={`Separate from AI help, up to $${st.max}. Days without a generated puzzle use the game's built-in one. Set 0 to pause.`}
+            hint={`Zolvery pays for puzzles moderators ask for, apart from AI help, up to $${st.max}. Days without one use the game's built-in puzzle. Set 0 to pause.`}
           />
         </Fold>
       ) : (
@@ -176,7 +162,9 @@ function Panel({ initial }: { initial: GenerateStatus }) {
                 ))}
             </Items>
           ) : (
-            g.active && <p className="hint">Every upcoming day already has content.</p>
+            g.active && (
+              <p className="hint">Nothing scheduled. Ask for puzzles under Make more puzzles.</p>
+            )
           )}
           {g.days.some((d) => d.day < today) && (
             <Fold label="Past days">

@@ -52,6 +52,7 @@ export function fakeProvider(model = 'fake', scale = 1): ModelProvider {
         truncated: false,
       });
       if (/\bfail\b/i.test(asked)) throw new ModelError("The AI service couldn't answer.");
+      if (r.sample !== undefined) return reply(r.sample);
       if (/\bnothing\b/i.test(asked)) return reply('SUMMARY: There is nothing to change.');
       const file = /<<<FILE (game\.\w+)\n([\s\S]*?)\n>>>END/.exec(first);
       if (!file) return reply('SUMMARY: This game has no entry file.');

@@ -43,6 +43,20 @@ ALTER TABLE generate_batches ADD COLUMN failed INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE generate_batches ADD COLUMN failures TEXT;
 `;
 
+/** Requests by makers, paid with credits, and requests for one chosen day. */
+export const MAKERS_SQL = `ALTER TABLE generate_batches ADD COLUMN asked TEXT;
+ALTER TABLE generate_batches ADD COLUMN day TEXT;
+ALTER TABLE generate_batches ADD COLUMN credits INTEGER NOT NULL DEFAULT 0;
+`;
+
+/** What a maker asked for. */
+export interface Asked {
+  prompt: string;
+  /** Content to model new puzzles on. */
+  example: unknown;
+}
+export const askedOf = (b: BatchRow): Asked | null => (b.asked ? JSON.parse(b.asked) : null);
+
 const PAST = 'kind IS NULL';
 const B = BUDGET.backfill;
 const micros = (d: number) => Math.round(d * MICROS);
@@ -73,6 +87,12 @@ export interface BatchRow {
   failed: number;
   /** The latest `RequestFailure`s as JSON, newest first. */
   failures: string | null;
+  /** `Asked` as JSON, for a request the game's owner pays for. */
+  asked: string | null;
+  /** The one day a request fills. */
+  day: string | null;
+  /** AI credits the owner paid. */
+  credits: number;
 }
 
 export const failuresOf = (b: BatchRow): RequestFailure[] =>
@@ -173,20 +193,48 @@ export async function createBatches(store: Store, budget: number) {
       ),
     requests: async () =>
       store.all<BatchRow>(
-        'SELECT * FROM generate_batches WHERE kind IS NOT NULL ORDER BY id DESC LIMIT ?',
+        'SELECT * FROM generate_batches WHERE kind IS NOT NULL AND asked IS NULL ORDER BY id DESC LIMIT ?',
         BUDGET.requests.shown,
       ),
+    /** Requests the owner of `game` paid for, newest first. */
+    requestsOf: async (game: string) =>
+      store.all<BatchRow>(
+        'SELECT * FROM generate_batches WHERE game = ? AND asked IS NOT NULL ORDER BY id DESC LIMIT ?',
+        game,
+        BUDGET.requests.makerKept,
+      ),
+    /** Forgets ended requests of a maker's game beyond those kept. */
+    async trim(game: string) {
+      const old = await store.all<{ id: number }>(
+        `SELECT id FROM generate_batches WHERE game = ? AND asked IS NOT NULL AND status <> 'running'
+         ORDER BY id DESC LIMIT 100 OFFSET ?`,
+        game,
+        BUDGET.requests.makerKept,
+      );
+      if (old.length)
+        await store.run(
+          'DELETE FROM generate_batches WHERE id IN (?)',
+          old.map((r) => r.id),
+        );
+    },
+    async dropAsked(game: string) {
+      await store.run('DELETE FROM generate_batches WHERE game = ? AND asked IS NOT NULL', game);
+    },
+    async credit(id: number, n: number) {
+      if (n > 0)
+        await store.run('UPDATE generate_batches SET credits = credits + ? WHERE id = ?', n, id);
+    },
     async add(
       game: string,
       series: string,
       count: number,
       most: number,
       replace: boolean,
-      asked?: { kind: GeneratorKind; requester: string | null },
+      asked?: { kind: GeneratorKind; requester: string | null; asked?: Asked; day?: string },
     ) {
       return (await store.get<BatchRow>(
-        `INSERT INTO generate_batches (game, series, count, ceiling, status, replace_open, at, kind, requester)
-         VALUES (?, ?, ?, ?, 'running', ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO generate_batches (game, series, count, ceiling, status, replace_open, at, kind, requester, asked, day)
+         VALUES (?, ?, ?, ?, 'running', ?, ?, ?, ?, ?, ?) RETURNING *`,
         game,
         series,
         count,
@@ -195,6 +243,8 @@ export async function createBatches(store: Store, budget: number) {
         Date.now(),
         asked?.kind ?? null,
         asked?.requester ?? null,
+        asked?.asked ? JSON.stringify(asked.asked) : null,
+        asked?.day ?? null,
       ))!;
     },
     /** Counts one instance given up on. */
@@ -210,6 +260,10 @@ export async function createBatches(store: Store, budget: number) {
       await store.run('UPDATE generate_batches SET spent = spent + ? WHERE id = ?', cost, id);
     },
     async forget(requester: string) {
+      await store.run(
+        'DELETE FROM generate_batches WHERE requester = ? AND asked IS NOT NULL',
+        requester,
+      );
       await store.run(
         'UPDATE generate_batches SET requester = NULL WHERE requester = ?',
         requester,

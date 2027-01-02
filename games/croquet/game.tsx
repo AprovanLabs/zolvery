@@ -17,11 +17,10 @@ import {
   useTable,
   type ViewProps,
 } from 'zolvery';
-import { Aim, Arrow, HoopBar, Lawn, MARGIN, Mallet, Stake, Tag, tagAt } from './art';
+import { Aim, Arrow, Grounds, HoopBar, Lawn, MARGIN, Mallet, Stake, Tag, tagAt } from './art';
 import { choose, likelyKind, opening } from './bot';
 import {
-  COURSES,
-  type CourseId,
+  type Course,
   courseOf,
   goalOf,
   groundFor,
@@ -45,6 +44,16 @@ export const game = defineGame({
   description: 'Race through the hoops, earn extra shots, and knock your rivals off course.',
   seats: [2, 4],
   settings: {
+    lawn: {
+      type: 'choice',
+      label: 'Lawn',
+      description: 'A garden has new hoops, obstacles, and slopes every game.',
+      default: 'garden',
+      options: [
+        { value: 'garden', label: 'Garden' },
+        { value: 'classic', label: 'Classic' },
+      ],
+    },
     course: {
       type: 'choice',
       label: 'Course',
@@ -62,6 +71,7 @@ export const game = defineGame({
       settings.course === 'short' || settings.course === 'long' ? settings.course : 'full',
       seats,
       random,
+      settings.lawn !== 'classic',
     ),
   turn: (s) => s.turn,
   moves: {
@@ -81,15 +91,19 @@ const KIND_SAYS: Record<Kind, string> = {
   slip: 'Only your ball moves.',
 };
 
-const SEEN = new Map<CourseId, Arena>();
-/** The lawn as aiming sees it, where a tap near a hoop or the stake aims at its middle. */
-function seen(id: CourseId) {
-  let a = SEEN.get(id);
+const SEEN = new WeakMap<Course, Arena>();
+/**
+ * The lawn as aiming sees it. On flat grass a tap near a hoop or the stake
+ * aims at its middle. Among slopes only balls hold the aim, so a player can
+ * aim off to one side of a hoop.
+ */
+function seen(c: Course) {
+  if (c.garden) return c.lawn;
+  let a = SEEN.get(c);
   if (!a) {
-    const c = COURSES[id];
     const holes = [...c.hoops.map((h): Point => [h.x, h.y]), c.stake].map((at) => ({ at, r: 30 }));
     a = { ...c.lawn, options: { ...c.lawn.options, holes } };
-    SEEN.set(id, a);
+    SEEN.set(c, a);
   }
   return a;
 }
@@ -202,7 +216,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     let n = c.route.findIndex((x, i) => i >= focus && same(x, h));
     if (n < 0) n = c.route.findLastIndex((x) => same(x, h));
     pins.push({
-      at: tagAt(h),
+      at: tagAt(h, c),
       under: true,
       art: <Tag n={n + 1} lit={same(next, h)} done={n < focus} />,
     });
@@ -241,7 +255,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
       <ShotTable
         {...shots.table}
         round={`${state.replays.count}:${kind}`}
-        arena={seen(state.course)}
+        arena={seen(c)}
         spots={spots}
         body={swing ? state.beside : state.turn}
         ball={look}
@@ -317,11 +331,12 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
             : undefined
         }
       >
-        <Lawn />
+        <Lawn c={c} />
+        {c.garden && <Grounds c={c} />}
         {c.hoops.map((h) => {
           if (same(next, h)) return <Arrow key={`${h.x},${h.y}`} h={next!} strong />;
           const n = c.route.findIndex((x, i) => i >= focus && same(x, h));
-          return n < 0 ? null : <Arrow key={`${h.x},${h.y}`} h={c.route[n]} />;
+          return n < 0 ? null : <Arrow key={`${h.x},${h.y}`} h={c.route[n]} edged={!!c.garden} />;
         })}
         <Stake at={c.stake} lit={!over && !next} />
         {live && !paired && (

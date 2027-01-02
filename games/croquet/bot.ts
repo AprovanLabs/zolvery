@@ -1,4 +1,13 @@
-import { budget, clampTo, type Point, type Random, type Strength, toShot, wobble } from 'zolvery';
+import {
+  budget,
+  clampTo,
+  type Point,
+  type Random,
+  type Shot,
+  type Strength,
+  toShot,
+  wobble,
+} from 'zolvery';
 import {
   type Course,
   courseOf,
@@ -70,6 +79,24 @@ export function chanceAt(c: Course, spots: Field, i: number, p: Point, h: Hoop) 
   return clampTo((square - 0.5) * 2 * (1.15 - d / 600), 0.05, 1);
 }
 
+const spot = (p: Point) => ({ x: p[0], y: p[1] });
+
+/** Length of the way around a garden's obstacles. */
+function around(c: Course, a: Point, b: Point) {
+  const m = c.garden!.map;
+  return m.clear(a[0], a[1], b[0], b[1]) ? dist(a, b) : m.route(spot(a), spot(b)).far;
+}
+
+/** The next place on the way around obstacles, far enough off to be worth a shot. */
+function detour(c: Course, a: Point, b: Point): Point {
+  const way = c.garden!.map.path(spot(a), spot(b));
+  for (let i = 1; i < way.length - 1; i++) {
+    const q: Point = [way[i].x, way[i].y];
+    if (dist(a, q) > 50) return inside(q);
+  }
+  return b;
+}
+
 /** How well placed ball i is, from 0 to 100. */
 export function lie(c: Course, spots: Field, i: number, score: number) {
   const p = spots[i]!;
@@ -80,9 +107,14 @@ export function lie(c: Course, spots: Field, i: number, score: number) {
       c.stake[0] + ((p[0] - c.stake[0]) * 32) / d,
       c.stake[1] + ((p[1] - c.stake[1]) * 32) / d,
     ];
+    if (c.garden) return clampTo(100 - around(c, p, c.stake) / 7, 10, 100);
     return clampTo(100 - d / 7, 20, 100) * (c.lawn.clear(spots, p, near, [i]) ? 1 : 0.6);
   }
-  const near = clampTo(55 - dist(p, frontOf(h)) / 12, 0, 55);
+  const near = clampTo(
+    55 - (c.garden ? around(c, p, frontOf(h)) : dist(p, frontOf(h))) / 12,
+    0,
+    55,
+  );
   const ch = chanceAt(c, spots, i, p, h);
   return ch ? Math.max(near, 40 + 60 * ch) : near;
 }
@@ -92,6 +124,32 @@ export function wayTo(c: Course, spots: Field, i: number, p: Point, h: Hoop): Po
   const front = frontOf(h, 120);
   const ahead = (h.x - p[0]) * h.way;
   if (ahead >= 20 && c.lawn.clear(spots, p, front, [i])) return front;
+  if (c.garden) {
+    const m = c.garden.map;
+    if (!m.clear(p[0], p[1], front[0], front[1])) return detour(c, p, front);
+    let best = front;
+    let low = Infinity;
+    for (const k of [1, -1])
+      for (const [f, o] of [
+        [70, 100],
+        [30, 85],
+        [110, 90],
+      ]) {
+        const q = inside([h.x - h.way * f, h.y + k * o]);
+        const d = dist(p, q);
+        if (d < 40 || m.room(q[0], q[1]) < R + 8) continue;
+        const cost =
+          d +
+          dist(q, front) +
+          (c.lawn.clear(spots, p, q, [i]) ? 0 : 400) +
+          (m.clear(q[0], q[1], front[0], front[1], R) ? 0 : 300);
+        if (cost < low) {
+          low = cost;
+          best = q;
+        }
+      }
+    return best;
+  }
   let best = front;
   let low = Infinity;
   for (const k of [1, -1]) {
@@ -113,6 +171,11 @@ interface Plan {
   kind?: Kind;
   /** Rough promise, for ordering. */
   guess: number;
+  /** Where it starts and what it heads for, to allow for slopes. */
+  from?: Point;
+  to?: Point;
+  /** Bends around an obstacle. */
+  bank?: boolean;
 }
 
 /** How much farther a rolling pair must be struck for the striker to arrive. */
@@ -126,7 +189,11 @@ function plans(s: State, L: Level, random: Random): Plan[] {
   const out: Plan[] = [];
   const goal = h ? frontOf(h, 110) : c.stake;
   const add = (o: Point, to: Point, d: number, guess: number, kind?: Kind) =>
-    out.push({ dir: [to[0] - o[0], to[1] - o[1]], d, guess, kind });
+    out.push({ dir: [to[0] - o[0], to[1] - o[1]], d, guess, kind, from: o, to });
+  const g = c.garden;
+  const open = (a: Point, b: Point) => !g || g.map.clear(a[0], a[1], b[0], b[1]);
+  /** Where to head for the stake. */
+  const home = (o: Point) => (open(o, c.stake) ? c.stake : detour(c, o, c.stake));
 
   if (s.beside >= 0) {
     const o = s.spots[s.beside]!;
@@ -135,8 +202,8 @@ function plans(s: State, L: Level, random: Random): Plan[] {
       const at: Point = [h.x, h.y];
       add(o, at, dist(o, at) + 90, 110, 'slip');
     }
-    if (!h) add(o, c.stake, d + 150, 130, 'slip');
-    const way = h ? wayTo(c, s.spots, s.beside, o, h) : c.stake;
+    if (!h && open(o, c.stake)) add(o, c.stake, d + 150, 130, 'slip');
+    const way = h ? wayTo(c, s.spots, s.beside, o, h) : home(o);
     const w = Math.max(40, dist(o, way));
     add(o, way, w, 80, 'slip');
     add(o, way, w * CARRY, 75, 'roll');
@@ -187,11 +254,23 @@ function plans(s: State, L: Level, random: Random): Plan[] {
           if (c.lawn.clear(s.spots, p, q, [me])) add(p, q, Math.max(40, dist(p, q)), 50);
         }
     }
-  } else {
+  } else if (open(p, c.stake)) {
     const d = dist(p, c.stake);
     add(p, c.stake, d + 200, 200);
     add(p, c.stake, d + 600, 150);
+  } else {
+    const way = home(p);
+    add(p, way, Math.max(60, dist(p, way)), 120);
   }
+  if (g && L.care && !open(p, goal) && dist(p, goal) < 600)
+    out.push({
+      dir: [goal[0] - p[0], goal[1] - p[1]],
+      d: dist(p, goal),
+      guess: 70,
+      from: p,
+      to: goal,
+      bank: true,
+    });
 
   s.spots.forEach((q, j) => {
     if (!q || j === me || s.used.includes(j)) return;
@@ -252,27 +331,78 @@ function worth(s: State, o: Outcome, L: Level) {
 const strokeOf = (c: Course, plan: Plan): Stroke =>
   toShot(plan.dir[0], plan.dir[1], c.lawn.powerFor(Math.max(R, plan.d)) / 1000);
 
+/** A shot that allows for the slopes on its way, and the work it took to find. */
+function bent(c: Course, plan: Plan, tries: number): { shot: Shot | null; cost: number } {
+  const { slopes } = c.garden!;
+  const { from, to } = plan;
+  if (!from || !to || plan.kind === 'knock') return { shot: strokeOf(c, plan), cost: 0 };
+  if (plan.bank) {
+    const b = slopes.bank(c.lawn, from, to, { carry: 60, near: R, tries: 2 });
+    return { shot: b.miss < R * 2 ? b.shot : null, cost: b.cost };
+  }
+  const share = plan.kind === 'roll' ? CARRY : 1;
+  const d = dist(from, to);
+  const far = Math.max(R, plan.d / share);
+  // A shot meant to stop short heads for a nearer point on the same line.
+  const aimAt: Point =
+    far < d
+      ? [from[0] + ((to[0] - from[0]) * far) / d, from[1] + ((to[1] - from[1]) * far) / d]
+      : to;
+  const a = slopes.aim(c.lawn, from, aimAt, { carry: Math.max(0, far - d), near: 6, tries });
+  if (share === 1) return a;
+  return { shot: toShot(a.shot.x, a.shot.y, c.lawn.powerFor(plan.d) / 1000), cost: a.cost };
+}
+
+/** Obstacles make each trial dearer to count. */
+const GARDEN_WORK = 2;
+/**
+ * Each trial costs more on a garden. There the easiest level keeps the first
+ * plan that helps and strays a little less, so that games still end.
+ */
+const GARDEN_EASY: Level = { ...LEVEL.easy, aim: 0.11, power: 0.3, tries: 3, chase: 0.3 };
+
 export function choose(s: State, strength: Strength, random: Random): Stroke {
-  const L = LEVEL[strength] ?? LEVEL.medium;
   const c = courseOf(s);
+  const L = c.garden && strength === 'easy' ? GARDEN_EASY : (LEVEL[strength] ?? LEVEL.medium);
   const list = plans(s, L, random)
     .map((p) => ({ ...p, guess: p.guess + random.next() * L.loose }))
     .sort((a, b) => b.guess - a.guess);
-  const work = budget(L.work);
+  const work = budget(c.garden ? L.work * GARDEN_WORK : L.work);
   let best = list[0];
+  let chosen: Shot | null = null;
   let top = -Infinity;
+  const me = s.turn;
+  const now = L === GARDEN_EASY ? lie(c, s.spots, me, s.scores[me]) : Infinity;
   for (let i = 0; i < list.length && i < L.tries; i++) {
     if (work.done && i >= 3) break;
     const plan = list[i];
-    const o = judge(s, ready(s, strokeOf(c, plan), plan.kind));
+    let shot: Shot | null = c.garden ? null : strokeOf(c, plan);
+    if (c.garden) {
+      const b = bent(c, plan, L.care ? 3 : 2);
+      work.spend(b.cost);
+      shot = b.shot;
+    }
+    if (!shot) continue;
+    const o = judge(s, ready(s, shot, plan.kind));
     work.spend(o.roll.cost + 200);
     const v = worth(s, o, L) + random.next() * L.loose;
     if (v > top) {
       top = v;
       best = plan;
+      chosen = shot;
     }
+    if (
+      now < Infinity &&
+      (o.home === me ||
+        (o.home < 0 &&
+          o.scores.every((n, j) => j === me || n === s.scores[j]) &&
+          (o.scores[me] > s.scores[me] ||
+            o.hit >= 0 ||
+            lie(c, o.spots, me, o.scores[me]) > now + 3)))
+    )
+      break;
   }
-  const out: Stroke = wobble(strokeOf(c, best), random, L.aim, L.power);
+  const out: Stroke = wobble(chosen ?? strokeOf(c, best), random, L.aim, L.power);
   if (s.beside >= 0) out.kind = best.kind ?? 'roll';
   return out;
 }
@@ -295,6 +425,11 @@ export function opening(s: State, kind: Kind = 'roll'): Point {
   if (s.beside >= 0 && kind === 'knock') {
     const theirs = targetOf(c, s.scores[s.beside]);
     to = [o[0] * 2 - theirs[0], o[1] * 2 - theirs[1] + 1];
+  }
+  if (c.garden && !(s.beside >= 0 && kind === 'knock')) {
+    const h = c.route[s.scores[s.turn]];
+    const m = c.garden.map;
+    if (!m.clear(o[0], o[1], to[0], to[1])) to = h ? detour(c, o, frontOf(h)) : detour(c, o, to);
   }
   return [to[0] - o[0], to[1] - o[1]];
 }

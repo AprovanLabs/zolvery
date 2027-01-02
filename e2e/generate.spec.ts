@@ -80,7 +80,21 @@ test.describe('with generation on', () => {
       has: page.getByRole('heading', { name: 'Generated dailies' }),
     });
     const days = section.getByRole('listitem');
-    await expect(days).toHaveCount(3);
+    // Nothing is made until a moderator asks.
+    await expect(section.getByText(/Nothing scheduled/)).toBeVisible();
+    await expect(days).toHaveCount(0);
+    const asks = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Make more puzzles' }),
+    });
+    await asks
+      .getByRole('button', { name: /^Make more for/ })
+      .first()
+      .waitFor();
+    const find = asks.getByLabel('Find a game');
+    if (await find.count()) await find.fill('Crossword');
+    await asks.getByRole('button', { name: 'Make more for Crossword' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Make 3 puzzles' }).click();
+    await expect(days).toHaveCount(3, { timeout: 20_000 });
     await expect(section.getByText('Needs approval')).toHaveCount(3, { timeout: 15_000 });
     await expect(days.first()).toContainText('1 Across');
     expect(await fits(page)).toBe(true);

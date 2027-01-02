@@ -16,7 +16,7 @@ export const ENTITLEMENTS = {
   'archive.full': 'pro',
   /** Having Zolvery's server run one's casual tables and keep their secrets, and staying off direct connections. */
   'table.private': 'pro',
-  /** Making games with AI, paid for with monthly credits. Counts only while billing is on. */
+  /** Making games and daily puzzles with AI, paid for with monthly credits. Counts only while billing is on. */
   'ai.credits': 'max',
 } as const satisfies Record<string, PaidPlan>;
 export type Entitlement = keyof typeof ENTITLEMENTS;
