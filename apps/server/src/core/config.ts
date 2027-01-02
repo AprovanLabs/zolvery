@@ -230,7 +230,7 @@ export const BUDGET = {
   insights: {
     /** How often counts are sent and a new day's report is looked for. */
     everyMs: 3600_000,
-    /** Smallest number of players or ratings a figure about one game or plan is given for. */
+    /** Fewest players behind any figure about one game, group, or plan. `/privacy` promises five. */
     least: 5,
     /** Most games, and most groups of matches, in one day's report. */
     games: 300,
@@ -249,6 +249,8 @@ export const BUDGET = {
     joined: 5000,
     /** Most totals one feature offers for one day's report. */
     totals: 1000,
+    /** How long counts of a group too small to send wait for more players. */
+    waitMs: 24 * 3600_000,
     /** Most groups of counts held between sends. */
     groups: 200,
     /** Tables opened from chat remembered. */

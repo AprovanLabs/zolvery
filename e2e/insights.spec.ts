@@ -186,6 +186,8 @@ test('the privacy page describes totals only while they are sent @phone', async 
   await expect(page.getByText('whether you won, lost, or drew')).toBeVisible();
   await expect(page.getByText('whether you liked or disliked a game you rated')).toBeVisible();
   await expect(page.getByText('how many keep each game as a favorite')).toBeVisible();
+  await expect(page.getByText('until at least five players are behind them')).toBeVisible();
+  await expect(page.getByText('Totals for all of Zolvery together')).toBeVisible();
   await expect(page.getByText('games started from a chat')).toHaveCount(0);
   await context.unroute('**/api/privacy');
   await context.route('**/api/privacy', (route) =>

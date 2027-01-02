@@ -115,6 +115,11 @@ it('reports rates to moderators and other features without naming players', asyn
   expect(await svc.history('one', 1000)).toHaveLength(90);
   expect((await s.as('mod')('/usage/popularity/none')).status).toBe(404);
 
+  const raters = (await svc.raters(5)).get('one')!;
+  expect(raters.rated).toHaveLength(1);
+  expect(raters.asked).toHaveLength(2);
+  expect((await svc.raters(1)).get('one')!.asked).toHaveLength(1);
+
   await s.as('mod')(`/usage/exclude/${s.ids.ann}`, { excluded: true });
   expect(await svc.popularityOf('one')).toMatchObject({ players: 1, favorites: 0, ratings: 0 });
 });

@@ -21,6 +21,7 @@ import { posthogEvents, posthogHost, posthogToken, type SendEvents } from '../fl
 import { MATCHES } from '../matches/service';
 import { CHAT_OPENED, TABLES, type TableEvent, type TableSetup } from '../tables/events';
 import { USAGE } from '../usage/service';
+import { minimum } from './minimum';
 import { sitters, span } from './played';
 import { ARRIVALS, dayReport, dayStart, lookbackFrom, WEEK } from './report';
 import { tally } from './tally';
@@ -87,7 +88,7 @@ export const insightsFeature = (
       const { send, platforms, plans } = config;
       const now = given?.now ?? Date.now;
       const least = given?.least ?? B.least;
-      const counts = tally(B.groups);
+      const counts = tally(B.groups, minimum(least), B.waitMs);
       let games = new Map<string, GameSummary>();
       let sent = '';
 
@@ -139,6 +140,7 @@ export const insightsFeature = (
           week,
           times,
           popularity: await usage.popularity(),
+          raters: await usage.raters(least),
           since: await usage.sinceAll(
             [...new Set(rows.map((r) => r.game))].filter((g) => games.has(g)),
           ),
@@ -153,8 +155,8 @@ export const insightsFeature = (
         for (let i = 0; i < events.length; i += B.batch) await send(events.slice(i, i + B.batch));
       };
 
-      const flush = async () => {
-        const events = counts.take();
+      const flush = async (last = false) => {
+        const events = counts.take(now(), last);
         for (let i = 0; i < events.length; i += B.batch) await send(events.slice(i, i + B.batch));
       };
       const run = async () => {
@@ -171,8 +173,15 @@ export const insightsFeature = (
           if (!o.route || status >= 400) return;
           const action = ACTIONS[`${o.route.method} ${o.route.path}`];
           if (!action) return;
-          if (platforms) counts.add({ what: 'action', action, platform: clientOf(o.req).platform });
-          else if (counted(action)) counts.add({ what: 'action', action });
+          const overall = { what: 'action', action };
+          const who = o.actor?.id ? [o.actor.id] : [];
+          if (platforms && who.length)
+            counts.add(
+              { groups: [{ ...overall, platform: clientOf(o.req).platform }], overall },
+              who,
+              now(),
+            );
+          else if (platforms || counted(action)) counts.add({ overall }, who, now());
         }),
       );
       if (platforms) {
@@ -181,12 +190,12 @@ export const insightsFeature = (
           if (chats.has(t.id)) return;
           chats.set(t.id, true);
           const a = about(t.game);
-          if (a) counts.add({ what: 'chat', event: 'opened', ...a });
+          if (a) counts.add({ groups: chatGroups('opened', a) }, [t.host], now());
         });
         app.onStart(() => {
           app.services.find(TABLES)?.on((e) => {
             const a = chats.has(e.table.id) ? about(e.table.game) : null;
-            if (a) counts.add({ what: 'chat', event: e.kind, ...a });
+            if (a) counts.add({ groups: chatGroups(e.kind, a) }, behind(e), now());
           });
         });
       }
@@ -197,8 +206,12 @@ export const insightsFeature = (
           const a = about(e.table.game);
           if (!a) return;
           const { more, sums } = tableOf(e, setup, now());
+          const overall = { what: 'table', event: e.kind };
+          const paced = { ...overall, pace: paceOf(e.table.pace) };
           counts.add(
-            { what: 'table', event: e.kind, pace: paceOf(e.table.pace), ...a, ...more },
+            { groups: [{ ...paced, ...a, ...more }, paced], overall },
+            behind(e),
+            now(),
             sums,
           );
         });
@@ -209,7 +222,13 @@ export const insightsFeature = (
             app.store.afterCommit(async () => {
               try {
                 if (!(await people.joined([account])).size) return;
-                counts.add({ what: 'conversion', event: guest === account ? 'new' : 'existing' });
+                counts.add(
+                  {
+                    overall: { what: 'conversion', event: guest === account ? 'new' : 'existing' },
+                  },
+                  [],
+                  now(),
+                );
               } catch (e) {
                 warn(e);
               }
@@ -218,9 +237,23 @@ export const insightsFeature = (
         void run().catch(warn);
       });
       app.every(B.everyMs, () => run().catch(warn));
-      app.onClose(() => flush().catch(warn));
+      app.onClose(() => flush(true).catch(warn));
     },
   });
+
+const chatGroups = (event: string, a: Traits): Traits[] => [
+  { what: 'chat', event, ...a },
+  { what: 'chat', event },
+];
+
+/** The players something at a table concerns. */
+function behind(e: TableEvent): string[] {
+  if (e.kind === 'joined' || e.kind === 'rematch') return [e.player];
+  if (e.kind === 'invited') return [e.from];
+  const seated = e.table.match?.seats.flatMap((s) => s.player ?? []) ?? [];
+  if (seated.length) return seated;
+  return e.kind === 'turn' ? e.players : e.table.players.map((p) => p.id);
+}
 
 /** What a count of something at a table says about it. */
 function tableOf(e: TableEvent, setup: TableSetup | undefined, now: number) {

@@ -27,6 +27,7 @@ import { telemetryFeature } from '../telemetry';
 import usage from '../usage';
 import { USAGE } from '../usage/service';
 import feature, { INSIGHTS, type InsightsConfig, insightsFeature, insightsFrom } from '.';
+import { minimum } from './minimum';
 import { tally as played } from './played';
 import { popularityOf } from './popularity';
 import {
@@ -39,7 +40,7 @@ import {
   returns,
   TOTAL_EVENT,
 } from './report';
-import { ACTIVITY_EVENT, tally } from './tally';
+import { ACTIVITY_EVENT, type Counted, tally } from './tally';
 
 const solo = defineGame({
   name: 'Solo',
@@ -55,13 +56,52 @@ const solo = defineGame({
 
 const daily = defineGame({ ...solo, name: 'Daily', daily: {} } as any);
 
+const m = (o: Partial<MatchOutline> = {}): MatchOutline => ({
+  id: 'm',
+  game: 'g',
+  mode: 'live',
+  status: 'finished',
+  ranked: true,
+  guest: false,
+  solo: true,
+  daily: false,
+  casual: false,
+  archived: false,
+  device: false,
+  matched: false,
+  series: null,
+  result: { winners: [0] },
+  startedAt: 0,
+  touchedAt: 90_000,
+  endedAt: 120_000,
+  moves: 4,
+  seats: 2,
+  bots: 1,
+  vacant: 0,
+  strength: 'easy',
+  person: 0,
+  players: ['p'],
+  ...o,
+});
+
+const listed = (slug: string) =>
+  ({
+    slug,
+    ownerId: null,
+    manifest: { seats: { min: 1, max: 1 }, daily: null, boards: [] },
+  }) as unknown as GameSummary;
+
 let a: Awaited<ReturnType<typeof arena>> | undefined;
 afterEach(async () => {
   await a?.close();
   a = undefined;
 });
 
-async function start(more: Partial<InsightsConfig> = {}, others: any[] = []) {
+async function start(
+  more: Partial<InsightsConfig> = {},
+  others: any[] = [],
+  names = ['ann', 'bob'],
+) {
   const sent: ServerEvent[] = [];
   let clock = Date.now();
   const f = insightsFeature({
@@ -70,11 +110,16 @@ async function start(more: Partial<InsightsConfig> = {}, others: any[] = []) {
     least: 2,
     ...more,
   });
-  a = await arena(
-    { solo, rally, daily },
-    ['ann', 'bob'],
-    [fakePublishing().feature, stats, usage, tables, moderation, f, privacy, ...others],
-  );
+  a = await arena({ solo, rally, daily }, names, [
+    fakePublishing().feature,
+    stats,
+    usage,
+    tables,
+    moderation,
+    f,
+    privacy,
+    ...others,
+  ]);
   const s = a;
   const svc = s.app.services.get(INSIGHTS);
   await svc.run();
@@ -117,7 +162,7 @@ it('measures who comes back', () => {
     ['e', new Set([30, 2])],
     ['f', new Set([30, 20])],
   ]);
-  expect(returns(ages, 1)).toMatchObject({
+  expect(returns(ages, minimum(1))).toMatchObject({
     players: 2,
     new_players: 1,
     returning_players: 1,
@@ -130,8 +175,8 @@ it('measures who comes back', () => {
     d7_rate: 1,
     d30_rate: 0.5,
   });
-  expect(returns(ages, 5)).not.toHaveProperty('d1_rate');
-  expect(returns(ages, 1)).toMatchObject({
+  expect(returns(ages, minimum(5))).not.toHaveProperty('d1_rate');
+  expect(returns(ages, minimum(1))).toMatchObject({
     d1_week_cohort: 3,
     d1_week_returned: 1,
     d7_week_rate: 1,
@@ -143,12 +188,7 @@ it('measures who comes back', () => {
 });
 
 it('leaves out games with few players and names no one', () => {
-  const g = (slug: string) =>
-    ({
-      slug,
-      ownerId: null,
-      manifest: { seats: { min: 1, max: 1 }, daily: null, boards: [] },
-    }) as unknown as GameSummary;
+  const g = listed;
   const day = '2027-01-10';
   expect(platformDay(dayStart(day))).toBe(day);
   expect(platformDay(dayStart(day) - 1)).toBe(addDays(day, -1));
@@ -275,7 +315,11 @@ it('reports a day of play once', async () => {
 
 it('splits by platform and counts chat games only when switched on', async () => {
   const to = collector();
-  const { s, tomorrow, named } = await start({ platforms: true }, [telemetryFeature({ to })]);
+  const { s, tomorrow, named } = await start(
+    { platforms: true },
+    [telemetryFeature({ to })],
+    ['ann', 'bob', 'cy', 'di'],
+  );
   expect((await s.as(null)('/privacy')).body.insightsPlatforms).toBe(true);
   const g = (await s.app.catalog.get('rally'))!;
   Object.assign(g, { ownerId: null, app: { chat: {} } });
@@ -283,6 +327,10 @@ it('splits by platform and counts chat games only when switched on', async () =>
   const t = (await s.as('ann')('/tables', { game: 'rally', preset: 'chat' })).body;
   s.headers[CLIENT_HEADER] = 'web';
   await atTable(s).act('bob', t, 'join');
+  s.headers[CLIENT_HEADER] = 'ios/1.0';
+  const u = (await s.as('cy')('/tables', { game: 'rally', preset: 'chat' })).body;
+  s.headers[CLIENT_HEADER] = 'web';
+  await atTable(s).act('di', u, 'join');
   await tomorrow();
   const got = named(ACTIVITY_EVENT);
   expect(got).toContainEqual(
@@ -294,7 +342,7 @@ it('splits by platform and counts chat games only when switched on', async () =>
   expect(got).toContainEqual(expect.objectContaining({ what: 'chat', event: 'opened' }));
   expect(got).toContainEqual(expect.objectContaining({ what: 'chat', event: 'joined' }));
   await telemetry(s.app).flush();
-  expect(to.read().sum('zolvery.actions', { action: 'table.joined' })).toBe(1);
+  expect(to.read().sum('zolvery.actions', { action: 'table.joined' })).toBe(2);
 });
 
 it('splits by plan only when switched on', async () => {
@@ -403,9 +451,10 @@ it('gathers totals other features offer and counts guests who sign in', async ()
   await tomorrow();
   quiet.mockRestore();
   const totals = named(TOTAL_EVENT);
-  expect(totals).toContainEqual(
-    expect.objectContaining({ what: 'arrivals', kind: 'entry', game: 'solo', visits: 3 }),
-  );
+  // Visitors aren't known, so visits count only across all games.
+  expect(totals.filter((t) => t.what === 'arrivals')).toEqual([
+    expect.objectContaining({ kind: 'entry', game: 'all', visits: 3 }),
+  ]);
   expect(totals).toContainEqual(
     expect.objectContaining({ what: 'entries', game: 'solo', count: 2 }),
   );
@@ -418,33 +467,6 @@ it('gathers totals other features offer and counts guests who sign in', async ()
 });
 
 it('sums up matches', () => {
-  const m = (o: Partial<MatchOutline>): MatchOutline => ({
-    id: 'm',
-    game: 'g',
-    mode: 'live',
-    status: 'finished',
-    ranked: true,
-    guest: false,
-    solo: true,
-    daily: false,
-    casual: false,
-    archived: false,
-    device: false,
-    matched: false,
-    series: null,
-    result: { winners: [0] },
-    startedAt: 0,
-    touchedAt: 90_000,
-    endedAt: 120_000,
-    moves: 4,
-    seats: 2,
-    bots: 1,
-    vacant: 0,
-    strength: 'easy',
-    person: 0,
-    players: ['p'],
-    ...o,
-  });
   const got = played(
     [
       m({}),
@@ -495,41 +517,39 @@ it('reports popularity of games and pools it over small ones', () => {
       topRated: false,
       ...g,
     }) as GamePopularity;
-  const got = popularityOf(
-    {
-      games: [
-        game({
-          slug: 'a',
-          players: 10,
-          likes: 9,
-          dislikes: 1,
-          likeRate: 0.9,
-          reasons: { dull: 1 },
-          favorites: 6,
-          favorited: 5,
-          favoriteRate: 0.5,
-          asked: 8,
-          dismissed: 2,
-          responseRate: 0.75,
-          trending: true,
-        }),
-        game({
-          slug: 'b',
-          rank: 2,
-          players: 2,
-          likes: 1,
-          likeRate: 1,
-          favorites: 1,
-          favorited: 1,
-          favoriteRate: 0.5,
-          asked: 1,
-          responseRate: 1,
-        }),
-      ],
-      categories: [{ category: 'puzzle', trend: 1.5, trending: true }],
-    } as unknown as PopularityReport,
-    5,
-  );
+  const report = {
+    games: [
+      game({
+        slug: 'a',
+        players: 10,
+        likes: 9,
+        dislikes: 1,
+        likeRate: 0.9,
+        reasons: { dull: 1 },
+        favorites: 6,
+        favorited: 5,
+        favoriteRate: 0.5,
+        asked: 8,
+        dismissed: 2,
+        responseRate: 0.75,
+        trending: true,
+      }),
+      game({
+        slug: 'b',
+        rank: 2,
+        players: 2,
+        likes: 1,
+        likeRate: 1,
+        favorites: 1,
+        favorited: 1,
+        favoriteRate: 0.5,
+        asked: 1,
+        responseRate: 1,
+      }),
+    ],
+    categories: [{ category: 'puzzle', trend: 1.5, trending: true }],
+  } as unknown as PopularityReport;
+  const got = popularityOf(report, minimum(5));
   expect(got.game('a')).toMatchObject({
     liked: 90,
     liked_band: '90-100',
@@ -540,8 +560,22 @@ it('reports popularity of games and pools it over small ones', () => {
     trending: true,
   });
   expect(got.game('b')).toEqual({ rank: 2, trending: false, top_rated: false });
-  expect(got.over(['b'])).toEqual({});
-  expect(got.over(['a', 'b'], 'puzzle')).toEqual({
+  expect(got.over(['b'], 2)).toEqual({});
+  // Twelve seats filled by three people are still three people.
+  expect(got.over(['a', 'b'], 3)).not.toHaveProperty('favorite_rate');
+  const small = ['c', 'd', 'e', 'f', 'g'].map((slug) => game({ slug, likes: 1, likeRate: 1 }));
+  const pool = (who: (i: number) => string) =>
+    popularityOf(
+      { games: small, categories: [] } as unknown as PopularityReport,
+      minimum(5),
+      new Map(small.map((g, i) => [g.slug, { rated: [who(i)], asked: [] }])),
+    ).over(
+      small.map((g) => g.slug),
+      50,
+    );
+  expect(pool(() => 'same')).toEqual({});
+  expect(pool((i) => `p${i}`)).toMatchObject({ ratings: 5, like_rate: 1 });
+  expect(got.over(['a', 'b'], 12, 'puzzle')).toEqual({
     likes: 10,
     dislikes: 1,
     ratings: 11,
@@ -557,12 +591,125 @@ it('reports popularity of games and pools it over small ones', () => {
   });
 });
 
+it('keeps every group of a report to enough players', () => {
+  const day = '2027-01-10';
+  const at = dayStart(day) + 1000;
+  const five = ['a', 'b', 'c', 'd', 'e'];
+  const match = (p: string, o: Partial<MatchOutline> = {}) =>
+    m({ id: `${p}${o.strength ?? ''}`, players: [p], startedAt: at, endedAt: at + 60_000, ...o });
+  const many = five.map((p) => match(p));
+  const alone = match('z', { ranked: false, solo: false, bots: 0, strength: null, seats: 2 });
+  const base = {
+    day,
+    games: [listed('g')],
+    rows: five.map((player) => ({ game: 'g', player, day, served: 1 })),
+    least: 5,
+    most: 10,
+  };
+  const of = (events: ServerEvent[], e: string) =>
+    events.filter((x) => x.event === e).map((x) => x.properties);
+  const weeks = (events: ServerEvent[]) =>
+    of(events, TOTAL_EVENT).filter((t) => t.what === 'week_matches');
+
+  // One player's matches stay out of every group and remain in the overall count.
+  const lone = [match('a'), match('a', { id: 'again' })];
+  const quiet = dayReport({ ...base, matches: lone, week: lone });
+  expect(of(quiet, MATCHES_EVENT)).toEqual([]);
+  expect(of(quiet, TOTAL_EVENT)).toEqual([]);
+  expect(of(quiet, DAY_EVENT)[0]).toMatchObject({
+    matches_started: 2,
+    week_matches_started: 2,
+    match_players: 1,
+  });
+  for (const e of [...of(quiet, GROUP_EVENT), ...of(quiet, GAME_EVENT)]) {
+    expect(e).not.toHaveProperty('week_started');
+    expect(e).not.toHaveProperty('started');
+  }
+
+  const times = new Map([['a', { first: 1000, gaps: 1, waited: 1000, movers: 1 }]]);
+  const busy = dayReport({
+    ...base,
+    matches: [...many, alone],
+    week: [...many, alone],
+    times,
+  });
+  for (const list of [of(busy, MATCHES_EVENT), weeks(busy)])
+    expect(list).toEqual([expect.objectContaining({ kind: 'ranked', started: 5 })]);
+  expect(of(busy, MATCHES_EVENT)[0]).not.toHaveProperty('timed');
+  expect(of(busy, GROUP_EVENT)).toContainEqual(expect.objectContaining({ week_started: 6 }));
+
+  // Small groups join broader ones.
+  const mixed = five.map((p, i) => match(p, { strength: i < 3 ? 'easy' : 'hard' }));
+  expect(of(dayReport({ ...base, matches: mixed }), MATCHES_EVENT)).toEqual([
+    expect.objectContaining({ kind: 'ranked', opponents: 'bots', started: 5 }),
+  ]);
+  const varied = five.map((p, i) => match(p, { ranked: i < 3 }));
+  expect(of(dayReport({ ...base, matches: varied }), MATCHES_EVENT)).toEqual([
+    expect.objectContaining({ kind: 'other', opponents: 'other', started: 5 }),
+  ]);
+});
+
+it('judges each part of an offered total on its own players', () => {
+  const five = ['a', 'b', 'c', 'd', 'e'];
+  const report = (raters: string[]) =>
+    dayReport({
+      day: '2027-01-10',
+      games: [listed('g')],
+      rows: [],
+      matches: [],
+      least: 5,
+      most: 10,
+      totals: [
+        {
+          what: 'ratings',
+          game: 'g',
+          players: raters,
+          plain: ['ratings'],
+          figures: { ratings: raters.length, likes: raters.length },
+        },
+        { what: 'ratings', game: 'g', players: five, plain: ['asked'], figures: { asked: 5 } },
+      ],
+    })
+      .filter((e) => e.event === TOTAL_EVENT)
+      .map((e) => e.properties);
+  const [one, all] = report(['a']);
+  expect(one).toMatchObject({ game: 'g', asked: 5 });
+  expect(one).not.toHaveProperty('likes');
+  expect(all).toMatchObject({ game: 'all', ratings: 1, asked: 5 });
+  expect(all).not.toHaveProperty('likes');
+  expect(report(five)[0]).toMatchObject({ game: 'g', likes: 5, asked: 5 });
+});
+
+it('holds counts of small groups until enough players join', () => {
+  const t = tally(10, minimum(2), 100);
+  const where = (c: string): Counted => ({
+    groups: [
+      { event: 'over', c },
+      { event: 'over', pace: 'live' },
+    ],
+    overall: { event: 'over' },
+  });
+  const props = (now: number, last = false) => t.take(now, last).map((e) => e.properties);
+  t.add(where('x'), ['a'], 0, { seconds: 5 });
+  t.add(where('x'), ['a'], 0, { seconds: 5 });
+  expect(props(10)).toEqual([]);
+  t.add(where('y'), ['b'], 10, { seconds: 5 });
+  expect(props(20)).toEqual([
+    { app: 'zolvery-server', event: 'over', pace: 'live', count: 3, seconds: 15 },
+  ]);
+  t.add(where('x'), ['a'], 30, { seconds: 5 });
+  t.add({ groups: [{ what: 'chat' }] }, ['a'], 30);
+  expect(props(200)).toEqual([{ app: 'zolvery-server', event: 'over', count: 1 }]);
+  t.add(where('x'), ['a'], 300);
+  expect(props(300, true)).toHaveLength(1);
+});
+
 it('bounds counts and sends them in one batch', async () => {
-  const t = tally(2);
-  for (const x of ['a', 'a', 'b', 'c']) t.add({ x });
-  const events = t.take();
+  const t = tally(2, minimum(1), 0);
+  for (const x of ['a', 'a', 'b', 'c']) t.add({ overall: { x } }, [], 0);
+  const events = t.take(0);
   expect(events.map((e) => e.properties.count)).toEqual([2, 1]);
-  expect(t.take()).toEqual([]);
+  expect(t.take(0)).toEqual([]);
   const fetcher = vi.fn(async (..._: unknown[]) => new Response('{}'));
   await posthogEvents({ token: 'phc_x', fetcher: fetcher as any })(events);
   const [url, init] = fetcher.mock.calls[0] as [string, RequestInit];
