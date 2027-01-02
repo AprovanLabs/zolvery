@@ -1,19 +1,21 @@
 // Drawings for Tramplewise: six animals, their homes, and the meadow.
-import { Figure } from 'zolvery';
+import { type AnimalName, Animal as Face, Figure } from 'zolvery';
 import { type Ground, gridOf } from './meadow';
 
-export const ANIMALS = [
-  { name: 'Fox', art: 'fox', color: 'var(--z-seat-1)' },
-  { name: 'Rabbit', art: 'rabbit', color: 'var(--z-seat-4)' },
-  { name: 'Mouse', art: 'mouse', color: 'var(--z-seat-0)' },
-  { name: 'Owl', art: 'owl', color: 'var(--z-seat-3)' },
-  { name: 'Duck', art: 'duck', color: 'var(--z-gold)' },
-  { name: 'Bear', art: 'bear', color: 'var(--z-wood)' },
+export const ANIMALS: { name: string; kind: AnimalName; color: string }[] = [
+  { name: 'Fox', kind: 'fox', color: 'var(--z-seat-1)' },
+  { name: 'Rabbit', kind: 'rabbit', color: 'var(--z-seat-4)' },
+  { name: 'Mouse', kind: 'mouse', color: 'var(--z-seat-0)' },
+  { name: 'Owl', kind: 'owl', color: 'var(--z-seat-3)' },
+  { name: 'Duck', kind: 'duck', color: 'var(--z-gold)' },
+  { name: 'Bear', kind: 'bear', color: 'var(--z-wood)' },
 ];
 
-export const Animal = ({ who, pale }: { who: number; pale?: boolean }) => (
-  <Figure
-    art={ANIMALS[who].art}
+/** One of the six, pale on its empty home and happy once inside. */
+export const Animal = ({ who, pale, home }: { who: number; pale?: boolean; home?: boolean }) => (
+  <Face
+    name={ANIMALS[who].kind}
+    mood={home ? 'happy' : 'calm'}
     color={pale ? 'var(--z-paper)' : ANIMALS[who].color}
     className="tw-animal"
   />

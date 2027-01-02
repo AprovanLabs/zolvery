@@ -193,7 +193,7 @@ export default function View({ move, result }: ViewProps<typeof game>) {
             </span>
           ) : (
             <span className="tw-walker" data-piece={name} data-home={home || undefined}>
-              <Animal who={a} />
+              <Animal who={a} home={home} />
               {turn >= 0 && !live && <b className="tw-turn">{turn + 1}</b>}
             </span>
           )}
