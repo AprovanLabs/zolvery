@@ -9,11 +9,39 @@ import {
   refuse,
   territoryGraph,
 } from 'zolvery';
-import { cost, crossing, held, ROUNDS, type State, scores, targets } from './rules';
+import {
+  chase,
+  cost,
+  crossing,
+  held,
+  legOf,
+  ROUNDS,
+  type State,
+  scores,
+  targets,
+  verdict,
+} from './rules';
 
 const troops = (n: number) => `${n} ${n === 1 ? 'troop' : 'troops'}`;
 /** Most moves between one's own territories listed outright. Others are understood when said. */
 const SHIFTS = 40;
+
+/** What decides a match played from both sides. */
+function stakes(s: State): string {
+  const first = s.pair?.first;
+  if (!first)
+    return 'Sides swap for game 2. A 1–1 split goes to the faster win, then land, then troops.';
+  if (s.over) return verdict(first, legOf(s)).why;
+  const race = chase(first);
+  if (!race) return 'Game 1 was tied. A win takes the match.';
+  const r = race.before;
+  const won = `{${first.winner}} won game 1`;
+  if (s.round + 1 > r) return `${won} in round ${r}, too fast to beat now.`;
+  const more = `by ${race.by + 1} or more`;
+  if (r > ROUNDS) return `${won}. An early win or a win ${more} takes the match.`;
+  if (r === 1) return `${won} in round 1. A win ${more} in round 1 takes the match.`;
+  return `${won} in round ${r}. A win before then, or ${more} in round ${r}, takes the match.`;
+}
 
 export default defineMini<State>({
   voiceOnly: true,
@@ -44,7 +72,8 @@ export default defineMini<State>({
         : last.placed >= 0
           ? `{${last.seat}} placed troops on ${num[last.placed]}. `
           : '';
-    const round = `Round ${s.round + 1} of ${ROUNDS}. First to ${s.goal} territories wins.`;
+    const round = `${s.pair ? `Game ${s.pair.first ? 2 : 1} of 2. ` : ''}Round ${s.round + 1} of ${ROUNDS}. First to ${s.goal} territories wins.`;
+    const told = (label: string) => (s.pair ? { label, about: [stakes(s)] } : label);
     const followed = last?.seat === me && !s.fresh ? lastTo : -1;
     const picked = Number.isInteger(draft) ? (draft as number) : followed;
     const chosen =
@@ -84,7 +113,7 @@ export default defineMini<State>({
       return {
         scores: scores(s),
         unit: 'territories',
-        a11y: result ? 'The march is over.' : `${news}${round}`,
+        a11y: told(result ? 'The march is over.' : `${news}${round}`),
         parts: [part],
         ...(result || watching ? {} : { cues }),
       };
@@ -231,7 +260,7 @@ export default defineMini<State>({
       prompt: s.fresh
         ? `Place ${troops(s.fresh)} on your land`
         : `${s.left} ${s.left === 1 ? 'move' : 'moves'} left`,
-      a11y: `${news}${round}`,
+      a11y: told(`${news}${round}`),
       draft: { name: 'picked' },
       parts: s.fresh
         ? [part]

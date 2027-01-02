@@ -166,6 +166,8 @@ const RUNS: [string, Parameters<typeof open>[1]][] = [
   ['spider-solitaire', { daily: true }],
   ['rummy-500', { seats: 4, settings: { target: '0' } }],
   ['gullmarch', { seats: 6 }],
+  ['gullmarch', { settings: { both: true } }],
+  ['gullmarch', { settings: { both: true, symmetric: false } }],
   ['sealed-routes', { seats: 4 }],
   ['least-pleased', { settings: { level: 'hard' } }],
   ['muddlebeast', { daily: true }],
@@ -452,4 +454,19 @@ it('places and marches troops in Gullmarch', async () => {
     return;
   }
   throw new Error(`No attack among ${s.owner.length}`);
+});
+
+it('tells what decides a Gullmarch match played from both sides', async () => {
+  const g = await open('gullmarch', { settings: { both: true } });
+  let now = await g.look();
+  expect(JSON.stringify(now.shown)).toMatch(/Game 1 of 2.*faster win/);
+  while (!now.seen.pair.first) {
+    await g.bot();
+    now = await g.look();
+  }
+  expect(now.me).toBe(1);
+  expect(JSON.stringify(now.shown)).toMatch(/Game 2 of 2.*game 1|Game 2 of 2.*Game 1/);
+  await g.say(`place troops on ${now.cue.things[now.list[0].move![1].place].n}`);
+  while (!g.match().result) await g.bot();
+  expect(JSON.stringify((await g.look(0)).shown)).toMatch(/Won|Split|Tied/);
 });
