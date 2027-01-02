@@ -136,18 +136,3 @@ test('offers no feedback on maker games', async ({ page, baseURL }) => {
   await expect(page.getByRole('button', { name: 'Feedback' })).toHaveCount(0);
   await cleanUp(page);
 });
-
-test('says when an automated service reads feedback', async ({ page }) => {
-  await open(page);
-  await (await gameAction(page, 'Feedback')).click();
-  const form = page.getByRole('dialog', { name: 'Feedback', exact: true });
-  await expect(form).toContainText('Only moderators see this.');
-
-  await page.route('**/api/privacy', (r) => r.fulfill({ json: { contact: null, triage: true } }));
-  await open(page);
-  await (await gameAction(page, 'Feedback')).click();
-  await expect(form).toContainText('an automated service that helps us sort feedback');
-  await expect(form).not.toContainText('Only moderators');
-  await page.goto('/privacy');
-  await expect(page.getByRole('main')).toContainText('an automated service that helps us sort');
-});

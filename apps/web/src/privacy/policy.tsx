@@ -13,8 +13,6 @@ export function usePrivacy(): {
   widgets: boolean;
   watch: boolean;
   firebase?: boolean;
-  /** Undefined until the server has answered. */
-  triage?: boolean;
   emailStays: boolean;
   voice?: PrivacyContact['voice'];
   voiceTotals?: boolean;
@@ -32,7 +30,6 @@ export function usePrivacy(): {
       widgets: !!loaded.data.widgets,
       watch: !!loaded.data.watch,
       firebase: !!loaded.data.firebase,
-      triage: !!loaded.data.triage,
       emailStays: !!loaded.data.emailStays,
       voice: loaded.data.voice,
       voiceTotals: !!loaded.data.voiceTotals,
