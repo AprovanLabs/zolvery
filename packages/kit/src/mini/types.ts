@@ -805,5 +805,10 @@ export interface Mini<V = any> {
    * suits a watch, and games without a place follow those with one.
    */
   watch?: boolean | number;
+  /**
+   * `false` keeps this view out of link previews, which then show the summary's
+   * board or the scores. Otherwise a trial decides whether it reads well there.
+   */
+  preview?: false;
   view(view: V, ctx: MiniContext): MiniView;
 }

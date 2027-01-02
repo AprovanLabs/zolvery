@@ -60,7 +60,7 @@ function ruleOf(flag: Record<string, any>): Rule {
     platforms = limits.length
       ? (places(values(limits[0])) ??
         refuse(
-          'flag_platform must be web, ios, android, or an app and its first release, such as ios@1.2.',
+          'flag_platform must be web, ios, android, an app and its first release, such as ios@1.2, or its internal builds, such as ios-internal.',
         ))
       : undefined;
     const here = platforms?.join(',') ?? '';

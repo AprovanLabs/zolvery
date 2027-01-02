@@ -97,6 +97,12 @@ Signed builds add the workflow's run number to `appVersionCode`, so every run ca
 
 To change the application id, edit `packageId` in `twa-manifest.json`, `namespace` in `app/build.gradle`, `package` in `AndroidManifest.xml`, the Java package and its folder, and `ANDROID_PACKAGE` in `packages/kit/src/platform/billing.ts`. A unit test checks that they agree. Android treats the result as a separate app.
 
+### Internal test builds
+
+Run the workflow by hand with `build_type` set to `internal`, or `ci-build.sh internal`, for a signed bundle that gets [release flags limited to internal builds](../server/src/flags/README.md#internal-builds). Only the `internal` build type in `app/build.gradle` sets `internalChannel`, so pushes to `main` and every other build type leave it off. Those builds also drop a `channel` parameter from links they open. The version name and file name end in `-internal`, which Play Console shows.
+
+Upload that bundle to the internal testing track alone. Google Play has no way to lock a bundle to that track, so **never promote it** and never reuse it from the library for another track. Cut a `release` bundle for the store. Should an internal bundle get out, remove `android-internal` from the flags' `flag_platform` conditions.
+
 ## Signing
 
 Signed builds read these repository secrets, the same names the Capacitor workflow used:

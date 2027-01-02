@@ -229,7 +229,7 @@ export function Brambles({ x, y }: { x: number; y: number }) {
 /** Petals flung out where a player was bonked, `k` running from 0 to 1. */
 export function Puff({ x, y, seat, k }: { x: number; y: number; seat: number; k: number }) {
   const out = 18 + 46 * (1 - (1 - k) * (1 - k));
-  const size = 11 * (1 - k * 0.8);
+  const size = 9 * (1 - k * 0.8);
   return (
     <g transform={`translate(${x} ${y})`} pointerEvents="none">
       {k < 0.5 && (
@@ -270,8 +270,8 @@ export function Streak({
   const len = Math.hypot(bx - ax, by - ay);
   if (len < 4) return null;
   const turn = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
-  const w = 22 * k;
-  const tail = -30 * k;
+  const w = 16 * k;
+  const tail = -18 * k;
   return (
     <g
       data-streak={seat}
@@ -279,57 +279,61 @@ export function Streak({
       strokeLinejoin="round"
       strokeLinecap="round"
       pointerEvents="none"
+      opacity={0.85}
     >
       <path
         d={`M${tail} 0Q${len * 0.5} ${-w * 0.7} ${len} ${-w}A${w} ${w} 0 0 1 ${len} ${w}Q${len * 0.5} ${w * 0.7} ${tail} 0Z`}
         fill={seatColor(seat)}
         stroke="var(--z-ink)"
-        strokeWidth={4 * Math.max(0.4, k)}
+        strokeWidth={3 * Math.max(0.4, k)}
       />
       <path
         d={`M${tail * 0.3} 0Q${len * 0.6} ${-w * 0.45} ${len} ${-w * 0.4}V${w * 0.4}Q${len * 0.6} ${w * 0.45} ${tail * 0.3} 0Z`}
         fill="var(--z-paper)"
       />
       <path
-        d={`M${len * 0.15} -34H${len * 0.6}M${len * 0.35} 34H${len * 0.85}`}
+        d={`M${len * 0.2} -27H${len * 0.55}M${len * 0.4} 27H${len * 0.75}`}
         stroke="var(--z-ink)"
-        strokeWidth={4}
-        opacity={k}
+        strokeWidth={3}
+        opacity={k * 0.6}
       />
     </g>
   );
 }
 
-/** A pointed gust of wind ahead of a dashing player, drawn around (0, 0) facing +x. */
+/** A rounded gust of wind ahead of a dashing player, drawn around (0, 0) facing +x. */
 export function Gust({ seat, k }: { seat: number; k: number }) {
-  const tip = 64 + k * 14;
+  const tip = 52 + k * 8;
   return (
     <g data-gust strokeLinejoin="round" strokeLinecap="round">
       {[2, 1].map((n) => (
         <circle
           key={n}
-          cx={-n * 26}
+          cx={-n * 22}
           r={19 - n * 3}
           fill={seatColor(seat)}
-          stroke="var(--z-ink)"
-          strokeWidth={3}
-          opacity={0.7 - n * 0.22}
+          opacity={0.6 - n * 0.18}
         />
       ))}
       <path
-        d={`M-22 -40Q30 -40 ${tip} 0Q30 40 -22 40Q8 0 -22 -40Z`}
+        d={`M-14 -31Q${tip - 8} -33 ${tip} 0Q${tip - 8} 33 -14 31Q8 0 -14 -31Z`}
         fill="var(--z-hold)"
         stroke="var(--z-ink)"
-        strokeWidth={4.5}
+        strokeWidth={3.5}
       />
-      <path d={`M8 -30Q34 -22 ${tip - 14} 0`} fill="none" stroke="var(--z-paper)" strokeWidth={5} />
+      <path
+        d={`M10 -23Q${tip - 16} -20 ${tip - 9} -4`}
+        fill="none"
+        stroke="var(--z-paper)"
+        strokeWidth={4}
+      />
     </g>
   );
 }
 
-const STAR = Array.from({ length: 20 }, (_, i) => {
-  const a = (i / 20) * Math.PI * 2;
-  const r = i % 2 ? 24 : i % 4 ? 44 : 58;
+const STAR = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2;
+  const r = i % 2 ? 24 : i % 4 ? 36 : 42;
   return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
 }).join('L');
 
@@ -348,8 +352,8 @@ export function Zip({
   k: number;
 }) {
   const ease = 1 - (1 - k) * (1 - k);
-  const long = 70 + 50 * ease;
-  const w = 13 * (1 - k);
+  const long = 48 + 30 * ease;
+  const w = 9 * (1 - k);
   return (
     <g
       data-zip
@@ -361,9 +365,9 @@ export function Zip({
       {k < 0.55 && (
         <path
           d={`M${STAR}Z`}
-          transform={`scale(${0.7 + k * 1.4}) rotate(${k * 30})`}
+          transform={`scale(${0.7 + k}) rotate(${k * 20})`}
           fill="var(--z-hold)"
-          strokeWidth={4}
+          strokeWidth={3}
           opacity={1 - Math.max(0, k - 0.3) * 4}
         />
       )}
@@ -373,22 +377,22 @@ export function Zip({
           transform={`rotate(${a}) scale(${a > 0 ? 1 : 0.75})`}
           d={`M${-long} 0Q0 ${-w * 2} ${long} 0Q0 ${w * 2} ${-long} 0Z`}
           fill="var(--z-paper)"
-          strokeWidth={4.5 * (1 - k * 0.7)}
+          strokeWidth={3.5 * (1 - k * 0.7)}
         />
       ))}
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      {[0, 1, 2, 3, 4, 5].map((i) => {
         const side = i % 2 ? 1 : -1;
         const n = i >> 1;
         const size = 11 * (1 - k * 0.8);
         return (
           <ellipse
             key={i}
-            cx={-30 + n * 22 + ease * (30 + n * 14)}
-            cy={side * (14 + ease * (26 + ((n * 17) % 30)))}
+            cx={-24 + n * 22 + ease * (20 + n * 10)}
+            cy={side * (12 + ease * (20 + ((n * 13) % 20)))}
             rx={size}
             ry={size * 0.6}
             fill={n % 2 ? 'var(--z-paper)' : seatColor(seat)}
-            strokeWidth={3}
+            strokeWidth={2.5}
           />
         );
       })}
@@ -412,7 +416,7 @@ export function ZipMark({
 }) {
   const len = Math.hypot(bx - ax, by - ay);
   const turn = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
-  const d = 'M-8 -12L4 0L-8 12M6 -12L18 0L6 12';
+  const d = 'M-7 -10L3 0L-7 10M6 -10L16 0L6 10';
   return (
     <g
       data-zip-mark
@@ -421,8 +425,8 @@ export function ZipMark({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d={d} stroke="var(--z-ink)" strokeWidth={11} />
-      <path d={d} stroke={seatColor(seat)} strokeWidth={5} />
+      <path d={d} stroke="var(--z-ink)" strokeWidth={9} />
+      <path d={d} stroke={seatColor(seat)} strokeWidth={4} />
     </g>
   );
 }

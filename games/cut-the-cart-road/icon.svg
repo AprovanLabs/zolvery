@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Cut the Cart Road</title>
+  <path d="M28 200h76l-14-22 14-22H28z" fill="#ff9a62"/>
+  <path d="M228 200h-76l14-22-14-22h76z" fill="#ff9a62"/>
+  <path d="M44 178h28M184 178h28" fill="none" stroke-width="9"/>
+  <path d="M76 128V78l52-42 52 42v50z"/>
+  <path d="M58 90l70-60 70 60" fill="none"/>
+  <path d="M114 128V96h28v32z" fill="#111" stroke-width="10"/>
+  <path d="M128 150v-4M128 214v-4" fill="none" stroke-width="10"/>
+</svg>

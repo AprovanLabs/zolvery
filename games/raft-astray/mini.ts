@@ -29,6 +29,7 @@ const MARK: Record<Current, MiniMark> = { left: 'left', right: 'right', drift: '
 const WAY = ['left', 'right'];
 
 export default defineMini<View>({
+  preview: false,
   accent: 'sea',
   players: 4,
   watch: false,

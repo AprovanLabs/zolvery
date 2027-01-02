@@ -35,6 +35,11 @@
   fill: var(--z-c-fill);
   stroke: var(--z-c-fill);
 }
+/* The face beneath carries the color. */
+.z-cells.z-cells[data-map][data-look] > .z-cell[data-color],
+.z-cells.z-cells[data-map][data-look] > button.z-cell[data-color]:hover {
+  background: none;
+}
 .z-terr-face[data-own] {
   fill: color-mix(in srgb, var(--z-c-own) calc(50% + var(--z-bold, 0) * 50%), white);
   stroke: color-mix(in srgb, var(--z-c-own) calc(50% + var(--z-bold, 0) * 50%), white);

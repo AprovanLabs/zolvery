@@ -473,3 +473,34 @@ it('notifies only devices where friends lists are offered', async () => {
   expect(next.map((g) => g.to).sort()).toEqual(['browser', 'older', 'phone']);
   expect(next[0].webOnly).toBeUndefined();
 });
+
+it('reaches internal builds of the apps and leaves store builds out', async () => {
+  const inside = 'Zolvery/1.1 ZolveryApp/2 ZolveryChannel/internal';
+  flags.onAt(FRIENDS_FLAG, 'web', 'ios-internal', 'android-internal');
+  expect((await from('ios-internal/1.1', 'ann', '/friends', undefined, inside)).status).toBe(200);
+  expect((await from('android-internal', 'ann', '/friends')).status).toBe(200);
+  expect(
+    (await from('ios/1.1', 'ann', '/friends', undefined, 'Zolvery/1.1 ZolveryApp/2')).status,
+  ).toBe(404);
+  expect((await from('android', 'ann', '/friends')).status).toBe(404);
+  for (const c of ['web', 'android', 'ios/1.1'])
+    expect((await from(c, 'ann', '/privacy')).body.friendsOnWeb).toBe(true);
+  expect((await from('android-internal', 'ann', '/privacy')).body).toMatchObject({ friends: true });
+  expect((await from('android-internal', 'ann', '/privacy')).body.friendsOnWeb).toBeUndefined();
+
+  await device('bob', 'browser', 'web');
+  await device('bob', 'phone', 'ios/1.1', 'apns');
+  await device('bob', 'chrome', 'android');
+  await device('bob', 'store', 'android');
+  await from('ios-internal/1.1', 'phone', '/notifications', undefined, inside);
+  await from('android-internal', 'chrome', '/notifications');
+  await act('ann', 'bob', 'ask');
+  const first = await heard();
+  expect(first.map((g) => g.to).sort()).toEqual(['browser', 'chrome', 'phone']);
+  expect(first.filter((g) => g.webOnly).map((g) => g.to)).toEqual(['browser']);
+
+  // A device that moved to a store build stops hearing.
+  await from('android', 'chrome', '/notifications');
+  await act('cy', 'bob', 'ask');
+  expect((await heard()).map((g) => g.to).sort()).toEqual(['browser', 'phone']);
+});

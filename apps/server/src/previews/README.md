@@ -9,7 +9,7 @@ What messengers show for a shared link. See decisions [0051](../../../../docs/de
 - A table's preview carries a `MatchSummary` in `summary`. Its words and its picture both come from that.
 - Pictures live under `/preview/`. A game's picture is named by its version and a digest of its icon, and Zolvery's own by a digest of the picture, so a redrawn one gets a new address. `/preview/icon/` serves a game's square icon as a PNG under the same name. `/preview/tile/` serves the rounded icon tiles that [widgets](../../../../docs/widgets.md#icons) show, named by a digest of the tile. The build draws each game's tile and records its digest in the index, so listing games draws nothing. The server draws stock tiles, and a game's tile when the build left none. `BOARD_ART.tile` gives a tile's address. `/preview/site.png` always serves the current one. Every table and top place gets one drawn on request, named by what it shows. Pictures and summaries are cached and limited within `BUDGET.previews`. Past the limit for pictures the game's usual picture is sent, and a summary that is late or fails is left out. Summaries are kept in the shared `cache` from `core/shared.ts`. When the engine or the database is briefly unavailable, the next request asks for the summary again.
 
-Pictures keep color for meaning, as [decision 0071](../../../../docs/decisions/0071-fewer-accent-colors.md) asks of games: seat colors for players and whose turn it is, and gold for a win, a top place, a winning line, or the last move. Backgrounds, boards, and open seats stay neutral.
+Pictures keep color for meaning, as [decision 0071](../../../../docs/decisions/0071-fewer-accent-colors.md) asks of games: seat colors for players and whose turn it is, and gold for a win, a top place, a winning line, or the last move. Backgrounds, sketched boards, and open seats stay neutral. Mini views keep the colors they have in play.
 
 A table's card says whose turn it is or who won in a plain headline and lists players in open rows. Its top left corner, `BADGE_CORNER` in `draw.ts`, stays empty because Messages draws the app's badge over it. See [the decision](../../../../docs/decisions/2027-01-01-turn-status-in-chat.md).
 
@@ -47,6 +47,10 @@ export default defineSummary<View>((v, { result }) => ({
 `v` is what spectators see. Every field is optional, and [`summary.ts`](../../../../packages/kit/src/summary.ts) in the kit lists them. Without a `board` the picture shows the scores large. Without a summary it shows the players, the turn, and the result.
 
 The compiler carries the summary after the rules and runs it separately. The publish checks run it through a match, `m.summary(fn)` runs it in a test, and `previews.test.ts` draws every built-in game's summary.
+
+## Mini views
+
+A table's card draws one part of the game's [mini view](../../../../docs/mini-mode.md#link-previews) in place of the summary's `board` when the build found that it reads well. The build records the kind of part as `preview` in the index. `MATCHES.preview()` gets the summary and that part from the spectator's view in one run, and asks for the summary alone if that run fails. `layPreview()` lays the part out and `drawMarks()` paints it. The summary's board stands in whenever there is no part to draw. See [the decision](../../../../docs/decisions/2027-01-01-mini-views-in-previews.md).
 
 ## Text
 

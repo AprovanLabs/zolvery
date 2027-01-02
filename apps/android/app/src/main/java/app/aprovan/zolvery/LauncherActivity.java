@@ -219,7 +219,7 @@ public class LauncherActivity
 
     @Override
     protected Uri getLaunchingUrl() {
-        return Push.marked(this, marked(super.getLaunchingUrl()));
+        return AppLinks.channeled(Push.marked(this, marked(super.getLaunchingUrl())), AppLinks.internal(this));
     }
 
     /**

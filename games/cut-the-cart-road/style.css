@@ -1,0 +1,63 @@
+.cart {
+  --cr-lost: color-mix(in srgb, var(--z-bad) 45%, var(--z-paper));
+}
+.cart .z-terr-mark[data-mark] {
+  stroke-width: 0.05;
+}
+.cart .z-cells[data-map] > .z-cell[data-mark="cross"]::after {
+  width: max(14px, calc(var(--z-c) * 0.3));
+  color: var(--z-red);
+  opacity: 1;
+}
+.cart .z-cells[data-map] > .z-cell > .z-figure {
+  --z-fig: max(22px, calc(var(--z-c) * 0.46));
+}
+.cart .z-cells[data-map] > .z-cell > .cr-rider {
+  --z-t: max(26px, calc(var(--z-c) * 0.5));
+  position: relative;
+  z-index: 1;
+  translate: 0 0;
+}
+.cart .cr-rider > .z-chess-piece {
+  width: 92%;
+  height: 92%;
+}
+.cart .cr-rider .z-chess-body {
+  stroke-width: 7;
+}
+.cart .z-cells[data-map] > .cr-both > .cr-house {
+  --z-fig: max(18px, calc(var(--z-c) * 0.36));
+  position: absolute;
+  translate: calc(var(--z-fig) * -0.55) calc(var(--z-fig) * -0.4);
+}
+.cart .z-cells[data-map] > .cr-both > .cr-rider {
+  --z-t: max(24px, calc(var(--z-c) * 0.44));
+  translate: calc(var(--z-t) * 0.22) calc(var(--z-t) * 0.18);
+}
+.cart .z-cells[data-map] > .cr-high > * {
+  translate: 0 calc(var(--z-c) * 0.08);
+}
+/* Where a move can go. */
+.cart .z-cells[data-map] > .z-cell > * {
+  grid-area: 1 / 1;
+}
+.cart .cr-spot {
+  width: max(12px, calc(var(--z-c) * 0.2));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--z-paper);
+  box-shadow: inset 0 0 0 2px var(--z-ink);
+}
+.cart .cr-spot[data-ride] {
+  width: max(9px, calc(var(--z-c) * 0.15));
+  background: color-mix(in srgb, var(--z-ink) calc(55% + var(--z-bold, 0) * 45%), transparent);
+  box-shadow: 0 0 0 1.5px var(--z-paper);
+}
+.cart .cr-spot:has(+ .cr-house) {
+  width: max(30px, calc(var(--z-c) * 0.6));
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 0 0 2px var(--z-ink);
+}
+.cart .cr-spot:has(+ .cr-house) + .cr-house {
+  position: relative;
+}

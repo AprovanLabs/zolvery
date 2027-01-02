@@ -25,7 +25,7 @@ const ASIDE = new Set(
   `hint hints clue clues reveal pass skip next continue quit concede surrender forfeit resign
   fold undo reset restart shuffle repeat huh hmm umm okay yeah thanks sorry dunno idk`.split(/\s+/),
 );
-/** Everyday words that may be an answer or only talk. Said alone, they are asked about. */
+/** Everyday words that may be an answer or only talk. Said alone, they count as a guess. */
 const TALK = new Set(
   `back what sure why who how wow whoa oops cool nice great really pardon hello hey bye
   please maybe again done finish check show stuck hard easy never nothing`.split(/\s+/),

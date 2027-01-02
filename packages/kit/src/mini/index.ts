@@ -8,4 +8,5 @@ export * from './course';
 export * from './define';
 export * from './helpers';
 export * from './push';
+export { type MiniRaceMove, miniRaceFacts } from './racefacts';
 export type * from './types';

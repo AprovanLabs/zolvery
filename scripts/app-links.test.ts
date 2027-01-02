@@ -6,7 +6,12 @@ import {
   APP_LINKS,
   APP_PAGES,
   BILLING_TERMS_PATH,
+  BUILD_MARK,
+  CLIENT_HEADER,
+  clientText,
   FCM,
+  INTERNAL_AGENT,
+  INTERNAL_CHANNEL,
   PLANS_PATH,
   PUSH_LINK,
   SHELL_PARAM,
@@ -99,4 +104,33 @@ it('hands approvals for notifications to the Android app', () => {
   expect(push).toContain(`CLAIM = "${PUSH_LINK.claimPath}"`);
   expect(push).toContain(`MARK = "${PUSH_LINK.mark}", HOST = "${hosts[0]}"`);
   expect(push).toContain(`"${FCM}"`);
+});
+
+it('marks only internal builds of the apps with their channel', () => {
+  const read = (f: string) => readFileSync(f, 'utf8');
+  expect(java('AppLinks')).toContain(
+    `BUILD_MARK = "${BUILD_MARK}", INTERNAL = "${INTERNAL_CHANNEL}"`,
+  );
+  const client = clientText({ platform: 'android', channel: INTERNAL_CHANNEL });
+  expect(java('WidgetApi')).toContain(
+    `CLIENT_HEADER = "${CLIENT_HEADER}", INTERNAL_CLIENT = "${client}"`,
+  );
+  const gradle = read('apps/android/app/build.gradle');
+  expect(gradle.match(/"internalChannel", "true"/g)).toHaveLength(1);
+  expect(gradle).toMatch(/internal \{[^}]*"internalChannel", "true"/);
+  expect(
+    globSync('apps/android/app/src/**/*.xml').filter((f) => read(f).includes('internalChannel')),
+  ).toEqual([]);
+  expect(read('.github/workflows/android.yml')).toContain("inputs.build_type || 'both'");
+
+  expect(read('apps/ios/Shared/Site.swift')).toContain(`" ${INTERNAL_AGENT}"`);
+  // Only the archive for an internal upload gets the key.
+  const named = globSync([
+    'apps/ios/**/*.{plist,yml,sh,entitlements,xcconfig}',
+    '.github/workflows/*',
+  ]).filter((f) => read(f).includes('ZolveryChannel'));
+  expect(named).toEqual(['apps/ios/scripts/archive.sh']);
+  expect(read('apps/ios/scripts/release.sh')).toContain(
+    '<key>testFlightInternalTestingOnly</key><$internal/>',
+  );
 });

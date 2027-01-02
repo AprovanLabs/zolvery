@@ -166,6 +166,43 @@ test.describe('voice control', () => {
     await expect(pill()).toBeVisible();
   });
 
+  test('plays a single guess after a longer countdown @phone', async () => {
+    await microphone();
+    let want = /e4/i;
+    await page.route('**/api/voice/decide', (r) => {
+      const { choices } = r.request().postDataJSON() as { choices: string[] };
+      const i = choices.findIndex((c) => want.test(c));
+      return r.fulfill({ json: { kind: 'ask', options: [i] } });
+    });
+    await open('/play/chess?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    const arc = pill().locator('.voice-arc [data-run]');
+
+    await say('something else entirely');
+    await expect(pill()).toContainText('e4?');
+    await expect(arc).toHaveAttribute('style', /3000ms/);
+    await expect(page.locator('.voice-mark').first()).toBeVisible();
+    await apart().toBe(true);
+    expect(await fits(page)).toBe(true);
+    await pill().getByRole('button', { name: 'Cancel' }).click();
+    await expect(pill()).toContainText('Cancelled');
+    await expect(sq('e2')).toHaveAccessibleName('e2, white pawn');
+
+    await say('something else entirely');
+    await expect(pill()).toContainText('e4?');
+    await expect(sq('e4')).toHaveAccessibleName('e4, white pawn', { timeout: 8000 });
+    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
+      timeout: 15_000,
+    });
+
+    want = /a3/i;
+    await say('something else entirely');
+    await expect(pill()).toContainText('a3?');
+    await pill().getByRole('button', { name: 'Play' }).click();
+    await expect(sq('a3')).toHaveAccessibleName('a3, white pawn', { timeout: 2000 });
+  });
+
   test('lets background talk pass @phone', async () => {
     await microphone();
     let asked = 0;
@@ -216,6 +253,73 @@ test.describe('voice control', () => {
     await say('move my pawn to d4');
     await expect(sq('d4')).toHaveAccessibleName('d4, white pawn');
     expect(asked).toBe(before + 1);
+  });
+
+  test('turns off from a hold on the pill @phone', async ({ hasTouch }) => {
+    await microphone();
+    await page.addInitScript(() => {
+      if (window === top) localStorage.setItem('zolvery.voice', '{"wait":0}');
+    });
+    await open('/play/chess?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    const off = pill().getByRole('button', { name: 'Turn off voice control' });
+    const mic = () => page.evaluate(() => (window as any).__mic);
+    const hold = async () => {
+      await pill().hover();
+      const b = (await pill().boundingBox())!;
+      const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      const touch = hasTouch ? await context.newCDPSession(page) : null;
+      if (touch)
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+      else {
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.down();
+      }
+      await expect(off).toBeVisible();
+      if (touch)
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      else await page.mouse.up();
+      // Letting go presses nothing in the menu.
+      await page.waitForTimeout(300);
+      await expect(off).toBeVisible();
+    };
+
+    await hold();
+    expect(await mic()).toBe(false);
+    expect(await fits(page)).toBe(true);
+    await apart().toBe(true);
+    await pill().getByRole('button', { name: 'Close' }).click();
+    await expect(pill()).toHaveText('Listening');
+
+    // A waiting move is dropped, and a tap elsewhere closes the menu.
+    await say('move my pawn to e4');
+    await expect(pill()).toHaveAttribute('data-kind', 'go');
+    await pill().locator('.voice-text').click({ button: 'right' });
+    await expect(off).toBeVisible();
+    await page.locator('iframe').click({ position: { x: 5, y: 5 } });
+    await expect(pill()).toHaveText('Listening');
+    await expect(sq('e2')).toHaveAccessibleName('e2, white pawn');
+
+    // A tap still pauses, and closing the menu leaves it paused.
+    await pill().getByRole('button').click();
+    await expect(pill()).toHaveText('Tap to talk');
+    await pill().getByRole('button').focus();
+    await page.keyboard.press('Shift+F10');
+    await expect(off).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(pill()).toHaveText('Tap to talk');
+    await expect(pill().getByRole('button')).toBeFocused();
+
+    await hold();
+    await off.click();
+    await expect(pill()).toHaveCount(0);
+    await expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+    await expect
+      .poll(async () => (await (await page.request.get('/api/voice')).json()).on)
+      .toBe(false);
+    await toggle().click();
+    await expect(pill()).toBeVisible();
   });
 
   test('keeps the microphone open through a restart @phone', async () => {
@@ -532,7 +636,16 @@ test.describe('voice control', () => {
     await apart().toBe(true);
     await say('cancel');
     await expect(pill()).toContainText('Cancelled');
-    await say('play a hint move');
+    // A guess at it waits for a yes too.
+    await page.route('**/api/voice/decide', (r) => {
+      const { choices } = r.request().postDataJSON() as { choices: string[] };
+      return r.fulfill({
+        json: { kind: 'ask', options: [choices.findIndex((c) => /hint/i.test(c))] },
+      });
+    });
+    await say('something else entirely');
+    await expect(pill()).toContainText("A hint takes this solve off today's leaderboard");
+    await expect(pill().locator('.voice-arc [data-run]')).toHaveCount(0);
     const sent = page.waitForResponse((r) => /\/api\/matches\/.+\/moves/.test(r.url()));
     await pill().getByRole('button', { name: 'Play' }).click();
     expect((await sent).ok()).toBe(true);

@@ -3,7 +3,14 @@ import type { IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { type Actor, CLIENT_HEADER, GUEST, profilePath, readClient } from 'zolvery/platform';
+import {
+  type Actor,
+  CLIENT_HEADER,
+  clientText,
+  GUEST,
+  profilePath,
+  readClient,
+} from 'zolvery/platform';
 import { auth, signIn } from '../auth/testing';
 import { clientOf } from '../core/http';
 import { testServer } from '../core/testing';
@@ -452,6 +459,57 @@ it('tells clients apart', () => {
   expect(of('ios/1.3', 'Mobile/15E148 ZolveryApp/2')).toEqual({ platform: 'ios', version: '1.3' });
   expect(of('other', 'Mobile/15E148 ZolveryApp/2')).toEqual({ platform: 'other' });
   expect(of('web', 'Zolvery/0.1')).toEqual({ platform: 'other' });
+
+  const channel = 'internal';
+  const inside = 'Zolvery/1.1 ZolveryApp/2 ZolveryChannel/internal';
+  expect(of('android-internal')).toEqual({ platform: 'android', channel });
+  expect(of(undefined, inside)).toEqual({ platform: 'ios', version: '1.1', channel });
+  expect(
+    of('ios/1.1', 'Mobile/15E148 ZolveryApp/2 ZolveryChannel/internal ZolveryHandoff/1'),
+  ).toEqual({
+    platform: 'ios',
+    version: '1.1',
+    channel,
+  });
+  expect(of('other', inside)).toEqual({ platform: 'other' });
+  // Only the iOS app's own user agent names its channel.
+  expect(of('ios-internal/1.1', 'Mobile/15E148 ZolveryApp/2')).toEqual({
+    platform: 'ios',
+    version: '1.1',
+  });
+  expect(of('ios-internal')).toEqual({ platform: 'ios' });
+  expect(of('web-internal')).toEqual({ platform: 'other' });
+  expect(of('android-beta')).toEqual({ platform: 'other' });
+  expect(clientText({ platform: 'ios', version: '1.1', channel })).toBe('ios-internal/1.1');
+});
+
+it('limits a flag to internal builds of the apps', async () => {
+  const W: FlagName = 'zolvery-friends';
+  const r = remote();
+  r.rules.set(W, { rule: within(ALL, ['web', 'ios-internal', 'android-internal']) });
+  const s = await boot({ source: r.source });
+  const ann = await signIn(s, 'ann');
+  const at = (c: string) => s.flags.on(W, s.flags.subject(ann.actor, readClient(c)));
+  expect(
+    ['web', 'ios-internal/1.1', 'android-internal', 'ios/1.1', 'android', 'other'].map(at),
+  ).toEqual([true, true, true, false, false, false]);
+  const seen = async (agent: string) =>
+    (await s.call('/api/session', undefined, { ...ann.headers, 'user-agent': agent })).body.flags;
+  expect(await seen('Zolvery/1.1 ZolveryApp/2 ZolveryChannel/internal')).toEqual([W]);
+  expect(await seen('Zolvery/1.1 ZolveryApp/2')).toBeUndefined();
+  // The public still gets it on the website alone.
+  expect(s.flags.webOnly(W)).toBe(true);
+  expect(s.flags.webOnly(W, readClient('web'))).toBe(true);
+  expect(s.flags.webOnly(W, readClient('android'))).toBe(true);
+  expect(s.flags.webOnly(W, readClient('android-internal'))).toBe(false);
+
+  r.rules.set(W, { rule: within(ALL, ['ios@1.2']) });
+  await s.poll();
+  expect(at('ios-internal/1.2')).toBe(true);
+  expect(at('ios-internal/1.1')).toBe(false);
+  expect([...devFlags(`${W}:web+ios-internal@1.2`, [W])]).toEqual([
+    [W, { mode: 'all', platforms: ['ios-internal@1.2', 'web'] }],
+  ]);
 });
 
 it('limits a flag to the places it declares or its rule names', async () => {
@@ -501,6 +559,9 @@ it('limits a flag to the places it declares or its rule names', async () => {
 it('reads platforms from PostHog definitions', () => {
   const on = (...v: string[]) => is('flag_platform', v);
   const mods = is('flag_group', MODS);
+  expect(readFlag(def([set([on('web', 'ios-internal', 'Android-Internal')])]))).toEqual({
+    rule: { mode: 'all', platforms: ['android-internal', 'ios-internal', 'web'] },
+  });
   expect(readFlag(def([set([on('web', 'IOS@1.2')])]))).toEqual({
     rule: { mode: 'all', platforms: ['ios@1.2', 'web'] },
   });
@@ -512,6 +573,8 @@ it('reads platforms from PostHog definitions', () => {
     [set([on()])],
     [set([on('web@1')])],
     [set([on('ios@soon')])],
+    [set([on('web-internal')])],
+    [set([on('ios-beta')])],
     [set([on('web'), on('ios')])],
     [set([mods, on('web')]), set([is('flag_account', 'a')])],
     [set([on('web')]), set([mods, on('ios')])],

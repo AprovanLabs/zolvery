@@ -27,6 +27,7 @@ import {
   LISTING_FILE,
   PRERENDERED_FILE,
   playerContentProblem,
+  playerContentWithin,
   readListing,
   resolvePreset,
 } from 'zolvery/platform';
@@ -38,6 +39,8 @@ import {
   loaderOf,
   type MiniListing,
   miniListing,
+  type PreviewKind,
+  tryPreview,
 } from 'zolvery/runtime';
 import { type Feature, order } from '../apps/server/src/core/app';
 import { type BuiltGame, contentDigest, rulesDigest } from '../apps/server/src/core/catalog';
@@ -202,18 +205,23 @@ async function buildGames() {
     .update(await readFile('pnpm-lock.yaml'))
     .update(process.versions.node)
     .digest('hex');
-  const cached: string[] | { passed: string[]; mini: Record<string, MiniListing> } = await readFile(
+  type Verdicts = Record<string, PreviewKind | null>;
+  const cached:
+    | string[]
+    | { passed: string[]; mini: Record<string, MiniListing>; preview?: Verdicts } = await readFile(
     passedFile,
     'utf8',
   ).then(JSON.parse, () => []);
   const before = new Set<string>(Array.isArray(cached) ? cached : cached.passed);
   const known = Array.isArray(cached) ? {} : cached.mini;
+  const judged: Verdicts = (Array.isArray(cached) ? {} : cached.preview) ?? {};
   const passed: string[] = [];
   const minis: Record<string, MiniListing> = {};
-  const save = async (keys: Iterable<string>, mini = minis) => {
+  const verdicts: Verdicts = {};
+  const save = async (keys: Iterable<string>, mini = minis, preview = verdicts) => {
     if (!checking) return;
     await mkdir(dirname(passedFile), { recursive: true });
-    await writeFile(passedFile, JSON.stringify({ passed: [...new Set(keys)], mini }));
+    await writeFile(passedFile, JSON.stringify({ passed: [...new Set(keys)], mini, preview }));
   };
 
   const buildOne = async (slug: string, rules: Checker): Promise<BuiltGame> => {
@@ -269,6 +277,24 @@ async function buildGames() {
         }));
       minis[key] = mini;
     }
+    let preview: PreviewKind | null = null;
+    if (
+      !mini?.voiceOnly &&
+      (hasMini(g.rules) || hasWidget(g.rules)) &&
+      playerContentWithin({ ownerId: null, playerContent: listed?.playerContent }, 'limited')
+    ) {
+      preview =
+        judged[key] !== undefined
+          ? judged[key]
+          : await tryPreview(rules.rules(g.rules, kept ? loaderOf(data) : undefined), g.manifest, {
+              stop: spentSince(rules, 20_000),
+            }).then(
+              (t) => t.kind ?? null,
+              // A game that can't be tried here keeps its summary's card.
+              () => null,
+            );
+      verdicts[key] = preview;
+    }
     const dir = join(out, g.version);
     await mkdir(dir);
     await writeFile(join(dir, 'rules.js'), g.rules);
@@ -322,6 +348,7 @@ async function buildGames() {
       guide: g.guide,
       earlierRules: rulesDigest(g.earlier!),
       ...(mini ? { mini } : {}),
+      ...(preview ? { preview } : {}),
       ...(tile ? { tile } : {}),
       ...(kept ? { data: true as const } : {}),
       ...(listed && hasMeta(listed.meta) ? { meta: listed.meta } : {}),
@@ -354,7 +381,7 @@ async function buildGames() {
       }),
     );
   } catch (e) {
-    await save([...before, ...passed], { ...known, ...minis });
+    await save([...before, ...passed], { ...known, ...minis }, { ...judged, ...verdicts });
     throw e;
   } finally {
     for (const w of workers) w.close();

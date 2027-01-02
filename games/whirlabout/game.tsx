@@ -177,7 +177,7 @@ function Figure({
             <g>
               <Gust seat={i} k={p.dash / DASH} />
               {has && (
-                <g transform="translate(44 0)">
+                <g transform="translate(38 0)">
                   <Whirl fill={seatColor(i)} scale={size * 0.85} turn={s.t * 40} />
                 </g>
               )}
@@ -407,8 +407,18 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         overlay={(v) => {
           const [w, h] = v.size ?? [W, H];
           const [mx, my] = mine ? v.at(mine.x, mine.y) : [0, 0];
-          const beside = my > h - 110;
-          const away = mx > w / 2 ? -1 : 1;
+          // Keep the timer clear of a note that sits below its spot near the top edge.
+          const [nx, ny] = note && noted ? v.at(noted.x, noted.y) : [0, h];
+          const crowded = ny < 100 && Math.abs(nx - mx) < 140 && Math.abs(ny - my) < 100;
+          const beside = my > h - 110 || crowded;
+          const away =
+            crowded && Math.abs(nx - mx) > 8 && mx > 110 && mx < w - 110
+              ? mx > nx
+                ? 1
+                : -1
+              : mx > w / 2
+                ? -1
+                : 1;
           return (
             <g>
               {s.gifts.at.map(

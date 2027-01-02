@@ -90,8 +90,8 @@ async function signIn(p: Page, code: string, name = code) {
  * Opens the app as a signed-in person, or as a guest when `name` is null.
  * `maker` invites them to the AI builder. `clock` installs the virtual clock for `film()`.
  * `touch` acts as a phone. `phone` (a name in kit/phones.mjs) opens the site as that device's app does,
- * with only the games the phone apps offer, less any slugs in `hide` and with the slugs in `first`
- * leading the list. `root` opens it as the catalog at the root of the iOS app's Games tab.
+ * with only the games the phone apps offer. Any page leaves out the slugs in `hide` and lets the slugs in `first`
+ * lead the list. `root` opens it as the catalog at the root of the iOS app's Games tab.
  * `left` sets the minutes left before the next daily games, and `day` the date that picks what home features.
  * `native` opens a window of its own at a true scale, for filming the whole page.
  * With `phone`, `day` may be a function that chooses the date from the games listed.
@@ -130,12 +130,11 @@ export async function person(name: string | null, o: any = {}) {
     const now = Date.now; Date.now = () => now() + shift;
   }, periodEnd('day', Date.now())! - Date.now() - o.left * 60000);
   let day = o.day;
-  if (o.phone) {
-    const offered = await offeredGames();
-    for (const slug of o.hide ?? []) offered.delete(slug);
+  if (o.phone || o.hide || o.first) {
+    const offered = o.phone ? await offeredGames() : null, hidden = new Set<string>(o.hide ?? []);
     const listed = (all: any[]) => {
       const rank = (g: any) => { const i = (o.first ?? []).indexOf(g.slug); return i < 0 ? Infinity : i; };
-      const list = all.filter((g: any) => offered.has(g.slug));
+      const list = all.filter((g: any) => !hidden.has(g.slug) && (!offered || offered.has(g.slug)));
       if (o.first) list.sort((a: any, b: any) => rank(a) - rank(b) || 0);
       return list;
     };
@@ -144,6 +143,8 @@ export async function person(name: string | null, o: any = {}) {
       const res = await r.fetch();
       await r.fulfill({ response: res, json: listed(await res.json()) });
     });
+  }
+  if (o.phone) {
     if (shell === 'ios') await ctx.addInitScript({ content: iosBridge(APP, !!o.root) });
     else {
       // Android's share sheet, which takes a link and closes.

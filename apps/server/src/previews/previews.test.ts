@@ -17,6 +17,7 @@ import {
   turnPath,
   WIDGET_CONTRACT,
 } from 'zolvery/platform';
+import { ExecError, type Mini, miniPreview, runMini } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { BOARDS } from '../boards/service';
 import { defineFeature, PLAYERS } from '../core/app';
@@ -236,6 +237,64 @@ it('asks for a summary again after the database was out of reach', async () => {
   await t.move('ann', x);
   const m = a.app.services.get(MATCHES);
   vi.spyOn(m, 'summarize').mockRejectedValueOnce(new StoreError('unavailable', 'away'));
+  expect((await preview(`/t/${x.id}`)).description).not.toContain('1 played');
+  expect((await preview(`/t/${x.id}`)).description).toContain('1 played');
+});
+
+const rolled: Mini = {
+  view: (v, ctx) => {
+    seen.push({ ...v, watching: ctx.watching });
+    return { parts: [{ dice: { dice: v.n[0] > 1 ? [] : [2, 3, 5] } }] };
+  },
+};
+
+it("draws the part of a game's mini view that the build chose", async () => {
+  const g = await a.publish('rally', rally, summary, undefined, rolled);
+  g.ownerId = null;
+  g.playerContent = {};
+  const x = await t.started();
+  const plain = await preview(`/t/${x.id}`);
+  const before = await picture(plain.image.url);
+
+  a.app.catalog.preview = (v) => (v === g.version ? 'dice' : undefined);
+  await t.move('ann', x);
+  seen = [];
+  const p = await preview(`/t/${x.id}`);
+  expect(p.description).toBe('Ann 1–0 Bob · 1 played');
+  expect(seen).toEqual([
+    { n: [1, 0], mine: null },
+    { n: [1, 0], mine: null, watching: true },
+  ]);
+  const drawn = await picture(p.image.url);
+  expect(drawn.equals(before)).toBe(false);
+
+  // Games where players write freely keep the summary's board.
+  g.playerContent = { words: 'free' };
+  const kept = await preview(`/t/${x.id}`);
+  expect(kept.image.url).not.toBe(p.image.url);
+  expect((await picture(kept.image.url)).equals(drawn)).toBe(false);
+  g.playerContent = {};
+  expect((await preview(`/t/${x.id}`)).image.url).toBe(p.image.url);
+
+  // With nothing to draw, the summary's board stands in.
+  await t.move('bob', x);
+  await t.move('ann', x);
+  const empty = await preview(`/t/${x.id}`);
+  await picture(empty.image.url);
+  a.app.catalog.preview = undefined;
+  expect((await preview(`/t/${x.id}`)).image.url).toBe(empty.image.url);
+});
+
+it('asks for a mini view again when the rules were busy', async () => {
+  const g = await a.publish('rally', rally, summary, undefined, rolled);
+  g.ownerId = null;
+  g.playerContent = {};
+  a.app.catalog.preview = () => 'dice';
+  const x = await t.started();
+  await t.move('ann', x);
+  vi.spyOn(a.app.services.get(MATCHES), 'preview').mockRejectedValueOnce(
+    new ExecError('busy', 'Busy'),
+  );
   expect((await preview(`/t/${x.id}`)).description).not.toContain('1 played');
   expect((await preview(`/t/${x.id}`)).description).toContain('1 played');
 });
@@ -755,6 +814,40 @@ it('draws every layout', () => {
     expect(faced.equals(png)).toBe(s.players.length === 0);
     expect(faced.length).toBeLessThan(300_000);
   }
+});
+
+it('draws mini views in both layouts', async () => {
+  const m = await play(rally, { daily: false, seats: 2 });
+  const view = (rows: number, cols: number, n: number) => {
+    const cells = Array.from({ length: rows * cols }, (_, i) => ({ piece: { seat: i % 2 } }));
+    const sides = [{ tone: 'dark' as const }, { tone: 'light' as const }];
+    const shown = runMini(
+      {
+        view: () => ({
+          parts: [{ grid: { rows, cols, cells } }],
+          sides: n === 2 ? sides : undefined,
+        }),
+      },
+      m.match,
+      null,
+      0,
+      { watching: true },
+    );
+    return miniPreview(shown, n, true)!;
+  };
+  const art = new Uint8Array(ICON_SIDE ** 2 * 3);
+  for (const [s, v] of [
+    [table(2), view(6, 6, 2)],
+    [over(2, [0]), view(2, 8, 2)],
+    [table(8), view(2, 8, 8)],
+  ] as const) {
+    const png = drawSummary(s, v, art);
+    expect(size(png)).toEqual([1200, 630]);
+    expect(cornerClear(png)).toBe(true);
+    expect(png.length).toBeLessThan(300_000);
+    expect(png.equals(drawSummary(s, null, art))).toBe(false);
+  }
+  expect(view(2, 8, 2).wide).toBe(true);
 });
 
 it('loads a few profile pictures, the sender first', () => {

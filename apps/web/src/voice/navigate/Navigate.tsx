@@ -80,6 +80,7 @@ export function Setting() {
             <li>“Search for chess”, “open settings”, and “go back” work anywhere.</li>
             <li>“Show numbers” labels everything you can choose.</li>
             <li>“Cancel” stops a command and “stop listening” pauses the microphone.</li>
+            <li>Press and hold the bar at the bottom to turn it off.</li>
           </ul>
         </Consent>
       )}
@@ -357,7 +358,13 @@ function Live({
         data-nav={modal ? 'dialog' : split ? 'match' : 'page'}
         data-typed={typed || undefined}
       >
-        <Docked control={control} face={face} typed={typed} what="command">
+        <Docked
+          control={control}
+          face={face}
+          typed={typed}
+          what="command"
+          both={lent ? carry : undefined}
+        >
           <Marks control={control} dock={dock} over={over} />
         </Docked>
       </section>,

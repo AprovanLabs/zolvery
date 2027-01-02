@@ -41,18 +41,32 @@ A flag that declares `platforms` in `contract.ts` reaches only those places. `zo
 
 Without a `flag_platform` condition they stay there. To change where such a flag reaches, add one `flag_platform` condition to every condition set, with the same values in each. Alone in a set it means everyone in those places. Beside `flag_account` or `flag_group` it limits that set.
 
-| `flag_platform` | Reaches                                |
-| --------------- | -------------------------------------- |
-| `web`           | The website in an ordinary browser     |
-| `ios`           | The iOS app                            |
-| `android`       | The Android app                        |
-| `ios@1.2`       | That release of the app and later ones |
+| `flag_platform`    | Reaches                                       |
+| ------------------ | --------------------------------------------- |
+| `web`              | The website in an ordinary browser            |
+| `ios`              | Every build of the iOS app                    |
+| `android`          | Every build of the Android app                |
+| `ios@1.2`          | That release of the app and later ones        |
+| `ios-internal`     | Internal test builds of the iOS app alone     |
+| `android-internal` | Internal test builds of the Android app alone |
+| `ios-internal@1.2` | Internal test builds from that release on     |
 
 The Android app reports no release, so `android@…` reaches nobody there yet. Other flags refuse `flag_platform`, because their owners don't ask with a client.
 
 The web app sends `x-zolvery-client` with every API request. `clientIn()` in `apps/web/src/app/shell.ts` decides it and `clientOf()` in `core/http.ts` reads it. Embeds, widgets, chat, and callers that send nothing are `other` and get none of these flags. Callers can claim any client, so never rely on this to protect anything.
 
-Owners ask with the request: `flags.on(FLAG, flags.subject(actor, req))`, which fits `shown` as `(actor, req) => …`. Without a client `on` is false. Use `granted` for background work and for judging other players. `everyone` and `anyone` ignore platforms too. `webOnly` says whether the flag reaches the website alone, as the privacy policy tells. Give notifications `reaches` and `webOnly` so they follow the same limits.
+Owners ask with the request: `flags.on(FLAG, flags.subject(actor, req))`, which fits `shown` as `(actor, req) => …`. Without a client `on` is false. Use `granted` for background work and for judging other players. `everyone` and `anyone` ignore platforms too. `webOnly` says whether the public gets the flag on the website alone, as the privacy policy tells. Give notifications `reaches` and `webOnly` so they follow the same limits.
+
+### Internal builds
+
+To try a flag in the apps before the stores have it, give it `flag_platform` equals `web`, `ios-internal`, and `android-internal`. Keep `web` in the list, because the condition replaces the flag's usual places. See [the decision](../../../../docs/decisions/2027-01-01-internal-build-flags.md).
+
+Only builds cut for internal testing carry the `internal` channel:
+
+- iOS: `apps/ios/scripts/release.sh --xcode --internal --yes`, or the **iOS** workflow with upload and internal checked. The same option locks the upload to internal TestFlight testing. The app adds `ZolveryChannel/internal` to its user agents, and the server takes an iOS channel from there alone.
+- Android: the **Android** workflow with `build_type` set to `internal`. The app adds `channel=internal` to every address it opens and names `android-internal` when it links notifications. Google Play lets anyone with access promote that bundle, so never promote it.
+
+Builds without the channel, including every one cut before it existed, stay out. While only internal builds of the apps are added, `webOnly` stays true for everyone except readers in those builds. Notifications reach those builds' devices with the usual link. To release to everyone, replace the values with `ios` and `android`.
 
 ## Source
 

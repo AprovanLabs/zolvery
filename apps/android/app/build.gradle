@@ -153,6 +153,9 @@ android {
         resValue "bool", "enableSiteSettingsShortcut", twaManifest.enableSiteSettingsShortcut
         resValue "string", "orientation", twaManifest.orientation
 
+        // Only the internal build type asks the site for features under internal test.
+        resValue "bool", "internalChannel", "false"
+
     }
     signingConfigs {
         if (keystore) {
@@ -171,6 +174,16 @@ android {
                 signingConfig signingConfigs.release
             }
         }
+        // A release build for Play's internal testing track alone. See README.md.
+        internal {
+            initWith release
+            matchingFallbacks = ['release']
+            versionNameSuffix '-internal'
+            resValue "bool", "internalChannel", "true"
+        }
+    }
+    sourceSets {
+        internal.java.srcDirs += 'src/release/java'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
@@ -192,7 +205,7 @@ android {
     }
 }
 
-tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+tasks.matching { it.name == 'preReleaseBuild' || it.name == 'preInternalBuild' }.configureEach {
     doFirst {
         if (debugHost) throw new GradleException('ANDROID_HOST is only for debug builds')
         if (debugWidgets) throw new GradleException('ANDROID_WIDGET_ORIGIN is only for debug builds')

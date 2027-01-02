@@ -314,6 +314,21 @@ describe('linking an app', () => {
     expect(p.open(sent[0].message.data.sealed).kind).toBe('started');
   });
 
+  it('keeps the build channel of the app that claims', async () => {
+    const p = phone();
+    const inside = (o: object) =>
+      a.call('/api/notifications/claim', o, { 'x-zolvery-client': 'android-internal' });
+    const held = async () =>
+      (await a.app.store.get<{ client: string }>('SELECT client FROM push_devices'))?.client;
+    const { code } = await link('ann', { challenge: p.challenge });
+    expect((await inside({ verifier: p.verifier, code, ...p.device })).body.on).toBe(true);
+    expect(await held()).toBe('android-internal');
+    await claim({ verifier: p.verifier, ...p.device });
+    expect(await held()).toBe('android');
+    await inside({ verifier: p.verifier, ...p.device });
+    expect(await held()).toBe('android-internal');
+  });
+
   it('refuses other devices, refusals, and ended sessions', async () => {
     const p = phone();
     const q = phone('d'.repeat(22));

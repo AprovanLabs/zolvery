@@ -333,11 +333,102 @@ it('shows why a move waits for a yes, even when tapped', async () => {
   const t = await start(buttons, { say: async (x) => void said.push(x), linger: 450 });
   t.will({ kind: 'ask', options: [2] });
   await t.say('I quit');
-  t.c.choose(0);
   expect(t.c.get()).toMatchObject({ kind: 'go', ms: 0, caution: 'Gives up this game' });
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(t.last()).toBe('');
   expect(said.at(-1)).toBe('Resign? Gives up this game. Say yes or cancel.');
   await t.say('yes');
   expect(t.last()).toBe('"c"');
+});
+
+it('plays a single guess after twice the countdown', async () => {
+  const t = await start();
+  t.will({ kind: 'ask', options: [1], icon: 'score' });
+  await t.say('keep them');
+  expect(t.c.get()).toEqual({
+    kind: 'go',
+    label: 'Bank',
+    heard: 'keep them',
+    icon: 'score',
+    ms: 3000,
+    guess: true,
+  });
+  expect(t.c.aim()).toMatchObject({ ask: false, list: [{ label: 'Bank' }] });
+  await t.say('cancel');
+  expect(t.c.get()).toMatchObject({ kind: 'note', label: 'Cancelled' });
+  await t.say('keep them');
+  t.c.cancel();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(t.last()).toBe('');
+  await t.say('keep them');
+  await vi.advanceTimersByTimeAsync(2900);
+  expect(t.last()).toBe('');
+  await vi.advanceTimersByTimeAsync(200);
+  expect(t.last()).toBe('"b"');
+  for (const yes of ['yes', 'the first one', 'bank']) {
+    const u = await start();
+    u.will({ kind: 'ask', options: [1] });
+    await u.say('keep them');
+    await u.say(yes);
+    expect(u.last()).toBe('"b"');
+  }
+});
+
+it('follows the chosen wait with a single guess', async () => {
+  const said: string[] = [];
+  const t = await start(buttons, { wait: () => 3000, say: async (x) => void said.push(x) });
+  t.will({ kind: 'ask', options: [0] });
+  await t.say('do the thing');
+  expect(t.c.get()).toMatchObject({ kind: 'go', ms: 6000, guess: true });
+  expect(said).toEqual(['Roll?']);
+
+  const u = await start(buttons, { wait: () => 0 });
+  u.will({ kind: 'ask', options: [0] });
+  await u.say('do the thing');
+  expect(u.c.get()).toMatchObject({ kind: 'ask', title: 'Did you mean this?', options: ['Roll'] });
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(u.last()).toBe('');
+  u.c.choose(0);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(u.last()).toBe('"a"');
+});
+
+it('counts down before a guessed step or command for the app', async () => {
+  const t = await start({
+    parts: [
+      {
+        choices: {
+          items: [{ id: 'p', label: 'Pass' }],
+          range: { min: 0, max: 500, step: 5, label: 'Bid {n}', move: ['go', MINI_INPUT] },
+        },
+      },
+    ],
+    moves: [{ to: 'choices:p', move: ['go', 'p'] }],
+  });
+  t.will({ kind: 'ask', options: [1] });
+  await t.say('I want to make an offer');
+  expect(t.c.get()).toMatchObject({ kind: 'go', ms: 3000, guess: true });
+  await vi.advanceTimersByTimeAsync(3100);
+  expect(t.c.get()).toMatchObject({ label: 'Say a number from 0 to 500' });
+
+  let went = 0;
+  const home = {
+    label: 'Open Hearts',
+    text: 'Open Hearts',
+    icon: 'right' as const,
+    names: [],
+    run: async () => {
+      went++;
+      return { ok: true as const };
+    },
+  };
+  const u = await start(buttons, {
+    outside: (h) => (h === 'open hearts' ? { ask: [home] } : null),
+  });
+  await u.say('open hearts');
+  expect(u.c.get()).toMatchObject({ kind: 'go', label: 'Open Hearts', ms: 3000, guess: true });
+  await vi.advanceTimersByTimeAsync(3100);
+  expect(went).toBe(1);
 });
 
 it('enters a word said beside other moves', async () => {
@@ -843,7 +934,10 @@ it('steps between clues and asks about doubtful words', async () => {
   expect(state().k).toBe(1);
   await t.play('go back');
   expect(state().k).toBe(3);
-  for (const w of ['sure', 'stop', 'nope', 'undo']) {
+  await t.say('sure');
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Enter SURE', guess: true });
+  t.c.cancel();
+  for (const w of ['stop', 'nope', 'undo']) {
     await t.say(w);
     expect(t.c.get()).toMatchObject({ kind: 'ask', options: [`Enter ${w.toUpperCase()}`] });
     t.c.cancel();
@@ -1033,6 +1127,8 @@ it('asks before entries that could be talk in a noisy room', async () => {
   expect(t.c.get()).toMatchObject({ label: 'Lots of background talk' });
   await t.say('we met at gate 123');
   expect(t.c.get()).toMatchObject({ kind: 'ask', options: ['Guess 123'] });
+  await pass(5000);
+  expect(t.last()).toBe('');
   await t.say('456');
   expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Guess 456' });
 });

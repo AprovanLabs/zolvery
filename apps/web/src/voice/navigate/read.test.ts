@@ -188,6 +188,11 @@ it('prefers the main action and stays put off the catalog', async () => {
   expect(await v.say('play')).toBe("Play today's game");
   expect(v.r.read('3 players')).toBeNull();
   expect(v.r.read('hearts')).toMatchObject({ ask: [{ label: 'Open Hearts' }] });
+  await v.hear('hearts');
+  expect(v.c.get()).toMatchObject({ kind: 'go', label: 'Open Hearts', ms: 2000, guess: true });
+  await vi.advanceTimersByTimeAsync(2100);
+  expect(did.at(-1)).toBe('/play/hearts');
+  did = [];
   expect(await v.say('play hearts')).toBe('/play/hearts');
 });
 
@@ -270,6 +275,25 @@ it('sends the model few choices and no private labels', async () => {
     'and then I told her that we should probably open the window in the kitchen a bit later on',
   );
   expect(v.asks).toHaveLength(1);
+});
+
+it('counts down to a guess from the model, unless it needs care', async () => {
+  const v = await start({
+    targets: [t('Rules'), t('Leave', { caution: 'Say yes to go ahead' })],
+  });
+  v.will({ kind: 'ask', options: [0] });
+  await v.hear('could we get the rules going');
+  expect(v.c.get()).toMatchObject({ kind: 'go', label: 'Rules', ms: 2000, guess: true });
+  await vi.advanceTimersByTimeAsync(2100);
+  expect(did).toEqual(['Rules']);
+  await v.hear('could we get the rules going');
+  const leave = v.asks[1].choices.findIndex((c) => c.startsWith('Leave'));
+  await v.hear('cancel');
+  v.will({ kind: 'ask', options: [leave] });
+  await v.hear('could we get the rules going');
+  expect(v.c.get()).toMatchObject({ kind: 'go', label: 'Leave', ms: 0 });
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(did).toEqual(['Rules']);
 });
 
 it('leaves ordinary moves to a match', async () => {

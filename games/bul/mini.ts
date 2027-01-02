@@ -60,6 +60,7 @@ const load = (t: Stack) => [
 ];
 
 export default defineMini<State>({
+  preview: false,
   scored: true,
   accent: 'sand',
   things: {
@@ -153,6 +154,7 @@ export default defineMini<State>({
         to: small ? `go:${k}` : to === OFF && leaving > 1 ? from : to,
         move: ['move', from] as [string, number],
         step: from,
+        enters: from === HOME,
         hits: !!under,
         a11y: {
           label,

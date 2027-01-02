@@ -13,7 +13,12 @@ import {
 } from 'zolvery/platform';
 import {
   artMarks,
+  layPreview,
+  type MiniPreview,
   type PieceArt,
+  PREVIEW_ROOM,
+  previewSide,
+  type SceneMark,
   type WidgetBoard,
   type WidgetCell,
   type WidgetFrame,
@@ -40,7 +45,7 @@ import {
 import type { EntrySummary } from './entry';
 import { ICON_SIDE } from './files';
 import { field, type PlaceSummary, result } from './place';
-import { drawScene, drawStencil } from './scene';
+import { drawMarks, drawScene, drawStencil, type MarkImage } from './scene';
 import { aside, score, scored, verdict, whose } from './summary';
 import { capHeight, cut, drawableText, type Face, fit, measure, text, wrap } from './text';
 
@@ -397,6 +402,8 @@ type Player = MatchSummary['players'][number] & {
   /** The name as written, for the avatar's initial. */
   called: string;
   face: Uint8Array | null;
+  /** Draws the player's piece in a square, when pieces aren't in seat colors. */
+  side?: (x: number, y: number, side: number) => void;
 };
 
 /** Names these fonts can draw, with stand-ins for the rest. */
@@ -509,6 +516,13 @@ function token(c: Canvas, p: Player, x: number, y: number, r: number, halo = lit
     c.fill(band(circle(x, y, r + gap + w / 2), w), INK);
   }
   avatar(c, { name: p.called, face: p.face }, x, y, r, seat(p.seat), true);
+  if (p.side) {
+    const k = Math.max(12, r * 0.52);
+    const [bx, by] = [Math.round(x + r * 0.72), Math.round(y + r * 0.68)];
+    c.inked(circle(bx, by, k), PAPER, INK, Math.max(2.5, k * 0.14));
+    const side = Math.round(k * 1.6);
+    p.side(bx - (side >> 1), by - (side >> 1), side);
+  }
 }
 
 type Icon = Uint8Array | null;
@@ -730,12 +744,59 @@ const MOST_FACES = 4;
 
 const E = 64;
 
-function withBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, icon: Icon) {
+/** What a table's card shows of the match: the summary's sketch or a part of the mini view. */
+export type Board = Sketch | MiniPreview;
+const isView = (b: Board): b is MiniPreview => 'part' in b;
+
+/** The marks a board draws, to find the pictures they name. */
+export function boardMarks(b: Board | null): SceneMark[] {
+  if (!b || !isView(b)) return [];
+  const sides = (b.sides ?? []).flatMap((_, i) => previewSide(b, i, 20));
+  return [...(layPreview(b)?.marks ?? []), ...sides];
+}
+
+/** A board ready to draw. */
+interface Pictured {
+  /** How wide it comes out in the room beside the players. */
+  width: number;
+  draw(box: Box): void;
+}
+
+function pictured(c: Canvas, b: Board, s: MatchSummary, images: ReadonlyMap<string, MarkImage>) {
+  if (!isView(b)) {
+    const width = (b.cols + PAD * 2) * cellOf(b, { x: 0, y: 0, ...PREVIEW_ROOM.side });
+    return { width, draw: (box: Box) => board(c, b, box) };
+  }
+  const l = layPreview(
+    b,
+    undefined,
+    s.players.map((p) => p.name),
+  );
+  if (!l) return null;
+  const [w, h] = [Math.ceil(l.w * l.k), Math.ceil(l.h * l.k)];
+  return {
+    // A narrow picture keeps some room around it.
+    width: Math.max(w, 380),
+    draw: (box: Box) =>
+      drawMarks(
+        c,
+        l.marks,
+        Math.round(box.x + (box.w - w) / 2),
+        Math.round(box.y + (box.h - h) / 2),
+        w,
+        h,
+        l.k,
+        images,
+      ),
+  };
+}
+
+function withBoard(c: Canvas, s: MatchSummary, all: Player[], b: Pictured, icon: Icon) {
   // The board stands on the right, clear of the badge.
   const room = { x: 0, y: 40, w: 540, h: H - 92 };
-  const bw = (b.cols + PAD * 2) * cellOf(b, room);
+  const bw = b.width;
   const bx = W - E + 8 - bw;
-  board(c, b, { ...room, x: bx, w: bw });
+  b.draw({ ...room, x: bx, w: bw });
   const x = E;
   const w = bx - 56 - x;
   const many = all.length > 3;
@@ -749,7 +810,7 @@ function withBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, icon: I
   if (said) foot(c, said, x, H - (many ? 52 : 58), w);
 }
 
-function withWideBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, icon: Icon) {
+function withWideBoard(c: Canvas, s: MatchSummary, all: Player[], b: Pictured, icon: Icon) {
   const n = Math.min(all.length, MOST_ACROSS);
   const said = footnote(s, n <= 2);
   const x = BADGE_CORNER.w + 16;
@@ -766,7 +827,7 @@ function withWideBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, ico
     });
     mid(c, said, x + lead, cy + 24, 28, { face: 'body', color: MUTED, width: room - lead });
   } else byline(c, s, icon, x, cy, room);
-  board(c, b, { x: E, y: 150, w: W - E * 2, h: 300 });
+  b.draw({ x: E, y: 150, w: W - E * 2, h: 300 });
   const gap = n <= 2 ? 96 : 40;
   const w = (W - E * 2 - gap * (n - 1)) / n;
   rule(c, E, 474, W - E * 2);
@@ -901,9 +962,12 @@ function welcome(c: Canvas, s: MatchSummary, all: Player[], icon: Icon, host?: P
   if (more) mid(c, more, x, y + 88 + 50, 34, { face: 'body', color: MUTED, width: w });
 }
 
-function layoutOf(s: MatchSummary, sketch: Sketch | null) {
+function layoutOf(s: MatchSummary, sketch: Board | null) {
   const n = s.players.length;
-  if (sketch) return sketch.cols / sketch.rows >= 2 && n <= MOST_ACROSS ? 'wide' : 'board';
+  if (sketch) {
+    const wide = isView(sketch) ? sketch.wide : sketch.cols / sketch.rows >= 2;
+    return wide && n <= MOST_ACROSS ? 'wide' : 'board';
+  }
   if (s.phase === 'ended' || (n < 2 && s.phase !== 'over') || (s.phase === 'invite' && !s.moves))
     return 'welcome';
   return n === 2 ? 'pair' : 'rows';
@@ -915,7 +979,7 @@ function layoutOf(s: MatchSummary, sketch: Sketch | null) {
  */
 export function facesFor(
   s: MatchSummary,
-  sketch: Sketch | null,
+  sketch: Board | null,
   host: number,
   first: number[],
   has: (i: number) => boolean,
@@ -937,33 +1001,51 @@ export interface Cast {
   faces?: readonly (Uint8Array | null)[];
   /** Where the host sits among them, or -1. */
   host?: number;
+  /** The pictures a mini view names. */
+  images?: ReadonlyMap<string, MarkImage>;
 }
 
 /** A PNG of where a table stands. `icon` is the game's, on white and `ICON_SIDE` pixels square. */
 export function drawSummary(
   given: MatchSummary,
-  sketch: Sketch | null,
+  sketch: Board | null,
   icon: Uint8Array | null,
   {
     faces = [],
     host = given.players.findIndex((p) => !p.open && p.name === given.host),
+    images = new Map(),
   }: Cast = {},
 ): Buffer {
   const s = legible(given);
   const c = new Canvas(W, H, PAPER);
-  const all = s.players.map((p, i) => ({
+  const shown = sketch && pictured(c, sketch, s, images);
+  const sides = shown && sketch && isView(sketch) ? sketch.sides : undefined;
+  const all: Player[] = s.players.map((p, i) => ({
     ...p,
     seat: i,
     called: given.players[i].name,
     face: faces[i] ?? null,
+    side: sides?.[i]
+      ? (x, y, side) =>
+          drawMarks(
+            c,
+            previewSide(sketch as MiniPreview, i, side / 1.5),
+            x,
+            y,
+            side,
+            side,
+            1.5,
+            images,
+          )
+      : undefined,
   }));
 
-  switch (layoutOf(s, sketch)) {
+  switch (layoutOf(s, shown ? sketch : null)) {
     case 'wide':
-      withWideBoard(c, s, all, sketch!, icon);
+      withWideBoard(c, s, all, shown!, icon);
       break;
     case 'board':
-      withBoard(c, s, all, sketch!, icon);
+      withBoard(c, s, all, shown!, icon);
       break;
     case 'welcome':
       welcome(c, s, all, icon, all[host]);

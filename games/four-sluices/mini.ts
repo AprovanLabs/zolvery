@@ -56,6 +56,7 @@ function stateOf(r: Round, s: number, boat: boolean | null, going: boolean) {
 }
 
 export default defineMini<View>({
+  preview: false,
   accent: 'sea',
   players: 4,
   watch: false,

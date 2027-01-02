@@ -205,6 +205,8 @@ export default defineMini<State>({
             : place(to),
         move: ['move', from] as [string, number],
         step: 21 - left(from),
+        enters: from === START,
+        ends: [from === START ? bench(0) : place(from), place(to)] as [number, number],
         hits: hit,
         a11y: {
           label:
@@ -264,6 +266,7 @@ export default defineMini<State>({
         : [
             {
               a11y: 'Board',
+              ...(ctx.voice ? { directions: false as const } : {}),
               track: {
                 places: board(sides.length),
                 cells,

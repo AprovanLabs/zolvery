@@ -84,6 +84,8 @@ export type Face =
       held?: boolean;
       /** Why this move waits for a yes. */
       caution?: string;
+      /** The one thing unclear words may have meant, on a longer countdown. */
+      guess?: true;
     }
   | {
       kind: 'ask';
@@ -191,6 +193,8 @@ const HELP = 8000;
 const IDLE = 3 * 60_000;
 /** How long speech holds a countdown after the latest words. */
 const HOLD = 4000;
+/** How many times the usual countdown a guess waits. */
+const GUESS = 2;
 const NOISY = 'Lots of background talk';
 const NOISY_TIP = 'Tap to talk helps in a noisy room';
 /** Most things listed when picking begins. */
@@ -201,6 +205,9 @@ const AGAIN = /^(play again|again|new game|another (game|one)|one more( game)?|r
 
 /** Shows how to enter a word that is also a command. */
 const tipChip = (c: Choice): Chip => ({ label: entryTip(c), text: entryTip(c) });
+
+/** Puts a label as a question. */
+export const wondered = (label: string) => `${label.replace(/[.!?:]+$/, '')}?`;
 
 /** Asks aloud whether to play a move that waits for a yes. */
 export const question = (label: string, caution?: string) =>
@@ -220,7 +227,14 @@ export function createControl(s: Setup) {
   let turn = 0;
   let asking: AbortController | null = null;
   /** `until` ends the time other speech may hold the countdown. */
-  let pending: { c: Choice; seq: number; heard: string; ms: number; until?: number } | null = null;
+  let pending: {
+    c: Choice;
+    seq: number;
+    heard: string;
+    ms: number;
+    guess?: true;
+    until?: number;
+  } | null = null;
   let offered: {
     list: Choice[];
     seq: number;
@@ -442,7 +456,7 @@ export function createControl(s: Setup) {
     const p = pending;
     if (!p) return;
     show(pendingFace());
-    if (p.ms) after(p.ms, () => void play(p.c, p.seq));
+    if (p.ms) after(p.ms, () => void play(p.c, p.seq, p.guess ? p.heard : ''));
   }
 
   /** Holds the countdown. Other talk in the room can hold one countdown only so long. */
@@ -494,6 +508,7 @@ export function createControl(s: Setup) {
     icon: pending!.c.icon,
     ms: pending!.ms,
     ...(pending!.c.caution ? { caution: pending!.c.caution } : {}),
+    ...(pending!.guess ? { guess: true as const } : {}),
   });
 
   /** The player was heard, so the room is taken as quiet again. */
@@ -638,17 +653,26 @@ export function createControl(s: Setup) {
     // A step toward a move can be taken back, so it goes at once. The move
     // it completes asks for itself.
     if (c.next || (c.quick && !c.caution)) return void play(c, at, heard);
-    const ms = c.caution ? 0 : s.wait();
-    pending = { c, seq: at, heard, ms };
+    holdUp({ c, seq: at, heard, ms: c.caution ? 0 : s.wait() });
+  }
+
+  /** Shows a move that waits for its countdown or for a yes. */
+  function holdUp(p: NonNullable<typeof pending>) {
+    const { c, ms } = p;
+    pending = p;
     aim = { list: [c], ask: false };
     if (speaks()) {
-      const p = pending;
       show({ ...pendingFace(), held: !!ms });
-      void aloud(ms ? c.label : question(c.label, c.caution)).then(() => {
+      const said = !ms ? question(c.label, c.caution) : p.guess ? wondered(c.label) : c.label;
+      void aloud(said).then(() => {
         if (pending === p) count();
       });
     } else count();
   }
+
+  /** Whether words take up a guess, as they would the only option offered. */
+  const accepts = (c: Choice, heard: string) =>
+    nthChoice(heard, 1) === 0 || !!exactChoice([c], heard);
 
   const askFace = (q: NonNullable<typeof offered>): Extract<Face, { kind: 'ask' }> => ({
     kind: 'ask',
@@ -666,11 +690,19 @@ export function createControl(s: Setup) {
     propose(c, at, heard);
   }
 
-  async function offer(list: Choice[], at: number, heard: string, icon?: VoiceIcon) {
+  /** `idle` marks a fixed word that has nothing else to do here. */
+  async function offer(list: Choice[], at: number, heard: string, icon?: VoiceIcon, idle = false) {
     // A doubtful reading replaces what waits only when it sounds meant for the game.
     if (kept && (noisy() || !noise.mentions(heard, kept.m))) return keep();
     if (noisy() && noise.mentions(heard)) stir();
     forget();
+    // One guess goes ahead after a longer wait. In a noisy room it waits for an answer.
+    if (list.length === 1 && s.wait() && !idle && !noisy()) {
+      if (at !== seq() && !list[0].run) return note(words.moved, { heard });
+      const c = withIcon(list[0], icon);
+      if (c.caution) return propose(c, at, heard);
+      return holdUp({ c, seq: at, heard, ms: s.wait() * GUESS, guess: true });
+    }
     const title = list.length === 1 ? 'Did you mean this?' : 'Which one?';
     const row = optionsRow(
       list.map((c) => c.label),
@@ -882,6 +914,7 @@ export function createControl(s: Setup) {
       const plain =
         cmd ||
         (offered && nthChoice(heard, offered.list.length) >= 0) ||
+        (pending?.guess && accepts(pending.c, heard)) ||
         (kept.m && exactChoice(choicesOf(kept.m), heard));
       if (!plain) return;
       keep();
@@ -903,7 +936,8 @@ export function createControl(s: Setup) {
         step = null;
         return note('Cancelled', { heard });
       }
-      if (cmd === 'confirm') return void play(p.c, p.seq, p.heard);
+      if (cmd === 'confirm' || (p.guess && accepts(p.c, heard)))
+        return void play(p.c, p.seq, p.heard);
       // Anything else may replace the move that was waiting.
       if (keeps) weigh();
       else forget();
@@ -1084,7 +1118,7 @@ export function createControl(s: Setup) {
       const c = directInput(m, heard);
       if (c) return enter(c, at, heard);
       const a = onlyInput(m);
-      if (a && word) return void offer([word], at, heard);
+      if (a && word) return void offer([word], at, heard, undefined, true);
       if (a) return cmd === 'cancel' ? note('Nothing to cancel', { heard }) : unfit(a, 2600);
     }
     if (!list.length && !m.own) return note(words.none, { heard });
@@ -1110,7 +1144,8 @@ export function createControl(s: Setup) {
     // "stop" for banking, is asked about here.
     if ((cmd === 'cancel' || cmd === 'confirm') && !step) {
       const meant = list.filter((c) => c.names.includes(plainWords(heard)));
-      if (meant.length) return void offer(meant.slice(0, VOICE_LIMITS.options), at, heard);
+      if (meant.length)
+        return void offer(meant.slice(0, VOICE_LIMITS.options), at, heard, undefined, true);
     }
     let why = '';
     if (!cmd && !step) {
@@ -1139,7 +1174,7 @@ export function createControl(s: Setup) {
       if (!from.length) return unfit(waiting, 2600);
     }
     if (cmd) {
-      if (word && cmd !== 'undo') return void offer([word], at, heard);
+      if (word && cmd !== 'undo') return void offer([word], at, heard, undefined, true);
       if (cmd === 'cancel') return note('Nothing to cancel', { heard });
       if (cmd === 'confirm') return note(words.say, { heard, icon: 'q' });
       if (cmd === 'undo') {
@@ -1152,7 +1187,7 @@ export function createControl(s: Setup) {
         if (back) return propose(back, at, heard);
         from = step ? [] : undoIn(m, list);
         if (from.length === 1) return propose(from[0], at, heard);
-        if (!from.length && word) return void offer([word], at, heard);
+        if (!from.length && word) return void offer([word], at, heard, undefined, true);
         if (!from.length) return note("That can't be undone", { heard, icon: 'undo' });
       }
     }

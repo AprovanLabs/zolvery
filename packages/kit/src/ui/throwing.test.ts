@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { padSender } from './padsend';
+import { fieldId } from './playfield';
 import { driftAt } from './throwing';
 
 describe('throwing', () => {
@@ -45,5 +46,13 @@ describe('pad sender', () => {
     out.stop();
     vi.advanceTimersByTime(100);
     expect(got).toHaveLength(4);
+  });
+});
+
+describe('field pointers', () => {
+  it('never numbers a pointer below zero', () => {
+    const ids = [-(2 ** 31), -1525662976, -1, 0, 1, 2, 2 ** 31 - 1].map(fieldId);
+    for (const id of ids) expect(id).toBeGreaterThanOrEqual(0);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

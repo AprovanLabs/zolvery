@@ -2,7 +2,7 @@
 export { GAMES, COUNT, TAGLINE, WHERE, SUB, PANEL, logo, mark, brandColor } from '../kit/brand.mjs';
 export { prompt, runs } from '../kit/runs.mjs';
 export { meta, nameOf, cropOf, frameOf, pic, frame, still } from './takes.mjs';
-export { clip, img, place, box } from './timeline.mjs';
+export { clip, cover, img, place, box } from './timeline.mjs';
 export * from './stills.mjs';
 export { storefront, lineup } from './store.mjs';
 export { wrist } from './wrist.mjs';

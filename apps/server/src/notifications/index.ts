@@ -70,14 +70,16 @@ function clientAt(r: Row): FlagClient {
 
 /**
  * What to remember of a device after `now` asked about it. Chrome and the Android app share
- * one device, so a device an app has used stays that app's.
+ * one device, so a device an app has used stays that app's. The build channel is always the
+ * latest one the app named, so a device that moved to a store build loses it.
  */
 function learned(was: string | null | undefined, now: FlagClient): string | null {
   const before = readClient(was);
   if (now.platform === 'other') return was ?? null;
   if (isAppPlatform(before.platform) && !isAppPlatform(now.platform)) return was!;
-  if (before.platform === now.platform && !now.version) return was!;
-  return clientText(now);
+  if (before.platform !== now.platform || now.version) return clientText(now);
+  if (before.channel === now.channel) return was!;
+  return clientText(before.version ? { ...now, version: before.version } : now);
 }
 const small = { bodyBytes: 4096 };
 
@@ -395,10 +397,13 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
           tag: w.tag,
           badge: await badge(heard.actor),
           ttl: w.ttl ?? DAY_S,
-          ...(w.webOnly ? { webOnly: true as const } : {}),
         };
+        const kept: Alert = w.webOnly ? { ...alert, webOnly: true } : alert;
+        // An app's device that got this far is in an internal build the feature reaches.
+        const alertFor = (r: Row) =>
+          w.reaches && isAppPlatform(clientAt(r).platform) ? alert : kept;
         if (closed) return;
-        await Promise.all(to.map((r) => deliver(r, alert)));
+        await Promise.all(to.map((r) => deliver(r, alertFor(r))));
       }
 
       async function send(n: News) {
@@ -552,15 +557,18 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
       app.route('GET /api/notifications', async (ctx) => {
         const session = await mine(ctx);
         const held = await of(session);
-        const client = held ? learned(held.client, clientOf(ctx.req)) : null;
-        if (held && client !== held.client)
+        if (held) await learn(held, clientOf(ctx.req));
+        return state(session);
+      });
+      async function learn(held: Row, now: FlagClient) {
+        const client = learned(held.client, now);
+        if (client !== held.client)
           await store.run(
             `UPDATE push_devices SET client = ? WHERE ${same}`,
             client,
             ...which(held),
           );
-        return state(session);
-      });
+      }
       /** `step.why` names the reason should the step under way refuse. */
       async function register(ctx: Ctx, step: { why: Refusal }) {
         const session = await mine(ctx);
@@ -584,6 +592,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
         name: string,
         d: Device,
         step: { why: Refusal },
+        from = clientOf(req),
       ) {
         const me = actor.id!;
         const signedIn = async () => {
@@ -627,7 +636,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
             hash,
             d.keys,
             Date.now(),
-            learned(known?.client, clientOf(req)),
+            learned(known?.client, from),
           );
           await trim(me);
           if (name === FCM) await lapsed.forget(d);
@@ -655,7 +664,8 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
             );
             return r && (await live(r)) ? r : undefined;
           },
-          add: (req, actor, session, d, step) => add(req, actor, session, FCM, d, step),
+          add: (req, actor, session, d, step, from) => add(req, actor, session, FCM, d, step, from),
+          learn: (d, from) => learn(d as Row, from),
           async drop(d) {
             await store.run(`DELETE FROM push_devices WHERE ${same}`, ...which(d as Row));
             tally.count('turned_off');

@@ -28,14 +28,16 @@ export function attachArt(mini: Mini, names: ArtName[]) {
 export function createMini(
   mini: Mini,
   fn?: Summarizer | null,
-  other?: (input: any) => unknown,
+  other?: (input: any) => { ok: boolean; value?: any; error?: string },
   files: ArtName[] | undefined = mini && attached.get(mini),
 ) {
-  return (input: {
+  const run = (input: {
     view: unknown;
     ctx: MiniContext;
     ask?: string;
     art?: boolean;
+    /** What the summary is told when a link preview asks for both. */
+    plain?: MiniContext;
     /** `voice` and `ask` come along when voice control reads the view. */
     draft?: {
       name: string;
@@ -44,8 +46,15 @@ export function createMini(
       voice?: boolean;
       ask?: { id: string; value: unknown };
     };
-  }) => {
+  }): { ok: boolean; value?: any; error?: string } => {
     const { view, ask, art, draft } = input;
+    if (ask === 'preview') {
+      // A link preview takes both from one run. A view that fails leaves the summary.
+      const own = run({ view, ctx: input.plain ?? input.ctx });
+      if (!own.ok) return own;
+      const shown = run({ ...input, ask: 'mini' });
+      return { ok: true, value: { summary: own.value, shown: shown.ok ? shown.value : null } };
+    }
     const only = !!mini?.voiceOnly;
     const ctx =
       ask === 'mini' && (only || draft?.voice) ? { ...input.ctx, voice: true } : input.ctx;
@@ -108,6 +117,7 @@ export function createMini(
                 accent: mini.accent,
                 lines: mini.lines,
                 watch: mini.watch,
+                preview: mini.preview === false ? false : undefined,
                 scored: mini.scored,
               }
             : {}),
@@ -119,4 +129,5 @@ export function createMini(
       return { ok: false, error: String(message || 'The mini view failed').slice(0, 300) };
     }
   };
+  return run;
 }

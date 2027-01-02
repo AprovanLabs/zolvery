@@ -58,7 +58,7 @@ export interface Word {
   ttl?: number;
   /** Whether the page it opens is offered to `to` on this client. Every device hears otherwise. */
   reaches?(to: Actor, client: FlagClient): boolean;
-  /** True keeps the Android app from claiming the link. */
+  /** True keeps the Android app from claiming the link, except on an app's device `reaches` admits. */
   webOnly?: boolean;
   /** The words for it, or null when it no longer holds. */
   words(to: Actor): Promise<{ title: string; body: string } | null>;

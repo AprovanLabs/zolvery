@@ -7,7 +7,9 @@ import { host as around } from '../app/host';
 import { Link } from '../app/router';
 import { Button, ChoiceRow, Dialog, SwitchRow } from '../app/ui';
 import type { Control, Face, Setup } from './control';
+import { keepNavigating } from './navigate/kept';
 import { announce, Pill } from './Pill';
+import type { Off } from './press';
 import { findRecognizer, type Recognizer, speak } from './speech';
 import { preferVoice, useVoice, voiceOn, voiceState } from './state';
 import './voice.css';
@@ -124,22 +126,45 @@ export const usual = (): Pick<
 export const WAITING: Face = { kind: 'idle', note: 'Getting ready' };
 export const none = () => () => {};
 
-/** The pill, what screen readers hear of it, and the field for typed commands. */
+/**
+ * The pill, what screen readers hear of it, and the field for typed commands.
+ * `both` marks a pill that serves games and navigation at once. It hears
+ * whether to carry on listening when one of them goes.
+ */
 export function Docked({
   control,
   face,
   typed,
   what = 'move',
+  both,
   children,
 }: {
   control: Control | null;
   face: Face;
   typed: boolean;
   what?: 'move' | 'command';
+  both?: (resume: boolean) => void;
   children?: ReactNode;
 }) {
-  const { prefs } = useVoice();
+  const { prefs, turn } = useVoice();
   const [text, setText] = useState('');
+  const games: Off = {
+    name: 'voice control',
+    short: 'Games',
+    run(resume) {
+      both?.(resume);
+      turn(false);
+    },
+  };
+  const pages: Off = {
+    name: 'voice navigation',
+    short: 'Navigation',
+    run(resume) {
+      both?.(resume);
+      keepNavigating(null);
+    },
+  };
+  const off = both ? [games, pages] : [what === 'move' ? games : pages];
   return (
     <>
       <div className="sr-only" role="status" aria-live="polite">
@@ -147,7 +172,7 @@ export function Docked({
       </div>
       {children}
       <div className="voice-hold">
-        {control && <Pill face={face} control={control} typed={typed} what={what} />}
+        {control && <Pill face={face} control={control} typed={typed} what={what} off={off} />}
         {typed && (
           <form
             className="voice-type field"

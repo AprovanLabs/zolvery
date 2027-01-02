@@ -216,6 +216,8 @@ function naturalOf(name: string): string | undefined {
 /** Collects marks. */
 export class Pen {
   readonly marks: SceneMark[] = [];
+  /** Whether small print on cards grows with large cards. */
+  scaled = false;
   constructor(
     readonly art: Record<string, PieceArt> = {},
     readonly accent?: Accent,
@@ -600,6 +602,7 @@ export class Pen {
     const top = Math.min(r.h, o.top ?? r.h);
     const cx = r.x + r.w / 2;
     const cy = r.y + r.h / 2;
+    const grow = this.scaled ? Math.max(1, r.w / 52) : 1;
     const subInk = dim ? ink : fill === INK ? PAPER : isColor(f.tone) && !on ? INK : MUTED;
     const wide = !!f.card && !f.sub && r.w > r.h * 1.15 && seen >= r.w * 0.8;
     if ((top < r.h * 0.6 && !f.domino) || wide) {
@@ -628,7 +631,7 @@ export class Pen {
     if (f.card) {
       const rank = f.label ?? rankLabel(f.card);
       const suit = SUIT_MARK[suitOf(f.card)];
-      const subH = f.sub ? Math.min(16, r.h * 0.26) : 0;
+      const subH = f.sub ? Math.min(16 * grow, r.h * 0.26) : 0;
       const h = r.h - subH;
       if (seen < r.w * 0.8) {
         const k = Math.min(r.w, seen * 1.5);
@@ -651,7 +654,7 @@ export class Pen {
         this.mark(suit, cx, r.y + r.h * 0.62, r.w * 0.46, ink);
       }
       if (f.sub && seen >= r.w * 0.8)
-        this.text(f.sub, cx, r.y + r.h - subH / 2 - 3, 11, {
+        this.text(f.sub, cx, r.y + r.h - subH / 2 - 3, 11 * grow, {
           fill: subInk,
           face: 'body',
           width: r.w - 6,
@@ -672,7 +675,7 @@ export class Pen {
     const icon = f.art || f.mark;
     const label = f.label ?? '';
     const big = label.length <= 3;
-    const subH = f.sub ? Math.min(16, r.h * 0.24) : 0;
+    const subH = f.sub ? Math.min(16 * grow, r.h * 0.24) : 0;
     const mid = cy - subH / 2;
     const drawIcon = (iy: number, s: number) => {
       if (
@@ -691,20 +694,24 @@ export class Pen {
       )
         if (f.mark) this.mark(f.mark, x, iy, s * 0.8, markInk);
     };
-    const size = big ? Math.min(r.w * 0.5, r.h * 0.42) : Math.min(14, r.w * 0.26);
+    const size = big ? Math.min(r.w * 0.5, r.h * 0.42) : Math.min(14 * grow, r.w * 0.26);
     if (icon && label) {
       const s = Math.min(room, (r.h - subH) * (big ? 0.36 : 0.5));
       if (big) {
         this.text(label, x, mid - s * 0.45, size * 0.85, { fill: ink, width: room, least: 8 });
         drawIcon(mid + s * 0.6, s);
       } else {
-        drawIcon(mid - 8, s);
-        this.text(label, x, r.y + r.h - subH - 12, size, { fill: ink, width: room, least: 8 });
+        drawIcon(mid - 8 * grow, s);
+        this.text(label, x, r.y + r.h - subH - 12 * grow, size, {
+          fill: ink,
+          width: room,
+          least: 8,
+        });
       }
     } else if (icon) drawIcon(mid, Math.min(room, r.h - subH) * 0.75);
     else this.text(label, x, mid, size, { fill: ink, width: room, least: 8 });
     if (f.sub)
-      this.text(f.sub, x, r.y + r.h - subH / 2 - 4, 11, {
+      this.text(f.sub, x, r.y + r.h - subH / 2 - 4, 11 * grow, {
         fill: subInk,
         face: 'body',
         width: r.w < 44 ? seen - 3 : room,

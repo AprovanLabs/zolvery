@@ -70,7 +70,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     // The site lays itself out by width. This keeps one CSS pixel to one point at
     // every window size, where an iPad's desktop mode may scale the page down.
     if Room.pad { config.defaultWebpagePreferences.preferredContentMode = .mobile }
-    config.applicationNameForUserAgent = "Mobile/15E148 ZolveryApp/\(Bridge.version)" + (detour.map { " \($0.agent)" } ?? "")
+    config.applicationNameForUserAgent = "Mobile/15E148 ZolveryApp/\(Bridge.version)" + Build.mark(surface) + (detour.map { " \($0.agent)" } ?? "")
     var script = Bridge.setup(site, surface, root: self.root)
     #if DEBUG
       // A reset also forgets what earlier tests left in web storage, once per launch.

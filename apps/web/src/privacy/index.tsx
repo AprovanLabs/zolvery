@@ -28,6 +28,7 @@ function Privacy() {
     matchmakingOnWeb,
     watch,
     firebase,
+    feedbackSent,
     emailStays,
     voice,
     voiceTotals,
@@ -287,9 +288,9 @@ function Privacy() {
             see the players' names and profile pictures, whether each player has the table open, and
             what spectators may see of the game. When someone shares that link in a chat, the
             messaging app can show a preview with the players' names and profile pictures, whose
-            turn it is, who won, and in some games the scores or a picture of the board as
-            spectators see them. The messaging app may keep that preview after the table is gone or
-            a picture is removed.
+            turn it is, who won, and in some games the scores or a picture of the board, cards, or
+            dice as spectators see them. The messaging app may keep that preview after the table is
+            gone or a picture is removed.
             {plans && ' At tables played between devices they see the players and the result only.'}
           </li>
           <li>
@@ -559,8 +560,11 @@ function Privacy() {
           you send it, and you can remove it first. When you send feedback, we store what you wrote,
           the screenshot if you kept it, the game and its version, the day of the puzzle when you
           report a mistake in one, the size and pixel density of your browser window, the time, and
-          your account or guest name if you have one. Only moderators see it. We use it to fix and
-          improve games.
+          your account or guest name if you have one.{' '}
+          {feedbackSent
+            ? 'Moderators see it. When you send it, we also pass it to an automated, secure internal service that helps us sort and review feedback, which may use AI. That service gets what you wrote, your screenshot, the game and its version, your window size, and the time, without your account or guest name. It can see anything your message or screenshot shows.'
+            : 'Only moderators see it.'}{' '}
+          We use it to fix and improve games.
         </p>
         <p>
           We delete feedback after {FEEDBACK.keepDays} days, or sooner when a moderator deletes it,

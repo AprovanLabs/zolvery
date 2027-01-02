@@ -17,6 +17,8 @@ import org.json.JSONObject;
 class WidgetApi {
     static final String LIST = "/api/widgets";
     static final String LEVEL_HEADER = "X-Zolvery-Widget", LEVEL = "3";
+    /** Tells the server an internal test build asks: CLIENT_HEADER in zolvery/platform. */
+    static final String CLIENT_HEADER = "x-zolvery-client", INTERNAL_CLIENT = "android-internal";
     private static final int MOST = 2 * 1024 * 1024;
     private static final int CONNECT_MS = 3_000;
     private static final int READ_MS = 5_000;
@@ -186,6 +188,8 @@ class WidgetApi {
             c.setInstanceFollowRedirects(false);
             c.setUseCaches(false);
             if (path.equals(LIST) || path.startsWith(LIST + "/")) c.setRequestProperty(LEVEL_HEADER, LEVEL);
+            if (path.equals(Push.CLAIM) && AppLinks.internal(context))
+                c.setRequestProperty(CLIENT_HEADER, INTERNAL_CLIENT);
             if (key != null) c.setRequestProperty("Authorization", "Bearer " + key);
             if (body != null) {
                 c.setRequestMethod("POST");

@@ -98,6 +98,8 @@ export interface Ctx {
   width: number;
   /** The part as it was before the move, whose shape a passing moment keeps. */
   was?: { p: Part; columns?: boolean };
+  /** Drawn alone for a link preview: no panels, larger, and in the preview's colors. */
+  alone?: boolean;
 }
 
 export interface Laid {
@@ -255,12 +257,13 @@ function cellFill(
   accent: Accent | undefined,
   held: boolean,
   dark = false,
+  alone = false,
 ) {
   if (held) return HOLD;
   if (!cell) return base;
   if (cell.alert) return BAD;
   if (cell.won) return HOLD;
-  if (cell.last) return dark ? '#9fb5ee' : LAST;
+  if (cell.last) return alone ? mix(HOLD, PAPER, 0.7) : dark ? '#9fb5ee' : LAST;
   if (cell.tint !== undefined) return tintColor(cell.tint, accent);
   return base;
 }
@@ -285,7 +288,9 @@ function cellBody(
       : cell.won
         ? 'hold'
         : cell.last && f.tone === undefined
-          ? 'accent'
+          ? c.alone
+            ? 'hold'
+            : 'accent'
           : (f.tone ?? cell.tint);
     const face = tone === undefined ? f : { ...f, tone: tone as Face['tone'] };
     pen.card(face, q, { on: held || !!f.on, dim: !!cell.faint || !!f.dim, flat: true });
@@ -379,7 +384,7 @@ function grid(c: Ctx, p: Of<'grid'>, i: number): Laid {
   // Where a whole column is one target, only its width matters.
   const tallOnly = live && (c.was ? !!c.was.columns : c.tell.columns(i).size > 0);
   const least = !live ? 14 : tallOnly ? leastOf(c) * 0.85 : leastOf(c);
-  const top = c.watch ? 56 : 76;
+  const top = c.watch ? 56 : c.alone ? 90 : 76;
   const ratio = p.wide ?? 1;
   const across = (w: number) => (w - L - R) / p.cols / ratio;
   const at = (w: number, s: number) => Math.min(s, across(w)) * p.rows + T + B;
@@ -404,8 +409,14 @@ function grid(c: Ctx, p: Of<'grid'>, i: number): Laid {
       });
       const ruled = p.look === 'framed' || p.look === 'checkered';
       const gaps = p.cells.some((x) => x?.off);
-      if (p.look === 'holes') pen.box(b, RULE, 8);
-      else if (ruled && !gaps) pen.box(b, INK, 4);
+      const framed = !!c.alone && !gaps && !p.clues && !p.cells.some((x) => x?.card);
+      if (framed) {
+        // The frame of every board on a link preview.
+        const rim = inset(b, -clamp(s * 0.22, 9, 14));
+        pen.raised(rim, p.look === 'holes' ? RULE : SOFT, clamp(s * 0.35, 10, 17), 3, 5);
+      }
+      if (p.look === 'holes' && !framed) pen.box(b, RULE, 8);
+      else if (ruled && !gaps) pen.box(framed ? inset(b, -1.5) : b, INK, 4);
       const fills: string[] = [];
       for (let k = 0; k < n; k++) {
         const j = shown(k);
@@ -416,11 +427,11 @@ function grid(c: Ctx, p: Of<'grid'>, i: number): Laid {
         const dark = p.look === 'checkered' && (p.rows - 1 - row + col) % 2 === 0;
         const base = dark ? (accent ? mix(accentOf(accent), INK, 0.85) : '#c9cfdc') : PAPER;
         const held = c.reach.held.has(i * SPAN + j);
-        const fill = cellFill(cell, base, accent, held, dark);
+        const fill = cellFill(cell, base, accent, held, dark, c.alone);
         fills[k] = fill;
         const q = rectOf(k, cell?.span);
         const w = clamp(s * 0.04, 1.2, 2);
-        if (p.look === 'holes') pen.box(inset(q, s * 0.05), fill, s, INK, w);
+        if (p.look === 'holes') pen.box(inset(q, s * 0.05), fill, s, INK, framed ? w * 1.4 : w);
         else if (ruled) {
           if (gaps) pen.box(q, INK);
           const e = p.look === 'framed' ? (p.regions ? 0.5 : 0.75) : 0;
@@ -431,8 +442,8 @@ function grid(c: Ctx, p: Of<'grid'>, i: number): Laid {
             inset(q, s * 0.04),
             fill,
             s * 0.14,
-            cell?.last || cell?.won || held ? INK : '#55555c',
-            w,
+            cell?.last || cell?.won || held || framed ? INK : c.alone ? '#9a9aa3' : '#55555c',
+            framed ? w * 1.4 : w,
           );
       }
       if (p.regions) {
@@ -587,20 +598,20 @@ function track(c: Ctx, p: Of<'track'>, i: number): Laid {
         let fill = PAPER;
         if (cell?.card) cellBody(c, cell, q, fill, marked, held);
         else if (!cell?.bare && p.look === 'tiles') {
-          fill = cellFill(cell, PAPER, accent, held);
+          fill = cellFill(cell, PAPER, accent, held, false, c.alone);
           const lit = marked && !cell?.piece;
           pen.box(
             inset(q, s * 0.04),
             lit ? mix(HOLD, PAPER, 0.55) : fill,
             s * 0.16,
-            lit || held ? INK : '#55555c',
+            lit || held ? INK : c.alone ? '#9a9aa3' : '#55555c',
             lit ? 2.5 : clamp(s * 0.04, 1.2, 2),
           );
           cellBody(c, cell, q, fill, marked && !lit, held);
         } else {
           if (held) pen.disc(x, y, s * 0.5, HOLD, INK, 1.5);
           else if (cell?.last || cell?.won || cell?.tint !== undefined)
-            pen.disc(x, y, s * 0.48, cellFill(cell, PAPER, accent, false));
+            pen.disc(x, y, s * 0.48, cellFill(cell, PAPER, accent, false, false, c.alone));
           if (!cell?.bare && p.look === 'dots' && !cell?.piece)
             pen.disc(x, y, Math.max(3.5, s * 0.13), INK);
           if (marked && !cell?.piece) pen.disc(x, y, s * 0.3, HOLD, INK, 2);
@@ -903,11 +914,14 @@ function stats(c: Ctx, p: Of<'stats'>): Laid {
 
 function table(c: Ctx, p: Of<'table'>, i: number): Laid {
   const ratio = 1.4;
-  const big = c.watch ? 44 : 64;
+  const big = c.watch ? 44 : c.alone ? 84 : 64;
   const live = uses(c, i);
-  const pad = c.watch ? 6 : 10;
-  const panel = (r: Rect) => c.pen.box(r, SOFT, c.watch ? 10 : 14);
-  const seatDot = c.watch ? 12 : 16;
+  const pad = c.watch ? 6 : c.alone ? 4 : 10;
+  const panel = (r: Rect) => {
+    if (!c.alone) c.pen.box(r, SOFT, c.watch ? 10 : 14);
+  };
+  const seatDot = c.watch ? 12 : c.alone ? 20 : 16;
+  const space = c.alone ? 16 : 8;
 
   if (p.trick) {
     const trick = p.trick;
@@ -933,6 +947,49 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
         };
         // Of several cards from one seat, the latest shows.
         const of = (s: Seat) => trick.findLast((t) => t.seat === s)?.card;
+        if (c.alone) {
+          // Cards keep clear of one another, each with its seat's mark on a corner.
+          const gap = 14;
+          const [cols, rows] = cross
+            ? [3, c.seats === 4 ? 2.1 : 1.8]
+            : [Math.ceil(slots / Math.ceil(slots / 4)), Math.ceil(slots / 4)];
+          const cw = Math.min(
+            big,
+            (b.w - gap * (cols - 1) - seatDot) / cols,
+            (b.h - gap * (rows - 1) - seatDot / 2) / rows / ratio,
+          );
+          const ch = cw * ratio;
+          const [W, H] = [cw * cols + gap * (cols - 1), ch * rows + gap * (rows - 1)];
+          const x0 = b.x + (b.w - W) / 2;
+          const y0 = b.y + (b.h - H) / 2;
+          const [dx, dy] = [W - cw, H - ch];
+          const at = (k: number): [number, number] => {
+            if (cross)
+              return (
+                c.seats === 4
+                  ? [
+                      [dx / 2, dy],
+                      [0, dy / 2],
+                      [dx / 2, 0],
+                      [dx, dy / 2],
+                    ]
+                  : [
+                      [dx / 2, dy],
+                      [0, 0],
+                      [dx, 0],
+                    ]
+              )[k] as [number, number];
+            const row = Math.floor(k / cols);
+            const inRow = Math.min(cols, slots - row * cols);
+            return [((cols - inRow) / 2 + (k % cols)) * (cw + gap), row * (ch + gap)];
+          };
+          for (let s = 0; s < c.seats; s++) {
+            const [x, y] = at(s);
+            const q = { x: x0 + x, y: y0 + y, w: cw, h: ch };
+            put(s, of(s), q, [q.x + cw - 2, q.y + ch - 2]);
+          }
+          return;
+        }
         if (cross) {
           // With a prize in a corner, the side cards leave it room.
           const ch = Math.min(b.h / (p.center ? 2.8 : 2.3), big * ratio);
@@ -1006,7 +1063,7 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
   const labels = p.piles.some((q) => q.label);
   const dots = p.piles.some((q) => q.seat !== undefined);
   // A seat's mark sits beside the label when there is one.
-  const under = labels || dots ? (c.watch ? 16 : 20) : 0;
+  const under = labels || dots ? (c.watch ? 16 : c.alone ? 28 : 20) : 0;
   const least = live ? (c.watch ? 26 : 32) : 22;
 
   const one = (
@@ -1031,6 +1088,35 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
     } else c.pen.slot(q, can && (marked || !c.held.path?.length));
     area(c, t, { ...q, w: Math.min(q.w, o.seen ?? q.w) }, { quiet: !can && !f });
   };
+
+  if (p.look === 'rows' && c.alone) {
+    const side = dots ? 36 : 0;
+    const deep = Math.max(1, p.deep);
+    const gap = 14;
+    return {
+      grow: 2,
+      size: (w) => [0, w, w],
+      draw(r) {
+        const room = r.w - side;
+        const cw = Math.min(
+          72,
+          (room - 10 * (Math.min(deep, 6) - 1)) / Math.min(deep, 6),
+          (r.h - gap * (n - 1)) / n / ratio,
+        );
+        const ch = cw * ratio;
+        const adv = Math.min(cw + 10, (room - cw) / Math.max(1, deep - 1));
+        p.piles.forEach((q, k) => {
+          const y = r.y + k * (ch + gap);
+          if (q.seat !== undefined) c.who(q.seat, r.x + 12, y + ch / 2, 25);
+          const cards = q.cards ?? (q.card ? [q.card] : []);
+          cards.forEach((f, m) => {
+            const seen = m < cards.length - 1 ? adv : cw;
+            c.pen.card(f, { x: r.x + side + m * adv, y, w: cw, h: ch }, { seen });
+          });
+        });
+      },
+    };
+  }
 
   if (p.look === 'rows') {
     const side = 64;
@@ -1098,15 +1184,16 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
   }
 
   const fan = p.piles.some((q) => q.fan);
-  const extra = fan ? Math.max(0, p.deep - 1) * 0.28 : 0;
+  const peek = c.alone ? 0.4 : 0.28;
+  const extra = fan ? Math.max(0, p.deep - 1) * peek : 0;
   const tallK = ratio * (1 + extra);
   const colsFor = (w: number, h = Infinity) => {
-    if (p.look === 'row' || fan) return n;
+    if (c.alone ? n <= 3 : p.look === 'row' || fan) return n;
     let best = n;
     let score = 0;
     for (let rows = 1; rows <= Math.min(n, 5); rows++) {
       const cols = Math.ceil(n / rows);
-      const cw = Math.min(big, (w - pad * 2) / cols - 8, (h / rows - under - 8) / tallK);
+      const cw = Math.min(big, (w - pad * 2) / cols - space, (h / rows - under - space) / tallK);
       if (cw > score + 2) [best, score] = [cols, cw];
     }
     return best;
@@ -1124,11 +1211,17 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
     draw(r) {
       panel(r);
       const b = inset(r, pad);
-      const cols = colsFor(r.w, b.h + 8);
+      const cols = colsFor(r.w, b.h + space);
       const rows = Math.ceil(n / cols);
-      const cellW = b.w / cols;
-      const cellH = (b.h + 8) / rows;
-      const cw = Math.min(big, cellW - (cols > 6 ? 4 : 8), (cellH - under - 8) / tallK);
+      let cellW = b.w / cols;
+      let cellH = (b.h + space) / rows;
+      const cw = Math.min(big, cellW - (cols > 6 ? 4 : space), (cellH - under - space) / tallK);
+      if (c.alone) {
+        // Cards keep together in the middle.
+        cellW = cw + space;
+        cellH = cw * tallK + under + space;
+        b.y += (b.h + space - cellH * rows) / 2;
+      }
       if (live && cw < 24) c.tight(`Cards on the table are ${Math.floor(cw)} pt wide`);
       const ch = cw * ratio;
       const blockH = ch * (1 + extra) + under;
@@ -1136,11 +1229,11 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
         const row = Math.floor(j / cols);
         const inRow = Math.min(cols, p.piles.length - row * cols);
         const x = b.x + (b.w - inRow * cellW) / 2 + (j % cols) * cellW + (cellW - cw) / 2;
-        const y = b.y + row * cellH + (cellH - 8 - blockH) / 2;
+        const y = b.y + row * cellH + (cellH - space - blockH) / 2;
         const t = i * SPAN + j;
         const box = { x, y, w: cw, h: ch };
         if (q.cards?.length) {
-          const step = Math.min(ch * 0.28, (ch * extra) / Math.max(1, q.cards.length - 1));
+          const step = Math.min(ch * peek, (ch * extra) / Math.max(1, q.cards.length - 1));
           q.cards.forEach((f, m) => {
             const inner = i * SPAN + INNER + j * PER_PILE + m;
             const at = { ...box, y: y + m * step };
@@ -1197,17 +1290,19 @@ function dice(c: Ctx, p: Of<'dice'>, i: number): Laid {
   const live = uses(c, i);
   const n = p.most;
   const total = p.total !== undefined || p.look === 'lots' || p.look === 'sticks';
-  const side = total ? (c.watch ? 34 : 52) : 0;
-  const pad = c.watch ? 6 : 10;
-  const gap = live && !c.watch ? 8 : c.watch ? 5 : 6;
-  const big = live ? (c.watch ? 48 : 76) : c.watch ? 32 : 48;
-  const least = live ? (c.watch ? 28 : 32) : c.watch ? 16 : 20;
+  const side = total && !c.alone ? (c.watch ? 34 : 52) : 0;
+  const pad = c.watch ? 6 : c.alone ? 4 : 10;
+  const gap = c.alone ? 14 : live && !c.watch ? 8 : c.watch ? 5 : 6;
+  const large = live || !!c.alone;
+  const big = large ? (c.watch ? 48 : 76) : c.watch ? 32 : 48;
+  const least = large ? (c.watch ? 28 : 32) : c.watch ? 16 : 20;
   const colsFor = (w: number) => {
     const room = w - pad * 2 - side;
     const most = Math.max(
       1,
       Math.floor(
-        (room + gap) / (Math.max(least, live ? (c.watch ? 36 : 44) : c.watch ? 16 : 24) + gap),
+        (room + gap) /
+          (Math.max(least, c.alone ? 70 : live ? (c.watch ? 36 : 44) : c.watch ? 16 : 24) + gap),
       ),
     );
     return Math.ceil(n / Math.ceil(n / most));
@@ -1234,7 +1329,7 @@ function dice(c: Ctx, p: Of<'dice'>, i: number): Laid {
         (b.h - gap * (rows - 1) - 2) / rows,
       );
       const tall = Math.max(rows * (s + gap) - gap, total ? 30 : 0) + pad * 3;
-      pen.box(centered(r, r.w, Math.min(r.h, tall)), SOFT, c.watch ? 10 : 14);
+      if (!c.alone) pen.box(centered(r, r.w, Math.min(r.h, tall)), SOFT, c.watch ? 10 : 14);
       if (live && s < leastOf(c)) c.tight(`Dice are ${Math.floor(s)} pt`);
       const count = p.dice.length || n;
       const across = Math.max(count, c.was?.p.kind === 'dice' ? c.was.p.dice.length : 0);

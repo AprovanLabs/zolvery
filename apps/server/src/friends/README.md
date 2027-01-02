@@ -6,7 +6,7 @@ Private friends lists for signed-in players. One player asks and the other accep
 
 Everything here waits behind the [flag](../flags/README.md) `zolvery-friends`, which is off until PostHog turns it on. Both players need it, so a partial rollout only connects players who have it. While it is off the routes answer 404, the web app shows nothing, and stored friendships wait out of sight. For local work, start with `ZOLVERY_FLAGS=zolvery-friends pnpm dev`.
 
-It [reaches the website alone](../flags/README.md#platforms) until a `flag_platform` condition adds an app. In the apps its routes answer 404, tables offer no friends to invite, and no notifications about it arrive. Invitations already sent still do.
+It [reaches the website alone](../flags/README.md#platforms) until a `flag_platform` condition adds an app or [its internal builds](../flags/README.md#internal-builds). In apps left out its routes answer 404, tables offer no friends to invite, and no notifications about it arrive. Invitations already sent still do.
 
 Before adding an app, update the App Store and Google Play privacy answers and review notes, and decide whether it is a significant change for [age consent](../consent/README.md).
 

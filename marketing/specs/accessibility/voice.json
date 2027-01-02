@@ -24,5 +24,92 @@
       "sure": 0.98,
       "icon": "attack"
     }
+  ],
+  "showcase-ur": [
+    {
+      "heard": "Go for the one that gets me another roll",
+      "of": 3,
+      "choices": {
+        "Move the piece on middle square 2 to middle square 4, the safe rosette": 0.98
+      },
+      "none": 0.02,
+      "sure": 0.93,
+      "icon": "move"
+    },
+    {
+      "heard": "Knock their piece off the board",
+      "of": 3,
+      "choices": {
+        "Move the piece on middle square 4 to middle square 7 and capture": 1
+      },
+      "none": 0,
+      "sure": 0.96,
+      "icon": "attack"
+    }
+  ],
+  "showcase-chess": [
+    {
+      "heard": "Bring a knight out",
+      "of": 29,
+      "choices": {
+        "Move B1, white knight to C3": 0.51,
+        "Move B1, white knight to A3": 0.03,
+        "Move G1, white knight to H3": 0.03,
+        "Move G1, white knight to F3": 0.14,
+        "Move G1, white knight to E2": 0.01
+      },
+      "none": 0.28,
+      "sure": 0.02,
+      "icon": "move"
+    }
+  ],
+  "showcase-around": [
+    {
+      "heard": "I'll take the one that grabs the most",
+      "of": 4,
+      "choices": {
+        "Claim red heart": 0.95
+      },
+      "none": 0.05,
+      "sure": 0.94,
+      "icon": "choose"
+    },
+    {
+      "heard": "Make the best move for me",
+      "of": 4,
+      "choices": {},
+      "none": 1,
+      "sure": 0.04,
+      "icon": "choose"
+    },
+    {
+      "heard": "Let's have a look at games played on a board",
+      "of": 29,
+      "choices": {
+        "Search": 0.01,
+        "Board": 0.98
+      },
+      "none": 0.01,
+      "sure": 0.89
+    },
+    {
+      "heard": "Can we get this game going",
+      "of": 30,
+      "choices": {
+        "Start game": 0.99
+      },
+      "none": 0.01,
+      "sure": 0.98
+    },
+    {
+      "heard": "Give me the one with an extra turn",
+      "of": 6,
+      "choices": {
+        "Sow 4 stones from pit 3": 1
+      },
+      "none": 0,
+      "sure": 0.98,
+      "icon": "choose"
+    }
   ]
 }

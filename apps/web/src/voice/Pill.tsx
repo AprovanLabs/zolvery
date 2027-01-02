@@ -3,8 +3,9 @@ import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'rea
 import type { CardLook } from 'zolvery/locate';
 import { still } from '../app/motion';
 import { brief, type Chip, fanned } from './chips';
-import { type Control, type Face, type Form, listed, question } from './control';
+import { type Control, type Face, type Form, listed, question, wondered } from './control';
 import { Glyph, type IconKey } from './icons';
+import { type Off, usePress } from './press';
 
 const words = (t: string) => t.replace(/[.]+$/, '');
 const quote = (t?: string) => (t ? `“${words(t)}”` : undefined);
@@ -229,6 +230,7 @@ export function announce(f: Face): string {
     case 'hear':
       return '';
     case 'go':
+      if (f.guess) return `${wondered(f.label)} Say cancel to stop.`;
       return f.ms ? `${f.label}. Say cancel to stop.` : question(f.label, f.caution);
     case 'ask':
       if (f.chosen !== undefined) return f.options[f.chosen];
@@ -274,7 +276,7 @@ function Body({ f, c, typed, what }: { f: Face; c: Control; typed: boolean; what
         <button
           type="button"
           className="voice-row voice-tap"
-          title="Pause listening"
+          title="Pause listening. Hold for more"
           onClick={c.pause}
         >
           <span className="voice-mic">
@@ -330,8 +332,12 @@ function Body({ f, c, typed, what }: { f: Face; c: Control; typed: boolean; what
             </svg>
             <Glyph name={f.icon} />
           </span>
-          <Text title={f.label} sub={f.caution ?? quote(f.heard)} why={!!f.caution} />
-          {!f.ms && (
+          <Text
+            title={f.guess ? wondered(f.label) : f.label}
+            sub={f.caution ?? quote(f.heard)}
+            why={!!f.caution}
+          />
+          {(!f.ms || f.guess) && (
             <Act strong onClick={c.confirm}>
               {what === 'move' ? 'Play' : 'Go'}
             </Act>
@@ -457,21 +463,95 @@ function Body({ f, c, typed, what }: { f: Face; c: Control; typed: boolean; what
   }
 }
 
+/** What holding the pill offers. */
+function Leaving({
+  off,
+  leave,
+  close,
+}: {
+  off: Off[];
+  leave: (run: Off['run']) => void;
+  close: (keys: boolean) => void;
+}) {
+  const x = (
+    <button
+      type="button"
+      className="voice-act voice-x"
+      aria-label="Close"
+      title="Close"
+      onClick={(e) => close(e.detail === 0)}
+    >
+      <Glyph name="x" />
+    </button>
+  );
+  if (off.length === 1)
+    return (
+      <div className="voice-row">
+        <button
+          type="button"
+          className="voice-act voice-off"
+          data-strong
+          onClick={() => leave(off[0].run)}
+        >
+          <Glyph name="micoff" />
+          Turn off {off[0].name}
+        </button>
+        {x}
+      </div>
+    );
+  return (
+    <div className="voice-col">
+      <div className="voice-row">
+        <Badge icon="micoff" />
+        <Text title="Turn off voice for" />
+        {x}
+      </div>
+      <div className="voice-opts" data-form="open">
+        {[
+          ...off,
+          {
+            name: 'both',
+            short: 'Both',
+            run: (resume: boolean) => {
+              for (const o of off) o.run(resume);
+            },
+          },
+        ].map((o, i) => (
+          <button
+            key={o.name}
+            type="button"
+            className="voice-opt"
+            aria-label={o.name === 'both' ? 'Turn off both' : `Turn off ${o.name}`}
+            style={{ '--i': i } as CSSProperties}
+            onClick={() => leave(o.run)}
+          >
+            <span>{o.short}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Pill({
   face,
   control,
   typed,
   what = 'move',
+  off,
 }: {
   face: Face;
   control: Control;
   typed: boolean;
   what?: What;
+  off: Off[];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const was = useRef<{ w: number; h: number } | null>(null);
-  const key =
-    face.kind === 'go' || face.kind === 'done' || face.kind === 'note'
+  const { menu, close, leave, on } = usePress(box, control, typed);
+  const key = menu
+    ? 'menu'
+    : face.kind === 'go' || face.kind === 'done' || face.kind === 'note'
       ? face.kind + face.label
       : face.kind;
 
@@ -491,20 +571,27 @@ export function Pill({
       ],
       { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
     );
-  }, [face]);
+  }, [face, menu]);
 
   return (
     <div
       ref={box}
-      className="voice-pill"
-      data-kind={face.kind}
+      className="voice-pill unselectable"
+      data-kind={menu ? 'menu' : face.kind}
       data-open={
-        ((face.kind === 'ask' || face.kind === 'note') && face.form === 'open') || undefined
+        (menu
+          ? off.length > 1
+          : (face.kind === 'ask' || face.kind === 'note') && face.form === 'open') || undefined
       }
       data-shake={(face.kind === 'note' && face.shake) || undefined}
+      {...on}
     >
       <div key={key} className="voice-face">
-        <Body f={face} c={control} typed={typed} what={what} />
+        {menu ? (
+          <Leaving off={off} leave={leave} close={close} />
+        ) : (
+          <Body f={face} c={control} typed={typed} what={what} />
+        )}
       </div>
     </div>
   );

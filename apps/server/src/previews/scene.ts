@@ -130,7 +130,7 @@ export function drawPicture(
 }
 
 /** Draws marks scaled by `k` into the box at `left`, `top`. */
-function drawMarks(
+export function drawMarks(
   c: Pick<Canvas, 'mask' | 'within'> & Partial<Canvas>,
   marks: readonly SceneMark[],
   left: number,

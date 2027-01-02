@@ -99,7 +99,7 @@ export function matchmakingFeature(now = () => Date.now()) {
         flags.on(MATCHMAKING_FLAG, flags.subject(a, from));
       app.services.provide(MATCHMAKING, {
         offered: () => flags.anyone(MATCHMAKING_FLAG),
-        webOnly: () => flags.webOnly(MATCHMAKING_FLAG),
+        webOnly: (reader) => flags.webOnly(MATCHMAKING_FLAG, reader),
       });
 
       /** Every search under way, at most `B.searches`. */

@@ -164,6 +164,16 @@ public class LauncherActivityTest {
         assertEquals("https://zolvery.com/play/chess?shell=android&pair=1", launch(link).opened.toString());
     }
 
+    @Test
+    public void onlyInternalBuildsClaimTheirChannel() {
+        assertFalse(AppLinks.internal(app));
+        assertEquals("https://zolvery.com/play/chess?shell=android&pair=1",
+                launch(link("/play/chess?channel=internal&%63hannel=internal")).opened.toString());
+        Uri page = Uri.parse("https://zolvery.com/?a=1&channel=other");
+        assertEquals("https://zolvery.com/?a=1&channel=internal", AppLinks.channeled(page, true).toString());
+        assertEquals("https://zolvery.com/?a=1", AppLinks.channeled(page, false).toString());
+    }
+
     private void installBrowser() {
         ComponentName browser = new ComponentName("com.example.browser", "Tab");
         shadowOf(app.getPackageManager()).addActivityIfNotPresent(browser);
