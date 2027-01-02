@@ -304,6 +304,7 @@ const quizMini = defineMini<Quiz>({
       {
         answer: {
           a11y: 'Say a word',
+          words: 1,
           resolve(word: string) {
             if (word === 'taken') refuse(`{${them}} already said that`);
             if (word === s.secrets[me]) return { move: ['go', word], a11y: 'Reveal your word' };

@@ -369,7 +369,7 @@ export default defineMini({
           resolve: (n) => s.cells[n - 1] === null ? at(n - 1, 'Mark cell ' + n) : refuse('Taken by {' + them + '}') } },
         { answer: { kind: 'span', a11y: 'Span cells', resolve: ([lo]) => at(lo - 1, 'Mark cell ' + lo) } },
         { answer: { kind: 'letter', a11y: 'Letter a cell', resolve: (l) => at('abcdefghi'.indexOf(l), 'Mark ' + l) } },
-        { answer: { a11y: 'Name a side', resolve: (w) => w !== 'side' ? null : [
+        { answer: { a11y: 'Name a side', known: ['side'], resolve: (w) => w !== 'side' ? null : [
           at(3, 'Block {' + them + '} on the left'), at(5, 'Block {' + them + '} on the right')] } },
       ],
     };
