@@ -516,7 +516,7 @@ export function createControl(s: Setup) {
       if ('area' in c.next) {
         const { hint, among } = c.next.area;
         if (c.touch?.targets.length) aim = step.aim = { list: [c], ask: false };
-        if (!among.length) return note(hint, { icon: c.icon }, 4000);
+        if (!among.length || c.next.area.quiet) return note(hint, { icon: c.icon }, 4000);
         const some = among.slice(0, LISTED);
         const more = among.length - some.length;
         const chips = helpChips(some);

@@ -19,6 +19,7 @@ import {
   placesIn,
   plainWords,
   shortlist,
+  shortlistAny,
   spokenEntry,
   spokenNumber,
   trimFacts,
@@ -395,7 +396,7 @@ function sizeOf(m?: Moment) {
 
 /**
  * The choices one question takes. A large grid sends those `heard` points to,
- * with fewer facts. Otherwise, past the limit, those sharing words go first.
+ * with fewer facts. Any other long list sends those sharing words with it.
  */
 export function within(list: readonly Choice[], heard: string, m?: Moment): Choice[] {
   const cut = m && areaShortlist(list, heard, m);
@@ -416,18 +417,12 @@ export function within(list: readonly Choice[], heard: string, m?: Moment): Choi
       });
     }
   }
-  if (list.length <= VOICE_LIMITS.choices) return [...list];
-  const said = new Set(inDigits(heard));
-  return list
-    .map((c, i) => ({
-      c,
-      i,
-      n: new Set(inDigits(c.text).filter((w) => said.has(w))).size,
-    }))
-    .sort((x, y) => y.n - x.n || x.i - y.i)
-    .slice(0, VOICE_LIMITS.choices)
-    .sort((x, y) => x.i - y.i)
-    .map((x) => x.c);
+  const any = shortlistAny(
+    list.map((c) => c.text),
+    heard,
+    VOICE_LIMITS.choices,
+  );
+  return any ? any.map((i) => list[i]) : [...list];
 }
 
 /** The position in a few sentences, for the model. */

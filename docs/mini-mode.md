@@ -317,3 +317,14 @@ Give an answer a `move`, a `draft`, or `resolve`. `resolve(value)` runs in the s
 `pick`, `enter`, and `range` also take `draft` and `news` in place of `move`, in any mini view, and `quick: true` applies a draft tap at once.
 
 `cues` carries plain data for the readers of particular kinds of play. Each kind has a file in `mini/areas`, `runtime/mini/areas`, `locate/areas`, and `apps/web/src/voice/areas`. See [this decision](decisions/2027-01-01-voice-only-views.md).
+
+### Large boards and ciphers
+
+Four helpers describe a board compactly in `cues.board` and add one `answer`, so hundreds of moves cost a few lines. Each returns `moves` and `cues` for the view and `name(i)` for labeling cells. Put the board first in `parts`, with cells in the order the full game numbers them.
+
+- `miniTravel({ rows, cols, move, pieces })` moves a piece, said whole ("e2 to e4", "king up 2") or in two steps ("e2", then "e4"). `move` holds `'$mini.0'` and `'$mini.1'`. Give each piece `to`, or one `reach` for all. `spots` names cells such as "middle flag".
+- `miniPut({ rows, cols, move, open, does })` puts one thing on one cell.
+- `miniRanges(sheet, { rows, cols, tools })` marks stretches of a `sheetPuzzle`, as in "shade row 3, columns 2 to 6".
+- `miniCipher(sheet, { keys, words })` takes "7 is E", "X stands for T", and whole words.
+
+`names` is `rows` ("row 3, column 4"), `squares` ("e4"), or `numbers`, which numbers the places in play on a board given as `at` points. Labels appear on the board while voice is on. Pass `live: false` outside the player's turn. See [Viking Chess](../games/viking-chess/mini.ts), [Nonogram](../games/nonogram/mini.ts), and [this decision](decisions/2027-01-01-voice-large-boards.md).
