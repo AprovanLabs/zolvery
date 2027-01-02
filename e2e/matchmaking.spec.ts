@@ -6,7 +6,13 @@ import {
   type TestInfo,
   test,
 } from '@playwright/test';
-import { ANY_MATCH, type MatchSearch, type MatchWishes, type Table } from 'zolvery/platform';
+import {
+  ANY_MATCH,
+  type MatchSearch,
+  type MatchWishes,
+  type Table,
+  TERMS_VERSION,
+} from 'zolvery/platform';
 import { billingServer } from './billing-server';
 import { choose, fits, idOf, signIn, unique } from './people';
 
@@ -78,10 +84,24 @@ test('stays hidden while the flag is off', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Find players' })).toHaveCount(0);
 });
 
-test('asks visitors to sign in', async ({ browser }, info) => {
+test('asks visitors and guests to sign in', async ({ browser }, info) => {
   const page = await visitor(browser, info);
+  const find = page.getByRole('link', { name: 'Find players' });
   await page.goto('/');
-  await page.getByRole('link', { name: 'Find players' }).click();
+  await find.click();
+  await expect(page.getByText('Sign in to find players')).toBeVisible();
+  await page.goto('/play/mancala?mode=online');
+  await expect(find).toHaveCount(1);
+
+  await post(page.request, '/tables/guest', {
+    name: unique('gus'),
+    terms: TERMS_VERSION,
+    game: 'chess',
+  });
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Create an account' }).first()).toBeVisible();
+  await expect(find).toHaveCount(1);
+  await find.click();
   await expect(page.getByText('Sign in to find players')).toBeVisible();
 });
 

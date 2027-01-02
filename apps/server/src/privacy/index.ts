@@ -2,8 +2,8 @@
 import { FCM, type PrivacyContact } from 'zolvery/platform';
 import { billing, defineFeature, WEB_ANALYTICS } from '../core/app';
 import { FLAGS_SERVICE } from '../flags/contract';
-import { NOTIFICATIONS } from '../notifications/service';
 import { MATCHMAKING } from '../matchmaking/service';
+import { NOTIFICATIONS } from '../notifications/service';
 import { VOICE } from '../voice/service';
 import { WIDGET_KEYS } from '../widgetkeys/service';
 

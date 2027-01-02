@@ -540,7 +540,7 @@ function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
         ) : (
           <DirectNote manifest={game.manifest} connects={wantsDirect()} hosting />
         ))}
-      {can && others}
+      {!guest && can && others}
     </>
   );
 }
