@@ -47,6 +47,7 @@ const many = (n: number) => `${n} ${n === 1 ? 'tile' : 'tiles'}`;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export default defineMini<State>({
+  preview: false,
   scored: true,
   accent: 'lilac',
   art: Object.fromEntries(

@@ -49,6 +49,21 @@ export { type MiniSession, miniSession, observedMini } from './observed';
 export { ART_IMAGE, FIGURE_IMAGE, figureSvgs } from './paint';
 export type { Area as MiniArea } from './parts';
 export * from './play';
+export {
+  layPreview,
+  type MiniPreview,
+  miniPreview,
+  PREVIEW_FIT,
+  PREVIEW_ROOM,
+  type Previewed,
+  type PreviewKind,
+  type PreviewLayout,
+  type PreviewMoment,
+  type PreviewTrial,
+  previewOf,
+  previewSide,
+  tryPreview,
+} from './preview';
 export { carry as carryMini, type MiniHeld, miniMoves, tapMini } from './select';
 export {
   type MiniListing,

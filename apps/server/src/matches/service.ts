@@ -44,10 +44,13 @@ import {
   type Observation,
   observe,
   type PreparedRules,
+  type Previewed,
+  type PreviewKind,
   periodEnd,
   platformDay,
   playBots,
   prepareTurn,
+  previewOf,
   type Result,
   RULES_FAILED,
   type Rules,
@@ -270,6 +273,8 @@ export interface Matches {
    * view. Null when it says nothing or the server holds no state.
    */
   summarize(record: MatchRecord): Promise<Summary | null>;
+  /** The same summary with the part of `kind` that spectators see in mini mode. */
+  preview(record: MatchRecord, kind: PreviewKind): Promise<Previewed>;
   /**
    * Applies `player`'s move and any bot replies. With `seq`, a repeated
    * request succeeds without applying twice. A move sent while other seats
@@ -1483,6 +1488,13 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       const rules = await rulesFor(r.version);
       if (!rules.summarize) return null;
       return rules.summarize(r.match, await stateFor(rules, r, r.match, null));
+    },
+
+    async preview(r, kind) {
+      if (!r.match || r.device) return { summary: null, view: null };
+      const rules = await rulesFor(r.version);
+      const seen = await stateFor(rules, r, r.match, null);
+      return previewOf(rules, r.match, seen, !!r.manifest.hasView, kind);
     },
 
     async observe(r, player) {

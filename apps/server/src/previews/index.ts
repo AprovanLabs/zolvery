@@ -21,6 +21,7 @@ import {
   PREVIEW_SIZE,
   placePath,
   placesShown,
+  playerContentWithin,
   playersOf,
   readPlaceLink,
   readTableLink,
@@ -34,6 +35,7 @@ import {
   ExecError,
   FIGURE_IMAGE,
   isDay,
+  type Previewed,
   platformDay,
   type SceneMark,
 } from 'zolvery/runtime';
@@ -52,6 +54,8 @@ import { PICTURES, PIXELS_SIDE } from '../pictures/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
 import {
+  type Board,
+  boardMarks,
   drawBoard,
   drawEntry,
   drawFace,
@@ -231,6 +235,30 @@ export default defineFeature({
       kept.set(file, img);
       return img;
     }
+    /** The pictures that marks name. */
+    async function imagesOf(
+      marks: readonly SceneMark[],
+      icon?: string,
+      faces: Record<string, string> = {},
+    ) {
+      const images = new Map<string, MarkImage>();
+      const named = new Set(marks.flatMap((m) => (m.image ? [m.image] : [])));
+      await Promise.all(
+        [...named].map(async (name) => {
+          if (name === 'icon' && icon) {
+            const px = await iconOf(icon).catch(() => null);
+            if (px) images.set(name, { px, side: ICON_SIDE });
+          } else if (name.startsWith(ART_IMAGE) || name.startsWith(FIGURE_IMAGE)) {
+            const img = await artOf(name, icon).catch(() => null);
+            if (img) images.set(name, img);
+          } else if (Object.hasOwn(faces, name)) {
+            const px = await pixelsOf(faces[name]);
+            if (px) images.set(name, { px, side: PIXELS_SIDE });
+          }
+        }),
+      );
+      return images;
+    }
     const image = (path: string, alt: string) => ({ url: origin + path, ...PREVIEW_SIZE, alt });
     // Read once, on first use. Undefined while the build left no picture.
     let siteDigest: Promise<string | undefined> | undefined;
@@ -284,23 +312,32 @@ export default defineFeature({
       return found && isPublic(found.game) ? found : null;
     };
 
-    // Games' own summaries of one moment each. Undefined while unknown.
-    const known = remember<string, Summary | null>(L.summaries);
-    const asking = new Map<string, Promise<Summary | null | undefined>>();
-    async function ownSummary(r: MatchRecord): Promise<Summary | null | undefined> {
-      if (!r.match) return null;
+    // What games say of one moment each. Undefined while unknown.
+    const nothing: Previewed = { summary: null, view: null };
+    const known = remember<string, Previewed>(L.summaries, {
+      of: (v) => JSON.stringify(v).length,
+      most: L.summaryChars,
+    });
+    const asking = new Map<string, Promise<Previewed | undefined>>();
+    async function ownView(r: MatchRecord): Promise<Previewed | undefined> {
+      if (!r.match) return nothing;
       const key = `${r.id}:${r.version}:${r.match.seq}:${r.status}`;
-      if (known.has(key)) return known.get(key);
+      const hit = known.get(key);
+      if (hit) return hit;
       let work = asking.get(key);
       if (!work) {
         if (asking.size >= L.summarizing || !allows(asked)) return undefined;
-        work = matches
-          .summarize(r)
+        const kind = app.catalog.preview?.(r.version);
+        work = (
+          kind
+            ? matches.preview(r, kind)
+            : matches.summarize(r).then((summary) => ({ summary, view: null }))
+        )
           .catch((e) => {
             if (passing(e)) return undefined;
             if (!(e instanceof HttpError))
               console.error(`No summary of ${r.game}: ${JSON.stringify(String(e))}`);
-            return null;
+            return nothing;
           })
           .then((v) => {
             asking.delete(key);
@@ -310,6 +347,10 @@ export default defineFeature({
         asking.set(key, work);
       }
       return within(work, L.summaryMs, undefined);
+    }
+    async function ownSummary(r: MatchRecord): Promise<Summary | null | undefined> {
+      const v = await ownView(r);
+      return v?.summary;
     }
 
     // Everything a picture shows names it, so a new player or score gets a new address.
@@ -337,13 +378,16 @@ export default defineFeature({
         : null;
 
     async function stateOf({ brief, game, record }: Found, viewer?: string | null) {
-      const own = brief.match && record ? await ownSummary(record) : null;
+      const said = brief.match && record ? await ownView(record) : nothing;
+      const own = said?.summary ?? null;
       // Devices that run a match alone can write any label.
       const summary = summarize(brief, own, record?.match ? record.result?.label : undefined);
-      const board = own?.board ?? null;
+      // A mini view may show what players made, so only games with little of that get one.
+      const view = playerContentWithin(game, 'limited') ? said?.view : null;
+      const board: Board | null = view ?? own?.board ?? null;
       const { ids, host, sender } = castOf(brief);
       const faces = ids.map((): string | null => null);
-      let whole = own !== undefined;
+      let whole = said !== undefined;
       const [icon] = await Promise.all([
         digestOf(game.version),
         ...facesFor(summary, board, host, [sender], (i) => !!ids[i]).map(async (i) => {
@@ -562,23 +606,7 @@ export default defineFeature({
       face: drawFace,
       glance: drawGlance,
       async picture(l, k, { icon, faces = {} } = {}) {
-        const images = new Map<string, MarkImage>();
-        const named = new Set(l.marks.flatMap((m) => (m.image ? [m.image] : [])));
-        await Promise.all(
-          [...named].map(async (name) => {
-            if (name === 'icon' && icon) {
-              const px = await iconOf(icon).catch(() => null);
-              if (px) images.set(name, { px, side: ICON_SIDE });
-            } else if (name.startsWith(ART_IMAGE) || name.startsWith(FIGURE_IMAGE)) {
-              const img = await artOf(name, icon).catch(() => null);
-              if (img) images.set(name, img);
-            } else if (Object.hasOwn(faces, name)) {
-              const px = await pixelsOf(faces[name]);
-              if (px) images.set(name, { px, side: PIXELS_SIDE });
-            }
-          }),
-        );
-        return drawPicture(l.marks, l.w, l.h, k, images);
+        return drawPicture(l.marks, l.w, l.h, k, await imagesOf(l.marks, icon, faces));
       },
       icon: (v) => iconOf(v).catch(() => null),
       faceOf,
@@ -655,9 +683,13 @@ export default defineFeature({
       const { game } = found;
       const { summary, board, key, whole, host, faces } = await stateOf(found, actor.id);
       const paint = async () => {
-        const [icon, ...px] = await Promise.all([iconFor(game.version), ...faces.map(pixelsOf)]);
+        const [images, icon, ...px] = await Promise.all([
+          imagesOf(boardMarks(board), game.version),
+          iconFor(game.version),
+          ...faces.map(pixelsOf),
+        ]);
         return {
-          body: drawSummary(summary, board, icon, { faces: px, host }),
+          body: drawSummary(summary, board, icon, { faces: px, host, images }),
           whole: faces.every((f, i) => !f || !!px[i]),
         };
       };
