@@ -12,8 +12,8 @@
     ${wifi(ink)}
     ${battery(ink)}
   </div></div>`;
-  // An iPad's: the time and date at the left, the charge at the right.
-  globalThis.tabletBar = (w, h, time = '9:41', ink = '#000') => `<div style="position:absolute;left:0;top:0;width:${w}px;height:${h}px;padding:0 24px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;color:${ink};fill:${ink};font:600 14px/22px Inter;letter-spacing:-.3px;white-space:nowrap">
-  <div>${time} AM&ensp;Wed Apr 1</div>
-  <div style="display:flex;gap:6px;align-items:center">${wifi(ink)}<span>100%</span>${battery(ink)}</div></div>`;
+  // An iPad's: the time and date at the left, the signal and charge at the right.
+  globalThis.tabletBar = (w, h, time = '9:41', ink = '#000') => `<div style="position:absolute;left:0;top:0;width:${w}px;height:${h}px;padding:0 26px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;color:${ink};fill:${ink};font:500 14px/22px Inter;letter-spacing:-.3px;white-space:nowrap">
+  <div>${time} AM&ensp;Fri Jan 1</div>
+  <div style="display:flex;gap:6px;align-items:center">${wifi(ink)}${battery(ink)}</div></div>`;
 })();

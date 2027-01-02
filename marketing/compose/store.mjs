@@ -40,7 +40,7 @@ const STOREFRONTS = {
   // from the screenshots' to another part of the page, so both are landscape.
   ipad: {
     ...APPLE, screens: { 'ipad-13': [2752, 2064] }, preview: { ...PREVIEW, w: 1600, h: 1200 },
-    odd: shaped(4 / 3, 'iPad landscape'),
+    odd: shaped(4 / 3, 'iPad landscape'), apart: true,
     look: { ...PAD, top: 26, gap: 10, label: 22, size: 46, below: 22, foot: 30 },
     moving: { ...PAD, top: 36, gap: 0, label: 0, size: 50, below: 30, foot: 36 },
   },
@@ -104,12 +104,14 @@ export function lineup(store, { scenes, screenshots = [], preview, device = {} }
 
 /**
  * store:       'apple' (default), 'ipad', or 'google'.
- * captures:    { name: { show, slug?, sound?, standIn, file?, still?, take? } }  What to capture on the device, and what stands in for drafts.
+ * captures:    { name: { show, slug?, sound?, standIn, file?, optional?, still?, take? } }  What to capture on the device, and what stands in for drafts.
  *              `file` names a device capture's file when it differs from the capture's name.
+ *              `optional` lists a device screenshot in the shot list even while the set leaves it out.
  *              `still` and `take` name a whole screen the toolkit records itself, in place of a device capture.
  *              `timing` ({ from, to, speed, seg, at, sfx, gain }) cuts that take, as cuts.json does for a device recording.
  *              `seg` joins several stretches, [[from, to, relative speed], ...].
- * screenshots: [{ name, shot, head, at?, kicker?, alt? }]  `alt` describes the image and goes in the report.
+ * screenshots: [{ name, shot, head, at?, crop?, kicker?, alt? }]  `alt` describes the image and goes in the report.
+ *              `crop` ([x, y, w, h], shares of the screen) shows part of it larger. cuts.json can set it too.
  * imessage:    the same, for the App Store for iMessage.
  * previews:    { name: { music, scenes: [{ shot, beats, head, from?, to?, speed?, enter? }], transition?, end? } }
  *              `transition` is 'push' (default) or 'cut', and a scene's `enter` picks its own (transitions.mjs).
@@ -162,16 +164,16 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
     offered(s.shot, c.slug);
     altFits(s.name, s.alt);
     let clip;
-    const at = k.at ?? s.at ?? k.from ?? 0;
+    const at = k.at ?? s.at ?? k.from ?? 0, crop = k.crop ?? s.crop;
     if (c.take && !c.still) {
       const m = meta(c.take), w = m.clip.width, h = m.clip.height;
       warn.push(...odd(s.shot, w, h));
-      clip = { src: frame(c.take, frameOf(m, at, 0, FPS)), w, h };
+      clip = { src: frame(c.take, frameOf(m, at, 0, FPS)), w, h, crop };
     } else if (c.still || image(fileOf(s.shot)) || recording(fileOf(s.shot))) {
       const m = c.still || image(fileOf(s.shot)) ? null : meta(importRecording(fileOf(s.shot)));
       const name = c.still ?? importImage(fileOf(s.shot), m ? +(frameOf(m, at, 0, FPS) / FPS).toFixed(3) : 0), { w, h } = still(name);
       warn.push(...odd(s.shot, w, h));
-      clip = { src: pic(name), w, h };
+      clip = { src: pic(name), w, h, crop };
     } else clip = standIn(s.shot, s, false);
     const tag = s.kicker ? { kicker: s.kicker } : c.slug && !s.brand ? { slug: c.slug, name: nameOf(c.slug) } : {};
     return { screen: { ...clip, ...tag, head: s.head, size: s.size }, warn };
@@ -254,14 +256,17 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
 
   /** Every capture the given ids need, with whether the folder has it. */
   const shotList = (ids = Object.keys(needs)) => {
-    const want = new Map();
+    const want = new Map(), entry = (shot) => ({ name: fileOf(shot), show: captures[shot].show, image: false, video: false, optional: !!captures[shot].optional });
+    if (ids.some((id) => id in stills)) for (const shot of Object.keys(captures)) if (captures[shot].optional) want.set(fileOf(shot), { ...entry(shot), image: true });
     for (const id of ids) for (const { shot, moving } of needs[id] ?? []) {
       if (recorded(captures[shot])) continue;
-      const name = fileOf(shot), e = want.get(name) ?? { name, show: captures[shot].show, image: false, video: false };
+      const name = fileOf(shot), e = want.get(name) ?? entry(shot);
       e[moving ? 'video' : 'image'] = true;
       want.set(name, e);
     }
     return [...want.values()].map((e) => ({ ...e, found: e.video ? recording(e.name) : image(e.name) ?? recording(e.name) }));
   };
-  return { stills, videos, device: { shotList, ready: !!DEVICE || DRAFT, draft: DRAFT, title: `${R.name} media${DRAFT ? ` (${DRAFT_MARK})` : ''}` } };
+  // A set kept `apart` has captures of its own, so `render all --captures` takes it only when they are all there.
+  const ready = DRAFT || (!!DEVICE && (!R.apart || shotList().every((s) => s.found || s.optional)));
+  return { stills, videos, device: { shotList, ready, draft: DRAFT, title: `${R.name} media${DRAFT ? ` (${DRAFT_MARK})` : ''}` } };
 }

@@ -6,18 +6,18 @@ import football from '../games/american-football';
 import orchard from '../games/before-the-orchard';
 import thief from '../games/chalk-wake';
 import clover from '../games/cloverknot';
-import tide from '../games/cocklewalk';
 import easel from '../games/from-the-easel';
 import gems from '../games/gemcount';
 import scramble from '../games/scrambleford';
 import crowd from '../games/thin-crowd';
+import thorns from '../games/thornstop';
 
 const all: Record<string, Scene> = {
   football: takeScene('american-football', football.takes.a, { at: 1.7 }),
   clover: takeScene('cloverknot', clover.takes.a, { at: 2.6 }),
   easel: takeScene('from-the-easel', easel.takes.a, { at: 3.3 }),
   gems: takeScene('gemcount', gems.takes.main, { at: 's0+2.6' }),
-  tide: takeScene('cocklewalk', tide.takes.a, { still: false }),
+  thorns: takeScene('thornstop', thorns.takes.a, { still: false }),
   orchard: takeScene('before-the-orchard', orchard.takes.b),
   thief: takeScene('chalk-wake', thief.takes.a, { at: 0.9, film: false }),
   crowd: takeScene('thin-crowd', crowd.takes.main, { at: 's1+4.4' }),

@@ -28,7 +28,7 @@ pnpm marketing new four-in-a-row          # start a single-game video
 pnpm marketing new summer/trailer         # start a trailer in a new set
 pnpm marketing games                      # which games have a spec
 pnpm marketing render app-store --captures ~/captures  # App Store screenshots and preview
-pnpm marketing render ipad-store --captures ~/ipad      # App Store screenshots and preview for iPad
+pnpm marketing render ipad-store --captures ~/ipad     # App Store screenshots and preview for iPad
 pnpm marketing render ipad-games ipad     # single-game videos and posts for iPad
 pnpm marketing render play-store          # Google Play screenshots, graphics, preview, and demo
 pnpm marketing render watch --captures apps/ios/out/watch --stores ios  # Apple Watch demos
@@ -208,16 +208,17 @@ To adjust real footage without editing the spec, put `cuts.json` beside the capt
 
 - `from` starts the scene. Adding `to` fits that stretch to the scene's length. Otherwise footage plays at `speed`, 1 by default.
 - `at` picks the screenshot frame when there is no image file.
+- `crop` shows part of a screenshot larger, as `[x, y, w, h]` in shares of the screen. A screenshot in a spec takes `crop` too.
 - `taps` draws touch rings at `[time, x, y]`, with x and y from 0 to 1.
 - `sfx` places sounds as `[time, sound, force]`. Simulator recordings are silent, so without `sfx` the capture's `sound` plays whenever something starts moving after a pause. `"sfx": []` turns that off.
 
 `--draft` fills missing captures with stand-ins from the toolkit's own takes, prints DRAFT on every file, and writes to `out/app-store-draft/` with `-draft` in each name.
 
-`storefront()` in `compose/store.mjs` builds the set and holds each store's limits. `compose/stage/store.js` draws both screenshots and previews. In `captures`, each entry has `show` (instructions for whoever records it), an optional `slug` and `sound`, and a `standIn`: `{ take, from, to, at, speed, crop, cover }`, `{ still }`, or `{ html }`. A screenshot is `{ name, shot, head, at, kicker, brand, size }`, where `brand` shows the logo in place of the game's name. A preview is `{ music, scenes, transition, end }` with scenes of `{ shot, beats, head, from, to, speed, enter }`. `demos` takes the same shape without `beats`, for longer walkthroughs outside the store listing. Each scene lasts as long as its footage, and the music sits lower.
+`storefront()` in `compose/store.mjs` builds the set and holds each store's limits. `compose/stage/store.js` draws both screenshots and previews. In `captures`, each entry has `show` (instructions for whoever records it), an optional `slug` and `sound`, and a `standIn`: `{ take, from, to, at, speed, crop, cover }`, `{ still }`, or `{ html }`. A capture with `optional: true` appears in the shot list without being required. A screenshot is `{ name, shot, head, at, crop, kicker, brand, size }`, where `brand` shows the logo in place of the game's name. A preview is `{ music, scenes, transition, end }` with scenes of `{ shot, beats, head, from, to, speed, enter }`. `demos` takes the same shape without `beats`, for longer walkthroughs outside the store listing. Each scene lasts as long as its footage, and the music sits lower.
 
 ## iPad media
 
-`specs/ipad-store/` is the 13-inch iPad set of the App Store listing, with its own games. It works like `app-store` and asks for the same native files except `catalog`, captured in landscape on a 13-inch iPad simulator. Its preview uses only recorded game scenes, so `pnpm marketing render ipad-store/previews` needs no captures.
+`specs/ipad-store/` is the 13-inch iPad set of the App Store listing, with its own games. It works like `app-store`, with captures from a 13-inch iPad simulator in landscape named `turns-landscape.png`, `imessage-thread-landscape.png`, `imessage-picker-landscape.png`, and `imessage-board-landscape.png`. `render all --captures` includes it only when that folder has them all. Its preview uses only recorded game scenes, so `pnpm marketing render ipad-store/previews` needs no captures.
 
 | Output | Size | Limit |
 | --- | --- | --- |
@@ -227,7 +228,7 @@ To adjust real footage without editing the spec, put `cuts.json` beside the capt
 
 `scenes.ts` replays takes from `specs/games/` with `takeScene()`. `store.mjs` passes its own scenes to `lineup('ipad', ...)` and `storefront({ store: 'ipad', ... })`. A scene's `timing.seg` joins several stretches of its take. `nativeCaptures()` and `IMESSAGE` in `specs/store-lineup/native.mjs` hold the native captures and iMessage screenshots both Apple sets share.
 
-The set has no home screen yet, so its first game carries the catalog count. To lead with a home screen, add a `catalog` scene to `scenes.ts` and `store.mjs`, put it first in `screenshots` with the `LEAD` headline, and drop one of the ten.
+`home-landscape.png`, the Games tab, is optional. With it, the home screen leads the set. Without it, the first game carries its headline and one more game fills the tenth place. The numbering changes between the two, and rendering the set again removes screenshots left from the other order. The crops in `store.mjs` fit one arrangement of Messages on iPadOS 26; `crop` in `cuts.json` replaces them.
 
 `kit/phones.mjs` has the 13-inch screen `ipad`. `specs/ipad/stills.mjs` makes posts from the same scenes, recorded on an iPad mini held sideways or upright.
 

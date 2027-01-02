@@ -46,7 +46,7 @@ Store media follows Apple's rules, which override the general style below. Leave
 
 ### iPad
 
-`ipad-store` is the iPad set of the same listing and follows the same steps. It has its own games and headlines in `marketing/specs/ipad-store/`. Capture the native screens in landscape on a 13-inch iPad simulator, because Apple moves a preview whose orientation differs from the screenshots'. Each headline gets one line. The set has no home screen for now; the README says how to add one. The preview uses only recorded scenes, so `pnpm marketing render ipad-store/previews` works without captures. `pnpm marketing render ipad` makes the posts for other channels.
+`ipad-store` is the iPad set of the same listing and follows the same steps. It has its own games and headlines in `marketing/specs/ipad-store/`. Capture the native screens in landscape on a 13-inch iPad simulator, because Apple moves a preview whose orientation differs from the screenshots'. Each headline gets one line. The Games tab capture is optional, and without it a game leads the set. The preview uses only recorded scenes, so `pnpm marketing render ipad-store/previews` works without captures. `pnpm marketing render ipad` makes the posts for other channels.
 
 ## Make Google Play media
 

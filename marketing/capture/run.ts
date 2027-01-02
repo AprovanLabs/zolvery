@@ -41,12 +41,12 @@ function sourceOf(file: string, on?: string): string {
 function stampOf(key: string, name: string, t: Take) {
   const slug = slugOf(key);
   const h = createHash('sha1').update(catalog.find((x: any) => x.slug === slug)?.version ?? '').update(name);
-  h.update(JSON.stringify(t, plain));
-  const on = specOf(key)?.on;
+  const { on, screen } = specOf(key) ?? {};
+  // The bundler renames functions in a spec several sets import, so takes on a screen go by their source alone.
+  h.update(JSON.stringify(t, screen ? undefined : plain));
   if (on === 'watch' || on === 'widget') for (const f of ['capture/mini.ts', 'capture/taps.ts', 'capture/wrist.ts', 'capture/wrist.html', 'kit/wrist.mjs', ...(on === 'widget' ? ['capture/widget.ts', 'capture/home.html', 'capture/statusbar.js'] : [])]) h.update(readFileSync(`${KIT}/${f}`));
   if (own(key)) {
-    const { screen } = own(key);
-    if (screen) h.update(JSON.stringify((PHONES as any)[screen]));
+    if (screen) h.update(JSON.stringify((PHONES as any)[screen])).update(readFileSync(`${KIT}/capture/statusbar.js`));
     h.update(sourceOf(key.includes('/') ? key : `games/${key}`, on));
   }
   return h.digest('hex').slice(0, 12);
