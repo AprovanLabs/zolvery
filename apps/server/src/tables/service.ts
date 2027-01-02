@@ -975,6 +975,7 @@ export async function createTables(app: App, now = () => Date.now()) {
         daily: false,
         ranked: !t.casual && ranks(game.manifest, 'online'),
         casual: t.casual,
+        matched: t.matched,
         direct,
         device,
       });

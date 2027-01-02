@@ -9,7 +9,7 @@ The flag [reaches the website alone](../apps/server/src/flags/README.md#platform
 ## Who and what
 
 - Only accounts that accepted the terms may look (`table.match`). Visitors are asked to sign in.
-- `matchGame()` in `packages/kit/src/platform/matchmaking.ts` decides for both sides which games qualify: first-party games the phone apps offer, played in turns at tables. That leaves out typed text, drawings, gambling, real-time games, in-person games, games dealt from players' entries, and community games. Clue-giving games are left out too, since they need players who can talk.
+- `matchGame()` in `packages/kit/src/platform/matchmaking.ts` decides for both sides which games qualify: first-party games the phone apps offer, known to carry no [player content](game-tags.md#player-content) (`playerContentWithin()`), played in turns at tables. That leaves out words and pictures players make, even from pieces the game supplies, gambling, real-time games, in-person games, games dealt from players' entries, and community games. Clue-giving games are left out too, since they need players who can talk.
 - A new game needs nothing of its own. Games with a [chat preset](app-contract.md) can also be played turn-based and use that preset's settings and sizes. Others use their defaults. At most six people sit at one table.
 
 ## Choosing
@@ -36,6 +36,8 @@ Players are never seated with someone they blocked or who blocked them, and don'
 `TABLES.gather()` opens an ordinary [table](../apps/server/src/tables/README.md) marked `matched` and starts its first match. Nobody hosts it, nobody else can join, and its settings and teams stay as they are. Matches always run on the server. Under paid plans, each counts against the allowance of the player with the most left.
 
 Before the first move, the others can claim a forfeit after one minute live or one day turn-based. Afterwards players can ask for a rematch or look for new players.
+
+Being matched doesn't make players contacts. Each match at such a table, rematches included, is marked in `matches.matched`, and `MATCHES.partners()` leaves those out. So neither player can invite the other to another table or to a private game, and neither is suggested as a friend. Players who also met some other way, or who become [friends](../apps/server/src/friends/README.md), can invite each other as usual. See [the decision](decisions/2027-01-01-social-safeguards.md).
 
 ## API
 

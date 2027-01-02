@@ -70,9 +70,10 @@ async function boot(extra = false) {
   Object.assign((await a.app.catalog.get('duel'))!, {
     ownerId: null,
     app: { chat: { order: 1 } },
+    playerContent: {},
     meta: { length: 'quick' },
   });
-  Object.assign((await a.app.catalog.get('trio'))!, { ownerId: null, app: {} });
+  Object.assign((await a.app.catalog.get('trio'))!, { ownerId: null, app: {}, playerContent: {} });
 }
 
 beforeEach(async () => {
@@ -198,6 +199,32 @@ it('keeps a matched table closed and fixed', async () => {
   await at.act('ann', t, 'rematch', {});
   const again = (await at.act('bob', t, 'rematch', {})).body as Table;
   expect(again).toMatchObject({ status: 'playing', matched: true, direct: false });
+});
+
+it('leaves out games where players make content', async () => {
+  Object.assign((await a.app.catalog.get('trio'))!, { playerContent: { words: 'limited' } });
+  clock += BUDGET.matchmaking.gamesMs + 1;
+  await probe.sweep();
+  expect((await a.as('ann')('/matchmaking', { ...ANY_MATCH, games: ['trio'] })).status).toBe(400);
+});
+
+it('keeps matched strangers out of later invitations', async () => {
+  const at = atTable(a);
+  const t = await matched();
+  await at.act('ann', t, 'forfeit', { match: t.match!.id });
+  await at.act('ann', t, 'rematch', {});
+  await at.act('bob', t, 'rematch', {});
+  const mine = await at.open('ann', { game: 'made' });
+  const partners = async () => (await a.as('ann')(`/tables/${mine.id}/partners`)).body;
+  expect(await partners()).toEqual([]);
+  expect((await at.act('ann', mine, 'invite', { player: a.ids.bob })).status).toBe(404);
+  // Playing together by choice still counts.
+  const chosen = await at.started({ game: 'made' });
+  expect(chosen.status).toBe('playing');
+  const next = await at.open('ann', { game: 'duel' });
+  expect((await a.as('ann')(`/tables/${next.id}/partners`)).body).toMatchObject([
+    { id: a.ids.bob },
+  ]);
 });
 
 it('waits less long for a first move', async () => {

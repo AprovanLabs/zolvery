@@ -71,7 +71,7 @@ Use `social-deduction` alone for a hidden traitor. Add `cooperative` or `bluffin
 - Clues spoken or acted out in the room are `"none"`, since the game carries none of them. Tag such games `clue-giving`.
 - When unsure, declare the content.
 
-`packages/kit/src/platform/content.ts` reads it from any `GameSummary`, on the server and in the browser. `playerContentWithin(game)` is true only for a game known to have none, and `playerContentWithin(game, 'limited')` also accepts limited content. `playerContentOf(game)` returns the declaration. Maker games have none, so both treat them as unknown.
+`packages/kit/src/platform/content.ts` reads it from any `GameSummary`, on the server and in the browser. `playerContentWithin(game)` is true only for a game known to have none, and `playerContentWithin(game, 'limited')` also accepts limited content. `playerContentOf(game)` returns the declaration. Maker games have none, so both treat them as unknown. [Finding players](matchmaking.md) offers only games with none.
 
 ### Public entries
 

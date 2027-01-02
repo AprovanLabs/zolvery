@@ -143,6 +143,8 @@ export interface NewMatch {
   solo?: boolean;
   /** A casual live match. Never ranked or daily. */
   casual?: boolean;
+  /** True for a match between players Zolvery brought together. They stay out of `partners`. */
+  matched?: boolean;
   /** Whether a player's device may run a casual match. Defaults to true. */
   direct?: boolean;
   /**
@@ -296,7 +298,10 @@ export interface Matches {
    * unfinished ones included, latest first. For that player alone.
    */
   recent(player: string, only: string[], limit: number): Promise<string[]>;
-  /** Players who shared recent matches with `player`, latest first. */
+  /**
+   * Players who shared recent matches with `player`, latest first. Leaves out matches
+   * Zolvery brought strangers together for.
+   */
   partners(player: string, limit?: number): Promise<string[]>;
   /**
    * How many matches `player` has a seat in, and how many of those started
@@ -1139,6 +1144,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       guest = false,
       solo = false,
       casual = false,
+      matched = false,
       direct = true,
       device = false,
       entry,
@@ -1338,6 +1344,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
               solo,
               daily: shared,
               casual,
+              matched,
               direct: device ? DEVICE : casual && direct ? 1 : 0,
               series: ref?.series ?? null,
               entry: ref?.key ?? null,
