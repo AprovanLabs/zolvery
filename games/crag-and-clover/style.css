@@ -1,0 +1,74 @@
+/* The land darkens as it rises. */
+.crag {
+  --cc-meadow: color-mix(in srgb, var(--z-leaf) 32%, var(--z-paper));
+  --cc-hill: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--z-wood) 50%, var(--z-paper)) 92%,
+    var(--z-ink)
+  );
+  --cc-crag: color-mix(in srgb, var(--z-ink) 36%, var(--z-paper));
+}
+[data-contrast] .crag {
+  --cc-meadow: color-mix(in srgb, var(--z-leaf) 20%, var(--z-paper));
+  --cc-hill: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--z-wood) 60%, var(--z-paper)) 88%,
+    var(--z-ink)
+  );
+  --cc-crag: color-mix(in srgb, var(--z-ink) 45%, var(--z-paper));
+}
+.crag .z-terr-peak {
+  fill: color-mix(in srgb, var(--z-ink) 14%, var(--z-paper));
+}
+.crag .z-terr-wall {
+  stroke: var(--z-muted);
+  stroke-width: 0.035;
+}
+.crag .z-terr-inner {
+  opacity: calc(0.2 + var(--z-bold, 0) * 0.8);
+}
+.crag .z-terr-mark[data-mark] {
+  stroke-width: 0.05;
+}
+.crag .z-cells[data-map] > .z-cell > .z-token {
+  --z-t: max(22px, calc(var(--z-c) * 0.42));
+  font: var(--z-font-number);
+  font-size: calc(var(--z-t) * 0.55);
+}
+.crag .cc-worth {
+  display: grid;
+  place-items: center;
+  width: max(20px, calc(var(--z-c) * 0.36));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: 0 calc(var(--z-c) * 0.05);
+}
+.crag .z-cells[data-map] > .cc-crag > * {
+  translate: 0 calc(var(--z-c) * 0.1);
+}
+.crag .cc-worth {
+  color: color-mix(in srgb, var(--z-ink) calc(60% + var(--z-bold, 0) * 100%), transparent);
+  font: var(--z-font-number);
+  font-size: max(12px, calc(var(--z-c) * 0.22));
+}
+.crag .cc-worth[data-can] {
+  background: var(--z-paper);
+  box-shadow: inset 0 0 0 1.5px var(--z-ink);
+  color: var(--z-ink);
+}
+.crag .z-token.cc-ghost {
+  opacity: 0.8;
+  border-style: dashed;
+}
+.crag .z-token.cc-last {
+  box-shadow:
+    0 0 0 2.5px var(--z-paper),
+    0 0 0 4.5px var(--z-ink);
+}
+.crag .z-terr-mark[data-mark="ring"] {
+  fill: rgb(255 255 255 / 0.25);
+}
+.crag .z-token.cc-prey {
+  opacity: 0.55;
+  border-style: dashed;
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Crag and Clover</title>
+  <path d="M24 196 112 40l52 92 22-34 48 98z"/>
+  <path d="M112 40 84 90l16 14 12-14 14 14 14-14z" fill="#111" stroke-width="10"/>
+  <path d="M24 196h208v12a16 16 0 0 1-16 16H40a16 16 0 0 1-16-16z" fill="#5fcf95"/>
+  <g fill="#5fcf95" stroke-width="11">
+    <circle cx="128" cy="128" r="20"/>
+    <circle cx="106" cy="162" r="20"/>
+    <circle cx="150" cy="162" r="20"/>
+  </g>
+  <circle cx="128" cy="151" r="14" fill="#5fcf95" stroke="none"/>
+</svg>
