@@ -13,6 +13,7 @@ export * from './abilities';
 export * from './bag';
 export * from './bidding';
 export * from './blocks';
+export * from './bouts';
 export * from './cards';
 export * from './celloutline';
 export * from './chess';

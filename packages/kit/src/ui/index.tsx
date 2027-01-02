@@ -17,6 +17,7 @@ export * from './beat';
 export * from './bidding';
 export * from './blocks';
 export { useBoardMotion } from './board';
+export * from './bouts';
 export * from './cards';
 export * from './chess';
 export * from './council';

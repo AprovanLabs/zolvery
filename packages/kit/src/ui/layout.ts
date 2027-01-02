@@ -172,8 +172,8 @@ const rackWidth = (n: number, width: number, extras: number) =>
   Math.floor((width - (n - 1) * RACK_GAP) / (n + extras * RACK_BREAK));
 
 /** Tile width and number of rows for a rack of `n` tiles. */
-export function rackFor(n: number, width: number, most: number, extras = 0) {
-  const least = Math.min(most, width < 460 ? 38 : 42);
+export function rackFor(n: number, width: number, most: number, extras = 0, narrowest?: number) {
+  const least = Math.min(most, narrowest ?? (width < 460 ? 38 : 42));
   let rows = 1;
   let w = rackWidth(Math.max(1, n), width, extras);
   while (w < least && rows < 4 && Math.ceil(n / (rows + 1)) >= 3) {

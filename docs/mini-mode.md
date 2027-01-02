@@ -132,6 +132,7 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniBid(ctx, { bids, bid, pass, suits })` gives the bids on offer and their moves. With `suits`, a menu asks for the suit after the bid.
 - `miniRecap(ctx, { prompt, columns, rows, next })` gives the scores of a finished hand and the button for the next one.
 - `miniPush(board, { prompt, walker, block, floor })` is the whole view of a game made with `pushBoard(...).game(...)`. One tap steps, pushes, or walks to any open cell.
+- `miniBouts(ctx, { hand, bouts, can, defend, attack })` gives the attacks, hand, and moves of a game of attack and defense. With `reply` and `follow(card, next)`, one card answers and another attacks. `miniShed(ctx, left, out)` shows the cards each player holds and who got out, and `miniShedRecap(ctx, hands, out)` ends the game.
 
 With `puzzle` on the view, Undo, Clear, Check, and Hint are offered in the menu. Controls the view's own moves already offer are left out. Both helpers take `reset` for Start over, `without` to drop controls, `at` to put one on a target of your own, and `says` to word one. Undo in a `sheetPuzzle` takes back the fills made in that widget or by voice, and a hint starts its history over. After a check, the prompt says what it found.
 
