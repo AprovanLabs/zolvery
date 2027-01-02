@@ -4,6 +4,7 @@ export { defineGame, refuse } from './core';
 export type * from './mini';
 export { courseSummary, defineMini, miniCourse } from './mini';
 export * from './mini/bidding';
+export * from './mini/council';
 export * from './mini/helpers';
 export * from './mini/push';
 export * from './play';
