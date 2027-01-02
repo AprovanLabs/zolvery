@@ -26,6 +26,7 @@ import { Link, type Params } from '../app/router';
 import { previews, SHELL, sells } from '../app/shell';
 import { ButtonLink, Icon, later, Missing, Notice, Page, RowLink } from '../app/ui';
 import { admitGame } from './games';
+import { AfterGame, BeforeGame } from './offers';
 import './upgrade.css';
 
 const counted = (n: number | null, what: string) =>
@@ -46,15 +47,15 @@ const NOTES: Record<Perk, (plan: string, n: number | null) => string> = {
 const plansFromHere = (plan?: PaidPlan) =>
   plansPath(location.pathname + location.search, plan ? { plan } : {});
 
-function Upgrade({ action, note, at, card }: Slots['upgrade']) {
+function Upgrade({ action, note, at, card, otherwise = null }: Slots['upgrade']) {
   const { actor, offline } = useSession();
-  if (SHELL === 'embed') return null;
-  if (at && !plansOf(actor).upsells[at]) return null;
+  if (SHELL === 'embed') return otherwise;
+  if (at && !plansOf(actor).upsells[at]) return otherwise;
   const plan = upgradeFor(actor, action);
   const counts = isAllowance(action);
-  if (counts ? !plan || actor.hidden : !needsPlan(actor, action)) return null;
+  if (counts ? !plan || actor.hidden : !needsPlan(actor, action)) return otherwise;
   // Where nothing is on offer, only what stands in the way is explained.
-  if (!plan && (at || card)) return null;
+  if (!plan && (at || card)) return otherwise;
   const words =
     note ??
     NOTES[action](upgradeName(actor, action), counts ? upgradeLimit(actor, action, action) : null);
@@ -66,14 +67,16 @@ function Upgrade({ action, note, at, card }: Slots['upgrade']) {
   if (card)
     return link ? (
       <div className="upgrade upgrade-card">
-        <Icon name="spark" size={18} />
+        <Icon name={action === 'archive.full' ? 'lock' : 'spark'} size={17} />
         <p>
           <b>{card}</b>
           <span>{words}</span>
         </p>
         {link}
       </div>
-    ) : null;
+    ) : (
+      otherwise
+    );
   return (
     <span className="upgrade">
       {words}
@@ -165,8 +168,8 @@ function Privacy({ plans }: Slots['privacy.section']) {
       <p>
         When a plan limits how much you play in a day, we keep that day's count with your account.
         If the limit is on different games, the count includes which games you started. A later
-        day's count replaces it, and deleting your account deletes it. Without an account, that
-        list stays on your device.
+        day's count replaces it, and deleting your account deletes it. Without an account, that list
+        stays on your device.
       </p>
       <p>
         Deleting your account ends your subscription. We keep the record of that subscription
@@ -240,6 +243,8 @@ export default defineFeature({
   slots: {
     upgrade: [{ component: Upgrade }],
     'plan.link': [{ component: PlanLink }],
+    'setup.waiting': [{ order: -10, component: BeforeGame }],
+    'game.result': [{ order: 150, component: AfterGame }],
     'account.links': [{ order: -10, component: AccountLink }],
     'account.delete': [{ component: Deleting }],
     'home.footer': [{ order: 90, component: Footer }],

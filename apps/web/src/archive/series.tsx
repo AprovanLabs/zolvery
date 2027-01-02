@@ -4,16 +4,19 @@ import {
   type Entitlement,
   type GameDetail,
   offered,
+  plansOf,
   type SeriesEntry,
   type SeriesPage,
   type StartReplay,
   signInPath,
+  upgradeFor,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { ApiFailure, api, shared, useApi, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { Slot } from '../app/registry';
 import { Link, type Params } from '../app/router';
+import { previews } from '../app/shell';
 import { type HostSource, Unavailable } from '../app/sources';
 import { Button, Icon, Load, Notice, Page, Problem, Row, Rows, Section, Strip } from '../app/ui';
 import { SignIn } from '../boards/Board';
@@ -165,11 +168,24 @@ const AccessNote = ({ note, unlock }: { note?: string; unlock?: Entitlement }) =
     </p>
   ) : null;
 
+/** Whether the offer stands where the locked entries begin. */
+function useInline({ note, unlock }: SeriesPage) {
+  const { actor } = useSession();
+  return (
+    !!note &&
+    !!unlock &&
+    previews() &&
+    plansOf(actor).upsells.archive &&
+    !!upgradeFor(actor, unlock)
+  );
+}
+
 function List({ view, game, first }: Props & { first: SeriesPage }) {
   const [entries, setEntries] = useState(first.entries);
   const [next, setNext] = useState(first.next);
   const { busy, error, run } = useAction();
   const { words, group } = view;
+  const inline = useInline(first);
   if (!entries.length) return <Notice title={words.empty[0]}>{words.empty[1]}</Notice>;
   const dropped = (key: string) =>
     setEntries((all) => all.map((e) => (e.key === key ? { ...e, replay: undefined } : e)));
@@ -179,20 +195,55 @@ function List({ view, game, first }: Props & { first: SeriesPage }) {
       setEntries([...entries, ...page.entries]);
       setNext(page.next);
     });
+  const list = (some: SeriesEntry[], under?: string) =>
+    group ? (
+      groupBy(some, (e) => group(e.key)).map((g, i) => {
+        const rows = (
+          <Entries
+            key={g.title}
+            view={view}
+            game={game}
+            entries={g.items}
+            grouped
+            onDiscard={dropped}
+          />
+        );
+        return i === 0 && g.title === under ? (
+          rows
+        ) : (
+          <Section key={g.title} title={g.title}>
+            {rows}
+          </Section>
+        );
+      })
+    ) : (
+      <Entries view={view} game={game} entries={some} onDiscard={dropped} />
+    );
+  const cut = inline && first.unlock ? entries.findIndex((e) => e.locked) : -1;
+  const plain = <AccessNote note={first.note} unlock={first.unlock} />;
   return (
     <>
       <h2 className="heading">{words.title}</h2>
       <p className="muted">{words.about}</p>
       <SignIn label="Sign in">You need an account to play these.</SignIn>
-      <AccessNote note={first.note} unlock={first.unlock} />
-      {group ? (
-        groupBy(entries, (e) => group(e.key)).map((g) => (
-          <Section key={g.title} title={g.title}>
-            <Entries view={view} game={game} entries={g.items} grouped onDiscard={dropped} />
-          </Section>
-        ))
+      {cut < 0 && plain}
+      {cut < 0 ? (
+        list(entries)
       ) : (
-        <Entries view={view} game={game} entries={entries} onDiscard={dropped} />
+        <>
+          {list(entries.slice(0, cut))}
+          <Slot
+            name="upgrade"
+            props={{
+              action: first.unlock!,
+              at: 'archive',
+              card: words.offer,
+              note: first.note,
+              otherwise: plain,
+            }}
+          />
+          {list(entries.slice(cut), cut > 0 ? group?.(entries[cut - 1].key) : undefined)}
+        </>
       )}
       <Problem>{error}</Problem>
       {next && (

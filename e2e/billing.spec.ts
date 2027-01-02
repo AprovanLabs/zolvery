@@ -40,7 +40,9 @@ test.describe('with billing on', () => {
     await signIn(context.request, unique('pay'));
     await page.goto('/account');
     await page.getByRole('link', { name: /Plan\s*Free/ }).click();
-    await button(/\$50 a year/).click();
+    await button(/^Yearly/).click();
+    await expect(page.getByRole('region', { name: 'Zolvery Pro' })).toContainText('$50 a year');
+    await button('Get Pro').click();
     await expect(page.getByText('renews automatically every year')).toBeVisible();
     await button('Continue to payment').click();
     await expect(page.getByRole('alert')).toContainText('Tick the box');
@@ -75,6 +77,7 @@ test.describe('with billing on', () => {
       r.fulfill({ status: 503, json: { error: "Payments aren't available right now." } }),
     );
     await page.reload();
+    await button('Get Pro').click();
     await page.getByRole('checkbox').check();
     await button('Continue to payment').click();
     await expect(page.getByRole('alert')).toContainText("Payments aren't available");
@@ -151,6 +154,7 @@ test('a subscriber can still cancel after billing is switched off', async ({ bro
     const button = (name: string | RegExp) => page.getByRole('button', { name });
     await signIn(context.request, unique('pay'));
     await page.goto('/plans');
+    await button('Get Pro').click();
     await page.getByRole('checkbox').check();
     await button('Continue to payment').click();
     await button(/^Pay \$/).click();

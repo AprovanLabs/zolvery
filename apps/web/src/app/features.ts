@@ -262,9 +262,9 @@ export interface Slots {
    * An inline note that something comes with a paid plan, with a way to get it
    * where purchasing is allowed. Empty while billing is off or the player has it.
    * `at` names a place the plan settings can keep quiet. `card` draws it as a
-   * quiet row of its own under that title.
+   * quiet row of its own under that title, and `otherwise` where no card shows.
    */
-  upgrade: { action: Perk; note?: string; at?: Upsell; card?: string };
+  upgrade: { action: Perk; note?: string; at?: Upsell; card?: string; otherwise?: ReactNode };
   /**
    * A small link beside something a plan gives, such as a balance. It offers a
    * higher plan that includes `action` when the player can buy one now, and

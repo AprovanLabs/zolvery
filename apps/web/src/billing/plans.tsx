@@ -1,18 +1,21 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   BILLING_TERMS,
   BILLING_TERMS_PATH,
   type BillingState,
-  billingOn,
+  DEFAULT_PLANS,
   dollars,
-  type Entitlement,
   type Gift,
   hasAccount,
+  type Interval,
   isPaidPlan,
+  OFFERS,
   type Offer,
   offered,
   type PaidPlan,
   PLAN_NAMES,
+  PLANS,
+  type Plan,
   type PlanConfig,
   type PretendCheckout,
   planIncludes,
@@ -22,7 +25,6 @@ import {
   plansPath,
   REFUND_DAYS,
   type SetRenewal,
-  SOLD,
   type StartCheckout,
   type Subscription,
   signInPath,
@@ -32,84 +34,51 @@ import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import { fullDate, plural } from '../app/format';
 import { Link, navigate, type Params } from '../app/router';
-import { SHELL, sells } from '../app/shell';
+import { previews, SHELL, sells } from '../app/shell';
 import {
   Button,
   ButtonLink,
   Cards,
-  ChoiceRow,
   Detail,
+  Dialog,
   Icon,
-  type IconName,
   Load,
+  Logo,
   Page,
   Problem,
   Section,
   Strip,
+  Tabs,
 } from '../app/ui';
 import { BACK } from '../play/layout';
 import { Reach, useContact } from '../privacy/policy';
 import { Agree } from '../terms';
+import { added, type Cell, over, type PerkRow, PITCH, perkRows } from './perks';
 import './billing.css';
-
-const PERKS: Record<
-  Entitlement,
-  { icon: IconName; title: string; about: (c: PlanConfig, p: PaidPlan) => string }
-> = {
-  'ai.credits': {
-    icon: 'spark',
-    title: 'Make games with AI',
-    about: ({ limits: l }, p) =>
-      `Describe a game and AI builds it for you to play and change. You get ${l.aiCredits[p]} credits a month and can use up to ${l.aiDailyCredits[p]} a day. For now your games are private to you. Adults only.`,
-  },
-  'archive.full': {
-    icon: 'clock',
-    title: 'The full archive',
-    about: ({ limits: l }) =>
-      `Play every past daily puzzle. Free accounts get the latest ${l.archiveDays.free} days.`,
-  },
-  'game.offline': {
-    icon: 'download',
-    title: 'Play offline',
-    about: () => 'Save games to this device and play without a connection.',
-  },
-  'table.seek': {
-    icon: 'people',
-    title: 'Find players',
-    about: () => 'Get matched with other players when nobody you know is around.',
-  },
-  'table.private': {
-    icon: 'shield',
-    title: 'Private tables',
-    about: ({ limits: l }, p) =>
-      `Casual tables you open run on Zolvery's server, so no player's device holds hidden cards or roles and other players don't see anyone's IP address. At someone else's table, you can hide your own. Start up to ${l.tableMatches[p]} server-run table matches a day. Free accounts get ${l.tableMatches.free}.`,
-  },
-};
-
-const PITCH: Record<PaidPlan, string> = {
-  pro: 'More to play, and support for games without ads.',
-  max: 'Turn your ideas into games you can play.',
-};
 
 const price = (o: { cents: number; interval: string }) => `${dollars(o.cents)} a ${o.interval}`;
 const named = (plan: PaidPlan) => `Zolvery ${PLAN_NAMES[plan]}`;
 const lasts = (g: Gift) => (g.until ? `until ${fullDate(g.until)}` : 'with no end date');
 
-function Perks({ plan }: { plan: PaidPlan }) {
-  const { actor } = useSession();
+function usePerks(c: PlanConfig, plans: readonly Plan[]) {
+  const { actor, flags } = useSession();
+  return perkRows(c, actor, plans, flags);
+}
+
+function Perks({ plan, c }: { plan: PaidPlan; c: PlanConfig }) {
+  const rows = added(c, usePerks(c, ['free', plan]), plan);
+  if (!rows.length) return null;
   return (
     <ul className="perks">
-      {(Object.keys(PERKS) as Entitlement[])
-        .filter((e) => planIncludes(plan, e, plansOf(actor)) && billingOn(actor, e))
-        .map((e) => (
-          <li key={e}>
-            <Icon name={PERKS[e].icon} size={20} />
-            <div>
-              <b>{PERKS[e].title}</b>
-              <p>{PERKS[e].about(plansOf(actor), plan)}</p>
-            </div>
-          </li>
-        ))}
+      {rows.map((r) => (
+        <li key={r.id}>
+          <Icon name={r.icon} size={20} />
+          <div>
+            <b>{r.title(plan)}</b>
+            <p>{r.about(plan)}</p>
+          </div>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -126,16 +95,28 @@ const TermsLink = ({ aside }: { aside?: boolean }) =>
   );
 
 /** Months a yearly offer saves over paying monthly. */
-function saving(o: Offer, all: Offer[]) {
+function saving(o: Offer, all: readonly Offer[]) {
   const month = all.find((m) => m.plan === o.plan && m.interval === 'month');
   if (o.interval !== 'year' || !month) return '';
   const free = Math.floor(12 - o.cents / month.cents);
   return free > 0 ? `${plural(free, 'month')} free` : '';
 }
 
-function Buy({ offers, next, pretend }: { offers: Offer[]; next: string; pretend?: true }) {
-  const { actor, signIn } = useSession();
-  const [id, setId] = useState(offers[0].id);
+function Buy({
+  offers,
+  first,
+  next,
+  pretend,
+  c,
+}: {
+  offers: Offer[];
+  first: Offer;
+  next: string;
+  pretend?: true;
+  c: PlanConfig;
+}) {
+  const { actor } = useSession();
+  const [id, setId] = useState(first.id);
   const [agreed, setAgreed] = useState(false);
   const [gone, setGone] = useState(false);
   const act = useAction();
@@ -158,7 +139,7 @@ function Buy({ offers, next, pretend }: { offers: Offer[]; next: string; pretend
   };
 
   return (
-    <div className="plan-buy">
+    <div className="plan-buy plan-checkout">
       {offers.length > 1 ? (
         <Cards
           label="How often to pay"
@@ -177,17 +158,7 @@ function Buy({ offers, next, pretend }: { offers: Offer[]; next: string; pretend
       ) : (
         <p className="plan-price">{price(o)}</p>
       )}
-      {!hasAccount(actor) ? (
-        signIn ? (
-          <ButtonLink
-            to={signInPath(plansPath(next, SOLD.includes(o.plan) ? {} : { plan: o.plan }))}
-          >
-            Sign in to get {PLAN_NAMES[o.plan]}
-          </ButtonLink>
-        ) : (
-          <p className="muted">Sign-in isn't available right now.</p>
-        )
-      ) : !offered(actor, 'plan.buy') ? (
+      {!offered(actor, 'plan.buy') ? (
         <p className="muted">You can't subscribe while a moderator hides your account.</p>
       ) : (
         <>
@@ -204,7 +175,7 @@ function Buy({ offers, next, pretend }: { offers: Offer[]; next: string; pretend
             }}
           >
             I agree to automatic renewal and the <TermsLink aside />.{' '}
-            {planIncludes(o.plan, 'ai.credits', plansOf(actor))
+            {planIncludes(o.plan, 'ai.credits', c)
               ? "I'm 18 or older."
               : "I'm 18 or older, or have a parent's permission."}
           </Agree>
@@ -220,6 +191,296 @@ function Buy({ offers, next, pretend }: { offers: Offer[]; next: string; pretend
         </>
       )}
     </div>
+  );
+}
+
+function Mark({ v }: { v: Cell }) {
+  if (typeof v === 'string') return v;
+  return v ? (
+    <>
+      <Icon name="check" size={16} />
+      <span className="sr-only">Included</span>
+    </>
+  ) : (
+    <>
+      <span className="plan-none" aria-hidden="true" />
+      <span className="sr-only">Not included</span>
+    </>
+  );
+}
+
+function Compare({ rows, plans, lead }: { rows: PerkRow[]; plans: Plan[]; lead?: Plan }) {
+  return (
+    <section className="plan-part">
+      <h2>Compare plans</h2>
+      <table className="plan-table">
+        <thead>
+          <tr>
+            <td />
+            {plans.map((p) => (
+              <th key={p} scope="col" data-lead={p === lead || undefined}>
+                {PLAN_NAMES[p]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <th scope="row">
+                <span>
+                  <Icon name={r.icon} size={16} />
+                  {r.label}
+                </span>
+              </th>
+              {plans.map((p) => (
+                <td key={p} data-lead={p === lead || undefined}>
+                  <Mark v={r.cell(p)} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Answers({ c, rows, plans }: { c: PlanConfig; rows: PerkRow[]; plans: Plan[] }) {
+  const has = (id: PerkRow['id']) => rows.some((r) => r.id === id);
+  const ai = plans.find((p) => planIncludes(p, 'ai.credits', c));
+  const qa: [string, ReactNode][] = [
+    [
+      'Do I have to pay to play?',
+      'No. The free plan has no time limit and no ads. Paid plans help cover what it costs to run Zolvery.',
+    ],
+    [
+      'Can I cancel anytime?',
+      'Yes, on this page. You keep your plan until the end of the time you paid for.',
+    ],
+    [
+      'What if I change my mind?',
+      <>
+        Ask within {REFUND_DAYS} days of your first payment and we'll refund it in full. <Help />
+      </>,
+    ],
+  ];
+  if (c.limits.dailyGames.free !== null && has('dailyGames'))
+    qa.push([
+      'What counts toward the daily limit?',
+      `Each different game you start counts once. Replaying a game is free, and so is playing online with friends.${c.dailiesCount ? '' : " Today's daily puzzles don't count."} The count starts over each day.`,
+    ]);
+  if (ai && has('ai.credits'))
+    qa.push([
+      'How do AI credits work?',
+      `Each request uses credits for the work it took. You get ${c.limits.aiCredits[ai]} a month and can use up to ${c.limits.aiDailyCredits[ai]} a day. Unused credits don't carry over, and we never charge for more. For now the games you make are private to you.`,
+    ]);
+  return (
+    <section className="plan-part plan-answers">
+      <h2>Questions</h2>
+      {qa.map(([q, a]) => (
+        <details key={q}>
+          <summary>
+            {q}
+            <Icon name="down" size={16} />
+          </summary>
+          <p>{a}</p>
+        </details>
+      ))}
+      <p className="hint">
+        <TermsLink />
+      </p>
+    </section>
+  );
+}
+
+const offerAt = (all: readonly Offer[], plan: Plan, every: Interval) =>
+  all.find((o) => o.plan === plan && o.interval === every) ?? all.find((o) => o.plan === plan);
+
+function Price({ o, all }: { o?: Offer; all: readonly Offer[] }) {
+  if (!o)
+    return (
+      <div className="tier-price">
+        <p>
+          <b>$0</b>
+        </p>
+        <small>No card needed</small>
+      </div>
+    );
+  const saved = saving(o, all);
+  return (
+    <div className="tier-price">
+      <p>
+        <b>{dollars(o.cents)}</b> <span>a {o.interval}</span>
+      </p>
+      <small>
+        {o.interval === 'year'
+          ? `${dollars(Math.round(o.cents / 12))} a month${saved ? `, ${saved}` : ''}`
+          : 'Billed monthly'}
+      </small>
+    </div>
+  );
+}
+
+function Shop({
+  s,
+  c,
+  sale,
+  chosen,
+  next,
+  onward,
+}: {
+  s: BillingState;
+  c: PlanConfig;
+  sale: PaidPlan[];
+  chosen: PaidPlan | null;
+  next: string;
+  onward: boolean;
+}) {
+  const { actor, signIn } = useSession();
+  const soon = c.soon.filter((p) => !sale.includes(p));
+  const plans = PLANS.filter((p) => p === 'free' || sale.includes(p) || soon.includes(p));
+  const rows = usePerks(c, plans);
+  const offers = [...s.offers, ...OFFERS.filter((o) => soon.includes(o.plan))];
+  const lead =
+    chosen && sale.includes(chosen)
+      ? chosen
+      : (c.featured && sale.includes(c.featured) && c.featured) || sale[0];
+  const [every, setEvery] = useState<Interval>('month');
+  const [buying, setBuying] = useState<PaidPlan | null>(null);
+  const both = (['month', 'year'] as const).every((i) => s.offers.some((o) => o.interval === i));
+  const yearly = s.offers.find((o) => o.interval === 'year' && o.plan === lead);
+  const saved = yearly ? saving(yearly, s.offers) : '';
+  const back = onward ? 'Back to your game' : 'Keep playing';
+
+  const action = (p: Plan, o?: Offer) => {
+    const kind = p === lead ? 'primary' : 'secondary';
+    if (p === 'free')
+      return (
+        <ButtonLink kind="secondary" to={next}>
+          {back}
+        </ButtonLink>
+      );
+    if (!sale.includes(p)) return <Button disabled>Coming soon</Button>;
+    if (!sells(SHELL)) return <Button disabled>Preview only</Button>;
+    if (!hasAccount(actor))
+      return signIn ? (
+        <ButtonLink
+          kind={kind}
+          to={signInPath(
+            plansPath(next, p === (c.featured ?? sale[0]) && !chosen ? {} : { plan: p }),
+          )}
+        >
+          Sign in to get {PLAN_NAMES[p]}
+        </ButtonLink>
+      ) : (
+        <p className="muted">Sign-in isn't available right now.</p>
+      );
+    return (
+      o && (
+        <Button kind={kind} aria-haspopup="dialog" onClick={() => setBuying(p)}>
+          Get {PLAN_NAMES[p]}
+        </Button>
+      )
+    );
+  };
+
+  return (
+    <>
+      <header className="plan-hero">
+        <Logo size={44} />
+        <h2>Get more out of Zolvery</h2>
+        <p>Play free for as long as you like. Upgrade when you want more.</p>
+        {both && (
+          <div className="plan-every">
+            <Tabs
+              label="Billing period"
+              segmented
+              value={every}
+              onChange={setEvery}
+              tabs={[
+                { id: 'month', label: 'Monthly' },
+                { id: 'year', label: saved ? `Yearly, ${saved}` : 'Yearly' },
+              ]}
+            />
+          </div>
+        )}
+      </header>
+      <div className="tiers" data-count={plans.length}>
+        {plans.map((p, i) => {
+          const below = plans[i - 1] ?? 'free';
+          const o = offerAt(offers, p, every);
+          const later = p !== 'free' && !sale.includes(p);
+          const mine = added(c, rows, p, below);
+          return (
+            <section
+              key={p}
+              className="tier"
+              aria-label={p === 'free' ? 'Free' : named(p)}
+              data-lead={p === lead || undefined}
+              data-later={later || undefined}
+              data-free={p === 'free' || undefined}
+            >
+              <div className="tier-head">
+                <h3>{p === 'free' ? 'Free' : named(p)}</h3>
+                {p === 'free' && <span className="tier-tag">Your plan</span>}
+                {p === lead && sale.length + soon.length > 1 && (
+                  <span className="tier-tag">Recommended</span>
+                )}
+              </div>
+              <p className="tier-pitch">{PITCH[p]}</p>
+              <Price o={o} all={offers} />
+              <div className="tier-act">{action(p, o)}</div>
+              <p className="tier-over">{p === 'free' ? 'Includes' : over(below)}</p>
+              <ul>
+                {p === 'free'
+                  ? rows
+                      .filter((r) => r.free)
+                      .map((r) => (
+                        <li key={r.id}>
+                          <Icon name="check" size={16} />
+                          <span>{r.free}</span>
+                        </li>
+                      ))
+                  : mine.map((r) => (
+                      <li key={r.id}>
+                        <Icon name={r.icon} size={16} />
+                        <span>
+                          <b>{r.title(p)}</b>
+                          <small>{r.about(p)}</small>
+                        </span>
+                      </li>
+                    ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      <ul className="plan-promises">
+        <li>
+          <Icon name="check" size={15} /> Cancel anytime
+        </li>
+        <li>
+          <Icon name="undo" size={15} /> Full refund within {REFUND_DAYS} days
+        </li>
+        <li>
+          <Icon name="block" size={15} /> No ads on any plan
+        </li>
+      </ul>
+      <Compare rows={rows} plans={plans} lead={lead} />
+      <Answers c={c} rows={rows} plans={plans} />
+      {buying && (
+        <Dialog title={`Get ${named(buying)}`} onClose={() => setBuying(null)}>
+          <Buy
+            offers={s.offers.filter((o) => o.plan === buying)}
+            first={offerAt(s.offers, buying, every)!}
+            next={next}
+            pretend={s.pretend}
+            c={c}
+          />
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -348,10 +609,11 @@ function Shown({
   const [waited, setWaited] = useState(false);
   const waiting = returned && !s.subscription;
   const check = useAction();
-  const [chosen, choose] = useState<PaidPlan | null>(() => {
+  const [chosen] = useState<PaidPlan | null>(() => {
     const p = query('plan');
     return isPaidPlan(p) ? p : null;
   });
+  const c = s.plans ?? (s.off ? DEFAULT_PLANS : plansOf(session.actor));
 
   useEffect(() => {
     if (!s.off && s.plan !== session.actor.plan) void session.refresh();
@@ -373,111 +635,114 @@ function Shown({
   const paid = s.plan === 'free' ? null : s.plan;
   const onward = next !== '/' && next !== '/account';
 
-  if (waiting)
-    return (
-      <div className="plan-head" role="status">
-        <h2 className="heading">Confirming your payment</h2>
-        <p className="muted">
-          {waited
-            ? 'This is taking longer than usual. Your plan starts as soon as the payment clears.'
-            : 'This usually takes a few seconds.'}
-        </p>
-        {waited && (
-          <div className="actions plan-actions">
-            <Button
-              disabled={check.busy}
-              onClick={() =>
-                check.run(async () => set(await api<BillingState>('/billing/confirm', {})))
-              }
-            >
-              Check again
-            </Button>
-          </div>
-        )}
-        <Problem>{check.error}</Problem>
-      </div>
-    );
-
-  if (s.off && s.subscription)
-    return (
-      <>
-        <div className="plan-head">
-          <h2 className="heading">Your {named(s.subscription.plan)} subscription</h2>
+  const inner = () => {
+    if (waiting)
+      return (
+        <div className="plan-head" role="status">
+          <h2 className="heading">Confirming your payment</h2>
           <p className="muted">
-            Paid plans are switched off for now, so everything is open to you. You can still manage
-            or cancel your subscription here.
+            {waited
+              ? 'This is taking longer than usual. Your plan starts as soon as the payment clears.'
+              : 'This usually takes a few seconds.'}
           </p>
-        </div>
-        <Manage sub={s.subscription} portal={s.portal} next={next} off changed={set} />
-      </>
-    );
-
-  if (paid)
-    return (
-      <>
-        {returned && s.subscription && (
-          <Strip end={null}>
-            <span className="plan-thanks" role="status">
-              <Icon name="check" /> Thank you for supporting Zolvery.
-            </span>
-          </Strip>
-        )}
-        <div className="plan-head">
-          <h2 className="heading">You have {named(paid)}</h2>
-          {s.gift && (
-            <p className="muted">
-              {s.subscription ? `${PLAN_NAMES[s.gift.plan]} is also` : 'It was'} given to you at no
-              charge {lasts(s.gift)}.
-            </p>
-          )}
-        </div>
-        <Perks plan={paid} />
-        {planIncludes(paid, 'ai.credits', plansOf(session.actor)) &&
-        (!onward || next.startsWith('/make')) ? (
-          <div className="plan-buy">
-            <ButtonLink to={onward ? next : '/make'}>Make a game</ButtonLink>
-          </div>
-        ) : (
-          onward && (
-            <div className="plan-buy">
-              <ButtonLink to={next}>Back to your game</ButtonLink>
+          {waited && (
+            <div className="actions plan-actions">
+              <Button
+                disabled={check.busy}
+                onClick={() =>
+                  check.run(async () => set(await api<BillingState>('/billing/confirm', {})))
+                }
+              >
+                Check again
+              </Button>
             </div>
-          )
-        )}
-        {chosen &&
-          sells(SHELL) &&
-          s.subscription &&
-          planRank(chosen) > planRank(paid) &&
-          s.offers.some((o) => o.plan === chosen) && (
-            <p className="muted plan-note">
-              To switch to {named(chosen)}, cancel {PLAN_NAMES[paid]} and choose{' '}
-              {PLAN_NAMES[chosen]} once it ends.
-            </p>
           )}
-        {s.subscription && (
+          <Problem>{check.error}</Problem>
+        </div>
+      );
+
+    if (s.off && s.subscription)
+      return (
+        <>
+          <div className="plan-head">
+            <h2 className="heading">Your {named(s.subscription.plan)} subscription</h2>
+            <p className="muted">
+              Paid plans are switched off for now, so everything is open to you. You can still
+              manage or cancel your subscription here.
+            </p>
+          </div>
+          <Manage sub={s.subscription} portal={s.portal} next={next} off changed={set} />
+        </>
+      );
+
+    if (paid)
+      return (
+        <>
+          {returned && s.subscription && (
+            <Strip end={null}>
+              <span className="plan-thanks" role="status">
+                <Icon name="check" /> Thank you for supporting Zolvery.
+              </span>
+            </Strip>
+          )}
+          <div className="plan-head">
+            <h2 className="heading">You have {named(paid)}</h2>
+            {s.gift && (
+              <p className="muted">
+                {s.subscription ? `${PLAN_NAMES[s.gift.plan]} is also` : 'It was'} given to you at
+                no charge {lasts(s.gift)}.
+              </p>
+            )}
+          </div>
+          <Perks plan={paid} c={c} />
+          {planIncludes(paid, 'ai.credits', c) && (!onward || next.startsWith('/make')) ? (
+            <div className="plan-buy">
+              <ButtonLink to={onward ? next : '/make'}>Make a game</ButtonLink>
+            </div>
+          ) : (
+            onward && (
+              <div className="plan-buy">
+                <ButtonLink to={next}>Back to your game</ButtonLink>
+              </div>
+            )
+          )}
+          {chosen &&
+            sells(SHELL) &&
+            s.subscription &&
+            planRank(chosen) > planRank(paid) &&
+            s.offers.some((o) => o.plan === chosen) && (
+              <p className="muted plan-note">
+                To switch to {named(chosen)}, cancel {PLAN_NAMES[paid]} and choose{' '}
+                {PLAN_NAMES[chosen]} once it ends.
+              </p>
+            )}
+          {s.subscription && (
+            <Manage sub={s.subscription} portal={s.portal} next={next} changed={set} />
+          )}
+        </>
+      );
+
+    // A late payment can outlast the grace period.
+    if (s.subscription)
+      return (
+        <>
+          <h2 className="heading">Your {PLAN_NAMES[s.subscription.plan]} plan is paused</h2>
           <Manage sub={s.subscription} portal={s.portal} next={next} changed={set} />
-        )}
-      </>
-    );
-
-  // A late payment can outlast the grace period.
-  if (s.subscription)
-    return (
-      <>
-        <h2 className="heading">Your {PLAN_NAMES[s.subscription.plan]} plan is paused</h2>
-        <Manage sub={s.subscription} portal={s.portal} next={next} changed={set} />
-      </>
-    );
-
-  const plans = plansOnSale(s);
-  const plan = chosen && plans.includes(chosen) ? chosen : plans[0];
-  if (!sells(SHELL) || !plan)
+        </>
+      );
+    const plans = plansOnSale(s);
+    if (previews() && plans.length)
+      return (
+        <main className="plan-shop" data-replay="show">
+          <Shop s={s} c={c} sale={plans} chosen={chosen} next={next} onward={onward} />
+        </main>
+      );
     return (
       <>
         <div className="plan-head">
           <h2 className="heading">You're on the free plan</h2>
           <p className="muted">
-            {sells(SHELL)
+            {previews()
               ? "Paid plans aren't on sale yet. Check back soon."
               : "Paid plans can't be bought in this app."}
           </p>
@@ -487,31 +752,9 @@ function Shown({
         </ButtonLink>
       </>
     );
-
-  return (
-    <>
-      {plans.length > 1 && (
-        <ChoiceRow
-          label="Plan"
-          value={plan}
-          onChange={choose}
-          options={plans.map((p) => ({ value: p, label: PLAN_NAMES[p] }))}
-          about={PITCH[plan]}
-        />
-      )}
-      <div className="plan-head">
-        <h2 className="heading">{named(plan)}</h2>
-        {plans.length === 1 && <p className="muted">{PITCH[plan]}</p>}
-      </div>
-      <Perks plan={plan} />
-      <Buy
-        key={plan}
-        offers={s.offers.filter((o) => o.plan === plan)}
-        next={next}
-        pretend={s.pretend}
-      />
-    </>
-  );
+  };
+  const out = inner();
+  return out.type === 'main' ? out : <main className="column plans">{out}</main>;
 }
 
 export function Plans() {
@@ -529,14 +772,10 @@ export function Plans() {
   });
   const back = next === '/' ? BACK : { to: next, label: next === '/account' ? 'Account' : 'Back' };
   return (
-    <Page narrow title="Plans" back={back}>
-      <main className="column plans">
-        <Load of={state}>
-          {(s) => (
-            <Shown key={actor.id} first={s} next={next} returned={from === 'done' && member} />
-          )}
-        </Load>
-      </main>
+    <Page title="Plans" back={back}>
+      <Load of={state}>
+        {(s) => <Shown key={actor.id} first={s} next={next} returned={from === 'done' && member} />}
+      </Load>
     </Page>
   );
 }
