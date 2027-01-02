@@ -63,9 +63,9 @@ function Privacy() {
         <p>
           We don't sell your information, share it with ad platforms, or use it to target ads. We
           may look at overall totals of how often each game is played, liked, and kept as a favorite
-          to decide which games to promote. Apart from what other people see, as described below, it goes only to the
-          services that help us run Zolvery, such as our hosting provider, the sign-in service, and
-          the push services that deliver notifications
+          to decide which games to promote. Apart from what other people see, as described below, it
+          goes only to the services that help us run Zolvery, such as our hosting provider, the
+          sign-in service, and the push services that deliver notifications
           {analytics
             ? ', and the service described under Website analytics'
             : telemetry
