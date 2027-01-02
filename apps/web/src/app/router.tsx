@@ -5,7 +5,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { untilTouched } from './scroll';
+import { restoreScroll } from './scroll';
 import type { WebOnly } from './shell';
 
 export type Params = Record<string, string>;
@@ -72,17 +72,9 @@ export function keepPlace(key: string, at: number) {
 export const placeKept = (key: string): number | undefined => places[key] ?? kept().places?.[key];
 
 let letGo = () => {};
-/** Scrolls back once the page has loaded enough to reach `y`. */
 function restore(y: number) {
   letGo();
-  let frame = 0;
-  letGo = untilTouched(() => cancelAnimationFrame(frame), 1500);
-  const step = () => {
-    window.scrollTo(0, y);
-    if (Math.abs(window.scrollY - y) > 2) frame = requestAnimationFrame(step);
-    else letGo();
-  };
-  frame = requestAnimationFrame(step);
+  letGo = restoreScroll(y, !!base);
 }
 
 let returning = false;

@@ -9,9 +9,9 @@ const PATIENCE = 15_000;
 
 /**
  * Calls `stop` once: when the player takes over the page, after `ms`, or when
- * the returned function is called.
+ * the returned function is called. `late` follows it when the time ran out.
  */
-export function untilTouched(stop: () => void, ms?: number) {
+export function untilTouched(stop: () => void, ms?: number, late?: () => void) {
   const done = new AbortController();
   const end = () => {
     if (done.signal.aborted) return;
@@ -19,10 +19,39 @@ export function untilTouched(stop: () => void, ms?: number) {
     clearTimeout(timer);
     stop();
   };
-  const timer = ms === undefined ? undefined : setTimeout(end, ms);
+  const timer =
+    ms === undefined
+      ? undefined
+      : setTimeout(() => {
+          end();
+          late?.();
+        }, ms);
   for (const kind of HANDS)
     window.addEventListener(kind, end, { passive: true, signal: done.signal });
   return end;
+}
+
+/**
+ * Scrolls back to `y` once the page has loaded enough to reach it. Returns a
+ * function that lets go. With `patient`, it doesn't try before the page is tall
+ * enough: a native web view claims to reach `y` too early, then falls back to the top.
+ */
+export function restoreScroll(y: number, patient = false) {
+  let frame = 0;
+  const letGo = untilTouched(
+    () => cancelAnimationFrame(frame),
+    1500,
+    patient ? () => window.scrollTo(0, y) : undefined,
+  );
+  const step = () => {
+    if (!patient || document.documentElement.scrollHeight - window.innerHeight >= y - 2) {
+      window.scrollTo(0, y);
+      if (Math.abs(window.scrollY - y) <= 2) return letGo();
+    }
+    frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return letGo;
 }
 
 /**

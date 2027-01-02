@@ -1,4 +1,12 @@
-import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   anyFilter,
   arrange,
@@ -819,13 +827,15 @@ function Home() {
   const always = !!host.root;
   const main = useRef<HTMLElement>(null);
   const input = () => main.current?.querySelector<HTMLInputElement>('.finder input');
+  // However search closes, the keyboard goes with it and the next tap reopens it.
+  useLayoutEffect(() => {
+    if (always && !shown) input()?.blur();
+  }, [always, shown]);
   const close = () => {
     setOpen(false);
     setFocus(false);
-    if (always) {
-      input()?.blur();
-      goBack();
-    } else if (long) navigate('/');
+    if (always) goBack();
+    else if (long) navigate('/');
     else if (b.q) go({ ...b, q: undefined });
   };
   const begin = () => {

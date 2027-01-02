@@ -15,6 +15,23 @@ const at = (page: Page) => {
   return u.pathname + u.search;
 };
 
+/** Waits until the carousel has come to rest with card `i` first in view. */
+async function rests(page: Page, i: number) {
+  await expect(page.locator('.spot[data-current]').first()).toHaveAttribute(
+    'href',
+    (await page.locator('.spot').nth(i).getAttribute('href'))!,
+  );
+  await expect
+    .poll(() =>
+      page.locator('.spots').evaluate((row, i) => {
+        const [one, two] = row.children as unknown as HTMLElement[];
+        const end = row.scrollWidth - row.clientWidth;
+        return Math.abs(row.scrollLeft - Math.min(end, i * (two.offsetLeft - one.offsetLeft)));
+      }, i),
+    )
+    .toBeLessThan(2);
+}
+
 test('keeps the catalog and hands other pages to the app @phone', async ({ page, baseURL }) => {
   const app = await root(page, baseURL!);
   await page.goto('/');
@@ -29,21 +46,22 @@ test('keeps the catalog and hands other pages to the app @phone', async ({ page,
 
   // Back returns to the same card and scroll position.
   await page.locator('.spots').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const across = await page.locator('.spot[data-current]').count();
   await page.getByRole('button', { name: 'Next featured' }).click();
-  const card = page.locator('.spot[data-current]').first();
-  await expect(card).not.toHaveAttribute(
-    'href',
-    (await page.locator('.spot').first().getAttribute('href'))!,
-  );
+  // A click on a moving card makes the test runner scroll the carousel itself.
+  await rests(page, across);
+  const card = page.locator('.spot').nth(across);
   const href = (await card.getAttribute('href'))!;
+  const y = await page.evaluate(() => scrollY);
+  expect(y).toBeGreaterThan(0);
   await card.click();
   await app.find('route', (r) => r.path === href && r.canGoBack === true);
   await page.getByRole('button', { name: 'Share' }).click();
   await app.find('share', (a) => a.url.endsWith(href));
   await back(page).click();
   await expect.poll(() => at(page)).toBe('/');
-  await expect(card).toHaveAttribute('href', href);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await rests(page, across);
+  await expect.poll(() => page.evaluate((was) => Math.abs(scrollY - was), y)).toBeLessThan(3);
 
   // A page opened from elsewhere sits one step above home.
   await page.getByRole('link', { name: 'All categories' }).click();
@@ -103,6 +121,17 @@ test('searches from the field at the top @phone', async ({ page, baseURL }) => {
   expect(await app.tell('search')).toBe(true);
   await expect(field(page)).toBeFocused();
   await expect.poll(() => at(page)).toBe('/?all=1');
+
+  // Leaving any other way puts the keyboard away too.
+  for (const leave of [() => app.tell('back'), () => app.tell('navigate', { path: '/' })]) {
+    await field(page).click();
+    await expect.poll(() => at(page)).toBe('/?all=1');
+    await expect(field(page)).toBeFocused();
+    await leave();
+    await expect.poll(() => at(page)).toBe('/');
+    await expect(field(page)).not.toBeFocused();
+  }
+
   await app.tell('navigate', { path: '/browse' });
   await expect(page.locator('.group').first()).toBeVisible();
   expect(await app.tell('search')).toBe(true);
@@ -155,9 +184,8 @@ test('fills a tablet with columns', async ({ page, baseURL }) => {
   const [a, b] = [await popular.nth(0).boundingBox(), await popular.nth(1).boundingBox()];
   expect(a!.y).toBe(b!.y);
 
-  const third = (await page.locator('.spot').nth(2).getAttribute('href'))!;
   await page.getByRole('button', { name: 'Next featured' }).click();
-  await expect(cards.first()).toHaveAttribute('href', third);
+  await rests(page, 2);
   await expect(cards.last()).toBeInViewport({ ratio: 0.95 });
 
   await page.setViewportSize({ width: 1366, height: 1024 });
