@@ -97,14 +97,25 @@ export interface TerritoryOptions {
   /**
    * Makes two matching halves for a fair duel, one the other after half a
    * turn. Terrain, rivers, passes, harbors, crossings, and regions come in
-   * pairs. Counts are for the whole map, and an odd `count` rounds up.
+   * pairs, so an odd `count`, `regions`, `rivers`, `harbors`, or `crossings`
+   * rounds up to the next even number: `rivers: 3` asks for four. Counts are
+   * for the whole map. Each region lies within one half, except that
+   * `regions: 1` makes one region of the whole map.
    */
   symmetry?: 'half-turn';
   /**
    * With `symmetry`, the fewest borders between the two halves, by land or
-   * sea. At most one for every two territories. Defaults to 1.
+   * sea. Crossings over the sea make up any shortfall, even with
+   * `crossings: 0`. At most one for every two territories. Defaults to 1.
    */
   front?: number;
+  /**
+   * With `symmetry`, the fewest borders by land between the two halves, open
+   * or across a river. The halves then always touch, on islands too, and no
+   * crossings are added for it. At most one for every four territories,
+   * rounded up. Defaults to 0.
+   */
+  landFront?: number;
 }
 
 const SHAPES: LandShape[] = ['mainland', 'isthmus', 'islands', 'ring'];
@@ -548,6 +559,7 @@ interface Want {
   names: readonly string[];
   passes: boolean;
   front: number;
+  landFront: number;
 }
 
 const board = (near: number[][]): FloodBoard => ({ size: near.length, neighbors: (i) => near[i] });
@@ -1071,9 +1083,15 @@ function build(w: Want, random: Random, d: Dice, strict: boolean): Made | null {
 
 // Symmetric maps: one half grows and the other repeats it after half a turn.
 
+/** The neighbors of the last mesh size built, which every try at one map shares. */
+let lattice: Mesh | null = null;
+
 /** A mesh around the origin in which cell `i` and cell `size - 1 - i` face each other. */
 function twinMesh(cols: number, rows: number, d: Dice, rough: number): Mesh {
-  const m = mesh(cols, rows, d, 0);
+  if (lattice?.w !== cols || lattice.h !== rows * ROW) lattice = mesh(cols, rows, () => 0, 0);
+  // Draws what `mesh` would, so that seeds keep their maps.
+  for (let k = 15 + 2 * cols * rows; k > 0; k--) d();
+  const m: Mesh = { ...lattice, at: new Array<Point>(lattice.size) };
   const { size, at } = m;
   const reach = Math.min(cols, rows) * 0.25;
   const swells = [0, 1].map(() => [
@@ -1135,6 +1153,8 @@ interface HalfPlan {
   roam?: boolean;
   /** Whether the lobes curve around an inner sea. */
   ring?: boolean;
+  /** Whether other groups are islands apart from the one that meets its twin. */
+  islets?: boolean;
 }
 
 /** A unit vector turned a little from east. */
@@ -1148,7 +1168,8 @@ const turnBy = (p: Point, u: Point): Point => [
   p[0] * u[1] + p[1] * u[0],
 ];
 
-function halfPlan(shape: LandShape, h: number, d: Dice, loose: boolean): HalfPlan {
+/** `join` is how many borders by land the halves must share. */
+function halfPlan(shape: LandShape, h: number, d: Dice, loose: boolean, join = 0): HalfPlan {
   const j = (k: number) => (d() - 0.5) * 2 * k;
   const u = (a: number, b: number) => a + d() * (b - a);
   const sign = () => (d() < 0.5 ? -1 : 1);
@@ -1166,16 +1187,23 @@ function halfPlan(shape: LandShape, h: number, d: Dice, loose: boolean): HalfPla
   const off = (from: number, l: HalfLobe): HalfLobe => ({ ...l, off: from });
   const r = radius(h);
 
+  // Territories one half needs along the seam for `join` borders.
+  const along = Math.ceil(join / 2) + 1;
   if (loose)
     return {
-      lobes: [lobe(h, 0, [-0.5, 0], [-r * 1.2, 0])],
+      lobes: [
+        join > 2
+          ? lobe(h, 0, [-0.5, -along / 2], [-0.5, along / 2])
+          : lobe(h, 0, [-0.5, 0], [-r * 1.2, 0]),
+      ],
       meets: [0],
       necks: [],
       side: (p) => -p[0] || -p[1],
     };
 
   if (shape === 'mainland') {
-    const kind = h < 6 ? 2 : roll(d, 4);
+    let kind = h < 6 ? 2 : roll(d, 4);
+    if (join > 3 && (kind === 0 || kind === 3)) kind = 2;
     if (kind === 0) {
       // A cape off each side, joined by a neck.
       const tip = Math.max(2, Math.round(h * u(0.25, 0.35)));
@@ -1248,7 +1276,8 @@ function halfPlan(shape: LandShape, h: number, d: Dice, loose: boolean): HalfPla
   }
 
   if (shape === 'isthmus') {
-    const kind = h < 7 ? 1 : roll(d, 4);
+    let kind = h < 7 ? 1 : roll(d, 4);
+    if (join > 1 && kind === 1) kind = 0;
     if (kind === 1) {
       // Two lands and one neck through the middle.
       const body = h - 1;
@@ -1265,7 +1294,8 @@ function halfPlan(shape: LandShape, h: number, d: Dice, loose: boolean): HalfPla
       };
     }
     // A shared middle and a land folded off each side, so the whole stays compact.
-    const mid = Math.max(2, Math.round(h * u(0.25, 0.38)));
+    let mid = Math.max(2, Math.round(h * u(0.25, 0.38)));
+    if (join > 1) mid = Math.min(Math.max(mid, join + 1, 2), Math.max(2, h - 2));
     const outer = h - mid - 1;
     const a = radius(mid * 2);
     const b = radius(outer);
@@ -1284,6 +1314,21 @@ function halfPlan(shape: LandShape, h: number, d: Dice, loose: boolean): HalfPla
 
   if (shape === 'islands') {
     const k = h < 7 ? 1 : h < 15 ? 2 : 3;
+    if (join > 0) {
+      // The first island of each half joins its twin across the middle.
+      const least = Math.min(h, Math.max(2, join + 1));
+      const many = h - least < 3 ? 1 : Math.min(k, 1 + Math.floor((h - least) / 3));
+      const home = many === 1 ? h : Math.max(least, Math.round(h / many));
+      const rest = many === 1 ? [] : shares(h - home, Array(many - 1).fill(1));
+      const R0 = radius(home);
+      const s = sign();
+      const lobes = [lobe(home, 0, [-0.5, -R0 * 0.4], [-R0 * 0.9, R0 * u(-0.2, 0.5)])];
+      rest.forEach((want, i) => {
+        const dir: Point = i === 0 ? [-u(2, 8), s * u(4, 9)] : [-8, -s * u(2, 8)];
+        lobes.push(off(0, lobe(want, i + 1, dir, [dir[0] - 0.5, dir[1] + 0.3])));
+      });
+      return { lobes, meets: [0], necks: [], side: straight, islets: true };
+    }
     const parts = shares(
       h,
       Array.from({ length: k }, () => (h < 12 ? 1 : u(0.9, 1.1))),
@@ -1348,7 +1393,25 @@ function halfPlan(shape: LandShape, h: number, d: Dice, loose: boolean): HalfPla
   const across = (p: Point) => cut[0] * (p[1] / sy) - cut[1] * (p[0] / sx);
   const lake = R * u(0.5, 0.62);
   const wet = (p: Point) => len(p[0] / sx, p[1] / sy) < lake;
-  const kind = h < 7 ? 1 : [0, 0, 1, 2][roll(d, 4)];
+  let kind = h < 7 ? 1 : [0, 0, 1, 2][roll(d, 4)];
+  if (join > 0 && (kind === 1 || join > 2)) kind = 2;
+  if (join > 2) {
+    // A thicker ring leaves room for a wide join at each end.
+    const T = Math.max(1.5, R * 0.8);
+    const arcT = (k: number, f = 1): Point => {
+      const [ux, uy] = DIRS[(from + k) % 12];
+      return [ux * T * sx * f, uy * T * sy * f];
+    };
+    const eye = T * 0.45;
+    return {
+      side: across,
+      ring: true,
+      wet: (p) => len(p[0] / sx, p[1] / sy) < eye,
+      lobes: [lobe(h, 0, ...[0, 1, 2, 3, 4, 5].map((k) => arcT(k, k === 2 || k === 3 ? 1.2 : 1)))],
+      meets: [0],
+      necks: [],
+    };
+  }
   const plan = { side: across, ring: true, wet };
   if (kind === 0) {
     // Two arcs a side with a neck between, closed all round.
@@ -1397,6 +1460,7 @@ function growHalf(
   d: Dice,
   strict: boolean,
   front: number,
+  join = 0,
 ): number[] | null {
   const twin = (i: number) => m.size - 1 - i;
   const { roam } = plan;
@@ -1473,6 +1537,41 @@ function growHalf(
     return !stuck.some(Boolean);
   };
 
+  // Lays land along the seam first when the halves must share many borders by land.
+  const layJoin = (g: number, l: number) => {
+    const across = (i: number) => {
+      let k = 0;
+      for (const x of m.near[i])
+        if (x === twin(i)) k++;
+        else if (of[x] >= 0 && !own[x]) k += own[i] ? 1 : 2;
+      return k;
+    };
+    const room = lobes.reduce((s, x) => s + (x.group === g ? x.want : 0), 0);
+    let got = cells.reduce((s, i) => s + across(i), 0);
+    while (got < join && cells.length < room) {
+      let best = -1;
+      let top = -Infinity;
+      for (const i of cells) {
+        if (of[i] !== g) continue;
+        for (const x of m.near[i]) {
+          if (!free(x, g) || !seam(x)) continue;
+          const v = across(x) + noise[x] * 1.5;
+          if (v > top) {
+            top = v;
+            best = x;
+          }
+        }
+      }
+      if (best < 0) break;
+      got += across(best);
+      take(best, g);
+      let k = l;
+      if (have[k] >= lobes[k].want)
+        k = lobes.findIndex((x, y) => x.group === g && have[y] < x.want);
+      have[k]++;
+    }
+  };
+
   // A closed ring starts from both ends of one crossing, so its arc is sure to close.
   let gate = -1;
   if (plan.ring && meets.size) {
@@ -1506,6 +1605,7 @@ function growHalf(
     if (lobes.length === 1) {
       for (const i of path) take(i, lobes[0].group);
       have[0] += path.length;
+      if (join > 2) layJoin(lobes[0].group, 0);
     } else {
       const cut = Math.floor(path.length * (lobes[0].want / h));
       path.forEach((i, k) => {
@@ -1575,6 +1675,7 @@ function growHalf(
     if (!joins) {
       take(best, g);
       have[l]++;
+      if (join > 1 && l === 0 && meets.has(g)) layJoin(g, l);
     }
     open.push(l);
   }
@@ -1652,12 +1753,23 @@ function growHalf(
   while (cells.length > h) if (!trim(7)) return null;
 
   // Puddles of a cell or two fill in.
-  const sea = new Set([0, ...flood(m.board, 0, (x) => !land(x))]);
+  const sea = new Uint8Array(m.size);
+  const wet = (from: number) => {
+    const pool = [from];
+    sea[from] = 1;
+    for (let c = 0; c < pool.length; c++)
+      for (const x of m.near[pool[c]])
+        if (x >= 0 && !sea[x] && !land(x)) {
+          sea[x] = 1;
+          pool.push(x);
+        }
+    return pool;
+  };
+  wet(0);
   for (const i of cells.slice())
     for (const k of m.near[i]) {
-      if (land(k) || sea.has(k) || !land(i) || !mine[k]) continue;
-      const pool = [k, ...flood(m.board, k, (x) => !land(x))];
-      for (const x of pool) sea.add(x);
+      if (land(k) || sea[k] || !land(i) || !mine[k]) continue;
+      const pool = wet(k);
       if (pool.length > 2) continue;
       if (of[i] === NECK) {
         if (strict) return null;
@@ -1682,7 +1794,12 @@ function growHalf(
       return k;
     };
     const total = () => cells.reduce((s, i) => s + across(i), 0);
-    for (let k = 0; k < h && total() < front; k++) {
+    // `total` overcounts, and `front` keeps it so that seeds keep their maps.
+    const width =
+      join > 0
+        ? () => cells.reduce((s, i) => s + m.near[i].filter((x) => of[x] >= 0 && !own[x]).length, 0)
+        : total;
+    for (let k = 0; k < h && width() < front; k++) {
       let best = -1;
       let group = -1;
       let top = 0;
@@ -1716,11 +1833,11 @@ function growHalf(
     pieces++;
     const piece = [i, ...flood(m.board, i, land)];
     for (const x of piece) done.add(x);
-    if (piece.includes(twin(i)) !== closed) return null;
+    if (piece.includes(twin(i)) !== (plan.islets ? meets.has(of[i]) : closed)) return null;
     const mineHere = piece.filter((x) => own[x]);
     if (flood(m.board, i, (x) => own[x] === 1).length + 1 < mineHere.length) return null;
   }
-  if (closed && pieces > 1) return null;
+  if (closed && pieces > 1 && !plan.islets) return null;
   return cells;
 }
 
@@ -1734,9 +1851,18 @@ function buildTwins(w: Want, random: Random, d: Dice, strict: boolean): Made | n
   const cols = Math.round(side * 1.3);
   const rows = 2 * Math.round((side * 1.05) / 2);
   const m = twinMesh(cols, rows, d, strict ? 1 : 0.6);
-  const plan = halfPlan(shape, h, d, !strict);
-  const grown = growHalf(m, plan, h, d, strict, w.front);
+  const plan = halfPlan(shape, h, d, !strict, w.landFront);
+  const grown = growHalf(m, plan, h, d, strict, Math.max(w.front, w.landFront), w.landFront);
   if (!grown) return null;
+  if (w.landFront > 0) {
+    const held = new Set(grown);
+    let join = 0;
+    for (const c of grown)
+      for (const x of m.near[c])
+        if (x === m.size - 1 - c) join++;
+        else if (held.has(m.size - 1 - x)) join++;
+    if (join < w.landFront) return null;
+  }
 
   // While building, the twins of 0..h-1 are h..n-1.
   const own = grown.slice().sort((a, b) => a - b);
@@ -1857,12 +1983,16 @@ function buildTwins(w: Want, random: Random, d: Dice, strict: boolean): Made | n
     }
     for (const part of best) groups.push(part);
   });
+  // One region spans both halves.
+  const single = w.regions === 1;
+  if (single) groups.splice(0, groups.length, half.slice());
   const R = groups.length;
+  const twinRegion = (r: number) => (single ? r : r + R);
   const region = new Array<number>(n).fill(-1);
   groups.forEach((g, r) => {
     for (const i of g) {
       region[i] = r;
-      region[i + h] = r + R;
+      region[i + h] = twinRegion(r);
     }
   });
 
@@ -1902,10 +2032,12 @@ function buildTwins(w: Want, random: Random, d: Dice, strict: boolean): Made | n
     if (b !== a + h) one(a + h, twin(b));
   };
   const reach = () => 1 + flood(joined, 0, () => true).length;
+  let reached = reach();
   for (const [a, b] of pairs) {
-    if (reach() === n) break;
+    if (reached === n) break;
     if (!clear(a, b) || routes(joined, a).steps[b] >= 0) continue;
     link(a, b);
+    reached = reach();
   }
   if (reach() < n) {
     if (strict) return null;
@@ -1969,7 +2101,7 @@ function buildTwins(w: Want, random: Random, d: Dice, strict: boolean): Made | n
     const r = region[to] % R;
     for (const i of g) {
       region[i] = r;
-      region[i + h] = r + R;
+      region[i + h] = twinRegion(r);
       groups[r].push(i);
     }
   }
@@ -2233,7 +2365,7 @@ function buildTwins(w: Want, random: Random, d: Dice, strict: boolean): Made | n
   order.forEach((i, k) => {
     id[i] = k;
   });
-  const both = [...groups, ...groups.map((g) => g.map(twin))].map((g) =>
+  const both = (single ? [all] : [...groups, ...groups.map((g) => g.map(twin))]).map((g) =>
     g.map((i) => id[i]).sort((a, b) => a - b),
   );
   const rank = both.map((_, r) => r).sort((a, b) => both[a][0] - both[b][0]);
@@ -2296,7 +2428,7 @@ function buildTwins(w: Want, random: Random, d: Dice, strict: boolean): Made | n
     Math.abs(R - wanted) * 2 -
     (streams - rivers) * 1.5 -
     (passes || !w.passes || shape === 'islands' ? 0 : 1.5) -
-    (pass.some(Boolean) || !w.passes || n < 8 ? 0 : 2) -
+    (pass.some(Boolean) || !w.passes || n < 8 || single ? 0 : 2) -
     thin * 6 -
     sea.reduce((s, [a, b]) => s + Math.max(0, gap(mid[a], mid[b]) - 2.8), 0) * 1.5 -
     // Sprawling maps draw small.
@@ -2345,12 +2477,14 @@ export function territoryMap(random: Random, o: TerritoryOptions = {}): Territor
     names: o.names ?? [],
     passes: o.passes !== false,
     front: whole(o.front, 1, 1, Math.floor(count / 2)),
+    landFront: whole(o.landFront, 0, 0, Math.ceil(count / 4)),
   };
   const d = dice(random.int(1, 2147483646));
   if (o.symmetry === 'half-turn') {
     w.count = Math.ceil(count / 2) * 2;
     return generate<Made>(random, {
-      tries: 8,
+      // Larger maps cost more a try and seldom score `enough`.
+      tries: w.count <= 16 ? 8 : 4,
       make: (r) => buildTwins(w, r, d, true),
       score: (m) => m.score,
       enough: 7.5,
@@ -2359,7 +2493,11 @@ export function territoryMap(random: Random, o: TerritoryOptions = {}): Territor
           const m = buildTwins(w, random, k < 8 ? d : dice(k * 7919), false);
           if (m) return m;
         }
-        return buildTwins({ ...w, front: 1 }, random, dice(1), false)!;
+        for (let k = w.landFront - 1; k > 0; k--) {
+          const m = buildTwins({ ...w, landFront: k }, random, dice(k), false);
+          if (m) return m;
+        }
+        return buildTwins({ ...w, front: 1, landFront: 0 }, random, dice(1), false)!;
       },
     }).map;
   }
@@ -2392,11 +2530,46 @@ export interface TerritoryGraph extends FloodBoard {
   /** The territory at a point of the map, or -1. */
   at(x: number, y: number): number;
   /** Pairs the territories of a symmetric map as `symmetry()` pairs a grid's. Null on other maps. */
-  readonly symmetry: Symmetry | null;
+  readonly symmetry: TerritorySymmetry | null;
 }
 
-function twinsOf(twin: readonly number[], half: readonly number[]): Symmetry {
+/** The `Symmetry` of a territory map, which pairs its borders too. */
+export interface TerritorySymmetry extends Symmetry {
+  /**
+   * The borders between the two halves, by land and sea. These are the map's
+   * own borders, so setting `kind` to `'river'` on each draws a river along the join.
+   */
+  readonly front: readonly TerritoryBorder[];
+  /**
+   * The map's border that matches the one between `a` and `b`, or the one
+   * given. A border between a territory and its twin matches itself. Null
+   * when there is none.
+   */
+  twinBorder(a: number, b: number): TerritoryBorder | null;
+  twinBorder(border: TerritoryBorder): TerritoryBorder | null;
+}
+
+function twinsOf(
+  map: TerritoryMap,
+  twin: readonly number[],
+  half: readonly number[],
+): TerritorySymmetry {
+  const size = map.territories.length;
+  const key = (a: number, b: number) => (a < b ? a * size + b : b * size + a);
+  const edges = new Map<number, TerritoryBorder>();
+  const inside = new Set(half);
+  const front: TerritoryBorder[] = [];
+  for (const e of map.borders) {
+    edges.set(key(e.a, e.b), e);
+    if (inside.has(e.a) !== inside.has(e.b)) front.push(e);
+  }
   return {
+    front,
+    twinBorder(a: number | TerritoryBorder, b?: number) {
+      const [x, y] = typeof a === 'number' ? [a, b!] : [a.a, a.b];
+      const [p, q] = [twin[x], twin[y]];
+      return p === undefined || q === undefined ? null : (edges.get(key(p, q)) ?? null);
+    },
     twin: (i) => twin[i] ?? -1,
     half,
     axis: [],
@@ -2429,16 +2602,17 @@ export function territoryGraph(map: TerritoryMap): TerritoryGraph {
   const cells = map.territories.map((_, i) => i);
   const near = cells.map((): number[] => []);
   const dry = cells.map((): number[] => []);
-  const kinds = new Map<number, TerritoryBorderKind>();
-  for (const { a, b, kind } of map.borders) {
+  const kinds = new Map<number, TerritoryBorder>();
+  for (const e of map.borders) {
+    const { a, b, kind } = e;
     near[a].push(b);
     near[b].push(a);
     if (kind !== 'sea') {
       dry[a].push(b);
       dry[b].push(a);
     }
-    kinds.set(a * size + b, kind);
-    kinds.set(b * size + a, kind);
+    kinds.set(a * size + b, e);
+    kinds.set(b * size + a, e);
   }
   const isCell = (i: unknown): i is number =>
     Number.isInteger(i) && (i as number) >= 0 && (i as number) < size;
@@ -2448,11 +2622,11 @@ export function territoryGraph(map: TerritoryMap): TerritoryGraph {
     cells,
     isCell,
     symmetry: map.twins
-      ? twinsOf(map.twins, map.half ?? cells.filter((i) => i < map.twins![i]))
+      ? twinsOf(map, map.twins, map.half ?? cells.filter((i) => i < map.twins![i]))
       : null,
     neighbors: (i) => near[i] ?? [],
     byLand: (i) => dry[i] ?? [],
-    border: (a, b) => (isCell(a) && isCell(b) ? (kinds.get(a * size + b) ?? null) : null),
+    border: (a, b) => (isCell(a) && isCell(b) ? (kinds.get(a * size + b)?.kind ?? null) : null),
     holder(region, owner) {
       const list = map.regions[region]?.territories;
       if (!list?.length) return null;
@@ -2481,6 +2655,47 @@ export interface DealTerritoriesOptions {
   each?: number;
   /** Whether a seat's territories lie together. Defaults to true. */
   together?: boolean;
+  /**
+   * Steps between the nearest territories of any two seats, where neighbors
+   * are 1 apart. A number is the least, and `[least, most]` is a range to aim
+   * for. When the map has no room for it, as with close matching areas on
+   * some rings and islands, the nearest deal found is used. Defaults to far
+   * apart.
+   */
+  gap?: number | readonly [least: number, most: number];
+  /**
+   * Whether a territory may be dealt. Others stay -1. On a symmetric map a
+   * territory and its twin must both fit. With too few, every seat gets fewer.
+   */
+  fits?(i: number): boolean;
+  /**
+   * The territory each seat's area grows from, by seat. Leave out a seat or
+   * give -1 to have one chosen. A start is dealt even where `fits` refuses
+   * it. Two seats on a symmetric map need only one, and the other seat starts
+   * on its twin.
+   */
+  starts?: readonly number[];
+}
+
+/** A deal and where each seat's area began. */
+export interface TerritoryDeal {
+  /** The seat of each territory, or -1. */
+  owner: number[];
+  /** The territory each seat's area grew from, or -1 when a seat got none. */
+  starts: number[];
+}
+
+/** How many steps a distance falls short of `gap`, and outside it either way. */
+function gapOf(gap: DealTerritoriesOptions['gap']) {
+  if (gap === undefined) return null;
+  const [least, most] = typeof gap === 'number' ? [gap, Infinity] : gap;
+  const short = (d: number) => Math.max(0, least - d);
+  return {
+    short,
+    miss: (d: number) => short(d) + Math.max(0, d - most),
+    /** How much farther is better, which stops at the top of a range. */
+    pull: (d: number) => (most < Infinity ? 0 : d),
+  };
 }
 
 /** Deals two seats matching shares of a symmetric map. */
@@ -2490,21 +2705,40 @@ function dealTwins(
   share: number,
   together: boolean,
   random: Random,
-) {
+  o: DealTerritoriesOptions,
+): TerritoryDeal {
   const g = territoryGraph(map);
   const ts = map.territories;
   const owner = g.cells.map(() => -1);
-  const flip = random.next() < 0.5;
-  const give = (list: readonly number[]) => {
+  let flip = random.next() < 0.5;
+  const give = (list: readonly number[]): TerritoryDeal => {
     for (const i of list) {
       owner[i] = flip ? 1 : 0;
       owner[sym.twin(i)] = flip ? 0 : 1;
     }
-    return owner;
+    const [a, b] = list.length ? [list[0], sym.twin(list[0])] : [-1, -1];
+    return { owner, starts: flip ? [b, a] : [a, b] };
   };
-  const half = sym.half.slice();
-  if (!together) return give(random.shuffle(half).slice(0, share));
+  const inside = new Set(sym.half);
+  const seat = [0, 1].find((s) => g.isCell(o.starts?.[s])) ?? -1;
+  let fixed = -1;
+  if (seat >= 0) {
+    const at = o.starts![seat];
+    fixed = inside.has(at) ? at : sym.twin(at);
+    flip = inside.has(at) === (seat === 1);
+  }
+  const { fits } = o;
+  const half = fits
+    ? sym.half.filter((i) => i === fixed || (fits(i) && fits(sym.twin(i))))
+    : sym.half.slice();
+  if (!half.length) return give([]);
+  share = Math.min(share, half.length);
+  if (!together) {
+    const mixed = random.shuffle(half);
+    return give((fixed < 0 ? mixed : [fixed, ...mixed.filter((i) => i !== fixed)]).slice(0, share));
+  }
   const all = share >= half.length;
+  const aim = gapOf(o.gap);
   const far = g.cells.map((i) => routes(g, i).steps);
   const grow = (s: number) => {
     const mine = [s];
@@ -2517,10 +2751,13 @@ function dealTwins(
         let touch = 0;
         for (const j of g.neighbors(i))
           if (taken.has(j)) touch += g.border(i, j) === 'sea' ? 0.5 : 1;
+        let near = 0;
+        if (aim && !all)
+          for (const j of mine) near = Math.max(near, aim.short(far[sym.twin(j)][i]));
         const v =
           (touch ? 100 + touch * 2 : 0) -
           far[s][i] * 2 +
-          Math.min(9, far[sym.twin(s)][i]) +
+          (aim ? -near * 200 : Math.min(9, far[sym.twin(s)][i])) +
           (ts[i].region === ts[s].region ? 3 : 0) -
           (all ? 0 : ts[i].pass ? 6 : ts[i].harbor ? 1.5 : 0) +
           random.next();
@@ -2535,13 +2772,16 @@ function dealTwins(
     }
     return mine;
   };
+  if (fixed >= 0) return give(grow(fixed));
   const judge = (mine: number[]) => {
     const taken = new Set(mine);
     const steps = routes(g, mine).steps;
     let apart = 99;
     for (const i of mine) apart = Math.min(apart, steps[sym.twin(i)]);
     if (all) return apart;
-    let v = Math.min(apart, 5) * 8 - Math.max(0, apart - 6) * 4;
+    let v = aim
+      ? -aim.miss(apart) * 100 + aim.pull(Math.min(apart, 9))
+      : Math.min(apart, 5) * 8 - Math.max(0, apart - 6) * 4;
     // Passes, harbors, and whole regions are prizes to take, and one way out is too few.
     for (const i of mine) v -= ts[i].pass ? 20 : ts[i].harbor ? 6 : 0;
     for (const i of half) if (ts[i].pass && steps[i] === 1) v -= 10;
@@ -2556,7 +2796,7 @@ function dealTwins(
   };
   let chosen = grow(half[0]);
   let top = -Infinity;
-  const seeds = random.shuffle(half).slice(0, 16);
+  const seeds = random.shuffle(half).slice(0, aim ? 24 : 16);
   for (const s of seeds) {
     const mine = grow(s);
     const v = judge(mine) + random.next() * 4;
@@ -2577,76 +2817,132 @@ export function dealTerritories(
   map: TerritoryMap,
   seats: number,
   random: Random,
-  { each, together = true }: DealTerritoriesOptions = {},
+  options: DealTerritoriesOptions = {},
 ): number[] {
+  return dealTerritoryGroups(map, seats, random, options).owner;
+}
+
+/** Deals as `dealTerritories` does and also tells the territory each seat's area grew from. */
+export function dealTerritoryGroups(
+  map: TerritoryMap,
+  seats: number,
+  random: Random,
+  options: DealTerritoriesOptions = {},
+): TerritoryDeal {
+  const { each, together = true, fits } = options;
   const g = territoryGraph(map);
   const share = Math.max(1, Math.min(each ?? g.size, Math.floor(g.size / Math.max(1, seats))));
   const owner = g.cells.map(() => -1);
-  if (seats < 1) return owner;
-  if (seats === 2 && g.symmetry) return dealTwins(map, g.symmetry, share, together, random);
+  if (seats < 1) return { owner, starts: [] };
+  if (seats === 2 && g.symmetry)
+    return dealTwins(map, g.symmetry, share, together, random, options);
+  const aim = gapOf(options.gap);
+  const fixed: number[] = [];
+  for (let s = 0; s < seats; s++) {
+    const at = options.starts?.[s];
+    fixed.push(g.isCell(at) && !fixed.includes(at) ? at : -1);
+  }
+  const pinned = fixed.filter((i) => i >= 0);
+  const pool = fits ? g.cells.filter((i) => pinned.includes(i) || fits(i)) : g.cells;
+  const part = fits ? Math.min(share, Math.floor(pool.length / seats)) : share;
+  const done = (starts: number[]): TerritoryDeal => ({
+    owner,
+    starts: fixed.map((_, s) => starts[s] ?? -1),
+  });
+  if (!pool.length) return done([]);
   if (!together) {
-    random.shuffle(g.cells).forEach((i, k) => {
-      if (k < share * seats) owner[i] = k % seats;
+    const starts = fixed.slice();
+    const has = fixed.map((i) => (i >= 0 ? 1 : 0));
+    fixed.forEach((i, s) => {
+      if (i >= 0) owner[i] = s;
     });
-    return owner;
+    let k = 0;
+    for (const i of random.shuffle(pool)) {
+      if (owner[i] >= 0) continue;
+      while (k < part * seats && has[k % seats] >= part) k++;
+      if (k >= part * seats) break;
+      const s = k++ % seats;
+      owner[i] = s;
+      has[s]++;
+      if (starts[s] < 0) starts[s] = i;
+    }
+    return done(starts);
   }
   const far = g.cells.map((i) => routes(g, i).steps);
+  // Room for each area to grow between two starts.
+  const room = Math.ceil(Math.sqrt(part)) - 1;
+  const off = (d: number) => (aim ? aim.miss(Math.max(1, d - room)) : 0);
   // Tries several spreads and keeps the one whose starts lie farthest apart.
-  const starts = generate<number[]>(random, {
-    tries: 12,
-    make: (r) => {
-      const out = [r.pick(g.cells)];
-      while (out.length < seats) {
-        let best = -1;
-        let top = -1;
-        for (const i of g.cells) {
-          let low = Infinity;
-          for (const s of out) low = Math.min(low, far[s][i]);
-          if (low <= 0) continue;
-          const v = low + r.next() * 1.5 + Math.min(g.neighbors(i).length, 4) * 0.3;
-          if (v > top) {
-            top = v;
-            best = i;
-          }
-        }
-        if (best < 0) break;
-        out.push(best);
-      }
-      return out;
-    },
-    score: (out) => {
-      let low = 99;
-      let sum = 0;
-      out.forEach((a, x) => {
-        for (let y = x + 1; y < out.length; y++) {
-          low = Math.min(low, far[a][out[y]]);
-          sum += far[a][out[y]];
-        }
-      });
-      return low * 100 + sum;
-    },
-    fallback: () => g.cells.slice(0, seats),
+  const starts =
+    pinned.length === seats
+      ? fixed
+      : generate<number[]>(random, {
+          tries: 12,
+          make: (r) => {
+            const out = pinned.length ? pinned.slice() : [r.pick(pool)];
+            while (out.length < seats) {
+              let best = -1;
+              let top = aim ? -Infinity : -1;
+              for (const i of pool) {
+                let low = Infinity;
+                for (const s of out) low = Math.min(low, far[s][i]);
+                if (low <= 0) continue;
+                const v =
+                  (aim ? -off(low) * 10 + aim.pull(low) * 0.2 : low) +
+                  r.next() * 1.5 +
+                  Math.min(g.neighbors(i).length, 4) * 0.3;
+                if (v > top) {
+                  top = v;
+                  best = i;
+                }
+              }
+              if (best < 0) break;
+              out.push(best);
+            }
+            return out;
+          },
+          score: (out) => {
+            let low = 99;
+            let sum = 0;
+            out.forEach((a, x) => {
+              for (let y = x + 1; y < out.length; y++) {
+                low = Math.min(low, far[a][out[y]]);
+                sum += far[a][out[y]];
+              }
+            });
+            return aim ? -off(low) * 10000 + aim.pull(low * 100 + sum) : low * 100 + sum;
+          },
+          fallback: () => pool.slice(0, seats),
+        });
+  let placed = starts;
+  if (pinned.length && pinned.length < seats) {
+    const rest = starts.slice(pinned.length);
+    placed = fixed.map((i) => (i >= 0 ? i : (rest.shift() ?? -1)));
+  }
+  placed.forEach((i, s) => {
+    if (i >= 0) owner[i] = s;
   });
-  starts.forEach((i, s) => {
-    owner[i] = s;
-  });
-  for (let k = 1; k < share; k++)
-    for (let s = 0; s < starts.length; s++) {
+  for (let k = 1; k < part; k++)
+    for (let s = 0; s < placed.length; s++) {
+      if (placed[s] < 0) continue;
       let best = -1;
       let top = -Infinity;
-      for (const i of g.cells) {
+      const rivals = aim ? g.cells.filter((i) => owner[i] >= 0 && owner[i] !== s) : [];
+      for (const i of pool) {
         if (owner[i] >= 0) continue;
         let touch = 0;
         for (const j of g.neighbors(i))
           if (owner[j] === s) touch += g.border(i, j) === 'sea' ? 0.5 : 1;
         let other = 9;
-        for (let t = 0; t < starts.length; t++)
-          if (t !== s) other = Math.min(other, far[starts[t]][i]);
+        for (let t = 0; t < placed.length; t++)
+          if (t !== s && placed[t] >= 0) other = Math.min(other, far[placed[t]][i]);
+        let near = 0;
+        if (aim) for (const j of rivals) near = Math.max(near, aim.short(far[j][i]));
         const v =
           (touch ? 100 + touch * 2 : 0) -
-          far[starts[s]][i] * 2 +
-          other +
-          (map.territories[i].region === map.territories[starts[s]].region ? 1.5 : 0) +
+          far[placed[s]][i] * 2 +
+          (aim ? aim.pull(other) - near * 200 : other) +
+          (map.territories[i].region === map.territories[placed[s]].region ? 1.5 : 0) +
           random.next();
         if (v > top) {
           top = v;
@@ -2656,5 +2952,5 @@ export function dealTerritories(
       if (best < 0) continue;
       owner[best] = s;
     }
-  return owner;
+  return done(placed);
 }

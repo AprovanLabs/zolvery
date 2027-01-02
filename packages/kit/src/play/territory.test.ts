@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { chance } from '../runtime/chance';
-import { flood } from './flood';
-import { dealTerritories, type LandShape, territoryGraph, territoryMap } from './territory';
+import { flood, routes } from './flood';
+import {
+  dealTerritories,
+  dealTerritoryGroups,
+  type LandShape,
+  type TerritoryMap,
+  territoryGraph,
+  territoryMap,
+} from './territory';
 
 const seed = (i = 1) => chance(i.toString(16).padStart(64, '0'));
 const SHAPES: LandShape[] = ['mainland', 'isthmus', 'islands', 'ring'];
@@ -208,4 +215,135 @@ it('draws the same map however an engine sorts', () => {
     Array.prototype.sort = sort;
   }
   expect(other).toEqual(usual);
+});
+
+describe('options for symmetric maps and deals', () => {
+  const make = (k: number, o: Parameters<typeof territoryMap>[1] = {}) =>
+    territoryMap(seed(k), { count: 20, ...o, symmetry: 'half-turn' });
+  const apart = (map: TerritoryMap, owner: number[]) => {
+    const g = territoryGraph(map);
+    const steps = routes(
+      g,
+      g.cells.filter((i) => owner[i] === 0),
+    ).steps;
+    return Math.min(...g.cells.filter((i) => owner[i] > 0).map((i) => steps[i]));
+  };
+
+  it('keeps the asked number of borders by land between the halves', () => {
+    for (const shape of SHAPES)
+      for (const [count, landFront] of [
+        [10, 3],
+        [16, 4],
+        [32, 8],
+      ])
+        for (let k = 1; k <= 3; k++) {
+          const map = make(k, { count, shape, landFront, crossings: 0 });
+          const dry = territoryGraph(map).symmetry!.front.filter((b) => b.kind !== 'sea');
+          expect(dry.length).toBeGreaterThanOrEqual(landFront);
+          if (shape !== 'islands') expect(map.borders.some((b) => b.kind === 'sea')).toBe(false);
+        }
+  });
+
+  it('finds the borders between halves and the twin of each border', () => {
+    const map = make(5, { shape: 'mainland', landFront: 3 });
+    const g = territoryGraph(map);
+    const s = g.symmetry!;
+    const half = new Set(s.half);
+    expect(s.front).toEqual(map.borders.filter(({ a, b }) => half.has(a) !== half.has(b)));
+    for (const e of map.borders) {
+      const t = s.twinBorder(e)!;
+      expect(s.twinBorder(e.b, e.a)).toBe(t);
+      expect([t.a, t.b].sort()).toEqual([s.twin(e.a), s.twin(e.b)].sort());
+      expect(s.twinBorder(t)).toBe(e);
+    }
+    expect(s.twinBorder(0, 0)).toBeNull();
+    expect(s.twinBorder(0, 99)).toBeNull();
+    for (const e of s.front) e.kind = 'river';
+    for (const e of s.front) {
+      expect(g.border(e.a, e.b)).toBe('river');
+      expect(s.twinBorder(e)!.kind).toBe('river');
+    }
+  });
+
+  it('makes one region of the whole map and rounds odd counts up', () => {
+    for (const shape of SHAPES) {
+      const map = make(2, { shape, regions: 1, harbors: 3 });
+      expect(map.regions).toHaveLength(1);
+      expect(map.regions[0].territories).toHaveLength(20);
+      expect(map.territories.every((t) => t.region === 0)).toBe(true);
+      expect(map.territories.filter((t) => t.harbor)).toHaveLength(4);
+    }
+    expect(make(2, { shape: 'mainland', regions: 3 }).regions).toHaveLength(4);
+  });
+
+  for (const sym of [true, false])
+    describe(sym ? 'dealing on a symmetric map' : 'dealing on any map', () => {
+      const seats = sym ? 2 : 3;
+      const board = (k: number) =>
+        territoryMap(seed(k), {
+          count: 24,
+          shape: 'mainland',
+          symmetry: sym ? 'half-turn' : undefined,
+        });
+      const count = (owner: number[], s: number) => owner.filter((o) => o === s).length;
+
+      it('tells where each area began', () => {
+        const map = board(1);
+        for (const together of [true, false]) {
+          const { owner, starts } = dealTerritoryGroups(map, seats, seed(1), { each: 3, together });
+          expect(owner).toEqual(dealTerritories(map, seats, seed(1), { each: 3, together }));
+          expect(starts.map((i) => owner[i])).toEqual(starts.map((_, s) => s));
+        }
+        expect(dealTerritoryGroups(map, 0, seed(1)).starts).toEqual([]);
+      });
+
+      it('grows from the given starts', () => {
+        const map = board(2);
+        const g = territoryGraph(map);
+        for (const together of [true, false]) {
+          const { owner, starts } = dealTerritoryGroups(map, seats, seed(3), {
+            each: 3,
+            together,
+            starts: [-1, 7],
+          });
+          expect(starts[1]).toBe(7);
+          expect(owner[7]).toBe(1);
+          expect(count(owner, 0)).toBe(3);
+          expect(count(owner, 1)).toBe(3);
+          if (sym) expect(starts[0]).toBe(g.symmetry!.twin(7));
+          if (together) expect(flood(g, 7, (i) => owner[i] === 1)).toHaveLength(2);
+        }
+        const given = sym ? [4] : [0, 12, 23];
+        const { starts } = dealTerritoryGroups(map, seats, seed(3), { each: 2, starts: given });
+        expect(starts.slice(0, given.length)).toEqual(given);
+      });
+
+      it('deals only territories that fit', () => {
+        const map = board(3);
+        const fits = (i: number) =>
+          map.territories[i].terrain === 'plain' && !map.territories[i].pass;
+        for (const o of [{ each: 3 }, {}, { together: false }]) {
+          const owner = dealTerritories(map, seats, seed(4), { ...o, fits });
+          owner.forEach((w, i) => {
+            if (w >= 0) expect(fits(i)).toBe(true);
+          });
+          expect(count(owner, 0)).toBeGreaterThanOrEqual(3);
+          expect(count(owner, 1)).toBe(count(owner, 0));
+        }
+        const none = dealTerritoryGroups(map, seats, seed(4), { fits: () => false });
+        expect(none.owner.every((w) => w === -1)).toBe(true);
+        expect(none.starts.every((i) => i === -1)).toBe(true);
+      });
+
+      it('keeps areas the asked distance apart', () => {
+        for (let k = 1; k <= 6; k++) {
+          const map = board(k);
+          expect(
+            apart(map, dealTerritories(map, seats, seed(k), { each: 2, gap: 3 })),
+          ).toBeGreaterThanOrEqual(3);
+          const close = apart(map, dealTerritories(map, seats, seed(k), { each: 2, gap: [1, 2] }));
+          expect(close).toBeLessThanOrEqual(2);
+        }
+      });
+    });
 });
