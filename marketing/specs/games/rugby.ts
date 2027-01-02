@@ -9,11 +9,11 @@ const run = (seed: number, at: number, o: Partial<Highlight> = {}) =>
 
 export default video({
   hook: 'You can only pass the ball backward',
-  caption: 'Four-a-side touch rugby. After four tackles the other team gets the ball, and up to six people can play online.',
+  caption: 'Three-a-side touch rugby. After four tackles the other team gets the ball, and up to six people can play online.',
   takes: {
-    a: run(33, 1958, { lead: 2.7, tail: 1.4 }),
-    b: run(18, 3511, { lead: 2.6, tail: 1.5 }),
-    c: run(78, 1290, { lead: 3, tail: 1.4 }),
+    a: run(374, 1191, { lead: 2.7, tail: 1.4 }),
+    b: run(45, 1186, { lead: 2.6, tail: 1.5 }),
+    c: run(114, 494, { lead: 3, tail: 1.4 }),
   },
   parts: [
     { take: 'a', cap: 'Draw a defender in, then pass' },
@@ -22,7 +22,7 @@ export default video({
   ],
   find: {
     // Tries from a chain of passes, a dodge through the middle, or the last tackle.
-    tries: (s, count = '200') => scout(s, game, +count, ({ now, steps, when, before }) => {
+    tries: (s, count = '400') => scout(s, game, +count, ({ now, steps, when, before }) => {
       if (now.extra) return;
       let from = steps.length - 2;
       while (from > 0 && steps[from - 1].phase === 'play' && steps[from - 1].ball.side === 0 && !steps[from - 1].set) from--;
@@ -37,9 +37,9 @@ export default video({
         && { kind: 'last', worth: edge + passes.length * 60, note };
       if (clean < 2.1 || ['over', 'pick', 'clock'].includes(steps[from].call)) return;
       const ways = passes.map(reach);
-      if (passes.length >= 3 && Math.abs(ways.reduce((n, w) => n + w.across, 0)) > 250)
+      if (passes.length >= 3 && ways.reduce((n, w) => n + Math.abs(w.across), 0) > 250)
         return { kind: 'chain', worth: ways.reduce((n, w) => n + Math.abs(w.across) + w.back * 2, 0) + edge * 0.5 + clean * 100, note };
-      if (dodges.length === 1 && passes.length <= 1 && passes.every((i) => i < dodges[0]) && before(dodges[0]) > 1.1 && before(dodges[0]) < 2.2)
+      if (dodges.length === 1 && clean >= 2.6 && passes.length <= 1 && passes.every((i) => i < dodges[0]) && before(dodges[0]) > 1.1 && before(dodges[0]) < 2.2)
         return { kind: 'dodge', worth: edge + clean * 100 + before(dodges[0]) * 50 - passes.length * 80, note };
     }, { back: 3.2 }),
   },

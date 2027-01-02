@@ -51,7 +51,7 @@ import './style.css';
 
 export const game = defineGame({
   name: 'Rugby',
-  description: 'Run, sidestep, and pass backward to ground the ball in four-a-side touch rugby.',
+  description: 'Run, sidestep, and pass backward to ground the ball in three-a-side touch rugby.',
   seats: [2, 6],
   teams: 2,
   squad: sport.squad,
@@ -160,7 +160,7 @@ function Arrows({ side, near, v }: { side: number; near: boolean; v: FieldView }
   return (
     <path
       data-arrows={side}
-      d={[-180, 180]
+      d={[-160, 160]
         .map((o) => v.at(x, MID + o))
         // The match clock takes the top left corner of an upright field.
         .filter(([px]) => !v.turned || px > H / 2)
