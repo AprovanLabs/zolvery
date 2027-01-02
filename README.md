@@ -60,10 +60,10 @@ You can also play against the computer at three difficulty levels, or save games
 ## Play with friends
 
 <p align="center">
-  <img src="docs/media/multiplayer.webp" alt="A checkers game with a Send your move button, the choice between Live and Turn-based play, and the link preview showing the board and that it's Theo's turn" width="800">
+  <img src="docs/media/multiplayer.webp" alt="A turn-based checkers game waiting on Theo, the choice between Live and Turn-based play, and the link preview showing the board and that it's Theo's turn" width="800">
 </p>
 
-Pick **Live** to play together right now, or **Turn-based** to play whenever each of you has a minute. In most casual two-player games, if you have the first turn you can move before your friend accepts. After each move, **Send your move** shares a fresh link, so the [preview](apps/server/src/previews/README.md) in the chat shows the latest position. Tapping it opens the game.
+Pick **Live** to play together right now, or **Turn-based** to play whenever each of you has a minute. In most casual two-player games, if you have the first turn you can move before your friend accepts. Each move reaches your friend right away, and they can turn on notifications for when it's their turn. **Share table link** in the table's details shares a fresh link, so the [preview](apps/server/src/previews/README.md) in the chat shows the latest position. Tapping it opens the game.
 
 Real-time games like Hockey are always live. Hosting a live table takes a free account. [How online tables work](apps/server/src/tables/README.md).
 
@@ -222,6 +222,10 @@ Build the container image from `deploy/Dockerfile` and run it with Docker Compos
 
 Accounts need an [Amazon Cognito user pool](apps/server/src/auth/README.md). Without one, visitors play as guests: they can play locally, try daily puzzles, and host turn-based games, but hosting live tables, joining leaderboards, and using the editor need an account.
 
+## Support
+
+<a href="https://buymeacoffee.com/aprovan"><img src="docs/media/buy-me-a-coffee.svg" alt="Buy me a coffee" width="178" height="50"></a>
+
 ## License
 
-Zolvery is released under the [MIT license](LICENSE). Some games include word lists or other data under their own terms, listed in a `LICENSE.md` in the game's folder. The dictionary that games made on Zolvery share comes from ESDB under [its own license](docs/words-LICENSE.md). Fonts use the [SIL Open Font License](docs/fonts-OFL.txt), and sounds are CC0 recordings [listed by source](apps/web/src/app/sounds/sources.json).
+Zolvery is released under the [MIT license](LICENSE). Some games include word lists or other data under their own terms, listed in a `LICENSE.md` in the game's folder. The dictionary that games made on Zolvery share comes from ESDB under [its own license](docs/words-LICENSE.md). Fonts use the [SIL Open Font License](docs/fonts-OFL.txt), and sounds are CC0 recordings [listed by source](apps/web/src/app/sounds/sources.json). The Buy Me a Coffee logo and button belong to Buy Me a Coffee.

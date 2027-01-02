@@ -4,6 +4,8 @@ Mini mode lets people play a game in a small space, such as a home screen widget
 
 ## Add it to a game
 
+Every new turn-based game in `games/` is expected to include a mini view, since [voice control](../apps/web/src/voice/README.md) plays through it too. When a game doesn't suit one, as with aiming, drawing, or play in a noisy room, give a one-line reason in the pull request that adds it.
+
 Export `defineMini()` as the default of `games/<slug>/mini.ts`:
 
 ```ts
@@ -78,13 +80,15 @@ Colors come from the shared tones and accents. Where a color is part of the rule
 
 1. A drawing in `art` on `defineMini`.
 2. A picture in the game's `art/` folder.
-3. One of the drawings `<Figure>` knows, such as `'crown'` or `'tree'`.
+3. One of the drawings `<Figure>` knows, such as `'crown'`, `'tree'`, or `'fox'`.
+
+Every animal `<Animal>` knows is also a figure, and both draw the same picture. Its plain name draws it calm. Put its mood in front for another face: `'happy-fox'` is `<Animal name="fox" mood="happy" />`, and `'sad-fox'` looks sad. An entry in `things` named `fox` describes the fox in every mood. [Least Pleased](../games/least-pleased/mini.ts) draws its animals this way.
 
 On a cell, `art` lies under any piece, and the piece is drawn smaller so the edge of the drawing shows around it. `faint` fades it. On a stat, `art` grows into spare room, up to 56 points. In a scene, `{ art, at, size, dim }` draws one in a square centered on `at`. It is silent, so put a spot with words over it.
 
 With a figure or a picture from `art/`, a piece's `label` sits in a badge in its corner, a cell's `text` is written in ink over the middle of the drawing, and a cell's `note` gets a tag of its own.
 
-Figures and recolorable pictures keep the colors they have in the full game. On a piece they take its `seat` or `tone`, on a stat its `tone`, and on a card its `tone` when that is a seat or a named color. To choose a color anywhere, write `art: { name: 'crown', tone: 'accent' }`. `tone` there, and `fill` and `line` in a scene, also take an exact color such as `'#d9a877'` to match the game's art.
+Figures, animals, and recolorable pictures keep the colors they have in the full game. On a piece they take its `seat` or `tone`, on a stat its `tone`, and on a card its `tone` when that is a seat or a named color. To choose a color anywhere, write `art: { name: 'crown', tone: 'accent' }`. `tone` there, and `fill` and `line` in a scene, also take an exact color such as `'#d9a877'` to match the game's art.
 
 For art of your own, put square `.svg` or `.png` files in the game's `art/` folder. `art/rosette.svg` is `<Figure art="rosette" />` in `game.tsx` and `art: 'rosette'` in `mini.ts`. Give an SVG a `viewBox` and fixed colors, since CSS variables don't reach it. A game holds up to 64 pictures and 128 KB in all, apart from the 40 other files a game may have. The build turns them into pixels, and the rules never see them.
 
@@ -130,12 +134,36 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniBid(ctx, { bids, bid, pass, suits })` gives the bids on offer and their moves. With `suits`, a menu asks for the suit after the bid.
 - `miniRecap(ctx, { prompt, columns, rows, next })` gives the scores of a finished hand and the button for the next one.
 - `miniPush(board, { prompt, walker, block, floor })` is the whole view of a game made with `pushBoard(...).game(...)`. One tap steps, pushes, or walks to any open cell.
+- `miniBouts(ctx, { hand, bouts, can, defend, attack })` gives the attacks, hand, and moves of a game of attack and defense. With `reply` and `follow(card, next)`, one card answers and another attacks. `miniShed(ctx, left, out)` shows the cards each player holds and who got out, and `miniShedRecap(ctx, hands, out)` ends the game.
 
 With `puzzle` on the view, Undo, Clear, Check, and Hint are offered in the menu. Controls the view's own moves already offer are left out. Both helpers take `reset` for Start over, `without` to drop controls, `at` to put one on a target of your own, and `says` to word one. Undo in a `sheetPuzzle` takes back the fills made in that widget or by voice, and a hint starts its history over. After a check, the prompt says what it found.
 
 A puzzle with rules of its own can write `puzzle` itself. `fills` then gives what follows the cell in a `fill` for each value, such as `[[0, 0], [1, 0], [2, 0]]` when a fill is `[cell, digit, notes]`. Undo and Clear send one fill for each cell. See [Sudoku](../games/sudoku/mini.ts).
 
 Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), [Star Battle](../games/star-battle/mini.ts) (regions, tools), [Pyramid Solitaire](../games/pyramid-solitaire/mini.ts) (cards in a scene), [Cassino](../games/cassino/mini.ts) (picks after a tap), [Table for Three](../games/table-for-three/mini.ts) (groups), [Target Number](../games/target-number/mini.ts) (puzzle controls), and [Spare Lance](../games/spare-lance/mini.ts) (drafts).
+
+### Hidden roles
+
+`miniCouncil(ctx, { role, stats, seat })` is the table of a hidden-role game, the counterpart of `<Council>`. It shows the player's role and the players, and returns the parts and moves of each step.
+
+```ts
+const c = miniCouncil(ctx, {
+  role: role && { name: 'Pirate', bad: true, goal: 'sink three ships', secret: '{2} is with you' },
+  stats: [{ label: 'Round', value: v.round }],
+  seat: (i) => ({ stance: v.said[i], secret: i === 2 && 'Ally', done: v.done[i] && 'voted' }),
+});
+return c.view({ about: 'Final vote', news, ...c.vote({ vote: (i) => ['vote', i] }) });
+```
+
+- `c.vote({ vote, can, skip })` chooses one player. A plain vote asks first. With `does: 'Protect {who}'` it is any other choice of player and asks only with a `caution`.
+- `c.approve({ vote, what })` is a yes or no vote. `c.team({ count, move, does })` chooses several players and suggests none.
+- `c.talk({ say, claims, remarks, reports })` makes one statement: suspect or trust a player, claim a role, or stay quiet. `say` turns what was said into a move. With `combine`, a single part is still said at once, and "Say several things" or a claim that needs more gathers parts in the draft until "Say it".
+- `c.choose(options)` gives buttons. An option with `step` changes `c.step`, which lasts until the next move or while `at` stays the same. `c.draft(next)` does the same for a tap of your own.
+- `c.view({ about, news, facts, past, board, players })` puts it together. `players: false` leaves the players out beside a board.
+
+The player can hide their role. `secret` and `secrets` are left out while it is covered, and the cover is shared with `useCover()` in the full game. Check `c.open` before drawing private marks of your own. Pass `secret: true` to `view` when the moves on offer would give the role away, for every role alike. `past` facts show only at the end or with `recordSetting()`.
+
+`miniSays(seat, 'take')` writes a seat with its verb, `miniWho(seats)` lists seats, and `miniSquare('C4')` gives other ways a square is heard. See [Mafia](../games/mafia/mini.ts), [Sourcomb](../games/sourcomb/mini.ts), and [this decision](decisions/2027-01-01-hidden-roles-by-voice.md).
 
 ## Drafts
 
@@ -162,6 +190,17 @@ view(v, { draft }) {
 - Give a draft move `news` when the player needs to hear what it showed, such as "Try the jack of spades". Voice control says it in place of what was done.
 - `draft` on `groups` keeps each swap at once, in the shape `MINI_INPUT` and `'$mini.1.0'` give it, and `move` submits. Draw the groups from `ctx.draft`. Voice offers each swap as a move of its own.
 - A draft holds 2,000 characters. Mini views have no dice, so work a shuffle out from the draft.
+
+## Between rounds
+
+When the rules begin the next round at once and the full game holds the finished one on screen, hold it with `useRecap(finished)` in `game.tsx`. `mini.ts` describes only the current round. While the recap shows, voice control offers one move, which leaves it as the button does. Widgets skip the recap.
+
+```tsx
+const recap = useRecap(v.rounds.length, { label: 'Next crossing' });
+// recap.at is the finished round to show, or null. recap.next() moves on.
+```
+
+`label` is the words on the button, or a function of `at`, and defaults to "Next round". `latest: true` holds only the latest of several finished rounds. A new `key` starts over with nothing held. `miniSession()` handles this through a draft of its own, so the view keeps its `draft`. See [this decision](decisions/2027-01-01-voice-between-rounds.md).
 
 ## Words
 
@@ -199,7 +238,7 @@ Much is worked out already, so leave it out:
 - The direction of a move that carries a piece, captures on a board, and which piece is furthest forward or back. Placing, bidding, and other moves that carry nothing get no direction. Set `directions: false` on a part drawn folded or otherwise unlike the full game's board. It drops those directions and extremes, and outside grids the places worked out from the drawing.
 - Card and domino names, suits, colors, and ranks, and the colors of plain pieces. A light or dark sign on a colored cell takes no color of its own.
 - The highest and lowest by `value`. Cards, dominoes, dice, counts, and written numbers have one.
-- Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action. "Draw" means a card, a line, or a tie by its wording and whether the view has cards.
+- Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action. "Draw" means a card, a line, or a tie by its wording and whether the view has cards. "Fold" gives up a hand of cards, unless its wording bends something over, as in "Fold the left column over".
 - Some sets of a free pick without `suggest`: every combination when there are at most 20, otherwise each single thing.
 - Whose turn it is, the scores, and what is chosen or unavailable.
 - A `caution` for moves that cost something: the first hint or check of a daily puzzle, starting over, clearing everything, resigning, accepting a draw, ending a daily run while other moves remain, and a move that asks first with `confirm: true` or by tapping one target twice.
@@ -285,3 +324,76 @@ Compiling a game's rules ignores `mini.ts` and leaves out the kit code in `packa
 ## In the editor
 
 A maker's draft can have a `mini.ts` too, and [AI help](../apps/server/src/assist/README.md) writes one when asked. The editor's preview then offers **Mini mode** under **View**. The server plays and draws it as a widget would, through `POST /api/maker/games/:id/mini/:preview`, for the draft's owner alone and whatever the release flag says. Errors from the game are shown as they are. Widgets and voice control still offer only Zolvery's own games, and remixes of those games leave `mini.ts` out. See [this decision](decisions/2027-01-01-ai-builder-kit.md).
+
+## Voice-only views
+
+A game that doesn't fit a widget can still describe its moves for voice control. Set `voiceOnly: true` in `defineMini()`. The view is never drawn or offered in widgets or on watches, `parts` may be left out, and `VOICE_ONLY_LIMITS` in `check.ts` allows larger boards, such as grids of 20 a side and 1,500 moves. Keep parts where highlights or coordinate labels should appear. `ctx.voice` is true in any view that voice control reads.
+
+```ts
+export default defineMini<State>({
+  voiceOnly: true,
+  view: (s) => ({
+    prompt: s.question,
+    moves: [
+      {
+        answer: {
+          a11y: 'Guess a country',
+          hint: 'Say a country',
+          known: COUNTRIES,
+          move: ['guess', MINI_INPUT],
+        },
+      },
+      { to: 'menu', label: 'Pass', move: ['pass'] },
+    ],
+  }),
+});
+```
+
+An `answer` takes the player's own words, read on the device. Its `kind` is `text`, `number` ("2.5 million"), `span` ("between 20 and 50", giving `[low, high]`), `letter`, or `custom`. `known` matches words to a full list of valid names; never narrow it to the right one. Moves are kept and what players say isn't, so a `text` answer needs `known`, or `words: 1` for a single lowercase word of up to 16 letters, as `enter` takes. Leave writing in sentences to typing. Trials fail on any other text answer, and voice control leaves it out. A `custom` value holds numbers and short single words. See [this decision](decisions/2027-01-01-no-spoken-phrases.md). Words no other move claims count as the answer when `open` is `always`, which is the default for the only answer of its kind. Otherwise the player names the answer first or starts with one of its `lead` phrases.
+
+Give an answer a `move`, a `draft`, or `resolve`. `resolve(value)` runs in the sandbox after the player speaks and returns one result, several to choose among, or `null` to let the words pass on. `refuse()` tells the player why. A result has a `move` or `draft` and may add `a11y`, `targets`, `travels`, and `news`. `quick: true` applies a draft at once. `sample` is a valid value that trials play. To report what came of an answer, put `MINI_INPUT` in an entry of the view's `news`, such as `{ move: ['guess', MINI_INPUT], says: 'Correct!' }`.
+
+`pick`, `enter`, and `range` also take `draft` and `news` in place of `move`, in any mini view, and `quick: true` applies a draft tap at once.
+
+`cues` carries plain data for the readers of particular kinds of play. Each kind has a file in `mini/areas`, `runtime/mini/areas`, `locate/areas`, and `apps/web/src/voice/areas`. See [this decision](decisions/2027-01-01-voice-only-views.md).
+
+### Words and paths
+
+For games where a spoken word becomes a path or a placement, or a route is drawn in one breath. Nothing these answers could find is listed before the player speaks.
+
+- `miniWordAnswer({ label, min, max, find, result })` takes one word, said or spelled out. `find(word)` returns every way to lay it, in an order that doesn't judge them, or why there is none. `result(way, word, many)` gives the move. With `rows`, `cols`, `takes`, and `fits`, players can say where: "train down in column 5". With `hold: { draft }` and a `draft` on the view, a word that fits more than three places waits for the player to name one, and `miniHeld(ctx.draft)` reads it.
+- `miniCrossPlays(crossword, board, rack, word, words)` finds every legal placement of a word on a crossword.
+- `miniLettersAnswer({ id, label, rack, verbs, result })` takes letters of a rack, as in "swap K and V".
+- `miniRouteAnswer({ label, rows, cols, starts, going, resolve })` takes routes such as "3 right 2, down 1". `miniWalk()` carries a path along them and `miniRouteName()` words it.
+- Set `cues: { path: { cells, cols } }` with the board as the first part, so paths are outlined and rows and columns are labeled. `miniPlace(i, cols)` writes "row 2, column 5".
+
+Examples: [Spellfoot](../games/spellfoot/mini.ts), [Cloverknot](../games/cloverknot/mini.ts), and [Join the Pairs](../games/join-the-pairs/mini.ts). See [this decision](decisions/2027-01-01-voice-paths.md).
+
+### Large boards and ciphers
+
+Four helpers describe a board compactly in `cues.board` and add one `answer`, so hundreds of moves cost a few lines. Each returns `moves` and `cues` for the view and `name(i)` for labeling cells. Put the board first in `parts`, with cells in the order the full game numbers them.
+
+- `miniTravel({ rows, cols, move, pieces })` moves a piece, said whole ("e2 to e4", "king up 2") or in two steps ("e2", then "e4"). `move` holds `'$mini.0'` and `'$mini.1'`. Give each piece `to`, or one `reach` for all. `spots` names cells such as "middle flag".
+- `miniPut({ rows, cols, move, open, does })` puts one thing on one cell.
+- `miniRanges(sheet, { rows, cols, tools })` marks stretches of a `sheetPuzzle`, as in "shade row 3, columns 2 to 6".
+- `miniCipher(sheet, { keys, words })` takes "7 is E", "X stands for T", and whole words.
+
+`names` is `rows` ("row 3, column 4"), `squares` ("e4"), or `numbers`, which numbers the places in play on a board given as `at` points. Labels appear on the board while voice is on. Pass `live: false` outside the player's turn. See [Viking Chess](../games/viking-chess/mini.ts), [Nonogram](../games/nonogram/mini.ts), and [this decision](decisions/2027-01-01-voice-large-boards.md).
+
+### Crowded tables and maps
+
+`cues.table` describes the things players name on a busy table or map. `miniTable()` builds a part for them and the cues together. Each thing can have a `name`, a `card`, a number `n`, a holder (`in`), two `ends` for a road, and `find`, which is `'#id'` of a cell, line, card, or drop zone on screen or the start of its label. Numbers are drawn over the board while voice is on.
+
+```ts
+const table = miniTable('Map', { noun: 'territory', fuzzy: true, ask: 'Where to?' });
+const a = table.add({ n: 1, name: 'Ashford', x: 10, y: 20, find: '#0' });
+const b = table.add({ n: 2, name: 'Kelwick', x: 60, y: 40, find: '#1' });
+const { part, cues } = table.done();
+return { parts: [part], cues, moves: [{ from: table.at(a), to: table.at(b), move: ['go', [0, 1]] }] };
+```
+
+Commands such as "1 to 2", "the seven in column 3", or "the left dragon" are read on the device. `verbs` maps the first word of a move's label to other ways to say it. For moves too many to list, `miniTableAnswer()` hands the things named to `resolve`. See [this decision](decisions/2027-01-01-voice-on-tables-and-maps.md).
+
+### Online tables
+
+Seated players at casual tables get voice control with the same views and answers. A game played only online (`onlineOnly`) needs a `voiceOnly` view. The view and `resolve` see only what that player sees. Name players with `{seat}` in results and refusals, so that the model reads seat numbers when it helps choose among results. Readers that build choices of their own should write `text` from `m.told` for the same reason.

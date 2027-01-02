@@ -57,7 +57,7 @@ export interface GameSlot {
   setMode: (id: string) => void;
 }
 
-/** A match on a game page, for another way of playing it. */
+/** A match on a game page or at a casual table, for another way of playing it. */
 export interface MatchSlot extends GameSlot {
   /** The version the match runs on. */
   version: string;
@@ -92,13 +92,13 @@ export interface Slots {
   'home.actions': { game: GameSummary };
   /**
    * A `BarButton` beside the player count on a game's setup screen, such as
-   * Save offline. A game with no setup screen shows it in the top bar with `game.tools`.
+   * Save offline. A game with no setup screen lists it in the top bar's More menu.
    */
   'setup.actions': GameSlot;
   /**
    * A `BarButton` moderators use on a game, such as Unlist. It sits beside
-   * `setup.actions` on the setup screen and with `game.tools` everywhere else
-   * on the game's page. Tables leave it out.
+   * `setup.actions` on the setup screen and in the top bar's More menu
+   * everywhere else on the game's page. Tables leave it out.
    */
   'game.staff': GameSlot;
   /** `ChipLinks` under a game's name on its setup screen. */
@@ -112,23 +112,30 @@ export interface Slots {
   /** A `Strip` above everything on a game's pages: setup, matches, and tables. */
   'game.notice': { game: GameDetail };
   /**
-   * A `BarButton` in the top bar of every game page, tables included, while
-   * online. Phones fold it into the More dialog during a match. `version` is
+   * A `BarButton` for something occasional, such as Feedback, in the More menu
+   * of every game page's top bar, tables included, while online. `version` is
    * the one on screen.
    */
   'game.bar': { game: GameDetail; version: string };
-  /** One `BarButton` beside Share while online, folded with it on phones. */
+  /**
+   * One `BarButton` beside Share while online, folded with it on phones. The
+   * top bar shows its icon alone, so the icon must be a familiar one.
+   */
   'game.tools': { game: GameDetail };
   /** Takes the place of Share for a private game. `table` is set at an online table. */
   'game.share': { game: GameDetail; table?: string; primary?: boolean };
-  /** A `BarButton` for another way to play the match. It stays in the top bar on phones. */
+  /** A `BarButton` for another way to play the match. It stays in the top bar as an icon on phones too. */
   'match.bar': MatchSlot;
-  /** A strip of fixed height under the match, kept through restarts. Tables leave it out. */
+  /**
+   * A strip of fixed height under the match, kept through restarts. It follows
+   * the stage directly. Casual tables fill it and `match.bar` for seated players.
+   */
   'match.dock': MatchSlot;
   /**
    * Rows, such as a `SwitchRow` or `ModeBar`, for choices the player makes for every game.
    * They sit among the choices on the setup screen and under Preferences in a
-   * match's details dialog. Tables leave it out.
+   * match's details dialog. Casual tables show them too, in the lobby with
+   * `mode` `setup`.
    */
   'game.preferences': GameSlot;
   /** A `Strip` above the game, such as the day's status. */

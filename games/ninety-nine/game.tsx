@@ -97,7 +97,9 @@ export default function View({ state: v, me, result, move }: ViewProps<typeof ga
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
   const seats = v.scores.length;
   const done = v.rounds.length;
-  const recap = useRecap(done);
+  const recap = useRecap(done, {
+    label: (at) => (at + 1 < done ? 'Next round' : `Start round ${done + 1}`),
+  });
   const finished = done >= v.length;
   const at = finished ? done - 1 : recap.at;
   const past = at === null ? null : v.rounds[at];

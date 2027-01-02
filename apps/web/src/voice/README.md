@@ -2,6 +2,10 @@
 
 Lets signed-in players play by speaking. A bar that swaps between Touch and Voice, before a game and under Preferences in a match's More or Details dialog, and a microphone in the top bar all turn it on for the whole account. A pill under the game shows what was heard and what will happen. [The server](../../../server/src/voice/README.md) decides which move was meant.
 
+## Online tables
+
+Seated players at casual tables get the same controls, in the lobby before a game and during it. [`beside.tsx`](../table/beside.tsx) fills the slots there. Ranked tables, spectators, and chats leave them out. Tables reuse the same controls, so voice-only views, free answers, and every area's readers work there too. An online-only game offers voice through a [voice-only view](../../../../docs/mini-mode.md#voice-only-views). When an answer becomes several moves, [`unnamed.ts`](unnamed.ts) numbers the seats in what the model reads of them. See [the decision](../../../../docs/decisions/2027-01-01-voice-at-casual-tables.md).
+
 ## Trying it
 
 ```sh
@@ -13,11 +17,12 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 ## How it works
 
 - `index.tsx` fills the `game.preferences`, `match.bar`, and `match.dock` slots and loads the rest only for players with the `zolvery-voice` flag.
-- `choices.ts` turns a mini description into choices. The model reads a second description with numbered seats, and names in what was said are swapped for the same seats, so players' names stay on the device. Past 40 choices on a grid, `within()` sends only the moves the words point to, with fewer facts, plus every move off the grid.
+- `choices.ts` turns a mini description into choices. The model reads a second description with numbered seats, and names in what was said are swapped for the same seats, so players' names stay on the device. Past 40 choices on a grid, `within()` sends only the moves the words point to, with fewer facts, plus every move off the grid. Large boards cut their own lists the same way. For any other list past 150 choices, `firstTry()` may offer a few that share telling words with the command, and a miss there asks again with the full 150.
 - `control.ts` follows one match: hearing, deciding, the countdown, and playing through the match host. Fixed words such as "cancel" and exact move names never reach the model.
 - `noise.ts` notices talk in the room while the microphone stays open. [`aside.ts`](../../../../packages/kit/src/voice/aside.ts) says whether words could be meant for the game. Off-topic misses pass quietly, a waiting move outlasts other talk, and after several such phrases the room counts as noisy until the next move. See [the decision](../../../../docs/decisions/2027-01-01-voice-background-talk.md).
 - Moves go through a `miniSession()` from `zolvery/runtime`. It remembers what was filled in a puzzle so "undo" works, reports what a check found, and shares drafts with the game's frame.
 - `local.ts` understands words to enter, several picks in one breath ("two aces"), places on a grid ("5 in row 2, column 9"), and "undo" without the model. Naming only a cell asks what goes there. A fixed word that could also be entered, such as "stop", is asked about when it has nothing else to do. Only when several moves could be the undo does the model choose among them.
+- `answers.ts` reads answers (listed names, single words, numbers, ranges, letters) on the device and asks the readers in `areas/`. One command goes through fixed words, an open step, exact names, an area's `read`, `local.ts`, open answers, an area's `fallback`, and then the model.
 - A move whose mini action has a `caution` waits for a yes and shows the reason in the pill.
 - `wording.ts` shapes labels and the help list, which spreads its examples over the board and keeps room for hints and checks.
 - `chips.ts` gives choices their compact form in the pill and decides whether they fit one row. `control.ts` records the layout as `form` on the face: one `row`, a short prompt for choices pointed out on the `board`, or an `open` pill that grows.
@@ -32,6 +37,8 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 
 Give puzzles `puzzle` from `miniSheet()` or `miniSteps()`, and share setup through a `draft`. `news` on a draft move or on a view tells the player what came of a move, such as a hint or a word found.
 
-Add a mini view. Write places as "row 2, column 9" in labels so they are read on the device and drawn beside the board, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
+Hold a finished round on screen with `useRecap()` in the game's view. [`followRecap()`](../../../../packages/kit/src/runtime/interlude.ts) in the mini session then offers only the way on, which answers to "next", "continue", and the like without the model. See [Between rounds](../../../../docs/mini-mode.md#between-rounds).
+
+Add a mini view, or a [voice-only view](../../../../docs/mini-mode.md#voice-only-views) for free answers and boards too large for a widget. Write places as "row 2, column 9" in labels so they are read on the device and drawn beside the board, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time and group games are left out, and so are ranked tables.
 
 `pnpm voice-survey [slug] --show` reports, after `pnpm build`, how many moves can be highlighted, where each one lands, and which coordinate labels the board gets. Clear labels on a game's controls and in its mini view help. `--save file` keeps what was sampled and `--from file` measures it again.

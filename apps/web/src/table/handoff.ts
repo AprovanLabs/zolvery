@@ -1,4 +1,4 @@
-// Passing a turn along in a chat.
+// Sharing a table's link.
 import { type GameDetail, sharePath, type Table } from 'zolvery/platform';
 import { victors } from 'zolvery/runtime';
 import { names } from '../app/format';
@@ -8,27 +8,16 @@ export interface Handoff {
   /** True once the match is over. */
   over: boolean;
   label: string;
-  /** True when this is the thing to do next. */
-  urgent: boolean;
   shared: Shared;
 }
 
 /** Private games have no preview of their own, so their links keep words beside them. */
 const previewed = (game: Pick<GameDetail, 'private'>) => !game.private;
 
-/** Whether the viewer will have turns to pass along in this match. */
-export function passesTurns(t: Table, me: string | null) {
-  return (
-    !!t.pace &&
-    t.status === 'playing' &&
-    t.players.some((p) => p.id === me) &&
-    t.players.some((p) => p.id !== me)
-  );
-}
-
 /**
- * What the viewer may pass along from this table. Unhurried tables always
- * offer it while others hold the turn, and live ones only when those are away.
+ * What a seated viewer may share from this table: its link at any point of a
+ * match, and afterwards the result. Live tables offer the result only when
+ * the others are away.
  */
 export function handoff(
   t: Table,
@@ -37,7 +26,8 @@ export function handoff(
   origin: string,
 ): Handoff | null {
   const m = t.match;
-  if (!m || m.observation.me === null || !t.players.some((p) => p.id === me)) return null;
+  const seat = m?.observation.me ?? null;
+  if (!m || seat === null || !t.players.some((p) => p.id === me)) return null;
   const o = m.observation;
   const title = game.manifest.name;
   const others = t.players.filter((p) => p.id !== me);
@@ -61,28 +51,25 @@ export function handoff(
           : `We ${coop} ${title} together`
       : !winners.length || winners.length === o.seats.length
         ? `Draw in ${title}`
-        : o.me !== null && victors(o.result, o.seats.length, game.manifest.teams).includes(o.me)
+        : victors(o.result, o.seats.length, game.manifest.teams).includes(seat)
           ? `${winners.length > 1 ? 'We' : 'I'} won at ${title}`
           : `${names(winners.map((s) => o.seats[s].name))} won at ${title}`;
-    return { over: true, label: 'Share result', urgent: false, shared: shared(text) };
+    return { over: true, label: 'Share result', shared: shared(text) };
   }
 
-  if (t.status !== 'playing' || m.botting || o.turn.includes(o.me!)) return null;
-  const up = o.turn.map((s) => o.seats[s]).filter((s) => !s.bot);
-  if (!up.length) return null;
+  if (t.status !== 'playing') return null;
+  const up = o.turn.includes(seat) ? [] : o.turn.map((s) => o.seats[s]).filter((s) => !s.bot);
   const slow = t.players.find((p) => p.id === t.claim?.player);
-  const away = slow ? !slow.here : others.some((p) => !p.here);
-  if (!t.pace && !away) return null;
-  const mine = t.mover === o.me;
   const waiting = up.map((s) => (up.length === 1 && slow ? slow.name : s.name));
   return {
     over: false,
-    label: mine ? 'Send your move' : 'Send a reminder',
-    urgent: mine && away,
+    label: 'Share table link',
     shared: shared(
-      up.length === 1 && o.seats.length === 2
-        ? `Your turn in ${title}`
-        : `${names(waiting)}: your turn in ${title}`,
+      !up.length
+        ? `Our game of ${title}`
+        : up.length === 1 && o.seats.length === 2
+          ? `Your turn in ${title}`
+          : `${names(waiting)}: your turn in ${title}`,
     ),
   };
 }

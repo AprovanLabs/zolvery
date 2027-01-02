@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { reconfigure, seatTwo } from './people';
+import { gameAction, reconfigure, seatTwo } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -116,7 +116,7 @@ test('plays the Royal Game of Ur at a ranked table', async ({ page, browser, bas
     away.getByRole('button', { name: new RegExp(`${ada}'s pieces waiting`) }),
   ).toBeVisible();
 
-  await guest.getByRole('button', { name: 'Forfeit' }).click();
+  await (await gameAction(guest, 'Forfeit')).click();
   await guest.getByRole('dialog').getByRole('button', { name: 'Forfeit' }).click();
   await expect(page.getByText('You won by forfeit')).toBeVisible();
   await expect(page.getByRole('link', { name: /Most wins/ })).toBeVisible();

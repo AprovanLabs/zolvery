@@ -194,6 +194,13 @@ export default function View({ state: v, move, result }: ViewProps<typeof game>)
   const spotted = news && news.at >= 0 && !walking && v.at[news.by] < 0 ? news.by : -1;
   const spot = spotted >= 0 ? news!.at : -1;
   const corner = flip ? g.size - 1 : 0;
+  const moodOf = (seat: number) => {
+    if (result)
+      return !result.winners.length ? 'calm' : result.winners.includes(seat) ? 'happy' : 'sad';
+    if (!news || walking || news.kind === 'move') return 'calm';
+    if (news.by === seat) return 'happy';
+    return news.kind === 'steal' ? 'sad' : 'calm';
+  };
 
   const cell = (i: number): Cell => {
     const kind = v.ground[i];
@@ -247,9 +254,9 @@ export default function View({ state: v, move, result }: ViewProps<typeof game>)
           )}
           {end && <Fox seat={me} ghost />}
           {egg && <Egg />}
-          {ghost >= 0 && !here.length && <Fox seat={ghost} />}
+          {ghost >= 0 && !here.length && <Fox seat={ghost} mood={moodOf(ghost)} />}
           {here.map((s) => (
-            <Fox key={s} seat={s} />
+            <Fox key={s} seat={s} mood={moodOf(s)} />
           ))}
         </>
       ),

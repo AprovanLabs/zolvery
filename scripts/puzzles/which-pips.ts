@@ -1,11 +1,16 @@
 // Generates Which Pips puzzles, spacing out repeats of the same rule.
 import type { Random, Strength } from 'zolvery';
+import type { CodeGenerator } from 'zolvery/platform';
 import { RULES } from '../../games/which-pips/grammar';
 import { make, makeFor } from '../../games/which-pips/make';
 import { WEEK } from '../../games/which-pips/rules';
 import { fill } from './bank';
+import { APART, spaced } from './which-pips/spaced';
 
-export const supply = { level: WEEK };
+export const supply = {
+  level: WEEK,
+  make: ({ level, random, recent }) => spaced(level, random, recent),
+} satisfies CodeGenerator<string>;
 
 function group(level: Strength, count: number, random: Random) {
   const rules = RULES.filter((r) => r.level === level);
@@ -21,7 +26,7 @@ function group(level: Strength, count: number, random: Random) {
         const p = makeFor(rule, level, random);
         if (p) {
           out.push(p);
-          recent = [...recent, rule.which.id].slice(-8);
+          recent = [...recent, rule.which.id].slice(-APART);
           break;
         }
       }

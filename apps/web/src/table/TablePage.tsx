@@ -49,6 +49,7 @@ import {
   Page,
   Problem,
   Section,
+  ShareButton,
   Strip,
   SwitchRow,
   TextButton,
@@ -60,11 +61,12 @@ import { playPath, verdict } from '../play/model';
 import { useIntro } from '../play/rules';
 import { paced, SettingsForm, SpeedRow } from '../play/setup';
 import { Stage } from '../play/stage';
+import { LobbyPreferences, MatchPreferences, matchBeside } from './beside';
 import { whoseTurn } from './chat';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
 import { quitting as exitFor, leaving } from './exit';
-import { beforePlay, handoff, passesTurns } from './handoff';
+import { beforePlay, handoff } from './handoff';
 import { decline, Invite, inChat, SendAhead, useInvited, useSentInvite } from './invites';
 import {
   AGAIN,
@@ -90,7 +92,6 @@ import { hostsTable, seatingOf, takesBots } from './seating';
 import { BotOptions, PlayerList, Seating } from './seats';
 import { DeliveryNote, SendRow, SendToChat, type Talk, useTalk } from './talk';
 import { TeamSwitcher } from './teams';
-import { PassAlong } from './turns';
 
 interface Props {
   table: Table;
@@ -814,6 +815,17 @@ function Waiting(props: Props & { error: string | null }) {
       {!talk && <Slot name="table.offer" props={{ table, sent, late: false }} />}
       {!talk && options}
       {wiring}
+      <LobbyPreferences
+        table={table}
+        me={me}
+        slot={{
+          game,
+          host: null,
+          mode: ONLINE,
+          modes: [],
+          setMode: (id) => navigate(playPath(game.slug, id)),
+        }}
+      />
       <Leave {...props} />
       {(go || error || (!talk && seated)) && (
         <div className="table-dock">
@@ -1121,20 +1133,25 @@ function Room({
   const ahead = !!table.invitation?.open;
   // Whoever is invited to a game begun ahead of them answers first.
   const lobby = table.status === 'waiting' || (ahead && !seated);
+  const unseen = alone && (!wire || (!ready && table.status === 'over'));
+  const beside =
+    lobby || failed || unseen || (again && playing) ? null : matchBeside(table, me, slot, ready);
   const boards = game.manifest.boards.length > 0;
   const note = table.status === 'over' ? afterword(props) : null;
   const way = ahead ? 'cancel' : 'forfeit';
   const exit = playing ? exitFor(table, game.manifest, way) : null;
   const out = quitting === way ? exit : null;
-  const pass = handoff(table, game, me, location.origin);
+  const pass = inChat() ? null : handoff(table, game, me, location.origin);
+  const sharing = pass && (
+    <ShareButton of={pass.shared} kind="quiet">
+      {pass.label}
+    </ShareButton>
+  );
+  const ended = pass?.over ? sharing : null;
   // At live tables, wait out a moment's absence.
-  const settled = useSettled(!!pass);
+  const settled = useSettled(!!ended);
   const chat = talk && { talk, table: live, game, me };
-  const passing = chat ? (
-    <SendToChat {...chat} calm />
-  ) : pass && !inChat() && (table.pace || settled) ? (
-    <PassAlong handoff={pass} />
-  ) : null;
+  const passing = chat ? <SendToChat {...chat} calm /> : table.pace || settled ? ended : null;
   const players = game.manifest.teams ? (
     <TeamSwitcher
       table={table}
@@ -1160,12 +1177,13 @@ function Room({
       scores={boards && !lobby && !talk}
       intro={intro}
       setup={lobby}
-      primary={
+      primary={beside && <Slot name="match.bar" props={beside} />}
+      quit={
         exit && (
           <BarButton
             icon={exit.icon}
             label={exit.label}
-            aria-haspopup={talk ? 'dialog' : undefined}
+            aria-haspopup="dialog"
             onClick={() => setQuitting(way)}
           />
         )
@@ -1208,6 +1226,7 @@ function Room({
                     <Slot name="table.settings" props={{ table }} />
                   </div>
                 )}
+                {pass && !pass.over && <div className="table-share">{sharing}</div>}
                 {table.status === 'over' && seated && (
                   <>
                     {table.players.length < game.manifest.seats.max && (
@@ -1219,6 +1238,7 @@ function Room({
                 <Problem>{error}</Problem>
               </Section>
             )}
+            {beside && <MatchPreferences match={beside} />}
             {boards && (
               <Slot key={`${game.version}:${table.reset}`} name="game.boards" props={slot} />
             )}
@@ -1253,7 +1273,7 @@ function Room({
             </Button>
           </div>
         </div>
-      ) : host && match && alone && (!wire || (!ready && table.status === 'over')) ? (
+      ) : host && match && unseen ? (
         <div className="table-room">
           <header>
             <h2>
@@ -1300,13 +1320,12 @@ function Room({
               ) : (
                 <>
                   {ahead && <SendAhead table={table} game={game} />}
-                  {passing}
                   {playing && seated && <Slot name="table.below" props={{ table, sent }} />}
                 </>
               )
             }
             whose={chat && seated ? whoseTurn(chat.talk.latest(live)) : null}
-            hold={chat ? seated : (ahead || passesTurns(table, me)) && !inChat()}
+            hold={chat ? seated : ahead && !inChat()}
             extra={
               <div className="table-after">
                 {note && <p>{note}</p>}
@@ -1318,6 +1337,7 @@ function Room({
               </div>
             }
           />
+          {beside && <Slot name="match.dock" props={beside} />}
           {table.status === 'playing' && <Problem>{error}</Problem>}
         </>
       ) : (

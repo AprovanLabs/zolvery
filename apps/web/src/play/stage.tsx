@@ -30,13 +30,14 @@ const GAP = 8;
 
 /**
  * Controls under the game. Their space only grows during a match, so a game
- * that fills the screen keeps its size as they come and go.
+ * that fills the screen keeps its size as they come and go. Only the end of
+ * `hold` gives that space back.
  * A part marked `data-keep` stands under that row, which stays free above it.
  */
 function Below({ host, hold, children }: { host: MatchHost; hold?: boolean; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  const [held, setHeld] = useState({ host, most: 0 });
-  const most = held.host === host ? held.most : 0;
+  const [held, setHeld] = useState({ host, hold, most: 0 });
+  const most = held.host === host && held.hold === hold ? held.most : 0;
   useLayoutEffect(() => {
     const el = box.current!;
     const grow = () => {
@@ -45,7 +46,9 @@ function Below({ host, hold, children }: { host: MatchHost; hold?: boolean; chil
         for (const c of el.querySelectorAll<HTMLElement>(':scope > [data-keep]'))
           kept += c.offsetHeight + GAP;
       const now = Math.max(el.offsetHeight, kept);
-      setHeld((h) => (h.host === host && h.most >= now ? h : { host, most: now }));
+      setHeld((h) =>
+        h.host === host && h.hold === hold && h.most >= now ? h : { host, hold, most: now },
+      );
     };
     grow();
     const watch = new ResizeObserver(grow);
@@ -270,7 +273,7 @@ export function Stage({
   next?: ReactNode;
   /** Shown under the game while it is played. */
   below?: ReactNode;
-  /** Keeps a row free for `below` before it first appears. */
+  /** Keeps a row free for `below` before it first appears, and gives it back once false. */
   hold?: boolean;
   /** Leaves saying whose turn it is to the game's own status line. */
   whose?: Whose | null;

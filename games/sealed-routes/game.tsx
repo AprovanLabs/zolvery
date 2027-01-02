@@ -110,7 +110,7 @@ export default function View({ state: v, move, result }: ViewProps<typeof game>)
   const ended = over(v);
   const active = table.active && me >= 0 && !ended;
 
-  const [first, setFirst] = useDraft(-1);
+  const [first, setFirst] = useDraft(-1, undefined, 'first');
   const [focus, setFocus] = useState(-1);
   const [viewer, setViewer] = useState(-1);
   const play = (c: Claim) => {

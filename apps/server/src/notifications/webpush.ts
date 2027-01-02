@@ -54,6 +54,25 @@ function key(raw: unknown, n: number): Buffer | null {
   return b.length === n ? b : null;
 }
 
+/** A device's keys as stored, or null when they aren't valid. */
+export function deviceKeys(keys: { p256dh?: unknown; auth?: unknown } | undefined) {
+  const p256dh = key(keys?.p256dh, 65);
+  const auth = key(keys?.auth, 16);
+  if (!p256dh || !auth || p256dh[0] !== 4) return null;
+  try {
+    fresh().computeSecret(p256dh);
+  } catch {
+    return null;
+  }
+  return `${b64(p256dh)}.${b64(auth)}`;
+}
+
+/** Encrypts `message` for keys stored by `deviceKeys`. */
+export function seal(message: unknown, keys: string): Buffer {
+  const [p256dh, auth] = keys.split('.').map(bytes);
+  return encrypt(Buffer.from(JSON.stringify(message)), { p256dh, auth });
+}
+
 /** Encrypts one message for a browser. Tests fix the sender's key and the salt. */
 export function encrypt(
   text: Buffer,
@@ -156,27 +175,14 @@ export function webPush(o: {
     accept({ endpoint, keys }): Device {
       const url = pushService(endpoint);
       if (!url) throw new Refused('service', 400, "Notifications don't work in this browser yet");
-      const p256dh = key(keys?.p256dh, 65);
-      const auth = key(keys?.auth, 16);
-      let valid = !!p256dh && !!auth && p256dh[0] === 4;
-      if (valid) {
-        try {
-          fresh().computeSecret(p256dh!);
-        } catch {
-          valid = false;
-        }
-      }
-      if (!valid) throw new Refused('device', 400, "This browser's notification keys aren't valid");
-      return { endpoint: url.href, keys: `${b64(p256dh!)}.${b64(auth!)}` };
+      const kept = deviceKeys(keys);
+      if (!kept) throw new Refused('device', 400, "This browser's notification keys aren't valid");
+      return { endpoint: url.href, keys: kept };
     },
     async send(device, alert) {
       const url = pushService(device.endpoint);
       if (!url) return 'gone';
-      const [p256dh, auth] = device.keys.split('.').map(bytes);
-      const body = encrypt(Buffer.from(JSON.stringify(message(alert, o.origin))), {
-        p256dh,
-        auth,
-      });
+      const body = seal(message(alert, o.origin), device.keys);
       try {
         const res = await post(url, {
           method: 'POST',

@@ -17,7 +17,7 @@ import {
 const ball = (page: Page) => frameOf(page).locator('[data-ball]');
 const mine = (page: Page, seat = 0) => frameOf(page).locator(`[data-on="${seat}"]`);
 const has = async (page: Page) => Number(await ball(page).getAttribute('data-has'));
-const button = (page: Page, name: string) => frameOf(page).getByRole('button', { name });
+const button = (page: Page, name: string | RegExp) => frameOf(page).getByRole('button', { name });
 
 /** Remembers every kind of flight the ball makes, since each is brief. */
 const watchFlights = (page: Page) =>
@@ -99,6 +99,28 @@ test('switches players in Soccer @phone', async ({ page, isMobile }) => {
   await expect(mine(page)).not.toHaveAttribute('data-player', was!);
 });
 
+test('keeps one player beside permanent teammates in Soccer @phone', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/play/soccer');
+  await expect(page.getByText('You and 2 computer teammates')).toBeVisible();
+  await expect(page.getByText('3 computer opponents')).toBeVisible();
+  const mates = page.getByRole('group', { name: 'Computer teammates' });
+  await expect(mates.getByRole('button', { name: /Switch players/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await mates.getByRole('button', { name: /Keep permanent/ }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await begin(page);
+  await expect(ball(page)).toHaveAttribute('data-phase', 'play');
+  await page.keyboard.press('e');
+  await expect.poll(() => has(page)).not.toBe(0);
+  await expect(button(page, /Call|Dash/)).toBeVisible();
+  await page.keyboard.press('q');
+  await expect(mine(page)).toHaveAttribute('data-player', '0');
+  expect(errors).toEqual([]);
+});
+
 test('plays Soccer with the mouse', async ({ page }) => {
   await page.goto('/play/soccer?mode=local');
   await begin(page);
@@ -161,7 +183,7 @@ test('teams up with a friend in Soccer', async ({ page, browser, baseURL }) => {
   await guest.goto(tablePath(id));
   await guest.getByRole('button', { name: 'Join table' }).click();
   await guest.getByRole('button', { name: 'Switch to Blue' }).click();
-  await page.getByRole('button', { name: /^Start/ }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
 
   await Promise.all([playing(page), playing(guest)]);
   await expect(mine(guest, 0)).toBeAttached();

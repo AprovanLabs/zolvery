@@ -17,12 +17,14 @@ Work files go to `.data/marketing/`. Never commit rendered media, takes, or samp
 
 ## Make a new video
 
-1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/kit/series.mjs`, which includes those left out of the mobile apps.
+1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/kit/series.mjs`, which includes those left out of the mobile apps. Open a product page with a logic game, a word game, or a classic like Royal Game of Ur. YouTube usually covers a video with its middle frame, so put one of those there too, or make a custom thumbnail. `launch/trailer-product-page` and `launch/trailer-thumbnail` are an example.
 2. **Look at each game.** Read `games/<slug>/rules.md` and run `pnpm marketing tool scout <slug>`. Find a good moment with `pnpm marketing tool seeds <slug>`, or keep a search in the `find` field of the game's spec.
 3. **Start a spec.**
    - One game: `pnpm marketing new <slug>` writes `marketing/specs/games/<slug>.ts`. The game's category fixes the format, length, music, and ending, so write only the hook, the captions, and the play. The other files there are examples, and `shared/` holds filming helpers to reuse.
    - One game on Apple Watch: copy a file in `marketing/specs/watch-games/` to `<slug>.ts` there. It needs no simulator. The watch carries only some games, so keep the catalog count out of its copy.
    - One mini game in a home screen widget: `pnpm marketing preview widget-games/<slug>` shows a draft, and `pnpm marketing new widget-games/<slug>` starts its spec. Pick a `concept` (`home`, `friends`, or `wrist`) and write the hook and captions. Show only what widgets do: games played alone stay in the widget, and only matches carry to the app or the watch.
+   - One game on iPad: copy a file in `marketing/specs/ipad-games/` to `<slug>.ts` there. `ipadVideo()` replays the game's own video on a whole iPad screen. Hold the iPad sideways for games that put their controls beside the board, and upright (`portrait: true`) for tall or square boards.
+   - Several games on iPad: follow `marketing/specs/ipad/trailer.mjs`, which uses `layout: 'tablet'`.
    - Several games: `pnpm marketing new <set>/<name>` writes a trailer and a capture file. Reuse takes from other sets where they fit.
 4. **Record.** `pnpm marketing capture <target>`, then look at `.data/marketing/review/takes/<take>.jpg`. Tie cuts to marks (`m2+10`) so they survive small timing changes.
 5. **Preview.** `pnpm marketing preview <target>`. Changing text, cuts, crops, or music needs no new recording. After changing how a set's take is played, add `--recapture`. Single-game takes refresh themselves.
@@ -42,6 +44,12 @@ Headlines and the order of scenes are in `marketing/specs/store-lineup/lineup.mj
 4. Before real captures exist, `--draft` renders marked drafts with stand-ins for the native screens.
 
 Store media follows Apple's rules, which override the general style below. Leave out "free" and other pricing, which App Review rejects under guideline 2.3.7, along with web addresses, store badges, "on your phone or in your browser", other platforms, and other companies' games. Show only what the app does, keep it suitable for all ages, and say so on screen if a feature shown needs an account.
+
+Open a product page's gameplay on a logic game, a word game, or a classic such as Royal Game of Ur. `pnpm marketing render app-store-1.1` makes the first iPhone screenshot for the 1.1 app, whose Games tab shows the website's home.
+
+### iPad
+
+`ipad-store` is the iPad set of the same listing and follows the same steps. It has its own games and headlines in `marketing/specs/ipad-store/`. Capture the native screens in landscape on a 13-inch iPad simulator, because Apple moves a preview whose orientation differs from the screenshots'. Each headline gets one line. The toolkit records the Games tab itself, as the website's home page. The preview uses only recorded scenes, so `pnpm marketing render ipad-store/previews` works without captures. Apple allows only screen captures and overlays in previews, so leave device frames out of them. `pnpm marketing render ipad` makes the trailers and posts for other channels, which show the screens on a mocked-up tablet.
 
 ## Make Google Play media
 

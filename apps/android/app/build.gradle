@@ -247,6 +247,7 @@ dependencies {
 
         implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
         implementation 'com.google.android.play:age-signals:0.0.6'
+        implementation 'com.google.firebase:firebase-messaging:26.0.3'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.17'

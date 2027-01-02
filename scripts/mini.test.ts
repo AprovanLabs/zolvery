@@ -66,7 +66,7 @@ it.each(slugs)(
       sample: 6,
       watch: false,
       each: (f, setup, match) => {
-        if (!shots) return;
+        if (!shots || mini.voiceOnly) return;
         const next = MOMENTS[seen.length];
         if (f.over || (next !== undefined && i >= next && f.me === 0))
           seen.push({ at: i, f, setup, match });
@@ -74,7 +74,7 @@ it.each(slugs)(
       },
     });
 
-    if (shots) {
+    if (shots && !mini.voiceOnly) {
       mkdirSync(shots, { recursive: true });
       figures ??= figureImages();
       const images = new Map(await figures);
@@ -118,6 +118,12 @@ it.each(slugs)(
     expect(t.stuck, 'turns that offer no move').toBe(0);
     expect(t.unwatched).toBeUndefined();
     expect(t.gaps).toEqual([]);
+    if (mini.voiceOnly) {
+      const unfit = await tryMiniTables(rules, m, { seed, day, moves: 40 });
+      const usual = `${seatsFor(m, tableMinimum(m))} seats`;
+      expect(unfit.filter((u) => u.startsWith(usual))).toEqual([]);
+      return;
+    }
     // A game given a place on watches has to suit one, with every prompt whole.
     if (mini.watch !== undefined && mini.watch !== false) {
       const w = await tryWatch(rules, m, {

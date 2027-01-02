@@ -20,6 +20,6 @@ Pass your way down the field and catch the disc in the end zone.
 - When two players go up for the disc, the one on the side it comes from usually wins it.
 - A missed dive leaves you on the ground for a moment. Before the throw, Dash closes the gap.
 - Online, up to six people can play, three to a team. Computer players fill empty spots.
-- Before a game, choose whether you switch into computer teammates or keep them permanent. With permanent teammates you keep one player all game.
+- Before a game, choose whether you can switch to computer teammates or keep them permanent. With permanent teammates you keep one player all game.
 - When someone else on your team has the disc, Cut sprints into space and Call asks for it. When you have nobody to switch to on defense, Dash and Dive are both on hand.
 - When time runs out, the leader wins. A tie goes to 45 seconds of overtime, where the next point wins.

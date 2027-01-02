@@ -30,6 +30,8 @@ export const TOPICS: Topic[] = [
       'ui/cards',
       'ui/bidding',
       'ui/recap',
+      'play/bouts',
+      'ui/bouts',
       'ui/face',
       'ui/field',
       'ui/piles',
@@ -38,7 +40,7 @@ export const TOPICS: Topic[] = [
       'ui/sounds:TableSound',
     ],
     words: w(
-      'cards?\\b|decks?\\b|suits?\\b|tricks?\\b|trick-taking|poker|blackjack|twenty-one|solitaire|patience|rummy|gin\\b|cribbage|euchre|spades|hearts|whist|bridge\\b|canasta|pinochle|uno\\b|crazy eights|go fish|old maid|baccarat|melds?\\b|discard|aces?\\b|jokers?\\b|trump|bid|auction|cassino|casino|skat|tarot|hanafuda|hand of|hands? of|deal(s|t|ing|er)?\\b|shuffle|war\\b|slapjack|president|scopa|skat|durak|kings in the corner|memory game|concentration|pairs of',
+      'cards?\\b|decks?\\b|suits?\\b|tricks?\\b|trick-taking|poker|blackjack|twenty-one|solitaire|patience|rummy|gin\\b|cribbage|durak|euchre|spades|hearts|whist|bridge\\b|canasta|pinochle|uno\\b|crazy eights|go fish|old maid|baccarat|melds?\\b|discard|aces?\\b|jokers?\\b|trump|bid|auction|cassino|casino|skat|tarot|hanafuda|hand of|hands? of|deal(s|t|ing|er)?\\b|shuffle|war\\b|slapjack|president|scopa|skat|durak|kings in the corner|memory game|concentration|pairs of',
     ),
   },
   {
@@ -270,11 +272,29 @@ export const TOPICS: Topic[] = [
     with: ['realtime'],
   },
   {
+    id: 'freeplay',
+    title: 'Free-for-all arenas',
+    parts: ['play/freeplay', 'ui/freeplay'],
+    words: w(
+      'free.?for.?all|death ?match|battle royale|last (one|player|man|person) standing|every (one|player|man) for (them|him|her)sel|boomerangs?\\b|power.?ups?\\b|arena (brawl|battle|fight|shooter)|brawler|knock(ing)? (each other|rivals|opponents) out',
+    ),
+    with: ['realtime', 'sports'],
+  },
+  {
     id: 'mallets',
     title: 'Mallets and pucks',
     parts: ['play/mallet'],
     words: w(
       'air.?hockey|table hockey|mallets?\\b|pucks?\\b|strikers? and|drag(ging)? (a |your )?(paddle|striker)',
+    ),
+    with: ['realtime'],
+  },
+  {
+    id: 'arenamaps',
+    title: 'Arena terrain',
+    parts: ['play/arenamap', 'ui/arenamap'],
+    words: w(
+      'capture the flag|death ?match|free.for.all (arena|shooter|brawl)|arena (terrain|maps?|obstacles?|shooter|brawl|cover)|(random|generated|procedural|symmetric(al)?|mirrored) arenas?|(obstacles?|cover|terrain|walls?) (in|on|across|for) (an? |the )?(arena|field|court)|line of sight|take cover|hide behind|king of the hill|paintball|laser tag',
     ),
     with: ['realtime'],
   },

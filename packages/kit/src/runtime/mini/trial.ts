@@ -1,10 +1,12 @@
 // Plays a game through its mini view to find what doesn't work there.
 import type { Move, Seat, Settings, SettingValue } from '../../api';
 import type { Seed } from '../chance';
+import type { Draft } from '../drafts';
 import { seatsFor, tableMinimum } from '../manifest';
 import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
 import { deriveSeed } from '../seed';
+import { answerIn } from './answering';
 import { isDrafting, type MiniSetup, type MiniShown } from './check';
 import { describeMini, miniGaps, miniInputMove } from './describe';
 import { layMini, type MiniChrome, type MiniFrame, miniRoom } from './layout';
@@ -92,6 +94,38 @@ async function anyMove(rules: Rules, m: Manifest, match: Match, f: MiniFrame, i:
   return null;
 }
 
+/** Tries the samples of a view's answers and returns the moves they make. */
+async function samples(
+  rules: Rules,
+  m: Manifest,
+  match: Match,
+  seat: Seat,
+  s: MiniShown,
+  draft?: Draft,
+): Promise<Move[]> {
+  const out: Move[] = [];
+  for (const a of s.answers ?? []) {
+    if (a.sample === undefined) continue;
+    const view = await rules.call('view', { match, seat });
+    const got = await answerIn(rules, match, view, seat, a.id, a.sample, draft, s);
+    if (!got.ok || !got.results.length)
+      throw new MiniRefused(
+        `The sample of answer ${a.id} gives no move${got.ok ? '' : `: ${got.reason}`}`,
+      );
+    for (const { move } of got.results.slice(0, 3)) {
+      if (!isDrafting(move)) {
+        out.push(move);
+        continue;
+      }
+      const next = moved(s, {}, move).draft;
+      const after = await showMini(rules, m, match, seat, { draft: next });
+      out.push(...miniMoves(after).slice(0, 1));
+      if (!draft) out.push(...(await samples(rules, m, match, seat, after, next)).slice(0, 1));
+    }
+  }
+  return out;
+}
+
 /** A move the view offers and the rules refuse. */
 export class MiniRefused extends RulesError {}
 
@@ -135,10 +169,13 @@ export async function tryMini(
 
   const look = async (seat: Seat, i: number) => {
     const f = miniFrame(m, match, seat, await showMini(rules, m, match, seat), {});
+    if (f.shown.withheld) throw new MiniRefused(f.shown.withheld);
     out.matchChars = Math.max(out.matchChars, JSON.stringify(match).length);
     out.viewChars = Math.max(out.viewChars, JSON.stringify(f.shown).length);
     each?.(f, setup, match);
-    if (i % 3 === 0 || match.result) {
+    if (setup.voiceOnly) {
+      if (i % 3 === 0 || match.result) for (const g of miniGaps(f)) gaps.add(g);
+    } else if (i % 3 === 0 || match.result) {
       const laid = layMini({ ...f, shown: offered(f.shown) }, setup, PHONE, chrome);
       const tight = laid.tight ?? inner(f, setup, PHONE, chrome)?.tight;
       if (tight) out.tight ??= tight;
@@ -158,9 +195,17 @@ export async function tryMini(
       sample > 0 && i % 3 === 0 ? sideMoves(f.shown).slice(0, f.shown.puzzle ? 4 : 2) : [];
     if (sample > 0 && i % 3 === 0 && f.shown.draft) {
       // A view must take back the drafts it offers.
-      const edits = describeMini(f, { names }).actions.flatMap((a) =>
-        a.move && isDrafting(a.move) ? [a.move] : [],
-      );
+      const edits = describeMini(f, { names }).actions.flatMap((a) => {
+        if (a.move) return isDrafting(a.move) ? [a.move] : [];
+        const given =
+          a.kind === 'range'
+            ? a.min
+            : a.kind === 'pick' || a.kind === 'enter'
+              ? a.targets.slice(0, Math.max(1, a.min!))
+              : undefined;
+        const edit = given === undefined ? null : miniInputMove(f.shown, a, given);
+        return edit && isDrafting(edit) ? [edit] : [];
+      });
       for (const edit of edits.filter((_, k) => k % Math.ceil(edits.length / 3) === 0)) {
         const { draft } = moved(f.shown, {}, edit);
         const next = await showMini(rules, m, match, seat, { draft });
@@ -168,15 +213,23 @@ export async function tryMini(
         for (const g of miniGaps(miniFrame(m, match, seat, next, { draft }))) gaps.add(g);
       }
     }
+    const answered =
+      setup.voiceOnly && (sample > 0 ? i % 3 === 0 : !offered.length)
+        ? await samples(rules, m, match, seat, f.shown)
+        : [];
+    if (sample > 0) tried.push(...answered);
     for (let k = i % step; k < offered.length && sample > 0; k += step) tried.push(offered[k]);
     for (const move of tried) {
       const r = await rules.call('move', { match, seat, move });
       if (!r.ok)
         throw new MiniRefused(`The mini view offers seat ${seat} a refused move: ${r.reason}`);
     }
-    const any = offered.length
-      ? offered[(i * 7 + 3) % offered.length]
-      : await anyMove(rules, m, match, f, i);
+    const any =
+      answered.length && (!offered.length || i % 2 === 0)
+        ? answered[i % answered.length]
+        : offered.length
+          ? offered[(i * 7 + 3) % offered.length]
+          : await anyMove(rules, m, match, f, i);
     let move = any;
     // A lone player's random moves rarely finish, so the bot steers now and then.
     if (offered.length > 1 && m.hasBot && match.seats.length === 1 && i % 4 === 3) {
@@ -205,12 +258,12 @@ export async function tryMini(
   await look(0, 0);
   // Seats waiting for their turn see the match too.
   if (table) for (let k = 1; k < Math.min(match.seats.length, 4); k++) await look(k, 1);
-  if (m.hasView)
+  if (m.hasView && !setup.voiceOnly)
     await showMini(rules, m, match, 0, { watching: true }).catch((e) => {
       if (!(e instanceof RulesError)) throw e;
       out.unwatched = e.message;
     });
-  if (watch && !table && setup.watch !== false) {
+  if (watch && !table && !setup.voiceOnly && setup.watch !== false) {
     const w = await tryWatch(rules, m, { seed, day, setup, stop }).catch((e) => {
       if (!(e instanceof RulesError)) throw e;
       return { watch: false, why: e.message };
@@ -234,6 +287,8 @@ export interface MiniListing {
   watchOrder?: number;
   /** Whether the game shows its summary's scores. */
   scored?: true;
+  /** Whether the view is for voice control alone, so no list offers it. */
+  voiceOnly?: true;
 }
 
 /**
@@ -248,6 +303,7 @@ export async function miniListing(
   const seed = await deriveSeed('zolvery-test', 'mini');
   const day = '2027-01-01';
   const setup = await miniSetup(rules, m, { seed, day });
+  if (setup.voiceOnly) return { own: false, watch: false, voiceOnly: true };
   // A view that fails only on a watch leaves the game off watches.
   const t = await tryWatch(rules, m, { seed, day, setup, stop }).catch((e) => {
     if (!(e instanceof RulesError)) throw e;
@@ -261,6 +317,18 @@ export async function miniListing(
     ...(t.watch && typeof watch === 'number' ? { watchOrder: watch } : {}),
     ...(scored ? { scored } : {}),
   };
+}
+
+/** Whether a game's mini view is for voice control alone. */
+export async function isVoiceOnly(rules: Rules, m: Manifest): Promise<boolean> {
+  if (!rules.mini || m.realtime) return false;
+  try {
+    const seed = await deriveSeed('zolvery-test', 'mini');
+    return !!(await miniSetup(rules, m, { seed, day: '2027-01-01' })).voiceOnly;
+  } catch (e) {
+    if (e instanceof RulesError) return false;
+    throw e;
+  }
 }
 
 /** Each other value of each setting, one at a time. */

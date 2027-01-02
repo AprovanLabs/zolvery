@@ -121,6 +121,8 @@ interface Draft {
   past: Build[];
   naming: boolean;
   words: [number, number];
+  /** The kind of part last changed by voice. */
+  tab?: Kind;
 }
 
 function Needs({ build, needs }: { build: Build; needs: Trait[] }) {
@@ -317,6 +319,16 @@ function Maker({ state, move, myTurn, daily }: ViewProps<typeof game>) {
   const room = useRoom();
 
   const { build, past, naming, words } = draft;
+  // A part changed by voice brings its tab forward.
+  const shownFor = useRef(draft);
+  useEffect(() => {
+    if (shownFor.current === draft) return;
+    shownFor.current = draft;
+    if (draft.tab && KINDS.includes(draft.tab)) {
+      setTab(draft.tab);
+      setSaid(null);
+    }
+  }, [draft]);
   // Keyboard players keep their place when the tray and the names trade places.
   const side = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
@@ -337,7 +349,7 @@ function Maker({ state, move, myTurn, daily }: ViewProps<typeof game>) {
 
   const change = (next: Build) => {
     setError(null);
-    setDraft({ ...draft, build: next, past: [...past.slice(-19), build] });
+    setDraft({ ...draft, build: next, past: [...past.slice(-19), build], tab: undefined });
   };
 
   const pick = (id: string) => {
@@ -367,13 +379,13 @@ function Maker({ state, move, myTurn, daily }: ViewProps<typeof game>) {
   const undo = () => {
     setError(null);
     setSaid(null);
-    setDraft({ ...draft, build: past[past.length - 1], past: past.slice(0, -1) });
+    setDraft({ ...draft, build: past[past.length - 1], past: past.slice(0, -1), tab: undefined });
   };
   const go = (to: boolean) => {
     setError(null);
     setSaid(null);
     moved.current = true;
-    setDraft({ ...draft, naming: to });
+    setDraft({ ...draft, naming: to, tab: undefined });
   };
   const other = (n: number, i: number) => (i + 1 + Math.floor(Math.random() * (n - 1))) % n;
 

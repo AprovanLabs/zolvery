@@ -82,10 +82,10 @@
 /* Store listing */
 .l-store .text{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .l-store .text h1{line-height:1.06;width:100%}
-.wrist-case{background:#000;border-style:solid;border-color:#3a3a40;box-shadow:0 30px 80px rgba(24,24,27,.22)}
-.wrist-crown{background:#3a3a40}
-.wrist-screen{overflow:hidden;background:#000;transform:translateZ(0)}
-.on-watch .panel{overflow:visible;background:none;border-radius:0}
+.case{background:#000;border-style:solid;border-color:#3a3a40;box-shadow:0 30px 80px rgba(24,24,27,.22)}
+.case-crown{background:#3a3a40}
+.case-screen{overflow:hidden;background:#000;transform:translateZ(0)}
+.cased .panel{overflow:visible;background:none;border-radius:0}
 .on-watch .tap{background:rgba(24,24,27,.28);border-color:#fff;box-shadow:0 0 0 3px rgba(24,24,27,.55),0 4px 18px rgba(24,24,27,.4)}
 .l-store .mock-bar{position:relative;display:flex;align-items:center;justify-content:space-between;padding:.5em 2.4em 0 2.8em}
 .l-store .mock-bar span{width:1.6em;height:.75em;border-radius:.22em;background:#18181b}
@@ -120,3 +120,18 @@
 .who span{display:inline-block;background:#18181b;color:#fff;font-weight:650;letter-spacing:-.02em}
 .note{left:50%;display:flex;align-items:center;gap:12px;background:#fff;color:#18181b;font-weight:650;font-size:36px;letter-spacing:-.02em;padding:14px 28px 14px 22px;border-radius:999px;white-space:nowrap;box-shadow:0 0 0 3px #18181b,0 10px 30px rgba(24,24,27,.25)}
 .note svg{width:36px;height:36px}
+/* Stand-ins on a tablet */
+.l-store .wide .mock-bar{padding:.2em 1.6em 0}
+.l-store .wide .mock-page{padding:28px 48px}
+.l-store .wide .mock-grid,.l-store .wide .mock-pick div{grid-template-columns:repeat(7,1fr)}
+.l-store .wide .mock-html .chat{padding:20px 120px 36px}
+.l-store .wide .mock-html .chat .who{margin:0 -120px auto}
+.l-store .wide .mock-html .link{width:260px}
+.l-store .wide .mock-pick{padding:24px 48px 36px}
+
+/* Tablet trailer */
+.l-tablet .world{background:radial-gradient(ellipse 62% 80% at 66% 50%,#e6e7ec 0%,#f1f1f4 45%,#fff 100%)}
+.l-tablet .floor{border-radius:50%;background:radial-gradient(closest-side,rgba(24,24,32,.16),rgba(24,24,32,0))}
+.l-tablet .text{position:absolute;display:flex;flex-direction:column}
+.l-tablet .text h1{width:100%}
+.l-tablet .text .sub{font-weight:500;letter-spacing:-.015em;line-height:1.25;text-wrap:balance}

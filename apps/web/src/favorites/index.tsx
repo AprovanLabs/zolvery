@@ -4,6 +4,7 @@ import { isPublic } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { host } from '../app/host';
+import { useRenew } from '../app/renew';
 import { usePath } from '../app/router';
 import { BarButton, RowButton, RowLink, Toast } from '../app/ui';
 import { favorites, keeper, useFavorites } from './use';
@@ -64,6 +65,7 @@ function Sync() {
     addEventListener('focus', back);
     return () => removeEventListener('focus', back);
   }, [who, offline]);
+  useRenew(() => (who ? favorites.load() : favorites.reread()), !offline);
   useEffect(() => {
     if (!problem) return;
     const t = setTimeout(favorites.dismiss, 6000);

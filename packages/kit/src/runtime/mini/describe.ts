@@ -1,9 +1,12 @@
 // Says in words what a mini view shows and what can be done in it.
+
 import type { Move, Seat } from '../../api';
 import type { MiniIcon } from '../../mini';
+import type { MiniCues } from '../../mini/areas';
 import { cardName } from '../../play/cards';
 import { dominoName } from '../../play/dominoes';
 import type { Accent } from '../../ui/pieces';
+import { answerSpec, type MiniAnswerSpec } from './answer';
 import { warn } from './caution';
 import {
   type Cell,
@@ -116,7 +119,7 @@ export interface MiniGroup extends MiniWords {
  * game, and the rest take input: see `miniInputMove`.
  */
 export interface MiniAction extends MiniWords {
-  kind: 'move' | 'open' | 'pick' | 'enter' | 'range';
+  kind: 'move' | 'open' | 'pick' | 'enter' | 'range' | 'answer';
   targets: number[];
   move?: Move;
   /** For `pick`, `enter`, and `range`: the bounds of the input. */
@@ -130,6 +133,10 @@ export interface MiniAction extends MiniWords {
   of?: number;
   /** Why this move needs a yes first. */
   caution?: string;
+  /** For `answer`: what it takes. `miniSession().answer()` turns a value into moves. */
+  answer?: MiniAnswerSpec;
+  /** A step toward a move, taken at once. */
+  quick?: true;
 }
 
 export interface MiniSide extends MiniWords {
@@ -151,6 +158,7 @@ export interface MiniDescription extends MiniWords {
   score?: string;
   groups: MiniGroup[];
   actions: MiniAction[];
+  cues?: MiniCues;
 }
 
 /** Fills in the names a prompt stands for. */
@@ -1082,6 +1090,7 @@ export function describeMini(
         kind: t.move ? 'move' : 'open',
         targets: t.path[0] === MENU ? [] : t.path,
         ...(t.move ? { move: t.move } : {}),
+        ...(t.quick ? { quick: true as const } : {}),
       };
       add(
         a,
@@ -1309,6 +1318,29 @@ export function describeMini(
         'range',
       );
     });
+    s.answers?.forEach((x, of) => {
+      const numeric = x.kind === 'number' || x.kind === 'span';
+      const w = own(
+        x.a11y,
+        x.kind === 'span'
+          ? 'Give a range'
+          : numeric
+            ? 'Give a number'
+            : x.kind === 'letter'
+              ? 'Choose a letter'
+              : 'Answer',
+      );
+      add(
+        {
+          ...finish(w, { label: w.label, move: x.move?.[0], input: numeric ? 'range' : 'enter' }),
+          kind: 'answer',
+          targets: [],
+          of,
+          answer: answerSpec(x),
+        },
+        `answer${of}`,
+      );
+    });
     for (const go of later) go();
     compare(s, actions, kin);
     warn(s, actions, f.seats, tell.fill);
@@ -1345,6 +1377,7 @@ export function describeMini(
     ...(s.score ? { score: s.score } : {}),
     groups,
     actions,
+    ...(s.cues ? { cues: s.cues } : {}),
   };
 }
 
@@ -1402,6 +1435,7 @@ export function miniInputMove(
     case 'move':
       return a.move ?? null;
     case 'open':
+    case 'answer':
       return null;
     case 'pick': {
       if ((a.of ?? 0) >= GROUPS_OF) {
@@ -1537,6 +1571,7 @@ export function miniGaps(f: MiniFrame): string[] {
       gaps.add(`moves: say what a move on ${s.parts[Math.floor(t.path[0] / SPAN)].id} does`);
   }
   for (const a of d.actions) {
+    if (a.kind === 'answer' && a.guessed) gaps.add('moves: say what the answer is for');
     if ((a.kind === 'enter' || a.kind === 'pick') && a.guessed)
       gaps.add(`moves: say what the ${a.kind === 'enter' ? 'entry' : 'pick'} is for`);
   }

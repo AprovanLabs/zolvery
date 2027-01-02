@@ -19,6 +19,6 @@ Land the ball on the other side of the net in a three-on-three game.
 - To serve, aim and time it like a spike, or Float a safe one. After 5 seconds the serve goes by itself.
 - Let a ball marked with a cross drop out.
 - Up to six people can play online, three to a team.
-- Before a game, choose whether you switch into computer teammates or keep them permanent.
+- Before a game, choose whether you can switch to computer teammates or keep them permanent.
 - When a friend or a permanent teammate has the ball, Call asks for it. With three people on a team or permanent teammates, Dash takes the place of Switch.
 - When time runs out, the leader wins. A tie goes to one more point.

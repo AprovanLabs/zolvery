@@ -1,4 +1,5 @@
 // Defines a mini view and wraps it for the sandbox.
+import { isRefusal } from '../core';
 import type { Summarizer } from '../summary';
 import type { Mini, MiniContext } from './types';
 
@@ -35,9 +36,19 @@ export function createMini(
     ctx: MiniContext;
     ask?: string;
     art?: boolean;
-    draft?: { name: string; key: string | number; value: unknown };
+    /** `voice` and `ask` come along when voice control reads the view. */
+    draft?: {
+      name: string;
+      key: string | number;
+      value: unknown;
+      voice?: boolean;
+      ask?: { id: string; value: unknown };
+    };
   }) => {
-    const { view, ctx, ask, art, draft } = input;
+    const { view, ask, art, draft } = input;
+    const only = !!mini?.voiceOnly;
+    const ctx =
+      ask === 'mini' && (only || draft?.voice) ? { ...input.ctx, voice: true } : input.ctx;
     if (ask !== 'mini' && other) return other(input);
     try {
       let value: unknown;
@@ -49,19 +60,43 @@ export function createMini(
         const d = shown.draft;
         if (d && draft && d.name === draft.name && (d.key ?? ctx.seq) === draft.key)
           shown = mini.view(view, { ...ctx, draft: draft.value }) ?? {};
+        let moves: any[] = shown.moves ?? [];
+        let answered: unknown;
+        if (only && Array.isArray(moves)) {
+          let n = 0;
+          moves = moves.map((g) => {
+            if (!g?.answer) return g;
+            const { resolve, ...a } = g.answer;
+            a.id = a.id ?? String(n);
+            n++;
+            if (typeof resolve !== 'function') return { answer: a };
+            if (draft?.ask && draft.ask.id === a.id && ctx.myTurn)
+              try {
+                const got = resolve(draft.ask.value);
+                answered = {
+                  results: got == null ? [] : Array.isArray(got) ? got.slice(0, 6) : [got],
+                };
+              } catch (e) {
+                if (!isRefusal(e)) throw e;
+                answered = { refused: e.message };
+              }
+            return { answer: { ...a, resolves: true } };
+          });
+        }
         const wants =
           fn &&
-          (!shown.parts ||
+          ((!shown.parts && !only) ||
             (mini.scored && !shown.scores) ||
             (ctx.result && shown.prompt === undefined));
         const own = wants ? fn(view, ctx) : null;
         value = {
           ...shown,
-          parts: shown.parts ?? (own?.board ? [{ grid: own.board }] : undefined),
+          parts: shown.parts ?? (own?.board ? [{ grid: own.board }] : only ? [] : undefined),
           scores: shown.scores ?? (mini.scored ? own?.scores : undefined),
           unit: shown.unit ?? (mini.scored ? own?.unit : undefined),
           prompt: shown.prompt ?? (ctx.result ? own?.note : undefined),
-          moves: shown.moves ?? [],
+          moves,
+          ...(only ? { voiceOnly: true, answered } : { voiceOnly: undefined }),
           things: mini.things,
           ...(art
             ? {

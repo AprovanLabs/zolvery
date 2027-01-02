@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Board,
   Button,
@@ -25,6 +24,7 @@ import {
   useDraft,
   useKeepFocus,
   useKeys,
+  useRecap,
   useRecord,
   useSend,
   useStanceBeat,
@@ -166,9 +166,10 @@ export default function View({
 
   // Each finished round stays on screen until this viewer moves on.
   const done = v.rounds.filter((r) => r.out.length);
-  const [seen, setSeen] = useState({ lot: v.lot, n: done.length });
+  const onward = v.tried ? (v.talk ? 'Go to discussion' : 'Go to the vote') : 'Next round';
+  const recap = useRecap(done.length, { key: v.lot, latest: true, label: onward });
   const [look, setLook] = useDraft<number | null>(null, v.lot);
-  const reviewing = !over && seen.lot === v.lot && seen.n < done.length;
+  const reviewing = !over && recap.at !== null;
   const k = over
     ? (look ?? Math.max(0, done.length - 1))
     : reviewing
@@ -563,8 +564,8 @@ export default function View({
   const controls = (
     <Controls height={50}>
       {reviewing && !beat.busy && (
-        <Button primary onClick={() => setSeen({ lot: v.lot, n: done.length })}>
-          {v.tried ? (v.talk ? 'Go to discussion' : 'Go to the vote') : 'Next round'}
+        <Button primary onClick={recap.next}>
+          {onward}
         </Button>
       )}
       {active && going && (

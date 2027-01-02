@@ -59,7 +59,7 @@ import {
 import { GuestJoin } from '../guest';
 import { type Ending, EndMenu } from '../play/ending';
 import { BACK } from '../play/layout';
-import { canPractice, playPath } from '../play/model';
+import { canPractice, playPath, SETUP } from '../play/model';
 import { path } from './connection';
 import { exitOf } from './exit';
 import { Invitations, loadInbox, useInbox } from './invites';
@@ -89,8 +89,8 @@ const PACES = [
   {
     value: 'unhurried',
     label: 'Turn-based',
-    about: `Play anytime and send moves over chat. Up to ${UNHURRIED_DAYS} days a turn.`,
-    icon: 'chat',
+    about: `Play whenever you like. Up to ${UNHURRIED_DAYS} days a turn.`,
+    icon: 'hourglass',
   },
 ] as const;
 
@@ -259,7 +259,9 @@ function Mine({
 /** The catalog with the games outside it that this player may open. */
 function useAllGames(games: GameSummary[]) {
   const { actor } = useSession();
-  const more = useLoad(actor.id ?? '', async () => (actor.id ? unlisted(actor.id) : []));
+  const more = useLoad(actor.id ?? '', async () => (actor.id ? unlisted(actor.id) : []), {
+    renew: 0,
+  });
   return more.status === 'ready' && more.data.length ? [...games, ...more.data] : games;
 }
 
@@ -422,7 +424,7 @@ export function GameTables({ game }: GameSlot) {
 }
 
 /** Opens a table from a game's setup screen. */
-function Lobby({ game, setup, settings, primary }: LobbyProps) {
+function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
   const { actor, signIn } = useSession();
   const { busy, error, run } = useAction();
   const ranked = ranks(game.manifest, 'online');
@@ -551,6 +553,9 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
                   remember('table.kind', k);
                 }}
               />
+            )}
+            {casual && !host.chat && (
+              <Slot name="game.preferences" props={{ ...slot, game, mode: SETUP }} />
             )}
           </div>
           {between && again && <p className="hint">{AGAIN}</p>}

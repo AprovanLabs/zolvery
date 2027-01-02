@@ -1,0 +1,48 @@
+.uk-harbor {
+  fill: color-mix(in srgb, var(--uk, var(--z-faint)) 22%, white);
+  stroke: color-mix(in srgb, var(--uk, var(--z-faint)) 65%, var(--z-ink));
+  stroke-width: 2px;
+}
+.uk-port {
+  fill: color-mix(in srgb, var(--z-accent) 50%, white);
+  stroke: var(--z-deep);
+  stroke-width: 1.5px;
+}
+.uckers .z-course-pen {
+  display: none;
+}
+.uckers .z-course-track.z-cells.z-cells > .z-cell:is(.z-course-base, .z-course-home) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.uckers .z-course-track.z-cells.z-cells > .z-cell.z-course-base[data-tone]::before {
+  inset: -100%;
+  border-radius: 16%;
+}
+.uckers .z-course-track.z-cells.z-cells > .z-cell.z-course-base[data-tone]::after {
+  content: "";
+  position: absolute;
+  inset: -100%;
+}
+.uckers .z-course-flag {
+  flex: none;
+  width: 110%;
+  height: 110%;
+}
+.uk-fleet {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, calc(var(--z-c) * 1.05));
+  place-items: center;
+  gap: calc(var(--z-c) * 0.2);
+  pointer-events: none;
+}
+.uk-fleet > .z-token {
+  --z-t: calc(var(--z-c) * 1.05);
+}
+.uk-fleet > .z-token:only-child,
+.uk-fleet > .z-token:nth-child(3):last-child {
+  grid-column: span 2;
+}

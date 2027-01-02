@@ -90,7 +90,7 @@ const BACKWARD =
 
 /** The move that steps to the next or previous thing beside an entry. */
 export function stepBeside(m: Moment, list: readonly Choice[], heard: string): Choice | null {
-  if (!entries(m).length) return null;
+  if (!entries(m).length && !m.seen.actions.some((a) => a.kind === 'answer')) return null;
   const h = plainWords(heard);
   const way = ONWARD.test(h) ? /^next \w+$/ : BACKWARD.test(h) ? /^previous \w+$/ : null;
   if (!way) return null;

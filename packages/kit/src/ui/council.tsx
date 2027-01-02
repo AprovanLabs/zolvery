@@ -19,7 +19,7 @@ import { Token } from './grid';
 import { bump, cheer, flip, land, pulse, rise, shake, useChange } from './motion';
 import type { Tone } from './pieces';
 import { releaseHeld, unsteady, useSteady } from './steady';
-import { useTable } from './table';
+import { useDraft, useTable } from './table';
 
 const art = (a: FigureName | ReactNode, size?: number) =>
   typeof a === 'string' && /^[a-z]+$/.test(a) ? <Figure name={a as FigureName} size={size} /> : a;
@@ -35,17 +35,31 @@ export interface Cover {
   hide(): void;
 }
 
+/** The draft `miniCouncil` keeps the cover in. */
+const COUNCIL = 'council';
+interface Kept {
+  hide?: boolean;
+  [more: string]: unknown;
+}
+
 /**
  * Whether this player's role and secrets are showing. Pass it to
  * `<RoleHeader cover>` and draw private marks only while `cover.open`.
- * A new `key` puts the cover back as it started.
+ * A new `key` puts the cover back as it started. Without arguments the cover
+ * is shared with the `miniCouncil` of the game's mini view.
  */
 export function useCover(startOpen = true, key: string | number = ''): Cover {
   const over = !!useContext(MatchContext)?.result;
+  const shared = startOpen && key === '';
   const [held, set] = useState({ key, shown: startOpen });
-  const shown = held.key === key ? held.shown : startOpen;
-  const put = (to: boolean | null) =>
-    set((h) => ({ key, shown: to ?? !(h.key === key ? h.shown : startOpen) }));
+  const [kept, keep] = useDraft<Kept | null>(null, 'match', shared ? COUNCIL : undefined);
+  const shown = shared ? kept?.hide !== true : held.key === key ? held.shown : startOpen;
+  const put = (to: boolean | null) => {
+    if (!shared) return set((h) => ({ key, shown: to ?? !(h.key === key ? h.shown : startOpen) }));
+    const { hide: _, ...rest } = kept && typeof kept === 'object' ? kept : {};
+    const next = (to ?? !shown) ? rest : { ...rest, hide: true };
+    keep(Object.keys(next).length ? next : null);
+  };
   return {
     open: shown || over,
     toggle: () => put(null),

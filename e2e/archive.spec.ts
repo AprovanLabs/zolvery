@@ -81,7 +81,7 @@ test('discards an unfinished replay @phone', async ({ page }) => {
   };
   const discard = async () => {
     await page.getByRole('button', { name: /^Options for .*replay/ }).click();
-    await page.getByRole('menuitem', { name: 'Discard replay' }).click();
+    await page.getByRole('button', { name: 'Discard replay' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
   };
 

@@ -466,8 +466,19 @@ function drawSense(t: string, cards = true): 'card' | 'line' | 'tie' | undefined
   return cards ? 'card' : 'line';
 }
 
+const FOLDED =
+  /\b(over|up|down|left|right|across|back|inward|inwards|outward|outwards|onto|along|in half|in two|paper|sheet|page|map|cloth|napkin|edge|side|corner|flap|crease|row|rows|column|columns|strip|panel|square|squares|top|bottom)\b/;
+const QUITS = /\b(hand|cards?|bet|round|pot|deal|game|match|dare)\b/;
+
+/**
+ * Whether "fold" in `t` bends something over, as paper does. A bare "Fold"
+ * gives up a hand of cards, even where the view shows no cards.
+ */
+const bends = (t: string) => starts(t, 'fold') && FOLDED.test(t) && !QUITS.test(t);
+
 function verbOf(text: string, cards = true): MiniIcon | undefined {
   const t = clean(text);
+  if (bends(t)) return 'move';
   const sense = drawSense(t, cards);
   if (sense === 'line') return 'place';
   if (sense === 'tie') return /^(decline|refuse|reject)/.test(t) ? 'pass' : 'yes';
@@ -490,6 +501,7 @@ function verbOf(text: string, cards = true): MiniIcon | undefined {
 export function commonAliases(text: string, cards = true): string[] {
   const t = clean(text);
   if (drawSense(t, cards) === 'line') return ['add', 'place', 'mark'];
+  if (bends(t)) return [];
   const find = (s: string) =>
     ALIKE.filter(([v]) => starts(s, v)).sort((a, b) => b[0].length - a[0].length)[0];
   const then = t.split(/ and |, then /)[1];
@@ -515,12 +527,14 @@ export function iconOf(d: Doing): MiniIcon {
   const board = d.to?.kind === 'grid' || d.to?.kind === 'track';
   const cards = d.cards !== false && !(board && !hasCards([d.to!]));
   const sense = drawSense(clean(d.label), cards);
-  const named = d.move
-    ? verbOf(
-        d.move.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' '),
-        sense ? sense === 'card' : cards,
-      )
-    : undefined;
+  const named = bends(clean(d.label))
+    ? 'move'
+    : d.move
+      ? verbOf(
+          d.move.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' '),
+          sense ? sense === 'card' : cards,
+        )
+      : undefined;
   const said = verbOf(d.label, cards);
   if (d.input === 'range') return said === 'bid' || named === 'bid' ? 'bid' : 'number';
   if (d.input === 'enter')

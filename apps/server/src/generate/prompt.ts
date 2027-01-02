@@ -64,6 +64,11 @@ export function verdict(v: any) {
 // biome-ignore lint/suspicious/noControlCharactersInRegex: finding them is the point
 const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 const LINK = /\b(?:https?:\/\/|www\.)\S|\S@\S+\.[a-z]{2,}/i;
+/**
+ * The same for content a game's own code made, where `@` and `.` often mark
+ * cells of a board. An email address needs a domain that could exist.
+ */
+const CODED_LINK = /\b(?:https?:\/\/|www\.)\S|\S@(?:[\p{L}\p{M}\p{N}-]+\.)+[\p{L}\p{M}]{2,}/iu;
 
 /** Long text without spaces is packed data, which can look like an address by chance. */
 const packed = (v: string) => v.length > 200 && !/\s/.test(v);
@@ -78,10 +83,11 @@ export function screen(content: unknown, supplied = false, coded = supplied): Js
   if (json === undefined) throw new BadAnswer('There was no content');
   if (json.length > (supplied ? BUDGET.supply.contentChars : BUDGET.generate.contentChars))
     throw new BadAnswer('The content is too large');
+  const link = coded && !supplied ? CODED_LINK : LINK;
   const walk = (v: Json) => {
     if (typeof v === 'string') {
       if (HIDDEN.test(v)) throw new BadAnswer('The content has hidden characters');
-      if (LINK.test(v) && !(coded && packed(v)))
+      if (link.test(v) && !(coded && packed(v)))
         throw new BadAnswer('The content has a link or an email address');
     } else if (Array.isArray(v)) v.forEach(walk);
     else if (v && typeof v === 'object')

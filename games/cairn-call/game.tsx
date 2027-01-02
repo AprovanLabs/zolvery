@@ -294,7 +294,7 @@ function Marks({ seats }: { seats: Seat[] }) {
 
 export default function View({ state: s, me, result, move, seq }: ViewProps<typeof game>) {
   const table = useTable();
-  const recap = useRecap(s.done.length);
+  const recap = useRecap(s.done.length, { label: (at) => `Start round ${at + 2}` });
   const ended = over(s);
   const held = ended ? s.done.length - 1 : result ? null : recap.at;
   const past: Finished | null = held === null ? null : s.done[held];

@@ -9,6 +9,8 @@
 export const TRANSITIONS = {
   // The next screen slides in from the right and pushes this one off to the left.
   push: { over: 0.4, roll: true, sound: ['sweep', 0.6] },
+  // A tablet turns between sideways and upright while its screen changes.
+  turn: { over: 0.8, roll: true, sound: ['sweep', 0.7] },
   // The screen cuts while the headline rolls, for scenes that go on in the same place.
   stay: { over: 0, roll: true },
   // Screen and headline switch at once.

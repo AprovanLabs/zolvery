@@ -129,7 +129,7 @@ test('discards unfinished games from their menu @phone', async ({ page }) => {
   const slug = s.add('dice');
   await page.context().addCookies([await s.cookie('eve')]);
   const game = page.frameLocator('iframe');
-  const item = (name: string) => page.getByRole('menuitem', { name });
+  const item = (name: string) => page.locator('.menu-list').getByRole('button', { name });
   const ask = page.getByRole('dialog');
   await page.goto(`${s.url}/play/${slug}`);
   await startGame(page);
@@ -149,7 +149,7 @@ test('discards unfinished games from their menu @phone', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(item('Continue')).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.locator('.menu-list')).toHaveCount(0);
   await expect(ranked).toBeFocused();
   await ranked.click();
   expect(await fits(page)).toBe(true);

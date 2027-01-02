@@ -28,6 +28,14 @@ export function rangeLabel(a: MiniAction, n: number, frame?: MiniFrame) {
 
 /** What to say for an action waiting for input. */
 export function inputHint(a: MiniAction): string {
+  if (a.answer) {
+    const s = a.answer;
+    if (s.hint) return s.hint;
+    if (s.kind === 'number') return 'Say a number';
+    if (s.kind === 'span') return 'Say a range, like “20 to 50”';
+    if (s.kind === 'letter') return 'Say a letter';
+    return s.kind === 'custom' ? a.label : 'Say your answer';
+  }
   if (a.kind === 'range') return `Say a number from ${a.min} to ${a.max}`;
   const digits = a.keys?.every((k) => /^\d$/.test(k));
   const what = digits ? 'digit' : a.keys?.every((k) => k.length === 1) ? 'letter' : 'word';

@@ -27,6 +27,8 @@ type Listener<E extends BridgeEvent> = (data: BridgeEvents[E]) => unknown;
 export interface Bridge {
   surface: BridgeSurface;
   platform: AppPlatform;
+  /** Whether this page is the root of the app's tab of games. */
+  root: boolean;
   /** Resolves once the app has said what it supports. */
   ready: Promise<void>;
   /** Whether the app supports a call. False until `ready`. */
@@ -147,6 +149,7 @@ export function openBridge(at: Surroundings = globalThis as Surroundings): Bridg
   return {
     surface,
     platform: isAppPlatform(given.platform) ? given.platform : 'ios',
+    root: surface === 'app' && given.root === true,
     ready,
     can,
     async call(call, args) {

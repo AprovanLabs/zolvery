@@ -48,6 +48,8 @@ export interface CardFaces<T extends string = any> {
   className?: string;
   /** Height divided by width on a rack. Defaults to 1.4. */
   ratio?: number;
+  /** The narrowest a rack makes them before it starts another row, in pixels. */
+  least?: number;
   /** What they sound like. Defaults to paper. */
   material?: Material;
 }

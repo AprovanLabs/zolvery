@@ -1,10 +1,11 @@
 // The shapes, colors, and text measures mini layouts are drawn with.
+import { ANIMALS, animalArts, animalHex, animalOf, animalSvg } from '../../animals';
 import {
   FIGURE_PAINTS,
   FIGURES,
-  type FigureName,
   figureSvg,
   isFigure,
+  type LayeredFigure,
   NATURAL,
 } from '../../figures';
 import type { MiniColor, MiniMark, MiniTone } from '../../mini';
@@ -197,9 +198,20 @@ const SUIT_MARK = { S: 'spade', H: 'heart', C: 'club', D: 'diamond' } as const;
 /** How a mark names a picture from the game's `art/` folder, and one of the figures. */
 export const ART_IMAGE = 'art:';
 export const FIGURE_IMAGE = 'figure:';
-/** Every figure as an SVG whose body is `currentColor`. */
-export const figureSvgs = () =>
-  (Object.keys(FIGURES) as FigureName[]).map((n): [string, string] => [n, figureSvg(n)]);
+/** Every figure, and every animal in each mood, as an SVG whose body is `currentColor`. */
+export const figureSvgs = (): [string, string][] => [
+  ...(Object.keys(FIGURES) as LayeredFigure[]).map((n): [string, string] => [n, figureSvg(n)]),
+  ...animalArts().map((a): [string, string] => [a, animalSvg(...animalOf(a)!)]),
+];
+/** The color a figure or animal of the kit has of its own. */
+function naturalOf(name: string): string | undefined {
+  if (isFigure(name)) {
+    const usual = NATURAL[name];
+    return usual && FIGURE_PAINTS[usual];
+  }
+  const animal = animalOf(name);
+  return animal && animalHex(ANIMALS[animal[0]].body);
+}
 
 /** Collects marks. */
 export class Pen {
@@ -364,11 +376,13 @@ export class Pen {
   }
 
   /**
-   * Whether `name` is a picture from the game's `art/` folder or a figure.
+   * Whether `name` is a picture from the game's `art/` folder, a figure, or an animal.
    */
   pictured(name: string | undefined) {
     return (
-      !!name && !Object.hasOwn(this.art, name) && (this.files.includes(name) || isFigure(name))
+      !!name &&
+      !Object.hasOwn(this.art, name) &&
+      (this.files.includes(name) || isFigure(name) || !!animalOf(name))
     );
   }
 
@@ -397,7 +411,7 @@ export class Pen {
     if (!name) return false;
     if (!Object.hasOwn(this.art, name)) {
       const own = this.files.includes(name);
-      if (!own && !isFigure(name)) return false;
+      if (!own && !isFigure(name) && !animalOf(name)) return false;
       if (size <= 0) return true;
       if (night) {
         this.disc(x, y, size * 0.56, PAPER);
@@ -409,16 +423,13 @@ export class Pen {
         paths: [],
         box: [x - size / 2, y - size / 2, size, size, 0],
       };
-      const usual = !own && isFigure(name) ? NATURAL[name] : undefined;
       // A picture that keeps its own colors ignores `fill`.
       m.fill =
         tone !== undefined
           ? artColor(tone, this.accent)
           : own && Object.hasOwn(this.usual, name)
             ? this.usual[name]
-            : usual
-              ? FIGURE_PAINTS[usual]
-              : accentOf(this.accent ?? 'sky');
+            : (!own && naturalOf(name)) || accentOf(this.accent ?? 'sky');
       if (dim) m.alpha = 0.4;
       this.marks.push(m);
       return true;

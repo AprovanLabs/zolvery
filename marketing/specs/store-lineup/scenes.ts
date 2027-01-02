@@ -1,7 +1,7 @@
 // The moments both stores show. Each is recorded on the phone of the store that uses it.
 // lineup.mjs gives them their headlines and order.
 import { promptBank } from 'zolvery';
-import { app, sim, drag, scenes, gameScene, FOUR, column, type Cap, type Phone, type Scene } from 'kit';
+import { app, sim, drag, scenes, gameScene, sharedScene, FOUR, column, type Cap, type Phone, type Scene } from 'kit';
 import prompts from 'repo/games/charades/prompts.txt';
 import * as C from 'repo/games/cabbage-watch/garden';
 import * as S from 'repo/games/slybrook/rules';
@@ -133,17 +133,9 @@ const all: Record<string, Scene> = {
   }),
 
   // Pass and play, partway through Maya's turn.
-  shared: {
-    async still(p) {
-      const o = { seed: 8, count: 3 };
-      const s = sim('gullmarch'), r = await s.play(await s.start({ ...o, level: 'medium' }), undefined, 21);
-      const page = await p.player();
-      await app.resume(page, 'gullmarch', { ...o, shared: true, names: ['Maya', 'Theo', 'Priya'] }, r.log);
-      await p.snap(page, 1500);
-    },
-  },
+  shared: sharedScene('gullmarch', { seed: 8 }, ['Maya', 'Theo', 'Priya'], 21),
 
-  // Drop a token, send the move, and watch the reply.
+  // Trade two moves each with a friend.
   friend: {
     on: ['android'],
     async film(p) {
@@ -155,14 +147,15 @@ const all: Record<string, Scene> = {
       await a.goto(`/table/${t.id}`);
       await app.ready(a, 1500);
       await p.record(a, async (r) => {
+        const reply = async (m: number) => { await t.move(['drop', m]); r.sound('drop', 0.7); };
         await r.hold(0.6);
-        await r.press(column(a, FOUR[at]), 0.9, 'drop');
-        r.mark('send');
-        await r.press(a.getByRole('button', { name: 'Send your move' }), 0.9, 'whoosh');
+        await r.press(column(a, FOUR[at]), 0.8, 'drop');
+        await reply(FOUR[at + 1]);
+        await r.hold(0.8);
+        await r.press(column(a, FOUR[at + 2]), 0.8, 'drop');
         r.mark('reply');
-        await t.move(['drop', FOUR[at + 1]]);
-        r.sound('drop', 0.7);
-        await r.hold(2.2);
+        await reply(FOUR[at + 3]);
+        await r.hold(1.4);
       }, 'four-in-a-row');
     },
   },
@@ -204,5 +197,5 @@ const all: Record<string, Scene> = {
   },
 };
 
-export const PLAYER = { left: 505, hide: ['mafia', 'reversi', 'lettered', 'hop'] };
+export const PLAYER = { left: 505, hide: ['mafia', 'reversi', 'lettered', 'hop', 'from-the-easel'] };
 export const takes = scenes(all, PLAYER);

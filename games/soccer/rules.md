@@ -19,4 +19,5 @@ Score more goals than your opponent in a three-on-three game.
 - Walls keep the ball in play. There are no throw-ins and no offside.
 - Each attack gets 20 seconds. A tie goes to 45 seconds of golden goal, where the next goal wins.
 - Online, up to six people can play, three to a team. Computer players fill empty spots.
-- When a teammate has the ball, Call asks for a pass and Cut sprints forward. When nobody is left to switch to, Dash takes the place of Switch.
+- Before a game, choose whether you can switch to computer teammates or keep them permanent. With permanent teammates you keep one player all game.
+- When a friend or a permanent teammate has the ball, Call asks for a pass and Cut sprints forward. When nobody is left to switch to, Dash takes the place of Switch.

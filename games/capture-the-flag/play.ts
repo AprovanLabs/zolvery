@@ -19,7 +19,7 @@ import {
   sportPlay,
   yieldsSeat,
 } from 'zolvery';
-import { CX, clear, field, H, home, MID, outOfHedges, RING, route, SIZE, W } from './field';
+import { BACK, CLASSIC, CX, field, H, home, MAPS, MID, RING, SIZE, spotOn } from './field';
 
 export const RATE = 60;
 export const RUN = 260;
@@ -48,6 +48,8 @@ export const RANGE = 300;
 /** How near a defender must be to cut off a toss. */
 export const CUT = 34;
 export const ASK = 72;
+/** Room a toss needs beside tall terrain. */
+const TOSS_ROOM = 6;
 
 export const GOAL = 3;
 export const EXTRA = 45;
@@ -67,11 +69,13 @@ export interface Mind {
   b: number;
   /** Share of full speed, in hundredths. */
   v: number;
-  /** The lane chosen for a raid, -1, 0, or 1. */
+  /** The lane chosen for a raid, counted from the top of the field. */
   l: number;
 }
 
 export interface State extends PlayState {
+  /** The number the terrain is made from. */
+  map: number;
   /** Steps each runner has left off balance. */
   slip: number[];
   /** 1 while a runner's dash is a lunge at an intruder. */
@@ -113,7 +117,7 @@ export const sport = sportPlay<State>({
   lineup: () => [
     [CX - 80, 70],
     [CX - 110, -110],
-    [250, 150],
+    [BACK.x, BACK.y - MID],
   ],
 });
 const { way, depth } = field;
@@ -128,6 +132,8 @@ export const SIDES = [0, 1];
 export const LEVELS: Strength[] = ['easy', 'medium', 'hard'];
 export const TEAM = [sport.members(0), sport.members(1)];
 export const sideOf = sport.sideOf;
+/** The terrain of this match. */
+export const land = (s: State) => MAPS.of(s.map ?? CLASSIC);
 
 /** `side`'s own flag. */
 export const flagOf = (s: State, side: SportSide): PlayBall => (side ? s.kit.more![0] : s.ball);
@@ -152,7 +158,23 @@ function baseFlag(side: SportSide): PlayBall {
 
 const blank = (p: SportSpot): Mind => ({ j: 0, o: -1, x: p.x, y: p.y, a: p.x, b: p.y, v: 0, l: 0 });
 
+/** Moves side 0's runners to open ground and side 1's to match. */
+function settle(s: State) {
+  const m = land(s);
+  for (const i of TEAM[0]) {
+    const p = s.p[i];
+    if (m.room(p.x, p.y) >= SIZE + 10) continue;
+    const at = m.stand(p.x, p.y, SIZE + 10);
+    const q = s.p[i + 3];
+    p.x = Math.round(at.x);
+    p.y = Math.round(at.y);
+    q.x = field.width - p.x;
+    q.y = H - p.y;
+  }
+}
+
 function lineUp(s: State) {
+  settle(s);
   for (const side of SIDES) flagOf(s, side).side = 1 - side;
   s.slip = s.p.map(() => 0);
   s.lunge = s.p.map(() => 0);
@@ -162,8 +184,16 @@ function lineUp(s: State) {
   for (const t of s.seats) t.to = -1;
 }
 
-export function start(goal: number, random: Random, seats = 2, squad?: SquadStart): State {
+/** Starts a match. `map` is `classic`, a style of terrain, or anything else for a new field. */
+export function start(
+  goal: number,
+  random: Random,
+  seats = 2,
+  squad?: SquadStart,
+  map = 'classic',
+): State {
   const s = sport.start({ goal, seconds: secondsFor(goal), sides: seats, squad }, random) as State;
+  s.map = MAPS.draw(random, map);
   lineUp(s);
   // A side run only by computers plays at their strength throughout.
   s.level = SIDES.map((side) => {
@@ -189,6 +219,7 @@ export function room(s: State, side: SportSide, at: SportSpot, most = 400) {
 
 /** How near the nearest defender comes to a toss by `side` from a to b. */
 export function lane(s: State, side: SportSide, a: SportSpot, b: SportSpot) {
+  if (!land(s).sight(a, b, TOSS_ROOM)) return 0;
   let near = 400;
   for (const j of TEAM[1 - side]) {
     const q = s.p[j];
@@ -201,6 +232,7 @@ export function lane(s: State, side: SportSide, a: SportSpot, b: SportSpot) {
 
 /** How much room a toss from a to b has, in units to spare, counting defenders who run to cut it off. */
 export function spare(s: State, side: SportSide, a: SportSpot, b: SportSpot) {
+  if (!land(s).sight(a, b, TOSS_ROOM)) return -300;
   const len = gap(a, b) || 1;
   const v = TOSS;
   let least = 300;
@@ -222,7 +254,11 @@ export function spare(s: State, side: SportSide, a: SportSpot, b: SportSpot) {
 
 /** Teammates runner `i` could toss to. */
 export function receivers(s: State, i: number) {
-  return TEAM[sideOf(i)].filter((j) => j !== i && active(s, j) && gap(s.p[i], s.p[j]) <= RANGE);
+  const m = land(s);
+  const p = s.p[i];
+  return TEAM[sideOf(i)].filter(
+    (j) => j !== i && active(s, j) && gap(p, s.p[j]) <= RANGE && m.sight(p, s.p[j], TOSS_ROOM),
+  );
 }
 
 /** How much a toss from `i` to `j` gains. */
@@ -252,7 +288,7 @@ export function mark(s: State, i: number, dx = 0, dy = 0) {
     const q = s.p[j];
     if (!active(s, j) || home(1 - side, q) || q.cool > 6) continue;
     const d = gap(p, q) || 1;
-    if (d > LUNGE_AT) continue;
+    if (d > LUNGE_AT || !land(s).clear(p.x, p.y, q.x, q.y, 4)) continue;
     // A dash steered well away from them is an ordinary dash.
     if (m > 0.3 && d > 70 && ((q.x - p.x) * dx + (q.y - p.y) * dy) / (d * m) < 0.2) continue;
     const v = d - (flagOf(s, side).has === j ? 40 : 0);
@@ -395,7 +431,9 @@ export function toss(s: State, i: number, to: number, pad?: Pad) {
   if (f.has !== i || !receivers(s, i).includes(to)) return false;
   const p = s.p[i];
   const q = s.p[to];
-  const spot = sport.lead(p, q, TOSS, 0.6);
+  // Tall terrain leaves no room to lead the receiver.
+  const ahead = sport.lead(p, q, TOSS, 0.6);
+  const spot = land(s).sight(p, ahead, TOSS_ROOM) ? ahead : q;
   const cool = p.cool;
   p.dash = 0;
   sport.send(s, spot.x, spot.y, TOSS, 'pass', f);
@@ -498,7 +536,7 @@ export function run(s: State, i: number, dx: number, dy: number, pace = 1) {
     }
     return;
   }
-  let v = RUN * pace * (carries(s, i) ? CARRY : 1);
+  let v = RUN * pace * (carries(s, i) ? CARRY : 1) * land(s).pace(p.x, p.y);
   if (s.slip[i] > 0) return sport.move(p, dx, dy, v * 0.35, 0.08);
   // Recovering from a dash is a touch slower.
   if (p.rest > REST - DASH_FOR - 15) v *= 0.85;
@@ -515,10 +553,10 @@ export function push(p: SportSpot, x: number, y: number, ease = 40): Point {
   return [dx * k, dy * k];
 }
 
-/** The push that takes runner `i` toward (x, y) around hedges. */
+/** The push that takes runner `i` toward (x, y) around terrain. */
 export function steer(s: State, i: number, x: number, y: number, ease = 40): Point {
   const p = s.p[i];
-  const r = route(p, { x, y });
+  const r = land(s).route(p, { x, y });
   return push(p, r.x, r.y, r.x === x && r.y === y ? ease : 0);
 }
 
@@ -544,11 +582,13 @@ function act(s: State, seat: Seat, pad: Pad) {
   const p = s.p[t.on];
   const f = prize(s, side);
   let dir = sport.push(s, seat, pad);
-  // A mouse leads around hedges.
-  if (pad.pointing && (dir[0] || dir[1]) && active(s, t.on) && !clear(p.x, p.y, pad.x, pad.y)) {
-    const to = { x: clampTo(pad.x, SIZE, W - SIZE), y: clampTo(pad.y, SIZE, H - SIZE) };
-    outOfHedges(to, SIZE + 2);
-    dir = steer(s, t.on, to.x, to.y, 0);
+  // A mouse leads around terrain.
+  if (pad.pointing && (dir[0] || dir[1]) && active(s, t.on)) {
+    const m = land(s);
+    if (!m.clear(p.x, p.y, pad.x, pad.y)) {
+      const to = m.stand(pad.x, pad.y, SIZE + 2);
+      if (gap(p, to) > 12) dir = steer(s, t.on, to.x, to.y, 0);
+    }
   }
   const [dx, dy] = dir;
   const pick = pad.swap ? (pad.pick ?? -1) : -1;
@@ -619,7 +659,7 @@ function fly(s: State, owner: SportSide, random: Random, pads: Pad[]) {
       s,
       side,
       f,
-      (j) => active(s, j) && j !== f.by && gap(s.p[j], f) < 220,
+      (j) => active(s, j) && j !== f.by && gap(s.p[j], f) < 220 && land(s).sight(f, s.p[j]),
     );
     if (other < 0 || f.age > 70) {
       const by = f.by;
@@ -664,7 +704,7 @@ function touches(s: State, side: SportSide, random: Random) {
     for (const j of TEAM[side]) {
       const q = s.p[j];
       if (!active(s, j) || s.slip[j] > 0 || !home(side, q)) continue;
-      if (gap(p, q) < TOUCH + (s.lunge[j] ? LUNGE : 0)) {
+      if (gap(p, q) < TOUCH + (s.lunge[j] ? LUNGE : 0) && land(s).clear(p.x, p.y, q.x, q.y, 0)) {
         freeze(s, j, i, random);
         break;
       }
@@ -673,13 +713,20 @@ function touches(s: State, side: SportSide, random: Random) {
   // Teammates free each other.
   for (const i of TEAM[side]) {
     if (!sport.frozen(s, i)) continue;
-    for (const j of TEAM[side])
-      if (j !== i && active(s, j) && gap(s.p[i], s.p[j]) < TOUCH + 8) {
+    for (const j of TEAM[side]) {
+      const r = s.p[j];
+      if (
+        j !== i &&
+        active(s, j) &&
+        gap(s.p[i], r) < TOUCH + 8 &&
+        land(s).clear(s.p[i].x, s.p[i].y, r.x, r.y, 0)
+      ) {
         release(s, i);
         s.p[j].hit = 0;
         if (!s.call || s.call === 'tag' || s.call === 'free') say(s, 'free', side, i, 0.7);
         break;
       }
+    }
   }
 }
 
@@ -688,6 +735,7 @@ export type Helper = (s: State) => void;
 
 export function advance(s: State, inputs: readonly unknown[], random: Random, help: Helper) {
   if (s.over) return;
+  const m = land(s);
   const pads = sport.read(s, inputs);
   const was = s.extra;
   const phase = sport.clock.tick(s, !!(s.ball.flight || flagOf(s, 1).flight));
@@ -697,7 +745,7 @@ export function advance(s: State, inputs: readonly unknown[], random: Random, he
   if (phase === 'pause' || phase === 'restart') {
     for (const p of s.p) {
       sport.move(p, 0, 0, 0, 0.08);
-      outOfHedges(p);
+      m.push(p);
     }
     const f = prize(s, s.last);
     if (f.has >= 0) sport.hold(s, f);
@@ -714,8 +762,9 @@ export function advance(s: State, inputs: readonly unknown[], random: Random, he
     const p = s.p[i];
     if (sport.frozen(s, i) && (p.stun ?? 0) <= 1) {
       // Left frozen to the end, a runner starts again from their own side of the line.
-      p.x = field.at(sideOf(i), CX - 40);
-      p.y = clampTo(p.y, 60, H - 60);
+      const to = spotOn(m, sideOf(i), CX - 40, clampTo(p.y, 60, H - 60));
+      p.x = to.x;
+      p.y = to.y;
       p.fx = way(sideOf(i));
       p.fy = 0;
       s.deep[i] = 0;
@@ -741,7 +790,9 @@ export function advance(s: State, inputs: readonly unknown[], random: Random, he
     const p = s.p[i];
     if (!active(s, i)) continue;
     keepOut(s, i);
-    outOfHedges(p);
+    m.push(p);
+    // A spring gives back a spent dash.
+    if (p.rest > 0 && p.dash === 0 && m.under(p.x, p.y)?.kind === 'spring') p.rest = 0;
     if (home(sideOf(i), p)) {
       s.deep[i] = Math.max(-600, Math.min(0, s.deep[i]) - 1);
       p.cool = 0;

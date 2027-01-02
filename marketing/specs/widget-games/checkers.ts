@@ -6,7 +6,7 @@ const lost = (e: MiniStep) => count(e.mid.board, 0) - count(e.b.board, 0);
 
 export default widgetVideo({
   concept: 'friends',
-  hook: 'Your checkers game can wait till lunch',
+  hook: 'Checkers at your pace',
   caption: 'Keep a game of checkers going with a friend and take your turn whenever you have a minute.',
   caps: ['Trade pieces in the widget', 'Theo moves up from his own phone', 'A double jump in the app wins it'],
   seed: 48, at: 23, n: [2, 0, 1],

@@ -1,9 +1,12 @@
 // Finds on the full board what a mini view's moves touch.
 import type { MiniAction, MiniDescription } from '../runtime/mini/describe';
 import type { MiniFrame } from '../runtime/mini/layout';
+import type { LocateScene } from './areas';
+import { areasOf, safely } from './areas/use';
 import { byMention, byMove, byTool, nearTo, screenOf } from './near';
 import { type Run, runsOf } from './runs';
 import { grouped, sameAs } from './same';
+import { byOpening } from './shared';
 import { partOf, type Target, targetsOf } from './targets';
 import type { Sighting } from './wire';
 
@@ -19,8 +22,16 @@ export interface Found {
   partial?: boolean;
 }
 
-/** Finds where one action shows, or null when unsure. `set` marks targets picked together. */
-export type Locate = (a: MiniAction, targets: number[], set?: boolean) => Found | null;
+/**
+ * Finds where one action shows, or null when unsure. `set` marks targets
+ * picked together, and `goes` says whether a piece travels along them.
+ */
+export type Locate = (
+  a: MiniAction,
+  targets: number[],
+  set?: boolean,
+  goes?: boolean,
+) => Found | null;
 
 /** Most targets of one move worth outlining. */
 const MOST = 6;
@@ -56,29 +67,49 @@ function corners(cells: Target[]): Target[] {
 /** Pairs the targets of one moment with what the frame shows. */
 export function pairUp(frame: MiniFrame, desc: MiniDescription, seen: Sighting) {
   const parts = targetsOf(frame.shown, desc);
+  // An answer may turn out to touch anything on the board.
+  if (frame.shown.answers?.some((a) => a.resolves))
+    for (const p of parts) for (const t of p.targets) t.live = true;
   const groups = grouped(seen);
   const by = new Map<number, Target>();
   for (const p of parts) for (const t of p.targets) by.set(t.t, t);
   const sc = screenOf(seen, groups);
   const taken = new Set<number>();
   const sure = new Set<number>();
-  const maps = parts.map((p) => {
+  const maps: Map<number, number>[] = parts.map(() => new Map());
+  const spans = new Map<number, Run>();
+  const spot = (t: number) => maps[partOf(t)]?.get(t) ?? spans.get(t)?.spots[0];
+  const areas = areasOf(desc.cues ?? frame.shown.cues).map(([area, cues]) => ({
+    area,
+    scene: { frame, desc, seen, cues, spot } as LocateScene,
+  }));
+  for (const { area, scene } of areas)
+    for (const [t, i] of safely<Iterable<[number, number]>>(() => area.pair?.(scene) ?? [], [])) {
+      if (!by.has(t) || !seen.spots[i]) continue;
+      maps[partOf(t)].set(t, i);
+      sure.add(t);
+      taken.add(i);
+    }
+  parts.forEach((p, k) => {
     const m = sameAs(p, seen, groups);
+    if (maps[k].size) {
+      for (const [t, i] of m) if (maps[k].has(t) || taken.has(i)) m.delete(t);
+      for (const [t, i] of maps[k]) m.set(t, i);
+    }
+    maps[k] = m;
     for (const t of m.keys()) sure.add(t);
     for (const i of m.values()) taken.add(i);
-    return m;
   });
   // Boards claim their cells before looser parts look for names.
   const order = parts
     .map((_, i) => i)
     .sort((x, y) => +(parts[x].kind === 'choices') - +(parts[y].kind === 'choices'));
   const runs = runsOf(seen, groups);
-  const spans = new Map<number, Run>();
   for (const i of order) {
     const part = parts[i];
     if (runs.any && part.kind === 'scene') {
       for (const t of part.targets) {
-        const r = runs.of(t);
+        const r = areas.length && maps[i].has(t.t) ? null : runs.of(t);
         if (r) spans.set(t.t, r);
       }
     }
@@ -87,15 +118,14 @@ export function pairUp(frame: MiniFrame, desc: MiniDescription, seen: Sighting) 
       : part;
     maps[i] = nearTo(rest, sc, maps[i], taken);
   }
-  const spot = (t: number) => maps[partOf(t)]?.get(t) ?? spans.get(t)?.spots[0];
-  return { parts, groups, by, sc, sure, maps, runs, spans, spot };
+  return { parts, groups, by, sc, sure, maps, runs, spans, spot, areas };
 }
 
 const tips = (r: Run) => [r.spots[0], r.spots[r.spots.length - 1]];
 
 /** Prepares to find the actions of one moment in what the frame shows. */
 export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting): Locate {
-  const { parts, groups, by, sc, sure, maps, runs, spans, spot } = pairUp(frame, desc, seen);
+  const { parts, groups, by, sc, sure, maps, runs, spans, spot, areas } = pairUp(frame, desc, seen);
   const uses = new Map<number, number>();
   for (const a of desc.actions) for (const t of a.targets) uses.set(t, (uses.get(t) ?? 0) + 1);
   const starts = new Map<number, number>();
@@ -105,6 +135,28 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
   for (const a of desc.actions)
     if (a.kind === 'move' && a.targets.length)
       paths.set(a.targets.join(), (paths.get(a.targets.join()) ?? 0) + 1);
+  // Moves over the same targets may each finish on a control of their own.
+  let finishers: Map<MiniAction, number> | undefined;
+  const finisherOf = (a: MiniAction) => {
+    if (!finishers) {
+      finishers = new Map();
+      const kin = new Map<string, MiniAction[]>();
+      for (const x of desc.actions) {
+        const k = x.targets.join();
+        if (x.kind === 'move' && (paths.get(k) ?? 0) > 1) kin.set(k, [...(kin.get(k) ?? []), x]);
+      }
+      const taken = new Set(maps.flatMap((m) => [...m.values()]));
+      for (const l of kin.values())
+        byOpening(
+          l.map((x) => x.label),
+          sc,
+          taken,
+        )?.forEach((i, n) => {
+          finishers!.set(l[n], i);
+        });
+    }
+    return finishers.get(a);
+  };
   // One key doesn't show the word it stands for.
   const hidesWord = (a: MiniAction) => {
     const t = by.get(a.targets[0]);
@@ -152,7 +204,7 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
     tools.set(i, (tools.get(i) ?? 0) + 1);
   }
 
-  return (a, targets, set) => {
+  const find = (a: MiniAction, targets: number[], set?: boolean): Found | null => {
     const list = [...new Set(targets)];
     if (a.kind === 'range') return null;
     const named = (): Found | null => {
@@ -275,6 +327,9 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
       STRETCH.test(a.label)
     )
       return { at: [at], ...partial(a, set) };
+    const last = !set && !missed && list.length < MOST ? finisherOf(a) : undefined;
+    if (last !== undefined && !at.includes(last) && at.length === list.length)
+      return { at: [...at.map((_, n) => box(n)), [last]] };
     const go = !set && !missed && a.kind === 'move' && travels(a, used);
     // Several targets drawn as one thing hide all but that thing.
     const merged = !set && list.length > 1 && at.length === 1;
@@ -284,7 +339,25 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
       ...(missed || merged ? { partial: true } : partial(a, set)),
     };
   };
+  return (a, targets, set, goes) => {
+    for (const { area, scene } of areas) {
+      const f = safely(() => area.find?.(scene, a, targets, !!set), undefined);
+      if (f !== undefined) return f;
+    }
+    const list = [...new Set(targets)];
+    if (goes && list.length >= 2) {
+      const at = list.map(spot);
+      const [from, to] = [at[0], at[at.length - 1]];
+      if (from === undefined || to === undefined || from === to) return null;
+      const between = at.slice(1, -1).filter((i): i is number => i !== undefined);
+      return { at: [from, to, ...between.slice(0, MOST - 2)].map((i) => [i]), travels: true };
+    }
+    const f = find(a, targets, set);
+    if (f && goes === false) delete f.travels;
+    return f;
+  };
 }
+export { tableTargets } from './areas/table';
 export {
   type Coord,
   type CoordMemory,

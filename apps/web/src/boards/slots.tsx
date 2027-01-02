@@ -360,7 +360,7 @@ export function ContentAction({ game }: GameSlot) {
 const { get: progress, forget } = shared<Progress>(() => api<Progress>('/today').catch(() => ({})));
 
 function Status({ slug, who, now }: { slug: string; who: string; now: string }) {
-  const loaded = useLoad(who, () => progress(who));
+  const loaded = useLoad(who, () => progress(who), { renew: 0 });
   const p = loaded.status === 'ready' ? loaded.data[slug] : undefined;
   if (!p) return null;
   if (p.rank !== null) return `#${p.rank} today`;

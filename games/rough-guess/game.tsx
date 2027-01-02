@@ -142,7 +142,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   const send = useSend();
   const live = myTurn && !result;
   const [back, setBack] = useState<number | null>(null);
-  const [text, setText] = useDraft(EMPTY, s.at);
+  const [text, setText] = useDraft(EMPTY, s.at, 'range');
   const [side, setSide] = useDraft(0, s.at);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   // With a mouse and keyboard at hand, each round starts ready for typing.

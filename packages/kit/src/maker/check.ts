@@ -23,7 +23,7 @@ import { check, isInt, isObject } from '../runtime/check';
 import { dayOfKey } from '../runtime/data';
 import { sampleGroups } from '../runtime/group';
 import { hasTables, seatsFor, tableMinimum } from '../runtime/manifest';
-import { otherSettings, tryMini, tryMiniTables } from '../runtime/mini/trial';
+import { isVoiceOnly, otherSettings, tryMini, tryMiniTables } from '../runtime/mini/trial';
 import type { Manifest, Match } from '../runtime/protocol';
 import {
   checkAdvanced,
@@ -381,7 +381,8 @@ const MINI_MS = 2500;
 
 /** Plays a few moves through the mini view and looks at how it is laid out and described. */
 async function checkMini(rules: Rules, m: Manifest, budget: Budget) {
-  if (!fitsWidget(m)) throw new Error("mini.ts: This game can't be played in mini mode");
+  if (!fitsWidget(m) && !(await isVoiceOnly(rules, m)))
+    throw new Error("mini.ts: This game can't be played in mini mode");
   const from = budget.used();
   const t = await tryMini(rules, m, {
     seed: await deriveSeed('zolvery-test', 'mini'),
@@ -414,6 +415,7 @@ async function checkMini(rules: Rules, m: Manifest, budget: Budget) {
   }
   if (t.setup.watch !== undefined && t.offWatch) notes.push(`Left off watches: ${t.offWatch}`);
   if (notes.length) warn(`mini.ts: ${notes.join('; ')}`);
+  if (t.setup.voiceOnly) return `${t.moves} moves by voice`;
   return `${t.moves} moves${t.watch ? ', suits a watch' : ''}`;
 }
 

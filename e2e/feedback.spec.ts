@@ -3,6 +3,7 @@ import type { FeedbackList, NewFeedback } from 'zolvery/platform';
 import {
   cleanUp,
   fits,
+  foldedAction,
   gameAction,
   maker,
   moderator,
@@ -93,7 +94,7 @@ test('sends feedback without the screenshot, and keeps the text after a failure'
 }) => {
   await signIn(page.request, unique('fb'));
   await open(page);
-  await page.getByRole('button', { name: 'Feedback' }).click();
+  await (await gameAction(page, 'Feedback')).click();
   await page.getByRole('button', { name: 'Remove screenshot' }).click();
   await expect(page.getByAltText('Screenshot of your screen')).toHaveCount(0);
   const text = `Just words ${unique('fb')}`;
@@ -119,10 +120,10 @@ test('sends feedback without the screenshot, and keeps the text after a failure'
 
 test('offers feedback at tables', async ({ page, browser, baseURL }) => {
   const { close } = await seatTwo(page, browser, baseURL!, 'tic-tac-toe');
-  await page.getByRole('button', { name: 'Feedback' }).click();
+  await (await gameAction(page, 'Feedback')).click();
   await expect(page.getByAltText('Screenshot of your screen')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('button', { name: 'Forfeit' })).toBeVisible();
+  await expect(await gameAction(page, 'Forfeit')).toBeVisible();
   await close();
 });
 
@@ -131,6 +132,7 @@ test('offers no feedback on maker games', async ({ page, baseURL }) => {
   const { slug } = await release(page, { 'game.tsx': source('Mine') });
   await page.goto(`/play/${slug}`);
   await expect(page.locator('[data-details]')).toBeVisible();
+  await expect(foldedAction(page, 'Feedback')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Feedback' })).toHaveCount(0);
   await cleanUp(page);
 });

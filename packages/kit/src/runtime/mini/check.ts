@@ -1,4 +1,5 @@
 // Rebuilds a mini view from untrusted output.
+import { animalOf } from '../../animals';
 import type { Json, Move, Scene, SceneShape, Seat } from '../../api';
 import { isFigure } from '../../figures';
 import {
@@ -15,6 +16,7 @@ import {
   type MiniRoom,
   type MiniTone,
 } from '../../mini';
+import type { MiniCues } from '../../mini/areas';
 import { cardName, isCard, type PlayingCard } from '../../play/cards';
 import { type Domino, dominoName, isDomino } from '../../play/dominoes';
 import { ACCENTS, PAINTS, sceneProblem } from '../../play/scene';
@@ -26,6 +28,8 @@ import { DRAFT_LIMITS, type Draft } from '../drafts';
 import type { Match } from '../protocol';
 import { checkSummary, piece, summaryInput, words } from '../summary';
 import { type WidgetSetup, type WidgetShown, widgetSetup } from '../widget';
+import { type Answer, checkAnswers, checkResolved, freeText, type Resolved } from './answer';
+import { checkCue } from './areas';
 
 export { attachArt, createMini };
 
@@ -79,6 +83,26 @@ export const MINI_LIMITS = {
   fills: 100,
   /** Moves a view's `news` speaks for. */
   news: 40,
+} as const;
+
+/** Wider limits for `voiceOnly` views, which are never drawn. */
+export const VOICE_ONLY_LIMITS = {
+  ...MINI_LIMITS,
+  side: 20,
+  places: 400,
+  links: 480,
+  spots: 300,
+  choices: 200,
+  moves: 1500,
+  path: 64,
+  sets: 400,
+  menu: 400,
+  /** Things a free pick offers. */
+  from: 400,
+  chars: 256 * 1024,
+  draft: 6000,
+  /** Characters of a prompt and of the view's own words. */
+  prompt: 300,
 } as const;
 
 /** Targets of part `p` are numbered from `p * SPAN`. */
@@ -290,6 +314,7 @@ export interface Range extends Described, Later {
   start: number;
   label: string;
   move: Move;
+  news?: string;
 }
 export interface GroupItem extends Described {
   label: string;
@@ -412,6 +437,7 @@ export interface Tap extends Described {
   tool?: string;
   unmarked?: true;
   news?: string;
+  quick?: true;
   confirm?: true;
   /** Opens the input that waits after this path. */
   into?: true;
@@ -433,6 +459,7 @@ export interface Pick extends Described, Later {
   values?: Json[];
   alike?: number[][];
   start: number[];
+  news?: string;
 }
 export interface Enter extends Described {
   part: number;
@@ -444,6 +471,7 @@ export interface Enter extends Described {
   submit?: number;
   label: string | string[];
   auto?: true;
+  news?: string;
 }
 
 /** What a mini view keeps the same through every match. */
@@ -451,6 +479,7 @@ export interface MiniSetup extends WidgetSetup {
   players?: number;
   accent?: Accent;
   lines?: number;
+  voiceOnly?: true;
   /** Names of the pictures in the game's `art/` folder. */
   files?: string[];
   /** The usual color of pictures that name one. */
@@ -491,6 +520,14 @@ export interface MiniShown extends Described {
   draft?: Omit<Draft, 'value'>;
   /** What moves that led here did. Present, even empty, on views that tell such news. */
   news?: { move: Move; says: string }[];
+  /** Present on a view that only voice control reads. */
+  voiceOnly?: true;
+  answers?: Answer[];
+  /** Why some answers were left out. */
+  withheld?: string;
+  cues?: MiniCues;
+  /** What an answer asked for with the view became. */
+  answered?: Resolved;
   /** Set for a daily match, with the hints used so far when the state counts them. */
   daily?: { hints?: number };
   setup?: MiniSetup;
@@ -554,6 +591,11 @@ const named = (v: unknown) => {
   return v;
 };
 const art = (v: unknown) => (v == null ? undefined : named(v));
+/** The things a drawing may stand for. An animal in any mood is still that animal. */
+const like = (v: any): unknown[] => {
+  const n = v?.name ?? v;
+  return [n, typeof n === 'string' ? animalOf(n)?.[0] : undefined];
+};
 const mark = (v: unknown) => (v == null ? undefined : oneOf(v, MARKS, 'dot', 'mark'));
 const accent = (v: unknown) => (v == null ? undefined : oneOf(v, ACCENT_NAMES, 'stone', 'accent'));
 const yes = (v: unknown) => (v ? (true as const) : undefined);
@@ -652,7 +694,7 @@ function reader(seats: number, things: unknown) {
         : piece(v, seats)),
       ...drawn(v.art),
       mark: mark(v.mark),
-      a11y: said(v, v.art?.name ?? v.art),
+      a11y: said(v, ...like(v.art)),
     } as Piece);
 
   const face = (v: any): Face => {
@@ -674,7 +716,7 @@ function reader(seats: number, things: unknown) {
       back: yes(v.back),
       dim: yes(v.dim),
       on: yes(v.on),
-      a11y: said(v, v.art?.name ?? v.art),
+      a11y: said(v, ...like(v.art)),
     });
   };
 
@@ -732,6 +774,7 @@ function part(
   given: any,
   _seats: number,
   r: ReturnType<typeof reader>,
+  L: Limits,
 ): { part: Part; names: Names; later?: any } {
   obj(given, 'A part');
   const kinds = KINDS.filter((k) => given[k] != null);
@@ -750,7 +793,6 @@ function part(
   };
   const most = (n: number, max: number) =>
     Math.max(n, v.most == null ? 0 : int(v.most, 0, max, 'most'));
-  const L = MINI_LIMITS;
   let body: Body;
   let later: any;
   switch (kind) {
@@ -945,7 +987,7 @@ function part(
           main: yes(c.main),
           on: yes(c.on),
           off: yes(c.off),
-          a11y: said(c, c.art?.name ?? c.art, c.id),
+          a11y: said(c, ...like(c.art), c.id),
         });
       });
       const range = opt(v.range, (g) => {
@@ -963,7 +1005,8 @@ function part(
           step,
           start: min + Math.floor((start - min) / step) * step,
           label: say(g.label, 20, "A range's label") ?? '{n}',
-          move: checkMove(g.move),
+          move: g.draft != null ? drafting(g.draft, L.draft) : checkMove(g.move),
+          news: g.draft != null ? say(g.news, L.prompt, 'news') : undefined,
         });
       });
       check(!v.tool || items.length, 'A tool switch needs items');
@@ -1240,14 +1283,18 @@ function setupOf(v: any): MiniSetup {
     players: opt(v.players, (n) => int(n, 1, 16, 'players')),
     accent: accent(v.accent),
     lines: opt(v.lines, (n) => int(n, 0, 3, 'lines')),
+    voiceOnly: yes(v.voiceOnly),
     files: some(files.map((f) => named(Array.isArray(f) ? f[0] : f))),
     usual: Object.keys(usual).length ? usual : undefined,
   });
 }
 
-const drafting = (v: unknown): Move => {
+type Limits = { [K in keyof typeof VOICE_ONLY_LIMITS]: number };
+const DRAWN: Limits = { ...MINI_LIMITS, from: 100 };
+
+const drafting = (v: unknown, most: number = MINI_LIMITS.draft): Move => {
   check(v != null, 'A draft holds plain data');
-  return [DRAFTING, copy<Json>(v, 'A draft', MINI_LIMITS.draft)];
+  return [DRAFTING, copy<Json>(v, 'A draft', most)];
 };
 
 const TOOLS: readonly MiniPuzzleTool[] = ['undo', 'clear', 'check', 'hint'];
@@ -1312,10 +1359,12 @@ export function checkMini(
 ): MiniShown {
   obj(v, 'A mini view');
   const seats = m.seats.length;
+  const only = !!v.voiceOnly;
+  const L = only ? VOICE_ONLY_LIMITS : DRAWN;
   const r = reader(seats, v.things);
   const { a11y, said } = r;
   check(Array.isArray(v.parts), 'A mini view needs parts, or a board in the summary');
-  const read = list(v.parts, MINI_LIMITS.parts, 'parts').map((p) => part(p, seats, r));
+  const read = list(v.parts, L.parts, 'parts').map((p) => part(p, seats, r, L));
   const parts = read.map((x) => x.part);
   const index = new Map<string, number>();
   parts.forEach((p, i) => {
@@ -1354,8 +1403,9 @@ export function checkMini(
   );
 
   const out: MiniShown = { parts, taps: [], picks: [], sides: [], private: false };
+  if (only) out.voiceOnly = true;
   const live = !watching && !m.result && m.turn.includes(me);
-  const given = list(v.moves, MINI_LIMITS.moves, 'moves');
+  const given = list(v.moves, L.moves, 'moves');
   if (!live)
     for (const p of parts) {
       if (p.kind === 'choices') delete p.range;
@@ -1365,7 +1415,7 @@ export function checkMini(
       }
     }
   const pathOf = (g: any): number[] => {
-    const path = Array.isArray(g) ? targets(g, MINI_LIMITS.path - 1, 'after') : [target(g)];
+    const path = Array.isArray(g) ? targets(g, L.path - 1, 'after') : [target(g)];
     check(path.length, 'after needs a target');
     return path;
   };
@@ -1375,7 +1425,7 @@ export function checkMini(
       : tidy({
           after: pathOf(g.after),
           via: say(g.via, 40, 'via'),
-          ask: say(g.ask, MINI_LIMITS.prompt, 'ask'),
+          ask: say(g.ask, L.prompt, 'ask'),
         });
   read.forEach(({ part: p, later: g }) => {
     if (p.kind === 'choices' && p.range) Object.assign(p.range, later(g));
@@ -1396,18 +1446,30 @@ export function checkMini(
   }
   const drafted = (d: unknown) => {
     check(out.draft, 'A move with a draft needs draft: { name } on the view');
-    return drafting(d);
+    return drafting(d, L.draft);
   };
+  /** The move free input makes, or the change it makes to the draft. */
+  const input = (g: any) => ({
+    move: g.draft != null ? drafted(g.draft) : checkMove(g.move),
+    news: g.draft != null ? say(g.news, L.prompt, 'news') : undefined,
+  });
+  for (const p of parts)
+    if (p.kind === 'choices' && isDrafting(p.range?.move))
+      check(out.draft, 'A range with a draft needs draft: { name } on the view');
   for (const p of parts)
     if (p.kind === 'groups' && p.draft) {
       check(out.draft, 'groups with a draft need draft: { name } on the view');
       check(p.move, 'groups with a draft need a move that submits them');
       delete p.change;
     }
+  const answers: any[] = [];
   if (live)
     for (const g of given) {
       obj(g, 'A move');
-      if (g.auto != null) {
+      if (g.answer != null) {
+        check(only, 'Only voiceOnly views take answers');
+        answers.push(g.answer);
+      } else if (g.auto != null) {
         if (out.auto) continue;
         out.auto = checkMove(g.auto);
         const offer = tidy({
@@ -1423,9 +1485,9 @@ export function checkMini(
           `A view has at most ${MINI_LIMITS.picks} picks`,
         );
         const setsOf = (s: unknown, what: string) =>
-          list(s, MINI_LIMITS.sets, what).map((x) =>
+          list(s, L.sets, what).map((x) =>
             tidy({
-              set: targets(obj(x, 'A set').set, 40, 'set').sort((a, b) => a - b),
+              set: targets(obj(x, 'A set').set, only ? L.from : 40, 'set').sort((a, b) => a - b),
               label: say(x.label, 40, "A set's label"),
               move: opt(x.move, checkMove),
               a11y: said(x),
@@ -1450,8 +1512,8 @@ export function checkMini(
                   ...(alike ?? []).filter((g) => sets.some((s) => s.set.includes(g[0]))).flat(),
                 ]),
               ]
-            : targets(k.from, 100, 'from');
-        check(sets || k.move != null, 'A pick needs a move or sets');
+            : targets(k.from, L.from, 'from');
+        check(sets || k.move != null || k.draft != null, 'A pick needs a move or sets');
         if (sets && k.move == null)
           check(
             sets.every((s) => s.move),
@@ -1459,23 +1521,23 @@ export function checkMini(
           );
         const values = opt(k.values, (l) => {
           check(Array.isArray(l) && l.length === from.length, 'values needs one for each of from');
-          return copy<Json[]>(l, 'values', 8000);
+          return copy<Json[]>(l, 'values', only ? 32000 : 8000);
         });
-        const max = k.max == null ? from.length : int(k.max, 1, 100, 'max');
+        const max = k.max == null ? from.length : int(k.max, 1, L.from, 'max');
         out.picks.push(
           tidy({
             from,
-            min: k.min == null ? 1 : int(k.min, 0, 100, 'min'),
+            min: k.min == null ? 1 : int(k.min, 0, L.from, 'min'),
             max,
             sets,
             suggest,
             submit: k.submit == null ? SUBMIT + out.picks.length : target(k.submit),
             label: say(k.label, 40, "A pick's label"),
             ...later(k),
-            move: opt(k.move, checkMove),
+            ...(k.draft != null ? input(k) : { move: opt(k.move, checkMove) }),
             values,
             alike,
-            start: targets(k.start, 100, 'start'),
+            start: targets(k.start, L.from, 'start'),
             a11y: said(k),
           }),
         );
@@ -1484,7 +1546,7 @@ export function checkMini(
         const p = index.get(e.keys ?? 'keys');
         const on = p === undefined ? null : parts[p];
         check(on?.kind === 'keys', 'enter needs a keys part');
-        const length = int(e.length, 1, MINI_LIMITS.entry, 'length');
+        const length = int(e.length, 1, L.entry, 'length');
         out.enter = tidy({
           part: p!,
           length,
@@ -1496,7 +1558,7 @@ export function checkMini(
             'text',
             'as',
           ),
-          move: checkMove(e.move),
+          ...input(e),
           submit: opt(e.submit, target),
           label: Array.isArray(e.label)
             ? list(e.label, length + 1, 'label').map((l) => say(l, 20, 'label') ?? 'Enter')
@@ -1509,7 +1571,7 @@ export function checkMini(
         const path = aside
           ? [MENU]
           : g.path != null
-            ? targets(g.path, MINI_LIMITS.path, 'path')
+            ? targets(g.path, L.path, 'path')
             : g.from != null
               ? [target(g.from), target(g.to)]
               : [target(g.to)];
@@ -1528,20 +1590,39 @@ export function checkMini(
             confirm: yes(asks),
             mark: mark(g.mark),
             ...r.drawn(g.art),
-            ask: Array.isArray(g.ask) ? undefined : say(g.ask, MINI_LIMITS.prompt, 'ask'),
+            ask: Array.isArray(g.ask) ? undefined : say(g.ask, L.prompt, 'ask'),
             asks: Array.isArray(g.ask)
-              ? list(g.ask, MINI_LIMITS.path, 'ask').map(
-                  (a) => say(a, MINI_LIMITS.prompt, 'ask') ?? '',
-                )
+              ? list(g.ask, L.path, 'ask').map((a) => say(a, L.prompt, 'ask') ?? '')
               : undefined,
             tool: g.tool ?? undefined,
             unmarked: yes(g.unmarked),
-            news: g.draft != null ? say(g.news, MINI_LIMITS.prompt, 'news') : undefined,
+            news: g.draft != null ? say(g.news, L.prompt, 'news') : undefined,
+            quick: g.draft != null ? yes(g.quick) : undefined,
             a11y: said(g),
           }),
         );
       }
     }
+  // Views built before this limit lose such answers, and trials fail on them.
+  const free = answers.map(freeText).find(Boolean);
+  if (free) {
+    out.withheld = free;
+    answers.splice(0, answers.length, ...answers.filter((a) => !freeText(a)));
+  }
+  if (answers.length) {
+    out.answers = checkAnswers(answers, { said, drafted, prompt: L.prompt });
+    if (v.answered != null)
+      out.answered = checkResolved(v.answered, {
+        said,
+        drafted,
+        targets: (l) => targets(l, L.from, 'targets'),
+        prompt: L.prompt,
+      });
+  }
+  if (v.cues != null) {
+    const cues = checkCue(v.cues);
+    if (Object.keys(cues).length) out.cues = cues;
+  }
   let counted: number | undefined;
   if (live && v.puzzle != null) {
     const z = obj(v.puzzle, 'puzzle');
@@ -1596,12 +1677,12 @@ export function checkMini(
     };
     const add = (t: Tap | undefined) => t && out.taps.push(t);
     if (z.cells != null) {
-      const cells = list(z.cells, MINI_LIMITS.cells, 'puzzle cells').map((c) =>
+      const cells = list(z.cells, L.cells, 'puzzle cells').map((c) =>
         int(c, 0, 1e6, 'A puzzle cell'),
       );
-      const fixed = new Set(list(z.fixed, MINI_LIMITS.cells, 'fixed cells'));
+      const fixed = new Set(list(z.fixed, L.cells, 'fixed cells'));
       const fills = opt(z.fills, (f) => {
-        const all = list(f, MINI_LIMITS.fills, 'puzzle fills');
+        const all = list(f, L.fills, 'puzzle fills');
         check(
           all.length && all.every((x) => Array.isArray(x) && x.length),
           'Each of fills is a list of what follows the cell',
@@ -1675,18 +1756,18 @@ export function checkMini(
   }
 
   if (v.news != null && !watching)
-    out.news = list(v.news, MINI_LIMITS.news, 'news').map((n) => ({
+    out.news = list(v.news, L.news, 'news').map((n) => ({
       move: checkMove(obj(n, 'An entry of news').move),
-      says: need(n.says, MINI_LIMITS.prompt, 'says in news'),
+      says: need(n.says, L.prompt, 'says in news'),
     }));
-  const prompt = say(v.prompt, MINI_LIMITS.prompt, 'prompt');
+  const prompt = say(v.prompt, L.prompt, 'prompt');
   if (prompt) out.prompt = prompt;
-  const brief = say(v.brief, MINI_LIMITS.brief, 'brief');
+  const brief = say(v.brief, L.brief, 'brief');
   if (brief) out.brief = brief;
   if (v.scores != null) out.scores = checkSummary({ scores: v.scores }, seats)!.scores;
   const unit = say(v.unit, 16, 'unit');
   if (unit) out.unit = unit;
-  const about = a11y(v.a11y, 200);
+  const about = a11y(v.a11y, Math.max(200, L.prompt));
   if (about) out.a11y = about;
   const score = say(v.score, 12, 'score');
   if (score) out.score = score;
@@ -1710,12 +1791,15 @@ export function checkMini(
   }
   out.private =
     v.private == null ? parts.some((p) => p.kind === 'hand' && p.cards.length > 0) : !!v.private;
-  check(JSON.stringify(out).length <= MINI_LIMITS.chars, 'This mini view holds too much');
+  check(JSON.stringify(out).length <= L.chars, 'This mini view holds too much');
   if (setup) {
     out.setup = setupOf(v);
     for (const a of artsOf([parts, out.sides, out.taps]))
       check(
-        Object.hasOwn(out.setup.art, a) || !!out.setup.files?.includes(a) || isFigure(a),
+        Object.hasOwn(out.setup.art, a) ||
+          !!out.setup.files?.includes(a) ||
+          isFigure(a) ||
+          !!animalOf(a),
         `No drawing named ${a}`,
       );
   }

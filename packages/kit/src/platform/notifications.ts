@@ -6,6 +6,8 @@ export interface NotificationState {
   on: boolean;
   /** The ways this server can deliver them, such as `web`. */
   transports: string[];
+  /** The way this session's device gets them, when it is on. */
+  transport?: string;
 }
 
 /**
@@ -13,11 +15,14 @@ export interface NotificationState {
  * `POST /api/notifications/off` turns them off.
  */
 export interface Subscribe {
-  /** Defaults to `web`. `apns` reaches the iPhone app. */
+  /** Defaults to `web`. `apns` reaches the iPhone app. `fcm` reaches the Android app. */
   transport?: string;
-  /** Where the push service takes messages for this device, or an APNs device token in hex. */
+  /**
+   * Where the push service takes messages for this device, an APNs device token
+   * in hex, or a Firebase installation ID.
+   */
   endpoint: string;
-  /** A browser's keys, in base64url. */
+  /** The keys of a browser or of the Android app, in base64url. */
   keys?: { p256dh: string; auth: string };
   /** Which APNs service issued the token. Defaults to `production`. */
   environment?: ApnsEnvironment;
@@ -47,6 +52,100 @@ export interface ApnsMessage {
     /** Absolute address of the table's preview picture. */
     image?: string;
   };
+}
+
+export const FCM = 'fcm';
+
+/** What the Android app receives through FCM, encrypted as web push is (RFC 8291). */
+export interface FcmMessage {
+  kind: AlertKind;
+  title: string;
+  body: string;
+  /** Path on this site opened on a tap. */
+  path: string;
+  tag: string;
+  badge: number;
+  /** Absolute address of the table's preview picture. */
+  image?: string;
+}
+
+/**
+ * The data of an FCM message. `sealed` is an encrypted `FcmMessage` in base64url.
+ * `wake` only tells widgets to refresh.
+ */
+export type FcmData = { sealed: string } | { wake: '1' };
+
+/** The public values the Android app starts Firebase with. */
+export interface FcmClient {
+  project: string;
+  /** `1:<sender>:android:<id>`. */
+  app: string;
+  key: string;
+}
+
+/**
+ * How an app that can't read the session gets notifications for it. The app keeps a
+ * random `verifier` and adds `?push=<SHA-256 of it, base64url>` to each page it opens.
+ * The page approves that challenge with its session, and the app collects the approval.
+ */
+export const PUSH_LINK = {
+  mark: 'push',
+  /** `POST` with the session cookie approves, or asks how an approval stands. */
+  linkPath: '/api/notifications/link',
+  /** `POST` without a session, from the app. */
+  claimPath: '/api/notifications/claim',
+  /** `<callback>/on?code=` hands the app an approval. */
+  callback: 'app.aprovan.zolvery://push',
+} as const;
+
+export interface LinkPush {
+  challenge: string;
+  /**
+   * Links without asking, for a player who chose notifications before. It holds for a
+   * session that has web push, or for the player this device served last.
+   */
+  again?: true;
+  /** Asks how an earlier approval stands. */
+  code?: string;
+}
+
+export type PushRefusal = 'declined' | 'blocked' | 'failed';
+export interface PushLink {
+  /** `waiting` while the app has yet to collect it. */
+  outcome: 'waiting' | 'on' | PushRefusal;
+  /** Hand this to the app. Absent with `again`. */
+  code?: string;
+  /** The app has taken up `code` and is asking the player. */
+  taken?: true;
+}
+
+/**
+ * The app's side. With `code` alone it checks an approval; with a device too it
+ * collects it. Without `code` it brings the device in step with the server.
+ */
+export interface ClaimPush {
+  verifier: string;
+  code?: string;
+  /** Ends the approval `code` without linking. */
+  refused?: PushRefusal;
+  endpoint?: string;
+  keys?: { p256dh: string; auth: string };
+  /** The endpoint linked before, when Firebase has replaced it. */
+  was?: string;
+  /** What the last link answered, naming its player to this device alone. */
+  owner?: string;
+  /** Unlinks this device. */
+  off?: true;
+}
+export interface PushClaim {
+  client: FcmClient;
+  /** Whether this device gets notifications. */
+  on: boolean;
+  /** An approval waits for this device's `endpoint` and `keys`. */
+  wanted?: true;
+  owner?: string;
+  /** The player turned notifications off, so the app forgets `owner`. */
+  ended?: true;
 }
 
 /**

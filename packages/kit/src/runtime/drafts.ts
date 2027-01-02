@@ -7,6 +7,12 @@ import type { MatchHost } from './host';
 
 export const DRAFTS = 'drafts';
 
+/**
+ * The draft through which a frame tells what plays beside it that it holds a
+ * finished round on screen. It lives only as long as that frame.
+ */
+export const RECAP = '~recap';
+
 /** Most drafts kept for one seat, characters in one and in all, and in a name or key. */
 export const DRAFT_LIMITS = { count: 8, chars: 14_000, total: 32_000, name: 120 } as const;
 
@@ -72,6 +78,10 @@ interface Shared {
   open: boolean;
   /** Whether anything beside the frame uses them. */
   shared: boolean;
+  /** Whether something beside the frame listens for a recap. */
+  listens: boolean;
+  /** Whether the frame offered a recap before anything listened. */
+  offered: boolean;
   /** The revision of each draft last changed from outside the frame. */
   sent: Map<string, number>;
   n: number;
@@ -101,6 +111,8 @@ function sharedBy(host: MatchHost, store: DraftStore): Shared | null {
     held: id ? draftsOf(store.read(id)) : [],
     open: true,
     shared: false,
+    listens: false,
+    offered: false,
     sent: new Map(),
     n: 0,
     watchers: new Set(),
@@ -109,11 +121,21 @@ function sharedBy(host: MatchHost, store: DraftStore): Shared | null {
   return made;
 }
 
+function share(s: Shared) {
+  if (s.shared) return;
+  s.shared = true;
+  if (!s.id) for (const w of [...s.watchers]) w(true);
+}
+
 function change(s: Shared, name: string, d: Draft | null, outside: boolean) {
   s.held = putDraft(s.held, name, d);
   if (outside) s.sent.set(name, ++s.n);
   else s.sent.delete(name);
-  if (s.id) s.store.write(s.id, s.held);
+  if (s.id && name !== RECAP)
+    s.store.write(
+      s.id,
+      s.held.filter((x) => x.name !== RECAP),
+    );
   for (const w of [...s.watchers]) w(outside);
 }
 
@@ -128,6 +150,8 @@ export interface SharedDrafts {
   put(d: Draft): void;
   /** Hears each change the frame makes. */
   watch(fn: () => void): () => void;
+  /** The recap the frame holds on screen, if any. Asking for it lets the frame tell of one. */
+  recap?(): Draft | undefined;
 }
 
 /** Shares a match's drafts with its frame. Matches without an `id` share them in memory. */
@@ -136,10 +160,7 @@ export function sharedDrafts(host: MatchHost, store: DraftStore): SharedDrafts |
   if (!s?.open) return null;
   return {
     all() {
-      if (!s.shared) {
-        s.shared = true;
-        if (!s.id) for (const w of [...s.watchers]) w(true);
-      }
+      share(s);
       return s.held;
     },
     put(given) {
@@ -150,6 +171,11 @@ export function sharedDrafts(host: MatchHost, store: DraftStore): SharedDrafts |
       watch(s, (outside) => {
         if (!outside) fn();
       }),
+    recap() {
+      s.listens = true;
+      if (s.offered && s.open) share(s);
+      return s.held.find((d) => d.name === RECAP);
+    },
   };
 }
 
@@ -162,8 +188,10 @@ export function sharedDrafts(host: MatchHost, store: DraftStore): SharedDrafts |
 export function draftsFor(host: MatchHost, store: DraftStore) {
   const found = host.get().result ? null : sharedBy(host, store);
   // A frame mounted again starts from what was kept.
+  if (found?.held.some((d) => d.name === RECAP)) change(found, RECAP, null, false);
   if (found?.id && found.open) found.held = draftsOf(store.read(found.id));
   found?.sent.clear();
+  if (found) found.offered = false;
   const live = () => (found && (found.id || found.shared) ? found : null);
   return {
     inputs(inputs: Record<string, unknown>) {
@@ -177,6 +205,11 @@ export function draftsFor(host: MatchHost, store: DraftStore) {
       (namespace, operation, args) => {
         if (namespace !== BRIDGE_NAMESPACE || operation !== DRAFTS)
           return next(namespace, operation, args);
+        // A recap opens the drafts of a match without an id once something listens.
+        if (args?.name === RECAP && found?.open && !live()) {
+          found.offered = args.value !== null;
+          if (found.offered && found.listens) share(found);
+        }
         const s = live();
         if (!s?.open) return { ok: false, reason: 'No drafts are kept here' } satisfies Outcome;
         const name = args?.name;

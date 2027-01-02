@@ -43,8 +43,9 @@ export function checkFootage(tl) {
   for (const s of tl.shots) {
     if (s.think) continue;
     // A scene of several devices moves when any of them or the camera does.
-    const scene = meta(s.take).scene;
-    const tracks = (scene ? scene.devices.map((d) => d.take) : [s.take]).map((t) => sample(t, s.crop));
+    // On a whole screen, judge the part of it below the app's header.
+    const { scene, area } = meta(s.take), crop = s.crop ?? (area && [area.x, area.y, area.w, area.h]);
+    const tracks = (scene ? scene.devices.map((d) => d.take) : [s.take]).map((t) => sample(t, crop));
     const at = (f) => tracks.map((frames) => frames[Math.min(frames.length - 1, Math.round(f / (FPS / RATE)))]);
     const pans = scene ? [...scene.cam, ...scene.moves.filter((m) => !m.pulse)].filter((k) => k.over > 0) : [];
     // Walk the part in finished time.

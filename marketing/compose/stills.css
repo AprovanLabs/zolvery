@@ -22,9 +22,9 @@
 .cardx{flex:none}
 .phone{border:10px solid #18181b;border-radius:44px;padding:14px 6px}
 .phone>img{border-radius:18px}
-.wrist{position:relative;isolation:isolate;flex:none}
-.wrist>div{position:relative;background:#000;border:solid #3a3a40;box-shadow:0 24px 60px rgba(24,24,27,.2)}
-.wrist img{display:block;width:100%}
+.case{position:relative;isolation:isolate;flex:none}
+.case>div{position:relative;background:#000;border:solid #3a3a40;box-shadow:0 24px 60px rgba(24,24,27,.2)}
+.case img{display:block;width:100%}
 .wrist::before{content:"";position:absolute;z-index:-1;right:-3.5%;top:27%;width:10%;height:16%;border-radius:12px;background:#3a3a40}
 .arrow{color:#9a9aa4;flex:none}
 .fit{display:flex;align-items:center;justify-content:center;gap:28px;flex:none}

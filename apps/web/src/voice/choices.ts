@@ -19,12 +19,15 @@ import {
   placesIn,
   plainWords,
   shortlist,
+  shortlistFirst,
   spokenEntry,
   spokenNumber,
   trimFacts,
   VOICE_LIMITS,
   type VoiceIcon,
 } from 'zolvery/voice';
+import { areaChoices, areaShortlist } from './answers';
+import type { AreaStep } from './areas/types';
 import { inLine, rangeLabel, statusLine, thingName } from './wording';
 
 export { inputHint } from './wording';
@@ -50,13 +53,20 @@ export interface Choice {
   thing?: string;
   /** Where it shows on the board. */
   touch?: Touch;
+  /** Plays at once, without a countdown, as a step toward a move. */
+  quick?: boolean;
+  /** Words to understand in the moment after this move plays. */
+  afterward?: string;
   /** What `text` was written from, for moves that name a place on a grid. */
   grid?: GridFacts;
 }
 
 /** A step on the way to a move. `cell` holds the moves at one place on a grid. */
 export type Step =
-  { pick: MiniAction; picked: number[] } | { ask: MiniAction } | { cell: Place; among: Choice[] };
+  | { pick: MiniAction; picked: number[] }
+  | { ask: MiniAction }
+  | { cell: Place; among: Choice[] }
+  | { area: AreaStep };
 
 /** The targets of a choice in the moment it belongs to. */
 export interface Touch {
@@ -65,6 +75,8 @@ export interface Touch {
   targets: number[];
   /** True when the targets are a set picked together. */
   set?: boolean;
+  /** Whether a piece travels from the first target to the last. */
+  travels?: boolean;
 }
 
 const touch = (m: Moment, a: MiniAction, targets = a.targets, set = false) => ({
@@ -125,7 +137,8 @@ const entryLabel = (a: MiniAction, keys: string[]) => {
 function entry(m: Moment, a: MiniAction, heard: string): Choice | null {
   const keys = a.keys ?? [];
   const got = spokenEntry(heard, { keys, min: a.min ?? 1, max: a.max ?? 1, once: a.once });
-  if (!got) return null;
+  // Several keys of more than one letter would keep a spoken phrase.
+  if (!got || (got.length > 1 && got.some((k) => k.length > 1 && /\p{L}/u.test(k)))) return null;
   const used = new Set<number>();
   const targets = got.map((k) => {
     let i = keys.findIndex((x, j) => x === k && !used.has(j));
@@ -221,8 +234,20 @@ function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[]
   switch (a.kind) {
     case 'open':
       return [];
+    case 'answer':
+      return [{ ...base, label: a.label, text, next: { ask: a } }];
     case 'move':
-      return [{ ...base, label, text, move: a.move, caution: a.caution, ...gridOf(t) }];
+      return [
+        {
+          ...base,
+          label,
+          text,
+          move: a.move,
+          caution: a.caution,
+          ...(a.quick ? { quick: true } : {}),
+          ...gridOf(t),
+        },
+      ];
     case 'enter':
       return [{ ...base, label: a.label, text, next: { ask: a } }];
     case 'range': {
@@ -345,7 +370,7 @@ export function choicesOf(m: Moment): Choice[] {
       long && count.get(label)! > 1 ? long : label,
     );
   });
-  return apart(out);
+  return apart(areaChoices(m, out));
 }
 
 /** The one choice named exactly, or null. */
@@ -375,6 +400,26 @@ function sizeOf(m?: Moment) {
  * with fewer facts. Otherwise, past the limit, those sharing words go first.
  */
 export function within(list: readonly Choice[], heard: string, m?: Moment): Choice[] {
+  return cutOf(list, heard, m) ?? fitted(list, heard);
+}
+
+/**
+ * A few choices to ask about before those `within()` gives, for a list too
+ * long for one question that nothing else cuts down. Null when there are none.
+ */
+export function firstTry(list: readonly Choice[], heard: string, m?: Moment): Choice[] | null {
+  if (list.length <= VOICE_LIMITS.choices) return null;
+  const few = shortlistFirst(
+    list.map((c) => c.text),
+    heard,
+  );
+  if (!few || cutOf(list, heard, m)) return null;
+  return few.map((i) => list[i]);
+}
+
+function cutOf(list: readonly Choice[], heard: string, m?: Moment): Choice[] | null {
+  const cut = m && areaShortlist(list, heard, m);
+  if (cut) return cut.slice(0, VOICE_LIMITS.choices);
   if (list.length > LARGE_GRID && list.some((c) => c.grid)) {
     const short = shortlist(
       list.map((c) => c.grid ?? { label: '', facts: [] }),
@@ -391,6 +436,10 @@ export function within(list: readonly Choice[], heard: string, m?: Moment): Choi
       });
     }
   }
+  return null;
+}
+
+function fitted(list: readonly Choice[], heard: string): Choice[] {
   if (list.length <= VOICE_LIMITS.choices) return [...list];
   const said = new Set(inDigits(heard));
   return list

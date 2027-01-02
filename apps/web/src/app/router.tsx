@@ -5,7 +5,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { untilTouched } from './scroll';
+import { restoreScroll } from './scroll';
 import type { WebOnly } from './shell';
 
 export type Params = Record<string, string>;
@@ -72,22 +72,22 @@ export function keepPlace(key: string, at: number) {
 export const placeKept = (key: string): number | undefined => places[key] ?? kept().places?.[key];
 
 let letGo = () => {};
-/** Scrolls back once the page has loaded enough to reach `y`. */
 function restore(y: number) {
   letGo();
-  let frame = 0;
-  letGo = untilTouched(() => cancelAnimationFrame(frame), 1500);
-  const step = () => {
-    window.scrollTo(0, y);
-    if (Math.abs(window.scrollY - y) > 2) frame = requestAnimationFrame(step);
-    else letGo();
-  };
-  frame = requestAnimationFrame(step);
+  letGo = restoreScroll(y, !!base);
 }
 
 let returning = false;
+/** What follows once history has unwound to its first entry. */
+let unwound: (() => void) | null = null;
 window.addEventListener('popstate', () => {
   places = {};
+  if (unwound) {
+    const then = unwound;
+    unwound = null;
+    returning = false;
+    return then();
+  }
   emit();
   const { y } = kept();
   if (returning && y) restore(y);
@@ -102,22 +102,67 @@ export function diverting(fn: (to: string) => boolean) {
   divert = fn;
 }
 
+let base: string | null = null;
+
+/**
+ * Makes `home` the first entry of history for good. Going there returns to it,
+ * and a page opened anywhere else gets it as the way back.
+ */
+export function rooted(home: string) {
+  base = home;
+  const here = location.pathname + location.search + location.hash;
+  if (kept().depth || here === home) return;
+  history.replaceState({ y: 0 }, '', home);
+  history.pushState({ from: { to: home, steps: 1 }, depth: 1 }, '', here);
+}
+
+/**
+ * Returns to the root and opens `to` one step above it. With `top`, the root
+ * forgets where it was scrolled.
+ */
+export function restart(to: string, top = false, then?: () => void) {
+  const home = base ?? '/';
+  const finish = () => {
+    letGo();
+    if (location.pathname + location.search !== home) {
+      places = {};
+      history.replaceState(null, '', home);
+    }
+    if (top || to !== home) window.scrollTo(0, 0);
+    if (to === home) emit();
+    else navigate(to, false, false, true);
+    then?.();
+  };
+  const { depth } = kept();
+  if (!depth) return finish();
+  const busy = !!unwound;
+  unwound = () => {
+    const { y } = kept();
+    finish();
+    if (!top && to === home && y) restore(y);
+  };
+  if (!busy) history.go(-depth);
+}
+
 /**
  * `stay` keeps the scroll position, as when filters change in the address.
  * `deeper` remembers this address as the way back even when only the query changes.
  */
 export function navigate(to: string, replace = false, stay = false, deeper = false) {
   if (divert(to)) return;
+  if (to === base) return restart(to);
   letGo();
   const { from, places: before, depth } = kept();
   const left = { ...before, ...places };
   places = {};
+  // The root keeps its own entry under whatever opens from it.
+  if (base && !depth) replace = false;
   const deep = depth ? { depth } : {};
   if (replace)
     history.replaceState(from || depth ? { ...(from ? { from } : {}), ...deep } : null, '', to);
   else {
     const here = location.pathname + location.search;
-    const same = !deeper && pathOf(to) === location.pathname;
+    const same = !deeper && pathOf(to) === location.pathname && !(base && !depth);
     const next = same ? from && { ...from, steps: from.steps + 1 } : { to: here, steps: 1 };
     history.replaceState(
       {

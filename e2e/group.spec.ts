@@ -145,16 +145,15 @@ test('keeps room for the title beside Players @phone', async ({ page, isMobile }
   const g = await openParty(page, 'where-it-lands');
   const bar = page.locator('.topbar');
   await expect(bar.getByRole('button', { name: 'Restart' })).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Players' })).toHaveCount(isMobile ? 0 : 1);
+  await expect(bar.getByRole('button', { name: 'Players' })).toHaveCount(0);
   expect((await bar.locator('.topbar-title').boundingBox())!.width).toBeGreaterThan(120);
   await expect(await gameAction(page, 'Players')).toBeVisible();
-  if (isMobile) {
-    const cut = await page
-      .locator('.folded .bar-btn')
-      .evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth).length);
-    expect(cut).toBe(0);
-    await closePanel(page);
-  }
+  const cut = await page
+    .locator('.folded .bar-btn')
+    .evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth).length);
+  expect(cut).toBe(0);
+  if (isMobile) await closePanel(page);
+  else await page.keyboard.press('Escape');
   const d = await g.edit();
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await d.getByRole('button', { name: 'Cancel' }).click();

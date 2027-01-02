@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { type ErrorCode, gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
+import { forgetOnRenew, useRenew } from './renew';
 import { gameIn, narrowed, PLATFORM, type Staff } from './shell';
 
 export class ApiFailure extends Error {
@@ -216,27 +217,48 @@ export const GivenContext = createContext<Record<string, unknown> | null>(null);
 
 /**
  * Runs `load` whenever `key` changes. With `keep`, earlier data stays shown
- * while newer data loads.
+ * while newer data loads. With `renew`, a renewal of the page loads it again in
+ * place, unless the player only came back within that many milliseconds. Give
+ * it to what a page is built on.
  */
 export function useLoad<T>(
   key: string,
   load: () => Promise<T>,
-  { keep = false } = {},
+  { keep = false, renew }: { keep?: boolean; renew?: number } = {},
 ): Loaded<T> & { retry: () => void } {
   const given = useContext(GivenContext);
   const [attempt, setAttempt] = useState(0);
   const id = `${key}#${attempt}`;
   const [state, setState] = useState<{ id: string; value: Loaded<T> }>();
+  const now = useRef<{ id: string; at: number }>({ id, at: 0 });
   useEffect(() => {
     let live = true;
+    now.current = { id, at: 0 };
     load().then(
-      (data) => live && setState({ id, value: { status: 'ready', data } }),
+      (data) => {
+        if (!live) return;
+        now.current.at = Date.now();
+        setState({ id, value: { status: 'ready', data } });
+      },
       (error) => live && setState({ id, value: { status: 'error', error } }),
     );
     return () => {
       live = false;
+      now.current = { id: '', at: 0 };
     };
   }, [id]);
+  useRenew(
+    async (why) => {
+      const was = now.current;
+      if (was.id !== id || (why === 'back' && was.at && Date.now() - was.at < renew!)) return;
+      const data = await load();
+      if (now.current !== was) return;
+      was.at = Date.now();
+      setState({ id, value: { status: 'ready', data } });
+    },
+    renew !== undefined,
+    renew !== undefined && renew > 0,
+  );
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   if (given && Object.hasOwn(given, key)) return { status: 'ready', data: given[key] as T, retry };
   const shown = state && (state.id === id || (keep && state.value.status === 'ready'));
@@ -258,14 +280,16 @@ export function useSession() {
 /** Shares one answer among everything that asks within a moment, such as rows of a list. */
 export function shared<T>(load: (key: string) => Promise<T>, ms = 2000) {
   let held: { key: string; at: number; value: Promise<T> } | undefined;
+  const forget = () => {
+    held = undefined;
+  };
+  forgetOnRenew(forget);
   return {
     get(key: string) {
       if (held?.key !== key || Date.now() - held.at > ms)
         held = { key, at: Date.now(), value: load(key) };
       return held.value;
     },
-    forget() {
-      held = undefined;
-    },
+    forget,
   };
 }

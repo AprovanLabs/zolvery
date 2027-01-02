@@ -33,5 +33,6 @@ Node 24 and pnpm 9 (`corepack enable`).
 - The server fits in a 200 MB container. Limits live in `BUDGET` in `apps/server/src/core/config.ts`. Bound every cache, queue, and body.
 - Bump `RUNTIME_VERSION` when engine behavior changes incompatibly.
 - Scripts that publish or deploy dry-run unless given `--yes`.
+- Give each new turn-based game a `mini.ts`, which widgets and voice control play through, or say in one line of the pull request why it has none. See [mini mode](docs/mini-mode.md).
 - Record lasting decisions in `docs/decisions/YYYY-MM-DD-<slug>.md`. There is no index and no number to claim. To change course, add a record that supersedes the old one.
 - This repository is public. Keep secrets and private code out of it.

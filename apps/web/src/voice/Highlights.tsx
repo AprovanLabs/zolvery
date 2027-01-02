@@ -38,7 +38,7 @@ function draw(list: Choice[], seen: Sighting, ask: boolean, all?: boolean): Draw
   if (!m) return { marks: [] };
   try {
     const find = locate(m.frame, m.seen, seen);
-    const found = list.map((c) => (c.touch ? find(c.touch.a, c.touch.targets, c.touch.set) : null));
+    const found = list.map(({ touch: t }) => (t ? find(t.a, t.targets, t.set, t.travels) : null));
     return all ? arrangeAll(found) : arrange(found, ask);
   } catch {
     return { marks: [] };

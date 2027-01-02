@@ -30,13 +30,13 @@ function fitHeads(hs, size, min) {
   heads.style.height = hh + 'px';
 
   // Board panel, sized to the tallest shot. The whole stack is centered.
-  // A watch stands on the page without a panel, and cuts slide across its screen.
-  const onWatch = S.on === 'watch', staged = !!S.scene;
-  const slotH = 120, gap = onWatch ? 30 : 24, pad = 20, topH = top.offsetHeight, W = 1000;
+  // A watch or tablet stands on the page without a panel, and cuts slide across its screen.
+  const kind = CASES[S.on] ? S.on : null, staged = !!S.scene;
+  const slotH = 120, gap = kind ? 30 : 24, pad = 20, topH = top.offsetHeight, W = 1000;
   const room = SAFE.bottom - SAFE.top - topH - slotH - 2 * gap;
-  const sizes = S.shots.map((s) => (staged ? { w: W, h: room } : onWatch ? wristSize(shape(s), 720, room - 8) : fit(s, W - 2 * pad, room - 2 * pad)));
-  const ph = onWatch ? sizes[0].h : Math.min(room, Math.max(560, Math.max(...sizes.map((z) => z.h)) + 2 * pad));
-  const pw = onWatch ? sizes[0].w : Math.min(W, Math.max(760, Math.max(...sizes.map((z) => z.w)) + 2 * pad));
+  const sizes = S.shots.map((s) => (staged ? { w: W, h: room } : kind ? caseSize(kind, shape(s), CASES[kind].most, room - 8) : fit(s, W - 2 * pad, room - 2 * pad)));
+  const ph = kind ? sizes[0].h : Math.min(room, Math.max(560, Math.max(...sizes.map((z) => z.h)) + 2 * pad));
+  const pw = kind ? sizes[0].w : Math.min(W, Math.max(760, Math.max(...sizes.map((z) => z.w)) + 2 * pad));
   const y0 = SAFE.top + (room - ph) / 2;
   top.style.top = y0 + 'px';
   const P = { x: (1080 - pw) / 2, y: y0 + topH + gap, w: pw, h: ph };
@@ -46,7 +46,8 @@ function fitHeads(hs, size, min) {
   // Consecutive shots without a cut move together.
   const groups = [];
   for (const s of S.shots) { if (!groups.length || s.cut) groups.push({ t0: s.t0, shots: [] }); groups.at(-1).shots.push(s); groups.at(-1).t1 = s.t0 + s.dur; }
-  const device = onWatch ? wrist(panel, S.shots, { x: 0, y: 0, w: P.w, h: P.h }) : null;
+  if (kind) root.classList.add('cased');
+  const device = kind ? cased(kind, panel, S.shots, { x: 0, y: 0, ...sizes[0] }) : null;
   const scene = staged ? devices(panel, S.scene, 1080, P.h + 10) : null;
   if (scene) groups.length = 0;
   for (const g of groups) {
@@ -126,7 +127,12 @@ function fitHeads(hs, size, min) {
         // The case leans a little into each cut.
         let lean = 0;
         for (const g of groups.slice(1)) lean = Math.max(lean, Math.sin(Math.PI * clamp((t - g.t0 + LEAD) / PUSH)));
-        device.card.style.transform = `scale(${0.99 + 0.02 * clamp(t / S.body) - 0.03 * lean})`;
+        if (!device.hold) { device.card.style.transform = `scale(${0.99 + 0.02 * clamp(t / S.body) - 0.03 * lean})`; }
+        else {
+          // A tablet arrives at an angle and sways gently from one part to the next.
+          const arrive = 1 - out(t / 1.4), sway = Math.sin((t / 12) * Math.PI * 2);
+          device.hold({ turn: -16 * arrive + 5 * sway - 6 * lean, tilt: 8 * arrive + 2.5, roll: -2.5 * arrive, scale: 0.965 + 0.02 * clamp(t / S.body) - 0.05 * arrive - 0.03 * lean });
+        }
       }
       items.forEach((c) => roll(c, t, slotH + 30));
       thinks.forEach(({ s, n, arc }) => {
