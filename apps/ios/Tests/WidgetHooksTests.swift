@@ -356,7 +356,7 @@ final class WidgetHooksTests: XCTestCase {
 
   // MARK: Between games and entries
 
-  private func offer(strong: Bool = false) {
+  private func offer(strong: Bool = false, turn: String? = nil, also: Bool = false) {
     list = { key in
       var games: [JSON] = [["slug": "tic-tac-toe", "name": "Tic Tac Toe", "path": "/play/tic-tac-toe"]]
       if key != nil {
@@ -365,7 +365,12 @@ final class WidgetHooksTests: XCTestCase {
           "subtitle": strong ? "Your turn · Ranked" : "Waiting for Sam",
         ]
         if strong { match["strong"] = true }
-        games = [["slug": "_latest", "name": "Latest game", "path": "/tables"], match] + games
+        if let turn { match["turn"] = turn }
+        var more: [JSON] = []
+        if also {
+          more = [["slug": "_table_b", "name": "Go with Ann", "path": "/table/b", "strong": true]]
+        }
+        games = [["slug": "_latest", "name": "Latest game", "path": "/tables"], match] + more + games
       }
       return .json(200, ["v": 1, "games": games])
     }
@@ -444,7 +449,7 @@ final class WidgetHooksTests: XCTestCase {
     XCTAssertTrue(news.watch)
     XCTAssertEqual(asked.map(\.key), [secret])
     let found = try XCTUnwrap(news.entry)
-    XCTAssertEqual(WidgetNews<EmptyView>.lead(found), "Your turn")
+    XCTAssertEqual(WidgetCue(entry: found).words, "Your turn")
 
     // The reload after a tap trusts the list.
     offer()
@@ -482,6 +487,95 @@ final class WidgetHooksTests: XCTestCase {
     vault.write(WidgetKey.name, nil)
     news = await table.news(over: game)
     XCTAssertNil(news.entry)
+  }
+
+  func testDismissesAnEntryUntilItsNextTurn() async throws {
+    let id = "_table_k3v9x2m7qa"
+    offer(strong: true, turn: "m.1", also: true)
+    hold(secret)
+    let game = try await table.show("tic-tac-toe")
+    var news = await table.news(over: game)
+    let cue = WidgetCue(entry: try XCTUnwrap(news.entry))
+    XCTAssertEqual(cue.jump, .pick(.jump(id)))
+    XCTAssertEqual(cue.dismiss, .pick(.dismiss(id, turn: "m.1")))
+
+    await table.pick(.dismiss(id, turn: "m.1"), configured: "tic-tac-toe", shown: nil)
+    XCTAssertTrue(shelf.picks.isEmpty)
+    news = await table.news(over: game)
+    XCTAssertEqual(news.entry?.slug, "_table_b", "The next entry waiting takes its place")
+
+    // Without a turn, dismissal lasts until the entry is seen waiting no longer.
+    await table.pick(.dismiss("_table_b", turn: ""), configured: nil, shown: nil)
+    wait(301)
+    news = await table.news(over: game)
+    XCTAssertNil(news.entry)
+    XCTAssertTrue(news.watch)
+
+    offer(strong: true, turn: "m.3")
+    wait(301)
+    news = await table.news(over: game)
+    XCTAssertEqual(news.entry?.turn, "m.3")
+    XCTAssertTrue(shelf.dismissed.isEmpty)
+
+    await table.pick(.dismiss(id, turn: "m.1"), configured: nil, shown: nil)
+    XCTAssertTrue(shelf.dismissed.isEmpty, "A tap aimed at an earlier turn is dropped")
+
+    await table.pick(.dismiss(id, turn: "m.3"), configured: nil, shown: nil)
+    hold(other, session: "s2")
+    news = await table.news(over: game)
+    XCTAssertEqual(news.entry?.slug, id, "Another player's dismissals don't carry over")
+  }
+
+  func testPlacesTheCueInTheBar() async throws {
+    var cue = WidgetCue(entry: WidgetGame(slug: "_table_a", name: "Go with Ann", path: "/table/a"))
+    XCTAssertEqual(cue.words, "Go with Ann")
+    XCTAssertEqual(cue.spoken, "Go with Ann")
+    cue.entry.subtitle = "Your turn"
+    XCTAssertEqual(cue.spoken, "Your turn, Go with Ann")
+
+    let plain = try bar("plain")
+    XCTAssertEqual(cue.place(in: plain, middle: 228, between: 152), .between)
+    XCTAssertEqual(cue.place(in: plain, middle: 228, between: 96), .across)
+    XCTAssertNil(cue.place(in: plain, middle: 120, between: 44))
+
+    var s = try state("plain")
+    XCTAssertFalse(WidgetCue.yields(s.picture, in: s))
+    XCTAssertEqual(cue.place(in: Standing(s.picture, in: s, waiting: true), middle: 228, between: 152), .between)
+    s.picture.over = true
+    XCTAssertTrue(WidgetCue.yields(s.picture, in: s))
+    let ended = Standing(s.picture, in: s)
+    XCTAssertNil(cue.place(in: ended, middle: 228, between: 152))
+
+    var kept = WidgetShelf.Kept(state: s, turn: 1, got: clock)
+    var at = await table.settles(kept)
+    XCTAssertEqual(at, clock.addingTimeInterval(WidgetTable.linger))
+    kept.state = try state("plain")
+    at = await table.settles(kept)
+    XCTAssertNil(at)
+
+    let r = [40, 260, 160, 40]
+    func spare(_ more: JSON) throws -> WidgetStage {
+      try XCTUnwrap(stage(["w": 300, "h": 300, "hideBar": true, "spare": more]))
+    }
+    let quiet = try spare(["r": r])
+    XCTAssertEqual(cue.place(on: quiet, width: 300), CGRect(x: 40, y: 260, width: 160, height: 40))
+    XCTAssertNil(cue.place(on: quiet, width: 200))
+    XCTAssertNil(cue.place(on: quiet, width: 300, trouble: .offline))
+    let told = try spare(["r": r, "later": true])
+    XCTAssertNil(cue.place(on: told, width: 300))
+    for bad: Any in ["x", ["r": [1, 2]], ["r": [0, 0, 0, 9]]] {
+      let odd = try XCTUnwrap(stage(["spare": bad]))
+      XCTAssertNil(odd.spare)
+    }
+    let o: JSON = ["w": 300, "h": 300, "spots": [Any](), "hideBar": true, "spare": ["r": r, "later": true] as JSON]
+    let saved = try staged("tall", ["stage": o])
+    XCTAssertTrue(WidgetCue.yields(saved.picture, in: saved))
+    XCTAssertEqual(try JSONDecoder().decode(WidgetState.self, from: JSONEncoder().encode(saved)), saved)
+
+    cue.settled = true
+    XCTAssertEqual(cue.place(in: ended, middle: 228, between: 152), .between)
+    XCTAssertNotNil(cue.place(on: told, width: 300))
+    XCTAssertNil(cue.place(in: Standing(s.picture, in: s, trouble: .offline), middle: 228, between: 152))
   }
 
   func testTellsOfPushesOnceOverAGame() async throws {
@@ -746,6 +840,17 @@ final class WidgetHooksTests: XCTestCase {
         }
       }
     }
+    var hand = stages["hand"]!["stage"] as! JSON
+    hand["spare"] = ["r": [76, 276, 168, 36]]
+    let lent = try staged("hand", ["stage": hand])
+    let cue = WidgetCue(entry: WidgetGame(slug: "_table_a", name: "Go", path: "/table/a", subtitle: "Your turn"))
+    let lentView = ImageRenderer(
+      content: WidgetBoard(state: lent, news: cue) { _, v in v }.frame(width: 321, height: 324).background(.white))
+    let lentImage = try XCTUnwrap(lentView.uiImage)
+    if let dir = ProcessInfo.processInfo.environment["ZOLVERY_SHOTS"] {
+      try lentImage.pngData()?.write(to: URL(fileURLWithPath: "\(dir)/stage-small-hand-news.png"))
+    }
+
     var drawn = try stages.keys.map { ($0, try staged($0), WidgetTrouble?.none) }
     drawn.append(("hand-offline", try staged("hand"), .offline))
     drawn.append(("hand-stopped", try staged("hand"), .stopped))

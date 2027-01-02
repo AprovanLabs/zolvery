@@ -61,14 +61,22 @@ export function listings(tile: (of: { version: string } | StockTile) => Promise<
         path,
         subtitle,
         strong,
-      }: { table: string; name: string; path: string; subtitle?: string; strong?: boolean },
+        turn,
+      }: {
+        table: string;
+        name: string;
+        path: string;
+        subtitle?: string;
+        strong?: boolean;
+        turn?: string;
+      },
     ): Promise<WidgetListing> => ({
       slug: tableWidget(table),
       name,
       icon: await tile(g),
       path,
       ...under(subtitle),
-      ...(strong ? { strong: true as const } : {}),
+      ...(strong ? { strong: true as const, ...(turn ? { turn } : {}) } : {}),
     }),
 
     /**

@@ -191,6 +191,14 @@ struct WidgetShelf {
     nonmutating set { keep(newValue, in: heardFile) }
   }
 
+  /// Entries the player dismissed from under a game, each with the turn dismissed.
+  var dismissed: [String: String] {
+    get { load([String: String].self, dir.appendingPathComponent("dismissed.json")) ?? [:] }
+    nonmutating set {
+      keep(newValue.isEmpty ? nil : newValue, in: dir.appendingPathComponent("dismissed.json"))
+    }
+  }
+
   /// Where WidgetKit pushes for this device go.
   var push: String? {
     get { load(String.self, pushFile) }
@@ -243,6 +251,8 @@ actor WidgetTable {
   static let look: TimeInterval = 1800
   /// Seconds the reload after a tap trusts the list it has.
   static let calm: TimeInterval = 300
+  /// Seconds a game's own words keep the bar before an entry may take their place.
+  static let linger: TimeInterval = 300
 
   init(
     api: WidgetAPI = WidgetAPI(), shelf: WidgetShelf = WidgetShelf(), swaps: Bool = true,
@@ -271,6 +281,7 @@ actor WidgetTable {
     if shelf.owner == key.mark {
       shelf.games = []
       shelf.owner = nil
+      shelf.dismissed = [:]
     }
   }
 
@@ -288,6 +299,14 @@ actor WidgetTable {
       }
       let games = list.games
       shelf.games = games
+      let dismissed = shelf.dismissed
+      if !dismissed.isEmpty {
+        // Only a turn still waiting stays dismissed.
+        let left = shelf.owner == used?.mark
+          ? dismissed.filter { id, turn in games.contains { $0.slug == id && Self.waits($0, on: turn) } }
+          : [:]
+        if left != dismissed { shelf.dismissed = left }
+      }
       if let surface = api.surface { shelf.chosen = list.surface == surface }
       shelf.owner = used?.mark
       shelf.listedAt = now()
@@ -394,8 +413,27 @@ actor WidgetTable {
     shelf.settled = mark
   }
 
-  /// The entry to point out over `kept`, a game: the first the list marks `strong`.
-  /// `watch` says whether to look again later.
+  private static func waits(_ g: WidgetGame, on turn: String? = nil) -> Bool {
+    WidgetGame.isEntry(g.slug) && g.strong == true && (turn == nil || turn == (g.turn ?? ""))
+  }
+
+  /// Stops pointing out `id` until it waits on another turn. A tap aimed at an earlier
+  /// turn does nothing.
+  func dismiss(_ id: String, turn: String) {
+    guard let used = key, shelf.owner == used.mark,
+      shelf.games.contains(where: { $0.slug == id && Self.waits($0, on: turn) })
+    else { return }
+    shelf.dismissed[id] = turn
+  }
+
+  /// When the game's own words in the bar of `kept` give way to an entry.
+  func settles(_ kept: Kept) -> Date? {
+    guard WidgetCue.yields(kept.state.picture, in: kept.state) else { return nil }
+    return (kept.got ?? .distantPast).addingTimeInterval(Self.linger)
+  }
+
+  /// The entry to point out under `kept`, a game: the first the list marks `strong` that
+  /// the player hasn't dismissed. `watch` says whether to look again later.
   func news(over kept: Kept) async -> (entry: WidgetGame?, watch: Bool) {
     guard !WidgetGame.isEntry(kept.state.game.slug), let used = key else { return (nil, false) }
     let tapped = kept.state.before != nil || within(60, kept.got)
@@ -409,7 +447,8 @@ actor WidgetTable {
     guard key?.mark == used.mark, shelf.owner == used.mark else { return (nil, key != nil) }
     let games = shelf.games
     await announce(used, through: games.first { WidgetGame.isEntry($0.slug) }?.slug)
-    return (games.first { WidgetGame.isEntry($0.slug) && $0.strong == true }, true)
+    let dismissed = shelf.dismissed
+    return (games.first { Self.waits($0) && dismissed[$0.slug] != ($0.turn ?? "") }, true)
   }
 
   /// Only a request for an entry carries the push token, so a widget on a game sends one

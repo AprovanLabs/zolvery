@@ -7,8 +7,69 @@ enum WidgetPicking: Equatable {
   case close
   case page(Int)
   case choose(String)
-  /// Goes straight to an entry pointed out over a game.
+  /// Goes straight to an entry pointed out under a game.
   case jump(String)
+  /// Stops pointing out an entry for the turn given.
+  case dismiss(String, turn: String)
+}
+
+/// An entry that needs the player, pointed out in the bar under a game.
+struct WidgetCue: Equatable {
+  var entry: WidgetGame
+  var icon: Data?
+  /// Whether the game's own words in the bar have stood long enough to give way.
+  var settled = false
+
+  /// The least width that holds the icon, the words, and the button that dismisses.
+  static let least: CGFloat = 132
+  /// The least height for the same.
+  static let low: CGFloat = 28
+
+  /// The server's few words, without what follows a dot.
+  var words: String {
+    guard let s = entry.subtitle?.components(separatedBy: " · ").first, !s.isEmpty, s.count <= 16
+    else { return entry.name }
+    return s
+  }
+
+  var spoken: String { words == entry.name ? words : "\(words), \(entry.name)" }
+  var jump: WidgetTap { .pick(.jump(entry.slug)) }
+  var dismiss: WidgetTap { .pick(.dismiss(entry.slug, turn: entry.turn ?? "")) }
+
+  /// Whether the game's own words hold the middle of the bar for now.
+  static func yields(_ p: WidgetPicture, in s: WidgetState) -> Bool {
+    if let stage = p.stage, stage.hideBar == true { return stage.spare?.later == true }
+    if case .note = Standing(p, in: s).middle { return true }
+    return false
+  }
+
+  enum Place: Equatable {
+    /// Between the two sides, where the game's name stands.
+    case between
+    /// Across the whole middle of the bar, over both sides.
+    case across
+  }
+
+  /// Where this goes in a bar `width` wide, of which `middle` lies between the buttons
+  /// and `between` between the sides. Nil keeps the bar as it is.
+  func place(in bar: Standing, middle: CGFloat, between: CGFloat) -> Place? {
+    switch bar.middle {
+    case .trouble: return nil
+    case .note where !settled: return nil
+    default: break
+    }
+    if between >= Self.least { return .between }
+    return middle >= Self.least ? .across : nil
+  }
+
+  /// Where this goes over a stage shown `width` wide.
+  func place(on stage: WidgetStage, width: CGFloat, trouble: WidgetTrouble? = nil) -> CGRect? {
+    guard trouble == nil, stage.hideBar == true, let spare = stage.spare,
+      settled || spare.later != true, let f = stage.frame(spare.r, width: width),
+      f.width >= Self.least, f.height >= Self.low
+    else { return nil }
+    return f
+  }
 }
 
 /// What was chosen inside a widget. WidgetKit gives a placed widget no identity, so this
@@ -217,6 +278,9 @@ extension WidgetTable {
       guard WidgetGame.isEntry(id), listed.contains(where: { $0.slug == id }) else { return }
       p.chosen = id == (configured ?? shelf.first) ? nil : id
       p.page = nil
+    case .dismiss(let id, let turn):
+      dismiss(id, turn: turn)
+      return
     }
     shelf.picks[k] = p.chosen == nil && p.page == nil ? nil : p
   }

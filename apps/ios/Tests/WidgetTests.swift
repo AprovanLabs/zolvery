@@ -309,11 +309,13 @@ final class WidgetTests: XCTestCase {
       c.picture.status = status
       return c
     }
-    let news = WidgetGame(
-      slug: "_table_a", name: "Four in a Row with Sam", path: "/table/a", subtitle: "Your turn", strong: true)
+    let news = WidgetCue(
+      entry: WidgetGame(
+        slug: "_table_a", name: "Four in a Row with Sam", path: "/table/a", subtitle: "Your turn", strong: true))
     let views: [(String, AnyView)] = [
       ("turn", board(s)),
       ("news", AnyView(WidgetBoard(state: s, news: news) { _, v in v })),
+      ("news-scores", AnyView(WidgetBoard(state: with { $0.picture.scores = [34, 28] }, news: news) { _, v in v })),
       ("waiting", board(with { $0.before = $0.picture; $0.before?.up = 1 }, waiting: true)),
       ("note", board(with { $0.picture.note = "Check!" })),
       ("scores", board(with { $0.picture.scores = [34, 28] })),
@@ -335,12 +337,34 @@ final class WidgetTests: XCTestCase {
         try image.pngData()?.write(to: URL(fileURLWithPath: "\(dir)/widget-\(name).png"))
       }
     }
-    let large = ImageRenderer(
-      content: WidgetBoard(state: s, news: news) { _, v in v }.frame(width: 364, height: 382).background(.white))
-    large.scale = 3
-    let image = try XCTUnwrap(large.uiImage)
-    if let dir = ProcessInfo.processInfo.environment["ZOLVERY_SHOTS"] {
-      try image.pngData()?.write(to: URL(fileURLWithPath: "\(dir)/widget-news-large.png"))
+  }
+
+  /// Draws the cue under a real game at each size of the large widget.
+  @MainActor
+  func testDrawsTheCueAtEverySize() async throws {
+    guard let given = ProcessInfo.processInfo.environment["ZOLVERY_ORIGIN"], let origin = URL(string: given)
+    else { throw XCTSkip("No server") }
+    let real = WidgetTable(api: WidgetAPI(api: API(site: Site(origin: origin))), shelf: shelf)
+    let games = try await real.games()
+    let other = try XCTUnwrap(games.first { $0.slug == "four-in-a-row" } ?? games.last)
+    let path = try XCTUnwrap(other.icon)
+    let icon = await real.icons.load([path], patience: 8)[path]
+    XCTAssertNotNil(icon)
+    let cue = WidgetCue(
+      entry: WidgetGame(
+        slug: "_table_a", name: "\(other.name) with Sam", path: "/table/a", subtitle: "Your turn", strong: true),
+      icon: icon)
+    for g in games where ["chess", "reversi", "four-in-a-row"].contains(g.slug) {
+      let s = try await real.show(g.slug).state
+      for (w, h) in [(292.0, 311.0), (321, 324), (338, 354), (349, 365), (364, 382)] {
+        let r = ImageRenderer(
+          content: WidgetBoard(state: s, news: cue) { _, v in v }.frame(width: w, height: h).background(.white))
+        r.scale = 3
+        let image = try XCTUnwrap(r.uiImage)
+        if let dir = ProcessInfo.processInfo.environment["ZOLVERY_SHOTS"] {
+          try image.pngData()?.write(to: URL(fileURLWithPath: "\(dir)/cue-\(g.slug)-\(Int(w)).png"))
+        }
+      }
     }
   }
 

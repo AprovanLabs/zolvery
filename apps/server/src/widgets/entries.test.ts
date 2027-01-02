@@ -132,6 +132,15 @@ it('lists entries with their picker fields', async () => {
   const theirs = (await list('bob'))[1];
   expect(theirs.subtitle).toBe('Waiting for Ann');
   expect(theirs.strong).toBeUndefined();
+  expect([all[0].turn, theirs.turn]).toEqual([undefined, undefined]);
+  expect(all[1].turn).toBeTruthy();
+  expect((await list('ann', '3'))[1].turn).toBe(all[1].turn);
+  await t.move('ann', x);
+  await t.move('bob', x);
+  const next = (await list('ann', '3'))[1];
+  expect(next.strong).toBe(true);
+  expect(next.turn).toBeTruthy();
+  expect(next.turn).not.toBe(all[1].turn);
   expect((await a.call('/api/privacy')).body.widgets).toBe(true);
 });
 
