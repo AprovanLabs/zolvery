@@ -127,7 +127,12 @@ function fitHeads(hs, size, min) {
         // The case leans a little into each cut.
         let lean = 0;
         for (const g of groups.slice(1)) lean = Math.max(lean, Math.sin(Math.PI * clamp((t - g.t0 + LEAD) / PUSH)));
-        device.card.style.transform = `scale(${0.99 + 0.02 * clamp(t / S.body) - 0.03 * lean})`;
+        if (!device.hold) { device.card.style.transform = `scale(${0.99 + 0.02 * clamp(t / S.body) - 0.03 * lean})`; }
+        else {
+          // A tablet arrives at an angle and sways gently from one part to the next.
+          const arrive = 1 - out(t / 1.4), sway = Math.sin((t / 12) * Math.PI * 2);
+          device.hold({ turn: -16 * arrive + 5 * sway - 6 * lean, tilt: 8 * arrive + 2.5, roll: -2.5 * arrive, scale: 0.965 + 0.02 * clamp(t / S.body) - 0.05 * arrive - 0.03 * lean });
+        }
       }
       items.forEach((c) => roll(c, t, slotH + 30));
       thinks.forEach(({ s, n, arc }) => {

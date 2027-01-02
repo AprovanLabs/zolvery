@@ -21,7 +21,7 @@ export type Scene = {
   still?: Act;
   /** The screens to record it on. Both phones by default. */
   on?: PhoneName[];
-  /** Shows the catalog at the root of the iOS app's Games tab, under the tab bar. */
+  /** Shows the catalog at the root of the iOS app's Games tab, with the tab bar. */
   root?: boolean;
 };
 
@@ -88,17 +88,19 @@ export const sharedScene = (slug: string, o: any, names: string[], at: number): 
  * from one recording to the next. The film scrolls down a little and turns the featured carousel.
  */
 export function homeScene({ first, score }: { first: string[]; score: (s: Shelves) => number }): Scene {
-  const day = (games: any[]) => {
+  const day = (w: number) => (games: any[]) => {
+    // The columns the page draws at this width (apps/web/src/home/root.tsx).
+    const columns = w >= 1100 ? 3 : w > 700 ? 2 : 1;
     let best = '', top = -Infinity;
     for (let i = 0; i < 365; i++) {
-      const d = new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), v = score(arrange(games, d, [], true, { columns: 3 }));
+      const d = new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), v = score(arrange(games, d, [], true, { columns }));
       if (v > top) [best, top] = [d, v];
     }
     return best;
   };
   const home = async (p: Phone, clock = false) => {
     // A player of her own, so tables from other captures stay off the page.
-    const page = await p.player('Nora', { first, day, clock });
+    const page = await p.player('Nora', { first, day: day(p.w), clock });
     await page.goto('/');
     await page.locator('html[data-root] .spots').waitFor({ timeout: 20000 }).catch(() => { throw new Error('This build has no home page for the root of the Games tab. Run pnpm build'); });
     await page.evaluate(() => document.fonts.ready);
@@ -159,7 +161,7 @@ export function onPhone(phone: PhoneName, kind: 'film' | 'still', name: string, 
   const D: any = PHONES[phone];
   if (!D) throw new Error(`No phone named "${phone}"`);
   if (screen.root && !D.bars?.tabs) throw new Error(`${phone} has no tab bar for the root of the Games tab`);
-  const P = screen.root ? { ...D, bars: { ...D.bars, back: D.bars.tabs, root: true } } : D;
+  const P = screen.root ? { ...D, bars: { ...D.bars, back: D.bars.tabs.top, bottom: D.bars.tabs.bottom, root: true } } : D;
   const { w, h: full } = P[kind], dpr = screen.dpr ?? P[kind].dpr;
   const top = P.bars ? P.bars.status + P.bars.back : 0, bottom = P.bars?.bottom ?? 0, h = full - top - bottom;
   const pages: Page[] = [];
@@ -212,29 +214,43 @@ export function onPhone(phone: PhoneName, kind: 'film' | 'still', name: string, 
   return { p, close: async () => { for (const x of pages) await x.context().close().catch(() => {}); } };
 }
 
-/** The status bar and the back bar or tab bar of the iOS app (apps/ios/App/ZolveryApp.swift), drawn as HTML. */
-function barsHtml({ status, back, tablet, root }: any, w: number, time = '9:41') {
+const TABS = [
+  ['Games', '<rect x="1.5" y="1.5" width="9.5" height="9.5" rx="2.4"/><rect x="13" y="1.5" width="9.5" height="9.5" rx="2.4"/><rect x="1.5" y="13" width="9.5" height="9.5" rx="2.4"/><rect x="13" y="13" width="9.5" height="9.5" rx="2.4"/>'],
+  ['Your turn', '<path d="M5 3.2C5 1.9 6 1.2 7.4 1.2h9.2c1.4 0 2.4.7 2.4 2 0 3.4-3.6 6.6-5.4 8.2-.5.4-.5.8 0 1.2 1.8 1.6 5.4 4.8 5.4 8.2 0 1.3-1 2-2.4 2H7.4c-1.4 0-2.4-.7-2.4-2 0-3.4 3.6-6.6 5.4-8.2.5-.4.5-.8 0-1.2C8.6 9.8 5 6.6 5 3.2zM8 7.4l3.3 3.2v2.8c0 1.4-.3 2.4-1.2 3.3l-2.4 2.6c-.5.6-.3 1.3.5 1.3h7.6c.8 0 1-.7.5-1.3l-2.4-2.6c-.9-.9-1.2-1.9-1.2-3.3v-2.8L16 7.4z" fill-rule="evenodd"/>'],
+  ['You', '<path transform="translate(.5 .5) scale(.958)" d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 5a3.9 4.5 0 1 1 0 9 3.9 4.5 0 0 1 0-9zm0 11.2c3.3 0 5.9 1.3 7.2 3.2A10.2 10.2 0 0 1 12 22.2a10.2 10.2 0 0 1-7.2-2.8c1.3-1.9 3.9-3.2 7.2-3.2z" fill-rule="evenodd"/>'],
+];
+
+/** The status bar and the back bar or tab bar of the iOS app (apps/ios/App/ZolveryApp.swift), drawn as HTML over the whole screen. */
+function barsHtml({ status, back, bottom, tablet, root }: any, w: number, h: number, time = '9:41') {
+  const tabs = TABS.map(([name, d]) => `<span>${tablet ? '' : `<svg width="24" height="24" viewBox="0 0 24 24">${d}</svg>`}${name}</span>`).join('');
   return `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/brand.css"><script src="/k/capture/statusbar.js"></script><style>
-    .abs{position:absolute} svg{display:block;fill:#000}
+    html,body{background:transparent} .abs{position:absolute} svg{display:block;fill:#000}
+    .bar{left:0;width:100%;background:#fff}
     .back{left:14px;top:${status}px;height:${back}px;display:flex;align-items:center;gap:5px;font:400 15px Inter;color:#18181b;letter-spacing:-.2px}
-    .tabs{left:50%;top:${status}px;transform:translateX(-50%);display:flex;padding:4px;border-radius:22px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.08);font:400 16px/36px Inter;color:#191919;letter-spacing:-.3px;white-space:nowrap}
-    .tabs span{padding:0 16px;border-radius:18px} .tabs span:first-child{background:#e9e9eb;font-weight:600}
-  </style><body style="width:${w}px;height:${status + back}px;position:relative">
+    .tabs{left:50%;transform:translateX(-50%);display:flex;padding:4px;background:#fdfdfd;box-shadow:inset 0 0 0 1px #fff,0 8px 32px rgba(0,0,0,.07),0 2px 40px rgba(0,0,0,.03);color:#191919;white-space:nowrap}
+    .tabs span{display:flex;align-items:center;justify-content:center} .tabs span:first-child{background:#ebebeb;font-weight:600}
+    .top{top:${status}px;border-radius:22px;font:400 16.5px/36px Inter;letter-spacing:-.15px}
+    .top span{padding:0 16.5px;border-radius:18px}
+    .foot{bottom:21px;width:274px;height:62px;border-radius:31px;justify-content:space-between;font:500 10px/12px Inter;letter-spacing:.1px}
+    .foot span{flex-direction:column;gap:3px;width:94px;margin:0 -4px;padding-top:1px;border-radius:27px;flex:none} .foot span:first-child{margin-left:0} .foot span:last-child{margin-right:0}
+    .foot svg{fill:#191919}
+  </style><body style="width:${w}px;height:${h}px;position:relative">
+  <div class="abs bar" style="top:0;height:${status + back}px"></div><div class="abs bar" style="bottom:0;height:${bottom}px"></div>
   <script>document.write(${tablet ? `tabletBar(${w}, ${status}, '${time}')` : `statusBar(${w}, '${time}')`})</script>
-  ${root ? '<div class="abs tabs"><span>Games</span><span>Your turn</span><span>You</span></div>' : `<div class="abs back"><svg width="9" height="14" viewBox="0 0 9 14"><path d="M7.3 1.3 1.6 7l5.7 5.7" fill="none" stroke="#18181b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</div>`}`;
+  ${root ? `<div class="abs tabs ${tablet ? 'top' : 'foot'}">${tabs}</div>` : `<div class="abs back"><svg width="9" height="14" viewBox="0 0 9 14"><path d="M7.3 1.3 1.6 7l5.7 5.7" fill="none" stroke="#18181b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</div>`}`;
 }
 
 const drawn = new Map<string, string>();
 async function barsFile(P: any, dpr: number, time = '9:41') {
-  const key = `${P.still.w}-${dpr}-${time.replace(':', '')}${P.bars.root ? '-tabs' : ''}`;
+  const key = `${P.still.w}-${P.still.h}-${dpr}-${time.replace(':', '')}${P.bars.root ? '-tabs' : ''}`;
   if (drawn.has(key)) return drawn.get(key)!;
   await serve();
-  const ctx = await (await launch()).newContext({ viewport: { width: P.still.w, height: P.bars.status + P.bars.back }, deviceScaleFactor: dpr });
+  const ctx = await (await launch()).newContext({ viewport: { width: P.still.w, height: P.still.h }, deviceScaleFactor: dpr });
   const page = await ctx.newPage();
-  await page.goto(serveHtml(barsHtml(P.bars, P.still.w, time)));
+  await page.goto(serveHtml(barsHtml(P.bars, P.still.w, P.still.h, time)));
   await page.evaluate(() => document.fonts.ready);
   const file = `${dir(`${WORK}/tmp`)}/bars-${key}-${process.pid}.png`;
-  await page.screenshot({ path: file });
+  await page.screenshot({ path: file, omitBackground: true });
   await ctx.close();
   drawn.set(key, file);
   return file;
