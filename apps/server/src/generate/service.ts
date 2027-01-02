@@ -1,10 +1,15 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
+  type Actor,
+  type AssistStatus,
   type BackfillBatch,
   CALENDAR,
+  type CodeProof,
+  can,
   dayRef,
   type Effort,
+  EXAMPLE_MAX,
   type GameDetail,
   type GeneratedBatch,
   type GeneratedDay,
@@ -15,6 +20,10 @@ import {
   type GenerateStatus,
   type Generator,
   type GeneratorKind,
+  type MakerGeneration,
+  type NewMakerGeneration,
+  needsPlan,
+  PROMPT_MAX,
   type RequestableGame,
 } from 'zolvery/platform';
 import {
@@ -30,26 +39,31 @@ import {
   RulesError,
 } from 'zolvery/runtime';
 import { ARCHIVE, type Archives, daysGuard } from '../archive';
+import type { Outcome } from '../assist/credits';
 import { metered } from '../assist/metered';
 import { BadAnswer } from '../assist/prompt';
-import { MICROS, type ModelProvider, type ModelRequest } from '../assist/provider';
-import { type App, serviceKey } from '../core/app';
+import { estimate, MICROS, type ModelProvider, type ModelRequest } from '../assist/provider';
+import { PAID_AI, type PaidAi } from '../assist/service';
+import { type App, PLAYERS, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
-import { HttpError } from '../core/http';
+import { HttpError, requireCan } from '../core/http';
 import { createLedger, ledgerSql, type Wallet } from '../core/ledger';
+import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { isStoreError } from '../core/store';
 import type { Filling } from '../matches/fill';
 import { entryTableSql } from '../matches/schema';
 import { direction, INFO, type InfoRow, infoOf } from '../matches/series';
 import { MATCHES } from '../matches/service';
-import { type BatchRow, createBatches, failuresOf } from './batches';
-import { type Chargeable, type Charger, type Funding, operatorPays } from './charge';
+import { type Asked, askedOf, type BatchRow, createBatches, failuresOf } from './batches';
+import { type Chargeable, type Charger, type Funding, operatorPays, ownerPays } from './charge';
+import { communityGenerator } from './community';
 import {
   DEFAULTS,
   type GenerateConfig,
   gameProblem,
   generatorProblem,
+  makerProblem,
   requestProblem,
 } from './config';
 import { createDropped, deleteInBatches } from './dropped';
@@ -98,8 +112,13 @@ CREATE INDEX generate_days_key ON generate_days (series, key);
 export const SUPPLIED_SQL =
   'ALTER TABLE generate_days ADD COLUMN supplied INTEGER NOT NULL DEFAULT 0;';
 
-/** `supplied` of days code made on request. Like supplied days, they stay out of the schedule. */
+/** `supplied` of days code made on request. Like supplied days, they stay out of moderators' list. */
 const CODED = 2;
+/**
+ * `supplied` of days made for a maker's game. Their content went where the
+ * maker's uploads go, and only the record of the day stays here.
+ */
+const HANDED = 3;
 
 const ON_CALENDAR = `series = '${CALENDAR}'`;
 
@@ -111,7 +130,7 @@ const AHEAD: Filling = { lead: 1 };
 const hashOf = (json: string) => createHash('sha256').update(json).digest('hex').slice(0, 32);
 const REVIEW_OUTPUT = 3000;
 
-type Status = Exclude<GeneratedStatus, 'making' | 'replaced'>;
+type Status = Exclude<GeneratedStatus, 'replaced'>;
 interface Row {
   game: string;
   series: string;
@@ -150,7 +169,7 @@ export interface Generated {
 export interface Generate {
   /** The record of one day, past or future. Matches read the same content through `MATCHES.series`. */
   get(game: string, day: string): Promise<Generated | null>;
-  /** Rechecks upcoming content and fills missing days. Calls made meanwhile share the run. */
+  /** Rechecks upcoming content and works on what was asked for. Calls made meanwhile share the run. */
   run(): Promise<void>;
   /** Checks content from a reviewed batch as generated content is checked. Throws a 422. */
   check(game: GameDetail, content: unknown): Promise<Json>;
@@ -172,7 +191,7 @@ export interface Generate {
    * next free days. The caller decides who may ask.
    */
   request(requester: string | null, game: string, count: number): Promise<GenerateRequest>;
-  /** Replaces who pays for requests. */
+  /** Replaces who pays for requests for official games. */
   charge(c: Charger): void;
 }
 
@@ -184,6 +203,8 @@ class Short extends Error {}
 class Unavailable extends Error {}
 /** The day began or changed while it was being made. */
 class Taken extends Error {}
+/** The request can't go on. */
+class Over extends Error {}
 
 const parse = (c: string | null): Json | null => (c === null ? null : JSON.parse(c));
 const micros = (d: number) => Math.round(d * MICROS);
@@ -195,13 +216,16 @@ class Moved extends Error {}
 
 /** Who pays for model calls. */
 interface Purse {
-  ledger: Pick<Wallet, 'reserve' | 'settle'>;
+  ledger: Pick<Wallet, 'reserve' | 'settle'> & Partial<Pick<Wallet, 'short'>>;
   owner: string;
   ref?: string;
   /** Lets players' moves go before the checks. */
   behind?: boolean;
   most?: number;
   cost?(cpuMs: number): number;
+  /** What the first call of an instance paid with credits is expected to cost. */
+  typical?: number;
+  refusal?: NonNullable<Funding['each']>['refusal'];
 }
 
 type Span = 'day' | 'week';
@@ -218,6 +242,8 @@ interface Source {
   status: 'held' | 'stored';
   /** Most instances in one request. */
   most: number;
+  /** Failures in a row that stop a batch. */
+  failures?: number;
   open(): Session;
 }
 
@@ -239,6 +265,8 @@ interface Session {
 interface Active {
   g: Generator;
   provider: ModelProvider;
+  /** For a maker's game: the content to model on, and how new content is proven. */
+  modeled?: { example: Json; proof: Proof };
 }
 
 export async function createGenerate(
@@ -320,15 +348,6 @@ export async function createGenerate(
         ...keys.map((k) => r[k]),
       );
     });
-  /** Changes a day only while it is still waiting to be made. False when it isn't. */
-  const advance = (game: string, day: string, set: Partial<Row>) =>
-    guarded(game, async () => {
-      const r = await row(game, day);
-      if (r && r.status !== 'waiting') return false;
-      await update(game, day, set);
-      return true;
-    });
-
   const dropped = createDropped(store, 'generate', (game) =>
     deleteInBatches<string>(
       store,
@@ -359,11 +378,9 @@ export async function createGenerate(
   rule.claim({ has: claimed('stored') });
   rule.claim({ has: claimed('held'), waiting: true });
 
-  let making: string | null = null;
   const keyOf = (slug: string, day: string) => `${slug} ${day}`;
 
   const statusOf = async (r: Row): Promise<GeneratedStatus> => {
-    if (making === keyOf(r.game, r.key)) return 'making';
     if (r.status !== 'stored') return r.status;
     if ((await content.get(r.game, r.key)) !== null) return 'replaced';
     return r.stale ? 'failed' : 'stored';
@@ -425,13 +442,14 @@ export async function createGenerate(
         to,
       )
     ).map((r) => ({ day: r.day, content: JSON.parse(r.content) as Json }));
-    const near = [...(await content.list(slug, from, to)), ...made]
+    const held = (await content.held?.list(slug, from, to)) ?? [];
+    const near = [...held, ...(await content.list(slug, from, to)), ...made]
       .filter((d) => d.day !== day)
       .sort((a, b) => far(a.day) - far(b.day));
     const seen = new Set<string>();
     return near
       .filter((d) => {
-        if (span === 'day') return true;
+        if (span === 'day' && !held.length) return true;
         const k = JSON.stringify(d.content);
         return !seen.has(k) && !!seen.add(k);
       })
@@ -472,7 +490,7 @@ export async function createGenerate(
   // Model calls
 
   async function ask(
-    { ledger, owner, ref }: Purse,
+    { ledger, owner, ref, typical, refusal }: Purse,
     provider: ModelProvider,
     system: string,
     text: string,
@@ -487,8 +505,14 @@ export async function createGenerate(
       effort: o.effort,
       sample: JSON.stringify(o.sample),
     };
-    const held = await ledger.reserve(owner, provider.quote(request), undefined, ref);
-    if (held === null) throw new Short("Today's budget is used up");
+    const most = provider.quote(request);
+    const held = await ledger.reserve(owner, most, typical, ref);
+    if (held === null)
+      throw new Short(
+        refusal
+          ? refusal[(await ledger.short?.(owner, most, typical)) ?? 'all']
+          : "Today's budget is used up",
+      );
     let reply: Awaited<ReturnType<ModelProvider['complete']>>;
     try {
       reply = await metered(ledger, provider, held, request, stop.signal, closed, L.callMs);
@@ -503,7 +527,7 @@ export async function createGenerate(
 
   async function attempt(
     game: GameDetail,
-    { g, provider }: Active,
+    { g, provider, modeled }: Active,
     day: string,
     last: string | null,
     memo: Map<string, any>,
@@ -511,7 +535,9 @@ export async function createGenerate(
   ) {
     const { slug } = game;
     const name = game.manifest.name;
-    const builtIn = (await tried(() => matches.trial(game, day, undefined, purse.behind))).content;
+    const builtIn =
+      modeled?.example ??
+      (await tried(() => matches.trial(game, day, undefined, purse.behind))).content;
     const recent = await recentFor(slug, day);
     const effort = g.effort ?? DEFAULTS.effort;
     const feedback = last
@@ -548,7 +574,7 @@ export async function createGenerate(
     }
     const c = await fresh(slug, made, builtIn);
     judged(() => g.check?.(c, recent));
-    await playable(game, day, c, !!g.solve, purse.behind);
+    await playable(game, day, c, modeled?.proof ?? !!g.solve, purse.behind);
     verdict(
       await ask(purse, provider, reviewer(name, g), describe(slug, c), {
         sample: { ok: true },
@@ -609,62 +635,12 @@ export async function createGenerate(
     });
   const kept = (a: Active) => (a.g.approval || config!.approval ? 'held' : 'stored');
 
-  /** Works on one day. False when the game should wait for a later run. */
-  async function fill(game: GameDetail, a: Active, day: string): Promise<boolean> {
-    const { slug } = game;
-    const most = a.g.tries ?? DEFAULTS.tries;
-    const memo = new Map<string, any>();
-    for (;;) {
-      const r = await row(slug, day);
-      if (r && r.status !== 'waiting') return true;
-      if ((await content.get(slug, day)) !== null) return true;
-      if (!(await rule.fillable(slug, day, AHEAD))) return true;
-      const tries = (r?.tries ?? 0) + 1;
-      if (tries > most) {
-        await advance(slug, day, { status: 'failed' });
-        return true;
-      }
-      if (r && r.next > Date.now()) return true;
-      // Counted first, so a try that crashes the server still counts.
-      if (!(await advance(slug, day, { tries, model: a.provider.model, next: 0 }))) return true;
-      making = keyOf(slug, day);
-      try {
-        const c = await attempt(game, a, day, r?.error ?? null, memo);
-        await keep(game, day, c, kept(a), AHEAD, {}, (now) => now?.status === 'waiting');
-        return true;
-      } catch (e) {
-        if (closed()) return false;
-        const error = message(e);
-        if (e instanceof Taken) {
-          await advance(slug, day, { status: 'dropped', error });
-          return true;
-        }
-        if (e instanceof Short) {
-          await advance(slug, day, { tries: tries - 1, next: periodEnd('day', Date.now())! });
-          return false;
-        }
-        const over = tries >= most;
-        await advance(slug, day, {
-          status: over ? 'failed' : 'waiting',
-          error,
-          next: e instanceof BadAnswer ? 0 : Date.now() + L.retryMs,
-        });
-        console.error(
-          `Generating ${slug} for ${day} failed (try ${tries} of ${most}): ${JSON.stringify(error)}`,
-        );
-        if (!(e instanceof BadAnswer)) return false;
-      } finally {
-        making = null;
-      }
-    }
-  }
-
   const checking = new Map<string, Promise<Json | null>>();
 
   /**
    * Stored content that `game`'s version can play. Content checked against
-   * another version is tried once more. A future day that fails is made
-   * again; any other day falls back and keeps its content for a later version.
+   * another version is tried once more. A day that fails falls back and keeps
+   * its content for a later version, or until a request fills it again.
    */
   function usable(game: GameDetail, r: Row): Promise<Json | null> {
     if (r.status !== 'stored' || r.stale === game.version) return Promise.resolve(null);
@@ -696,19 +672,7 @@ export async function createGenerate(
       if (e instanceof Unavailable) throw new ExecError('busy', e.message);
       if (!(e instanceof BadAnswer)) throw e;
       const error = message(e);
-      const aside = await record(async () =>
-        !r.supplied && (await rule.fillable(r.game, r.key, AHEAD))
-          ? {
-              status: 'waiting',
-              tries: 0,
-              error,
-              content: null,
-              version: null,
-              stale: null,
-              next: 0,
-            }
-          : { stale: game.version, error },
-      );
+      const aside = await record(async () => ({ stale: game.version, error }));
       if (aside)
         console.error(`Set aside generated ${r.game} for ${r.key}: ${JSON.stringify(e.message)}`);
       return null;
@@ -751,6 +715,7 @@ export async function createGenerate(
   matches.onGame(async (slug, change) => {
     if (change !== 'dropped') return;
     await dropped.drop(slug);
+    await batches.dropAsked(slug);
     // Batches stay, so what they spent still counts.
     await store.run(
       "UPDATE generate_batches SET status = 'stopped' WHERE game = ? AND status = 'running'",
@@ -758,7 +723,7 @@ export async function createGenerate(
     );
   });
 
-  /** Rechecks upcoming days early, so one that fails can be made again in time. */
+  /** Rechecks upcoming days early, so moderators see one that fails in time. */
   async function recheck() {
     const rows = await store.all<Pick<Row, 'game' | 'key' | 'version' | 'stale'>>(
       `SELECT game, key, version, stale FROM generate_days WHERE ${ON_CALENDAR} AND key >= ? AND status = 'stored'`,
@@ -781,17 +746,19 @@ export async function createGenerate(
     held,
   });
 
+  /** Whether a request may fill a day with this record. */
   const vacant = (r: Row | undefined) =>
-    !r || r.status === 'dropped' || (r.status === 'waiting' && !r.tries);
+    !r || (r.status !== 'held' && (r.status !== 'stored' || (r.stale !== null && !r.supplied)));
 
   /** The first days of up to `most` free stretches ahead, each `span` long. */
   async function openings(slug: string, span: Span = 'day', most = 1): Promise<string[]> {
     const today = platformDay();
     const [from, to] = [addDays(today, 1), addDays(today, BUDGET.supply.ahead)];
     const taken = new Set(await rule.started(slug, from, to));
+    for (const d of (await content.held?.list(slug, from, to)) ?? []) taken.add(d.day);
     for (const r of await store.all<{ key: string }>(
       `SELECT key FROM generate_days WHERE game = ? AND ${ON_CALENDAR} AND key BETWEEN ? AND ?
-       AND status <> 'dropped' AND NOT (status = 'waiting' AND tries = 0)
+       AND (status = 'held' OR (status = 'stored' AND (stale IS NULL OR supplied <> 0)))
        UNION ALL SELECT key FROM daily_content WHERE game = ? AND ${ON_CALENDAR} AND key BETWEEN ? AND ?`,
       slug,
       from,
@@ -805,18 +772,20 @@ export async function createGenerate(
     const n = lengthOf(span);
     let day = span === 'week' ? addDays(from, (7 - weekday(from)) % 7) : from;
     for (; out.length < most && addDays(day, n - 1) <= to; day = addDays(day, n))
-      if (!daysOf(day, span).some((d) => taken.has(d) || making === keyOf(slug, d))) out.push(day);
+      if (!daysOf(day, span).some((d) => taken.has(d))) out.push(day);
     return out;
   }
+
+  /** Whether the day's author uploaded nothing for it. */
+  const unwritten = async (slug: string, day: string) =>
+    (await content.get(slug, day)) === null &&
+    !(await content.held?.list(slug, day, day))?.length &&
+    (await rule.fillable(slug, day, AHEAD));
 
   const isOpen = (slug: string, day: string, span: Span) =>
     sequential.every(
       daysOf(day, span),
-      async (d) =>
-        vacant(await row(slug, d)) &&
-        making !== keyOf(slug, d) &&
-        (await content.get(slug, d)) === null &&
-        (await rule.fillable(slug, d, AHEAD)),
+      async (d) => vacant(await row(slug, d)) && (await unwritten(slug, d)),
     );
 
   const byModel = (a: Active): Source => ({
@@ -824,13 +793,15 @@ export async function createGenerate(
     span: 'day',
     tries: a.g.tries ?? DEFAULTS.tries,
     model: a.provider.model,
-    status: kept(a),
-    most: R.modelMost,
+    ...(a.modeled
+      ? { status: 'stored', most: R.makerMost, failures: R.makerFailures }
+      : { status: kept(a), most: R.modelMost }),
     open: () => ({
       make: async (game, day, last, memo, purse) => ({
         content: await attempt(game, a, day, last, memo, purse),
       }),
-      again: (game, day, { content }) => playable(game, day, content, false),
+      again: (game, day, { content }) =>
+        playable(game, day, content, a.modeled?.proof ?? false, !!a.modeled),
       close: async () => {},
     }),
   });
@@ -964,7 +935,14 @@ export async function createGenerate(
     purse: Purse;
     more: Partial<Row>;
     still?(r: Row | undefined): boolean;
+    /** Charges each instance on its own. */
+    each?: Funding['each'];
+    /** Stores an instance elsewhere than `keep`, inside the transaction. */
+    hand?(day: string, c: Json, more: Partial<Row>): Promise<void>;
   }
+
+  /** The ref one instance of a request is charged under. */
+  const refOf = (b: BatchRow) => `generate:${b.id}:${b.made}:${b.failed}`;
 
   /** Busy pauses in a row for each request. Bounded by the requests running. */
   const waits = new Map<number, number>();
@@ -989,7 +967,7 @@ export async function createGenerate(
           next: 0,
           ...batches.failure(b, { day, error }),
         });
-        if (fails < B.failures) return true;
+        if (fails < (src.failures ?? B.failures)) return true;
         const what = b.kind ? 'failures' : 'failed days';
         await batches.stop(id, `Stopped after ${fails} ${what} in a row. ${error}`);
         return false;
@@ -1004,9 +982,14 @@ export async function createGenerate(
       }
       const tries = b.tries + 1;
       if (tries > most) return failed(b, day, b.error ?? 'The last try was cut off');
+      const ref = refOf(b);
+      const purse = plan.each ? { ...plan.purse, ref } : plan.purse;
+      const charge = async (outcome: Outcome) => {
+        if (plan.each) await batches.credit(id, await plan.each.finish(ref, outcome));
+      };
       await batches.set(id, { tries, next: 0 });
       try {
-        const got = await session.make(game, day, b.tries ? b.error : null, memo, plan.purse);
+        const got = await session.make(game, day, b.tries ? b.error : null, memo, purse);
         // The date is settled only now, so a failed day leaves no gap.
         let at = day;
         if (!(await plan.open(b, at))) {
@@ -1019,8 +1002,10 @@ export async function createGenerate(
         const going = await guarded(game.slug, async () => {
           if ((await batches.get(id))?.status !== 'running') return false;
           for (const d of daysOf(at, src.span)) {
-            if (b.kind && making === keyOf(game.slug, d))
-              throw new Taken('That day changed meanwhile');
+            if (plan.hand) {
+              await plan.hand(d, got.content, { batch: id, tries, model: src.model });
+              continue;
+            }
             await keep(
               game,
               d,
@@ -1041,10 +1026,33 @@ export async function createGenerate(
           return true;
         });
         waits.delete(id);
+        await charge('ok');
         return going && made < b.count;
       } catch (e) {
-        if (closed() || (await batches.get(id))?.status !== 'running') return false;
+        if (closed()) return false;
+        if ((await batches.get(id))?.status !== 'running') {
+          await charge('ok');
+          return false;
+        }
         const error = message(e);
+        if (plan.each && !(e instanceof BadAnswer && tries < most)) {
+          const outcome: Outcome =
+            e instanceof BadAnswer
+              ? 'failed'
+              : e instanceof Short || e instanceof Over || e instanceof Taken
+                ? 'ok'
+                : 'broken';
+          await charge(outcome);
+          // Whoever pays hears of trouble at once.
+          if (outcome === 'broken' || e instanceof Over) {
+            console.error(`Generating ${game.slug} for ${day} stopped: ${JSON.stringify(error)}`);
+            await batches.stop(
+              id,
+              e instanceof Over ? error : 'The AI service is unavailable. Try again later.',
+            );
+            return false;
+          }
+        }
         // A request moves on to the next free day.
         if (e instanceof Moved || (b.kind && e instanceof Taken && (await plan.next(b)))) {
           await batches.set(id, { tries: b.tries });
@@ -1104,28 +1112,13 @@ export async function createGenerate(
   async function work() {
     await dropped.finish();
     await recheck();
-    const games: [GameDetail, Active][] = [];
-    for (const [slug, a] of active) {
-      const game = await official(slug);
-      const bad = game ? generatorProblem(a.g, game.manifest) : 'No such official game';
-      if (bad) console.error(`Can't generate for ${slug}: ${bad}`);
-      else games.push([game!, a]);
-    }
-    const today = platformDay(Date.now());
-    const resting = new Set<string>();
-    // Nearest days first, across all games.
-    for (let i = 1; i <= L.ahead; i++)
-      for (const [game, a] of games) {
-        if (closed()) return;
-        if (i > (a.g.ahead ?? DEFAULTS.ahead) || resting.has(game.slug)) continue;
-        if (!(await fill(game, a, addDays(today, i)))) resting.add(game.slug);
-      }
     if (!config?.backfill) return;
-    // One past day at a time, so upcoming days go first again after each.
     for (const b of await batches.running()) {
       if (closed()) return;
-      const found = games.find(([g]) => g.slug === b.game);
-      if (found && (await fillPast(found[0], found[1], b.id))) {
+      const a = active.get(b.game);
+      const game = a && (await official(b.game));
+      if (!a || !game || generatorProblem(a.g, game.manifest)) continue;
+      if (await fillPast(game, a, b.id)) {
         again = true;
         return;
       }
@@ -1151,32 +1144,65 @@ export async function createGenerate(
   };
   const kick = () => void run().catch((e) => console.error(e));
 
-  // Instances requested on demand, made one at a time apart from the schedule.
+  // Instances requested on demand, made one at a time.
 
-  let charger: Charger = operatorPays(ledger);
+  let officialPays: Charger = operatorPays(ledger);
+  const paidAi = () => app.services.find(PAID_AI);
+
+  /** The owner of a maker's game, while they may pay for its puzzles. */
+  async function payerOf(game: GameDetail, requester: string | null) {
+    const ai = paidAi();
+    if (!ai || !game.ownerId || requester !== game.ownerId) return null;
+    const who = await app.services.find(PLAYERS)?.get(game.ownerId);
+    if (!who || !can(who, 'game.generate', game) || !can(who, 'game.author', game)) return null;
+    return ai.allows(who) && (await ai.adult(game.ownerId)) ? { ai, who } : null;
+  }
+
+  /** What one instance for a maker typically costs. */
+  const typicalFor = (ai: PaidAi, example: Json = '') =>
+    estimate(
+      ai.model,
+      {
+        system: '',
+        turns: [{ role: 'user', text: ' '.repeat(3000 + 3 * JSON.stringify(example).length) }],
+        maxOutput: 8000,
+      },
+      R.makerTypical,
+    );
+
+  const charger = async (r: Chargeable, game: GameDetail, example?: Json) => {
+    if (game.ownerId === null) return officialPays(r);
+    const payer = await payerOf(game, r.requester);
+    return payer && ownerPays(payer.ai, game.ownerId, typicalFor(payer.ai, example));
+  };
+
   let current: { id: number; session: Session } | null = null;
   let serving: Promise<void> | null = null;
   let serveAgain = false;
   let wake: NodeJS.Timeout | undefined;
 
-  const chargeable = (b: BatchRow): Chargeable => ({
+  const chargeable = (b: BatchRow, game: GameDetail): Chargeable => ({
     id: b.id,
     requester: b.requester,
     game: b.game,
+    owner: game.ownerId,
     kind: b.kind!,
     count: b.count,
   });
 
   /** A purse that also counts what one request spends. */
-  const purseOf = (id: number, { wallet, owner, most, cost }: Funding): Purse => {
+  const purseOf = (id: number, { wallet, owner, most, cost, each }: Funding): Purse => {
     const held = new Map<number, number>();
     return {
       owner,
+      typical: each?.typical,
+      refusal: each?.refusal,
       ref: `generate:${id}`,
       behind: true,
       most,
       cost: cost && ((ms) => cost(ms)),
       ledger: {
+        short: (who, amount, typical) => wallet.short(who, amount, typical),
         async reserve(who, amount, typical, ref) {
           const r = await wallet.reserve(who, amount, typical, ref);
           if (r !== null) held.set(r, amount);
@@ -1192,37 +1218,151 @@ export async function createGenerate(
     };
   };
 
+  /** The strictest proof the example passes, so new content must do as well. */
+  async function proofFor(game: GameDetail, day: string, example: Json): Promise<Proof> {
+    const rules = await matches.rules(game.version, true);
+    const m = await tried(() => matches.trial(game, day, example, true));
+    const passes = async (proof: CodeProof) => {
+      try {
+        await tried(() => prove(rules, game.manifest, m, { proof, thorough: true }));
+        return true;
+      } catch (e) {
+        if (e instanceof BadAnswer) return false;
+        throw e;
+      }
+    };
+    const proof: CodeProof = (await passes('win'))
+      ? 'win'
+      : (await passes('finish'))
+        ? 'finish'
+        : 'start';
+    return { proof, thorough: true };
+  }
+
+  /** Stores a maker's instance as if they had uploaded it, review included. */
+  async function hand(game: GameDetail, who: Actor, day: string, c: Json, more: Partial<Row>) {
+    if (closed()) throw new Taken('The server is stopping');
+    if (!(await isOpen(game.slug, day, 'day'))) throw new Taken('That day changed meanwhile');
+    try {
+      if (!(await content.held?.keep(who, game, day, c)) && !(await content.put(game.slug, day, c)))
+        throw new Taken('That day changed meanwhile');
+    } catch (e) {
+      throw e instanceof HttpError ? new Over(e.message) : e;
+    }
+    await update(game.slug, day, {
+      ...more,
+      status: 'dropped',
+      supplied: HANDED,
+      added: Date.now(),
+    });
+  }
+
   async function serve(b: BatchRow) {
-    const game = await official(b.game);
+    const asked = askedOf(b);
+    const game = asked ? await app.catalog.get(b.game) : await official(b.game);
+    if (asked && game?.ownerId) return serveMaker(b, game, asked);
     const src = game && sourceOf(game);
     if (!game || !src || src.kind !== b.kind) {
       await batches.stop(b.id, "This game's generator is off");
       return;
     }
-    const funding = await charger(chargeable(b));
+    const funding = await charger(chargeable(b, game), game);
     if (!funding) {
       await batches.stop(b.id, 'Nothing pays for this request');
       return;
     }
-    const plan: Plan = {
+    const only = b.day;
+    const free = (day: string) => isOpen(game.slug, day, src.span);
+    await carryOut(b, game, src, {
       how: () => AHEAD,
-      next: async () => (await openings(game.slug, src.span))[0],
-      open: (_, day) => isOpen(game.slug, day, src.span),
+      next: async () =>
+        only ? ((await free(only)) ? only : undefined) : (await openings(game.slug, src.span))[0],
+      open: (_, day) => free(day),
       purse: purseOf(b.id, funding),
       more: { supplied: src.kind === 'code' ? CODED : 0, backfill: 0 },
       still: vacant,
-    };
+    });
+  }
+
+  async function carryOut(
+    b: BatchRow,
+    game: GameDetail,
+    src: Source,
+    plan: Plan,
+    ready: () => Promise<boolean> = async () => true,
+  ) {
     const session = src.open();
     current = { id: b.id, session };
     try {
       while (await fillBatch(game, src, session, b.id, plan)) {
         if (!manual) await nap(R.pauseMs);
-        if (closed()) break;
+        if (closed() || !(await ready())) break;
       }
     } finally {
       current = null;
       await session.close();
     }
+  }
+
+  async function serveMaker(b: BatchRow, game: GameDetail, asked: Asked) {
+    const example = asked.example as Json;
+    const unpaid = 'Your plan no longer covers AI puzzles for this game';
+    if (makerProblem(game.manifest)) {
+      await batches.stop(b.id, "Puzzles can't be made for this game");
+      return;
+    }
+    const funding = await charger(chargeable(b, game), game, example);
+    const payer = funding && (await payerOf(game, b.requester));
+    if (!funding || !payer) {
+      await batches.stop(b.id, unpaid);
+      return;
+    }
+    const [first] = await openings(game.slug);
+    let proof: Proof = { proof: 'start' };
+    try {
+      if (first) proof = await proofFor(game, first, example);
+    } catch (e) {
+      if (e instanceof BadAnswer) {
+        await batches.stop(b.id, `The example can't be played. ${e.message}`);
+        return;
+      }
+      if (!(e instanceof Unavailable)) throw e;
+      await batches.stop(b.id, 'Zolvery is busy right now. Try again in a moment.');
+      return;
+    }
+    const src = byModel({
+      g: communityGenerator(game, asked.prompt, example),
+      provider: payer.ai.model,
+      modeled: { example, proof },
+    });
+    let who = payer.who;
+    await carryOut(
+      b,
+      game,
+      src,
+      {
+        how: () => AHEAD,
+        next: async () => (await openings(game.slug))[0],
+        open: (_, day) => isOpen(game.slug, day, 'day'),
+        purse: purseOf(b.id, funding),
+        more: {},
+        each: funding.each,
+        hand: (day, c, more) => hand(game, who, day, c, more),
+      },
+      async () => {
+        const now = await app.catalog.get(game.slug);
+        if (!now || (await batches.get(b.id))?.status !== 'running') return false;
+        // A new version starts over with checks of its own.
+        if (now.version !== game.version) {
+          serveAgain = true;
+          return false;
+        }
+        const still = await payerOf(now, b.requester);
+        if (!still) await batches.stop(b.id, unpaid);
+        else who = still.who;
+        return !!still;
+      },
+    );
   }
 
   async function serveAll() {
@@ -1281,8 +1421,65 @@ export async function createGenerate(
       from: span.first,
       to: span.last,
       at: b.at,
+      // Makers see credits, never what the model cost.
+      ...(b.asked ? { spent: 0, credits: b.credits } : {}),
     };
   };
+
+  /** Queues a request once it is known to fit and to be paid for. */
+  async function enqueue(
+    requester: string | null,
+    game: GameDetail,
+    src: Pick<Source, 'kind' | 'span' | 'most'>,
+    count: number,
+    o: { asked?: Asked; day?: string; clear?: () => Promise<void> } = {},
+  ): Promise<GenerateRequest> {
+    const { slug } = game;
+    if (!Number.isInteger(count) || count < 1 || count > src.most)
+      throw new HttpError(400, `Ask for 1 to ${src.most}`);
+    const room = o.day ? 1 : (await openings(slug, src.span, count)).length;
+    if (room < count)
+      throw new HttpError(
+        409,
+        room ? `There is room for only ${room} more` : 'There are no days left to fill',
+      );
+    const funding = await charger(
+      { id: null, requester, game: slug, owner: game.ownerId, kind: src.kind, count },
+      game,
+      o.asked?.example as Json | undefined,
+    );
+    if (!funding) throw new HttpError(402, 'Nothing pays for this request');
+    const each = funding.each;
+    const short = each
+      ? await funding.wallet.short(funding.owner, each.typical, each.typical)
+      : await funding.wallet.short(funding.owner, Math.max(1, funding.most ?? 0));
+    if (short)
+      throw each
+        ? new HttpError(429, each.refusal[short], 'limit')
+        : new HttpError(409, "Today's budget is used up");
+    const b = await guarded(slug, async () => {
+      await store.guard('generate:requests');
+      const going = await batches.running(true);
+      if (going.some((x) => x.game === slug))
+        throw new HttpError(409, 'Puzzles for this game are already being made');
+      const paid = going.filter((x) => x.asked);
+      if (o.asked && paid.some((x) => x.requester === requester))
+        throw new HttpError(409, 'Puzzles for another of your games are being made');
+      if (going.length >= R.waiting || (o.asked && paid.length >= R.makerWaiting))
+        throw new HttpError(429, 'Too many requests are waiting. Try again later.');
+      await o.clear?.();
+      const added = await batches.add(slug, CALENDAR, count, 0, false, {
+        kind: src.kind,
+        requester,
+        asked: o.asked,
+        day: o.day,
+      });
+      if (o.asked) await batches.trim(slug);
+      if (!manual) store.afterCommit(kickRequests);
+      return added;
+    });
+    return requestView(b);
+  }
 
   async function request(
     requester: string | null,
@@ -1293,33 +1490,115 @@ export async function createGenerate(
     if (!game) throw new HttpError(404, 'No such game');
     const src = sourceOf(game);
     if (!src) throw new HttpError(400, "Puzzles can't be generated for this game");
-    if (!Number.isInteger(count) || count < 1 || count > src.most)
-      throw new HttpError(400, `Ask for 1 to ${src.most}`);
-    const room = (await openings(slug, src.span, count)).length;
-    if (room < count)
-      throw new HttpError(
-        409,
-        room ? `There is room for only ${room} more` : 'There are no days left to fill',
-      );
-    const funding = await charger({ id: null, requester, game: slug, kind: src.kind, count });
-    if (!funding) throw new HttpError(402, 'Nothing pays for this request');
-    if (await funding.wallet.short(funding.owner, Math.max(1, funding.most ?? 0)))
-      throw new HttpError(409, "Today's budget is used up");
-    const b = await guarded(slug, async () => {
-      await store.guard('generate:requests');
-      const going = await batches.running(true);
-      if (going.some((x) => x.game === slug))
-        throw new HttpError(409, 'Puzzles for this game are already being made');
-      if (going.length >= R.waiting)
-        throw new HttpError(429, 'Too many requests are waiting. Try again later.');
-      const added = await batches.add(slug, CALENDAR, count, 0, false, {
-        kind: src.kind,
-        requester,
-      });
-      if (!manual) store.afterCommit(kickRequests);
-      return added;
+    return enqueue(requester, game, src, count);
+  }
+
+  // Makers' games
+
+  const pace = limiter(10, 60_000);
+  const fits = (c: Json | null | undefined): c is Json =>
+    c !== null && c !== undefined && JSON.stringify(c).length <= EXAMPLE_MAX;
+
+  /** The latest content the maker stored for the game. */
+  async function latest(slug: string): Promise<Json | null> {
+    const held = (await content.held?.list(slug, '', '9999-12-31')) ?? [];
+    if (held.length) return held[held.length - 1].content;
+    const r = await store.get<{ content: string }>(
+      `SELECT content FROM daily_content WHERE game = ? AND ${ON_CALENDAR} ORDER BY key DESC LIMIT 1`,
+      slug,
+    );
+    return r ? JSON.parse(r.content) : null;
+  }
+
+  /** Content of the game's own to model new puzzles on. */
+  async function exampleOf(game: GameDetail, day: string): Promise<Json | null> {
+    if (game.manifest.daily?.generated) {
+      try {
+        const own = (await tried(() => matches.trial(game, day))).content;
+        if (fits(own)) return own;
+      } catch (e) {
+        if (!(e instanceof BadAnswer)) throw refusal(e);
+      }
+    }
+    const c = await latest(game.slug);
+    return fits(c) ? c : null;
+  }
+
+  const offers = (game: GameDetail) =>
+    game.ownerId !== null && !game.hidden && !game.unlisted && !makerProblem(game.manifest);
+
+  async function standing(actor: Actor, game: GameDetail): Promise<AssistStatus> {
+    const ai = paidAi();
+    const renewsAt = periodEnd('day', Date.now())!;
+    const off = { enabled: false, spent: false, renewsAt };
+    if (!ai || !offers(game)) return off;
+    if (!ai.allows(actor)) return needsPlan(actor, 'ai.credits') ? { ...off, offer: true } : off;
+    const typical = typicalFor(ai);
+    const short = await ai.wallet.short(actor.id!, typical, typical);
+    return {
+      enabled: true,
+      spent: !!short,
+      ...(short === 'share' ? { share: true as const } : {}),
+      renewsAt,
+      credits: await ai.credits(actor.id!),
+      ...((await ai.adult(actor.id!)) ? {} : { confirm: true as const }),
+    };
+  }
+
+  async function makerStatus(actor: Actor, game: GameDetail): Promise<MakerGeneration> {
+    const ai = await standing(actor, game);
+    if (!ai.enabled)
+      return { ai, most: 0, needsExample: false, reviewed: false, prompt: '', requests: [] };
+    const rows = await batches.requestsOf(game.slug);
+    const last = rows[0] && askedOf(rows[0]);
+    return {
+      ai,
+      most: (await openings(game.slug, 'day', R.makerMost)).length,
+      needsExample: !game.manifest.daily?.generated && !last && !fits(await latest(game.slug)),
+      reviewed: !!content.held && !game.private && !can(actor, 'moderate'),
+      prompt: last?.prompt ?? '',
+      requests: await sequential.map(rows, requestView),
+    };
+  }
+
+  async function askFor(actor: Actor, game: GameDetail, o: Partial<NewMakerGeneration>) {
+    requireCan(actor, 'game.author', game);
+    const ai = paidAi();
+    if (!ai) throw new HttpError(503, "AI puzzles aren't available here");
+    if (!ai.allows(actor)) {
+      requireCan(actor, 'ai.credits', game);
+      throw new HttpError(403, 'AI puzzles need AI credits');
+    }
+    requireCan(actor, 'game.generate', game);
+    if (!(await ai.adult(actor.id!)))
+      throw new HttpError(403, 'Confirm that you are 18 or older first');
+    const bad = makerProblem(game.manifest);
+    if (bad) throw new HttpError(400, bad);
+    const { prompt = '', count } = o;
+    if (typeof prompt !== 'string') throw new HttpError(400, 'Describe what you want');
+    if (prompt.length > PROMPT_MAX)
+      throw new HttpError(400, `Use ${PROMPT_MAX} characters or fewer`);
+    pace(actor.id!);
+    const day = addDays(platformDay(), 1);
+    let example: Json | null;
+    if (o.example !== undefined && o.example !== null) {
+      example = o.example as Json;
+      if (!fits(example)) throw new HttpError(413, 'That example is too large');
+      try {
+        await playable(game, day, example, false);
+      } catch (e) {
+        throw refusal(e);
+      }
+    } else {
+      example = await exampleOf(game, day);
+      const [last] = example === null ? await batches.requestsOf(game.slug) : [];
+      if (last) example = askedOf(last)!.example as Json;
+    }
+    if (example === null) throw new HttpError(400, "Give an example of one day's content");
+    await enqueue(actor.id, game, { kind: 'model', span: 'day', most: R.makerMost }, count!, {
+      asked: { prompt: prompt.trim(), example },
     });
-    return requestView(b);
+    return makerStatus(actor, game);
   }
 
   async function requests(): Promise<GenerateRequests> {
@@ -1387,17 +1666,10 @@ export async function createGenerate(
     for (const slug of slugs) {
       const a = active.get(slug);
       const game = await app.catalog.get(slug);
-      const days = new Map(
-        await sequential.map(
-          rows.filter((r) => r.game === slug),
-          async (r) => [r.key, await view(r)],
-        ),
+      const days = await sequential.map(
+        rows.filter((r) => r.game === slug),
+        view,
       );
-      for (let i = 1; a && i <= (a.g.ahead ?? DEFAULTS.ahead); i++) {
-        const day = addDays(today, i);
-        if (!days.has(day) && (await content.get(slug, day)) === null)
-          days.set(day, { day, status: 'waiting', tries: 0, error: null, model: null });
-      }
       games.push({
         game: slug,
         name: game?.manifest.name ?? slug,
@@ -1405,7 +1677,7 @@ export async function createGenerate(
         model: a?.provider.model ?? null,
         budget: a?.g.budget ?? 0,
         spent: dollars(await ledger.used(slug)),
-        days: [...days.values()].sort((x, y) => (x.day < y.day ? -1 : 1)),
+        days,
       });
     }
     return {
@@ -1424,8 +1696,7 @@ export async function createGenerate(
   const find = async (slug: string, day: string) => {
     if (!isDay(day)) throw new HttpError(400, 'Use a day like 2026-01-31');
     const r = await row(slug, day);
-    if (!r) throw new HttpError(404, 'Nothing was generated for that day');
-    if (making === keyOf(slug, day)) throw new HttpError(409, 'That day is being generated');
+    if (!r || r.supplied === HANDED) throw new HttpError(404, 'Nothing was generated for that day');
     return r;
   };
   const ahead = async (slug: string, day: string) => rule.require(slug, day, AHEAD);
@@ -1434,7 +1705,7 @@ export async function createGenerate(
 
   const batchOf = async (id: string) => {
     const b = /^\d{1,12}$/.test(id) ? await batches.get(Number(id)) : undefined;
-    if (!b) throw new HttpError(404, 'No such batch');
+    if (!b || b.asked) throw new HttpError(404, 'No such batch');
     return b;
   };
   const roomOf = async (game: GameDetail) => {
@@ -1548,8 +1819,21 @@ export async function createGenerate(
     kickRequests,
     request,
     requests,
+    makerStatus,
+    askFor,
+    async stopFor(actor: Actor, game: GameDetail, id: string) {
+      const b = /^\d{1,12}$/.test(id) ? await batches.get(Number(id)) : undefined;
+      if (!b?.asked || b.game !== game.slug) throw new HttpError(404, 'No such request');
+      if (!(await batches.stop(b.id, 'You stopped this')))
+        throw new HttpError(409, 'That request has already ended');
+      const ai = paidAi();
+      // One under way counts its credits as it ends.
+      if (ai && b.requester && current?.id !== b.id)
+        await batches.credit(b.id, await ai.finish(b.requester, refOf(b), 'ok'));
+      return makerStatus(actor, game);
+    },
     charge(c: Charger) {
-      charger = c;
+      officialPays = c;
     },
     forget: (requester: string) => batches.forget(requester),
 
@@ -1573,7 +1857,7 @@ export async function createGenerate(
         await playable(game, day, c, false);
         await guarded(game.slug, async () => {
           const r = await row(game.slug, day);
-          if (r?.status === 'stored' || r?.status === 'held' || making === keyOf(game.slug, day))
+          if (r?.status === 'stored' || r?.status === 'held')
             throw new Taken('That day changed meanwhile');
           await keep(game, day, c, 'stored', AHEAD, {
             supplied: 1,
@@ -1617,14 +1901,7 @@ export async function createGenerate(
       if (typeof cap !== 'number' || !(cap >= 0 && cap <= config.budget))
         throw new HttpError(400, `Choose a cap from $0 to $${config.budget}`);
       const most = Math.min(micros(config.budget), Math.round(cap * 100) * (MICROS / 100));
-      await store.tx(async () => {
-        await ledger.setCap(most);
-        await store.run(
-          `UPDATE generate_days SET next = 0 WHERE ${ON_CALENDAR} AND status = 'waiting' AND key > ?`,
-          platformDay(Date.now()),
-        );
-      });
-      kick();
+      await ledger.setCap(most);
     },
 
     approve: (slug: string, day: string) => approve(slug, day),
@@ -1694,26 +1971,30 @@ export async function createGenerate(
       });
     },
 
-    /** Starts a day over with fresh tries. */
-    async retry(slug: string, day: string) {
-      await guarded(slug, async () => {
-        await find(slug, day);
-        if (!active.has(slug)) throw new HttpError(503, "This game isn't being generated");
-        await ahead(slug, day);
-        if ((await content.get(slug, day)) !== null)
-          throw new HttpError(409, 'That day has content a moderator added');
-        await update(slug, day, {
-          status: 'waiting',
-          supplied: 0,
-          tries: 0,
-          error: null,
-          content: null,
-          version: null,
-          stale: null,
-          next: 0,
-        });
+    /** Withdraws a day's content and asks for another in its place. */
+    async retry(requester: string | null, slug: string, day: string) {
+      await find(slug, day);
+      const game = await official(slug);
+      const src = game && sourceOf(game);
+      if (!game || src?.kind !== 'model')
+        throw new HttpError(503, "This game isn't being generated");
+      await ahead(slug, day);
+      if ((await content.get(slug, day)) !== null)
+        throw new HttpError(409, 'That day has content a moderator added');
+      await enqueue(requester, game, src, 1, {
+        day,
+        clear: () =>
+          update(slug, day, {
+            status: 'dropped',
+            supplied: 0,
+            tries: 0,
+            error: null,
+            content: null,
+            version: null,
+            stale: null,
+            next: 0,
+          }),
       });
-      kick();
     },
   };
 }

@@ -143,11 +143,24 @@ describe('openrouter', () => {
     expect(openRouterFrom({})).toBeNull();
     expect(openRouterFrom({ OPENROUTER_API_KEY: ' ' })).toBeNull();
     expect(openRouterFrom({ OPENROUTER_API_KEY: 'k' })).not.toBeNull();
-    expect(() => openRouterFrom({ OPENROUTER_API_KEY: 'k', ZOLVERY_AI_MODEL: 'x/y' })).toThrow();
+    expect(() =>
+      openRouterFrom({ OPENROUTER_API_KEY: 'k', ZOLVERY_AI_MODEL: 'openai/y' }),
+    ).toThrow();
     expect(
-      openRouterFrom({ OPENROUTER_API_KEY: 'k', ZOLVERY_AI_MODEL: 'x/y', ZOLVERY_AI_PRICE: '1,5' })
-        ?.best.model,
-    ).toBe('x/y');
+      openRouterFrom({
+        OPENROUTER_API_KEY: 'k',
+        ZOLVERY_AI_MODEL: 'openai/y',
+        ZOLVERY_AI_PRICE: '1,5',
+      })?.best.model,
+    ).toBe('openai/y');
+  });
+
+  it('refuses providers whose terms bar players under 18', () => {
+    const k = { OPENROUTER_API_KEY: 'k' };
+    for (const model of ['google/gemini-helium', '~google/gemini-pro', 'openrouter/auto', 'x'])
+      expect(() =>
+        openRouterFrom({ ...k, ZOLVERY_AI_MODEL: model, ZOLVERY_AI_PRICE: '1,5' }),
+      ).toThrow(/13 and up/);
   });
 
   it('pairs the best model with a cheaper one', () => {
@@ -160,7 +173,7 @@ describe('openrouter', () => {
     expect(
       openRouterFrom({ ...k, ZOLVERY_AI_STANDARD_MODEL: DEFAULT_MODEL })!.standard,
     ).toBeUndefined();
-    expect(() => openRouterFrom({ ...k, ZOLVERY_AI_STANDARD_MODEL: 'x/y' })).toThrow(
+    expect(() => openRouterFrom({ ...k, ZOLVERY_AI_STANDARD_MODEL: 'openai/y' })).toThrow(
       'STANDARD_PRICE',
     );
     expect(both.icon).toBeUndefined();
@@ -172,7 +185,7 @@ describe('openrouter', () => {
       DEFAULT_MODEL,
       'anthropic/claude-haiku-5.5',
     ]);
-    expect(() => openRouterFrom({ ...k, ZOLVERY_AI_ICON_MODEL: 'x/y' })).toThrow('ICON_PRICE');
+    expect(() => openRouterFrom({ ...k, ZOLVERY_AI_ICON_MODEL: 'openai/y' })).toThrow('ICON_PRICE');
     expect(openRouterFrom({}, 'paid')).not.toBeNull();
     expect(dollarsFrom(undefined, 'X', 50)).toBeNull();
     expect(dollarsFrom('7.5', 'X', 50)).toBe(7.5);

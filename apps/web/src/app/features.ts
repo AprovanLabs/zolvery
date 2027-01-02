@@ -304,6 +304,8 @@ export interface Slots {
   'account.profile': Record<string, never>;
   /** A section of the account page. */
   'account.section': Record<string, never>;
+  /** Another way to add upcoming content on that page. `changed` reloads the days listed. */
+  'content.add': { game: GameDetail; changed: () => void };
   /** A `Section` on the page where a game's author supplies daily content. */
   'content.more': { game: GameDetail };
   /** The days one batch of generated past days made, with ways to review them. */

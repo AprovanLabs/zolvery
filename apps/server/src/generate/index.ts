@@ -5,12 +5,13 @@ import type {
   GenerateStatus,
   Generator,
   NewGenerateRequest,
+  NewMakerGeneration,
 } from 'zolvery/platform';
 import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
-import { body } from '../core/shared';
-import { BATCHES_SQL, REQUESTS_SQL } from './batches';
+import { body, gameFor } from '../core/shared';
+import { BATCHES_SQL, MAKERS_SQL, REQUESTS_SQL } from './batches';
 import { generateConfig } from './config';
 import { droppedSql } from './dropped';
 import { loadMakers, type Makers } from './makers';
@@ -30,7 +31,7 @@ async function load(dist: string): Promise<Record<string, Generator>> {
   return (await import(url)).default;
 }
 
-/** Builds the feature. Tests pass their own generators and run the schedule themselves. */
+/** Builds the feature. Tests pass their own generators and run the work themselves. */
 export function generateFeature(
   given?: Record<string, Generator>,
   { manual = false, makers }: { manual?: boolean; makers?: Makers } = {},
@@ -45,6 +46,7 @@ export function generateFeature(
       SUPPLIED_SQL,
       droppedSql('generate'),
       REQUESTS_SQL,
+      MAKERS_SQL,
     ],
     async setup(app) {
       const { config } = app;
@@ -58,8 +60,8 @@ export function generateFeature(
       if (!manual) {
         app.onStart(gen.kickRequests);
         // In the background, so model calls never hold up the server.
-        if (settings || (await gen.pending())) app.onStart(gen.kick);
-        if (settings) app.every(BUDGET.generate.everyMs, gen.kick);
+        if (settings?.backfill || (await gen.pending())) app.onStart(gen.kick);
+        if (settings?.backfill) app.every(BUDGET.generate.everyMs, gen.kick);
       }
 
       const mod = { allow: 'moderate' as const, bodyBytes: 1024 };
@@ -124,7 +126,29 @@ export function generateFeature(
         mod,
       );
       act('drop', async ({ params }) => gen.drop(params.slug, params.day));
-      act('retry', async ({ params }) => gen.retry(params.slug, params.day));
+      act('retry', async ({ actor, params }) => gen.retry(actor.id, params.slug, params.day));
+
+      // Makers pay for puzzles for their own games with AI credits.
+      const own = '/api/games/:slug/generate';
+      const mine = async ({ actor, params }: Ctx) => {
+        const game = await gameFor(app, actor, params.slug, 'game.edit');
+        if (game.ownerId === null) throw new HttpError(404, 'No such game');
+        return game;
+      };
+      app.route(`GET ${own}`, async (ctx) => gen.makerStatus(ctx.actor, await mine(ctx)));
+      app.route(
+        `POST ${own}`,
+        async (ctx) => {
+          const game = await mine(ctx);
+          return gen.askFor(ctx.actor, game, body<NewMakerGeneration>(await ctx.body()));
+        },
+        { bodyBytes: 48 * 1024 },
+      );
+      app.route(
+        `POST ${own}/:id/stop`,
+        async (ctx) => gen.stopFor(ctx.actor, await mine(ctx), ctx.params.id),
+        { bodyBytes: 1024 },
+      );
     },
   });
 }

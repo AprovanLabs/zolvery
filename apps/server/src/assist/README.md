@@ -31,10 +31,11 @@ Setting `ZOLVERY_AI_MODEL` alone uses that one model for everything. `ZOLVERY_AI
 
 | Model                        | Cost of a new game                               | Tradeoff                                        |
 | ---------------------------- | ------------------------------------------------ | ----------------------------------------------- |
-| `google/gemini-helium`       | about $0.06                                      | Close in looks, needs repairs more often        |
 | `openai/gpt-6.1-terra`       | about $0.03, or $0.01 soon after another request | Reliable and quick, with plainer, thinner games |
 | `anthropic/claude-haiku-5.5` | about $0.01                                      | Slower and plainer                              |
 | `openai/gpt-6-luna`          | about $0.005                                     | Rougher games and more mistakes in the rules    |
+
+Only models from Anthropic and OpenAI are accepted. Players may be 13, and some providers, Google among them, bar services open to people under 18. Add a provider to `ALLOWED` in `openrouter.ts` only after checking its terms.
 
 `TUNED` in `openrouter.ts` gives some models more thought or a longer answer. OpenAI models cache the prompt on their own, so reservations for them allow for the higher price of storing it.
 
@@ -60,6 +61,7 @@ Moderators and invited makers share one budget per platform day, which starts at
 - A request starts when the balance covers its typical cost. That estimate stays on the server, and makers see only the credits they have left and what finished requests used. Beside the balance, the `plan.link` slot offers an upgrade or leads to the plan. It is charged what it cost, never past the balance or the day's limit.
 - Failures on Zolvery's side and of the provider are refunded. So are five unusable answers a day. A stopped request is charged.
 - Subscribers confirm once that they are 18 or older.
+- The `PAID_AI` service lets other features spend the same credits through the same key and model. [Generated dailies](../generate/README.md#makers-games) uses it for makers' games.
 - A separate ledger caps what all subscribers cost in a day: twice their even share of a month's credits, between $5 and $100, or `ZOLVERY_AI_PAID_BUDGET`. At most three of the four requests in progress may be paid ones.
 
 ## Requests

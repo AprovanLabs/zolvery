@@ -1,12 +1,12 @@
-// Daily content generated for official games, by a model or by code. Money is in US dollars.
+// Daily content generated on request, by a model or by code. Money is in US dollars.
 import type { Move, Random, Strength } from '../api';
 
 export type { Random };
 
-import type { AssistBudget } from './assist';
+import type { AssistBudget, AssistStatus } from './assist';
 import type { BackfillBatch } from './series';
 
-/** The most generated dailies may spend in one platform day, across all games. */
+/** The most generated dailies for official games may spend in one platform day. */
 export const GENERATE_DAILY_CAP = 10;
 
 export type Effort = 'low' | 'medium' | 'high';
@@ -48,18 +48,16 @@ export interface Quiz {
 export interface Generator<C = any> {
   /** Most dollars this game may spend per platform day. */
   budget: number;
-  /** Days ahead to keep filled. Defaults to 3. */
-  ahead?: number;
   /** Tries at one day before it falls back. Defaults to 3. */
   tries?: number;
-  /** OpenRouter model for this game, and its price as "input,output" if unknown. */
+  /** OpenRouter model for this game, from Anthropic or OpenAI, and its price as "input,output" if unknown. */
   model?: string;
   price?: string;
   /** Defaults to `medium`. */
   effort?: Effort;
   /** Most tokens one answer may use. Defaults to 6000. */
   maxOutput?: number;
-  /** Holds each day's content until a moderator approves it. */
+  /** Holds each day's content until a moderator approves it, even where that is turned off. */
   approval?: boolean;
   /** Requires the game's bot to win with the content. */
   solve?: boolean;
@@ -76,7 +74,7 @@ export interface Generator<C = any> {
 }
 
 export type GeneratedStatus =
-  /** Waiting for its first or next try. */
+  /** Left unmade by the schedule that once filled days. */
   | 'waiting'
   | 'making'
   /** Out of tries, or refused by a newer version. Players get the built-in content. */
@@ -206,6 +204,8 @@ export interface GenerateRequest extends BackfillBatch {
   from: string | null;
   to: string | null;
   at: number;
+  /** AI credits it used, when its game's owner paid. */
+  credits?: number;
 }
 
 /** `GET /api/generate/requests`. Moderators only. */
@@ -219,4 +219,35 @@ export interface GenerateRequests {
 export interface NewGenerateRequest {
   game: string;
   count: number;
+}
+
+/** Most characters of an example a maker gives for generated puzzles. */
+export const EXAMPLE_MAX = 6000;
+
+/** `GET /api/games/:slug/generate`. What a maker's own game offers for puzzles made with AI. */
+export interface MakerGeneration {
+  /** The owner's standing with AI credits. `enabled` is false when they can't ask. */
+  ai: AssistStatus;
+  /** Most puzzles one request may ask for now. 0 when no days are free. */
+  most: number;
+  /** True when the game has no content to model new puzzles on, so an example is needed. */
+  needsExample: boolean;
+  /** True when new puzzles wait for review before players get them. */
+  reviewed: boolean;
+  /** What the owner asked for last time. */
+  prompt: string;
+  /** Newest first. */
+  requests: GenerateRequest[];
+}
+
+/**
+ * `POST /api/games/:slug/generate`, which answers with `MakerGeneration`.
+ * `POST /api/games/:slug/generate/:id/stop` stops a request.
+ */
+export interface NewMakerGeneration {
+  count: number;
+  /** What the puzzles should be like. May be empty. */
+  prompt?: string;
+  /** Content of one day to model new puzzles on. Defaults to the game's own. */
+  example?: unknown;
 }

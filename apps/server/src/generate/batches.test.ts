@@ -34,7 +34,6 @@ const puzzle = defineGame({
 
 const gen = (o: Partial<Generator> = {}): Generator => ({
   budget: 1,
-  ahead: 1,
   tries: 2,
   brief: 'A riddle.',
   make: ({ day, ask }) => ask('Write one.', { sample: `riddle ${day}` }),
@@ -54,7 +53,12 @@ afterEach(async () => {
   s = undefined!;
 });
 
-const ON = { ZOLVERY_AI_FAKE: '1', ZOLVERY_GENERATE_BUDGET: '2', ZOLVERY_BACKFILL_BUDGET: '25' };
+const ON = {
+  ZOLVERY_AI_FAKE: '1',
+  ZOLVERY_GENERATE_BUDGET: '2',
+  ZOLVERY_GENERATE_APPROVAL: '0',
+  ZOLVERY_BACKFILL_BUDGET: '25',
+};
 
 async function start(g: Generator | null, env: NodeJS.ProcessEnv = ON) {
   s = await arena(
@@ -124,7 +128,7 @@ it('stays off unless it has a budget of its own', async () => {
   expect((await t.fill(1)).status).toBe(503);
 });
 
-it('fills past days after upcoming ones, from a separate budget', async () => {
+it('fills past days from a separate budget', async () => {
   const seen: string[] = [];
   const t = await start(
     gen({
@@ -151,11 +155,11 @@ it('fills past days after upcoming ones, from a separate budget', async () => {
 
   expect((await t.fill(2)).body.batch).toMatchObject({ count: 2, status: 'running' });
   await t.run();
-  expect(seen).toEqual([on(1), older(1), older(2)]);
+  expect(seen).toEqual([older(1), older(2)]);
   const st = await t.status();
   expect(st.batches[0]).toMatchObject({ made: 2, status: 'done', spent: 0.02 });
   expect(st.generate).toMatchObject({ used: 2, spent: 0.02, left: 24.98 });
-  expect((await s.as('mod')('/generate')).body).toMatchObject({ spent: 0.01 });
+  expect((await s.as('mod')('/generate')).body).toMatchObject({ spent: 0 });
 
   const m = (await s.as('ann')(`/games/riddle/archive/${older(2)}`, {})).body;
   expect(m.info).toEqual({ backfill: true });
