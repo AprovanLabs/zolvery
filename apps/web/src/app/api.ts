@@ -1,7 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { type ErrorCode, gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
+import {
+  CLIENT_HEADER,
+  clientText,
+  type ErrorCode,
+  gatewayDown,
+  OFFLINE_HEADER,
+  type Session,
+} from 'zolvery/platform';
 import { forgetOnRenew, useRenew } from './renew';
-import { gameIn, narrowed, PLATFORM, type Staff } from './shell';
+import { CLIENT, gameIn, narrowed, PLATFORM, type Staff } from './shell';
 
 export class ApiFailure extends Error {
   constructor(
@@ -158,8 +165,9 @@ const marked = new Map<string, Record<string, string>>();
 export function markRequests(path: string, headers: Record<string, string>) {
   marked.set(path, headers);
 }
+const client = CLIENT ? { [CLIENT_HEADER]: clientText(CLIENT) } : undefined;
 function headersFor(path: string, body: unknown) {
-  const base = body === undefined ? undefined : { 'content-type': 'application/json' };
+  const base = body === undefined ? client : { ...client, 'content-type': 'application/json' };
   for (const [at, more] of marked)
     if (path === at || path.startsWith(`${at}/`)) return { ...base, ...more };
   return base;

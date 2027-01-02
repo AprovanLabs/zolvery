@@ -38,11 +38,18 @@ function Overlay() {
   return who && !/^\/(embed|widget|chat)(\/|$)/.test(path) ? <Follow key={who} who={who} /> : null;
 }
 
-function Privacy({ matchmaking }: Slots['privacy.section']) {
+function Privacy({ matchmaking, matchmakingOnWeb }: Slots['privacy.section']) {
   if (!matchmaking) return null;
   return (
     <>
       <h3>Finding players</h3>
+      {matchmakingOnWeb && (
+        <p>
+          Finding players is available only on the website for now, and so are notifications that we
+          found players for you. Games it starts are ordinary tables, so you can keep playing them
+          in the app.
+        </p>
+      )}
       <p>
         When you look for players, we store the games and preferences you chose, such as the level
         you gave yourself, with your account and the time you started. We use them only to seat you

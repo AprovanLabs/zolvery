@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import {
   type Actor,
   chatPreset,
@@ -11,7 +12,7 @@ import {
 } from 'zolvery/platform';
 import { billing, defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { HttpError } from '../core/http';
+import { clientOf, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, gameFor } from '../core/shared';
 import { acceptSocket } from '../core/socket';
@@ -110,15 +111,25 @@ export default defineFeature({
         throw new HttpError(400, (e as Error).message);
       }
     };
-    const open = (actor: Actor, o: Partial<OpenTable>) =>
-      tables.open(actor, o.game, o.settings, o.casual, o.direct, o.pace, o.players, o.with);
+    const open = (actor: Actor, o: Partial<OpenTable>, req?: IncomingMessage) =>
+      tables.open(
+        actor,
+        o.game,
+        o.settings,
+        o.casual,
+        o.direct,
+        o.pace,
+        o.players,
+        o.with,
+        req && clientOf(req),
+      );
     app.route('POST /api/tables', async (ctx) => {
       // The service checks the kind of table asked for.
       ctx.require('table.open', { casual: true, unhurried: true });
       const o = body<OpenTable>(await ctx.body());
       opens(ctx.actor.id!);
       if (ctx.actor.guest) guestOpens(ctx.req);
-      return open(ctx.actor, await asked(ctx.actor, o));
+      return open(ctx.actor, await asked(ctx.actor, o), ctx.req);
     });
     app.route(
       'POST /api/tables/guest',
@@ -156,12 +167,12 @@ export default defineFeature({
         const o = body<object>(await ctx.body());
         tables.pace(ctx.actor, ctx.req);
         if (action === 'invite') invites(ctx.actor.id!);
-        return tables.act(ctx.actor, ctx.params.id, action, o);
+        return tables.act(ctx.actor, ctx.params.id, action, o, clientOf(ctx.req));
       });
     }
 
-    app.route('GET /api/tables/:id/partners', ({ actor, params }) =>
-      tables.partners(actor, params.id),
+    app.route('GET /api/tables/:id/partners', ({ actor, params, req }) =>
+      tables.partners(actor, params.id, clientOf(req)),
     );
     app.route('GET /api/table-invites', ({ actor }) => tables.invited(actor));
     app.route('POST /api/table-invites/:id/decline', async (ctx) => {

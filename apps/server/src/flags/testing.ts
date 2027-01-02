@@ -1,6 +1,6 @@
 // Switches flags while a test server runs.
 import flags, { flagsFeature } from '.';
-import { ALL, type FlagName, type Group, OFF, type Rule, some } from './contract';
+import { ALL, type FlagName, type Group, OFF, places, type Rule, some, within } from './contract';
 import type { createFlags } from './rules';
 
 export { flags };
@@ -22,6 +22,8 @@ export function switchable(start: Partial<Record<FlagName, Rule>> = {}) {
   return {
     feature,
     on: (name: FlagName) => set(name, ALL),
+    /** Turns a flag on for everyone in these places. */
+    onAt: (name: FlagName, ...platforms: string[]) => set(name, within(ALL, places(platforms)!)),
     off: (name: FlagName) => set(name, OFF),
     some: (name: FlagName, accounts: string[], groups: Group[] = []) =>
       set(name, some(accounts, groups)),

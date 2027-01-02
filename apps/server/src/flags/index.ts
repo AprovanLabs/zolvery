@@ -3,18 +3,24 @@ import { defineFeature, PLAYERS, VISIBLE_FLAGS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { body } from '../core/shared';
-import { ALL, FLAGS, FLAGS_SERVICE, type FlagInfo, type Rule } from './contract';
+import { ALL, FLAGS, FLAGS_SERVICE, type FlagInfo, places, type Rule, within } from './contract';
 import { posthogFrom } from './posthog';
 import { createFlags, FLAGS_SQL } from './rules';
 import type { FlagSource } from './source';
 
-/** Reads `ZOLVERY_FLAGS`, the flags development turns on for everyone. */
+/**
+ * Reads `ZOLVERY_FLAGS`, the flags development turns on for everyone.
+ * `zolvery-friends:web+ios` also names the places one reaches.
+ */
 export function devFlags(raw: string, names: readonly string[]): Map<string, Rule> {
   const rules = new Map<string, Rule>();
-  for (const name of raw.split(',').map((n) => n.trim())) {
-    if (!name) continue;
+  for (const entry of raw.split(',').map((n) => n.trim())) {
+    if (!entry) continue;
+    const [name, where] = entry.split(':');
     if (!names.includes(name)) throw new Error(`ZOLVERY_FLAGS names no known flag "${name}"`);
-    rules.set(name, ALL);
+    const only = where === undefined ? undefined : places(where.split('+'));
+    if (only === null) throw new Error(`ZOLVERY_FLAGS names no known platform in "${entry}"`);
+    rules.set(name, within(ALL, only));
   }
   return rules;
 }

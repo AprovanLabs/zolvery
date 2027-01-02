@@ -189,6 +189,8 @@ export interface PushMessage {
   web_push: 8030;
   /** Turns waiting on the player. Older Safari reads it inside `notification`. */
   app_badge: number;
+  /** True when the page it opens is offered only on the website, so no app should claim it. */
+  web_only?: true;
   notification: {
     title: string;
     body: string;

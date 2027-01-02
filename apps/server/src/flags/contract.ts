@@ -1,5 +1,12 @@
 // Every release flag and how the server asks about one.
-import type { Actor } from 'zolvery/platform';
+import type { IncomingMessage } from 'node:http';
+import {
+  type Actor,
+  type FlagClient,
+  type FlagReach,
+  reachText,
+  readReach,
+} from 'zolvery/platform';
 import { serviceKey } from '../core/app';
 
 export interface FlagInfo {
@@ -13,6 +20,11 @@ export interface FlagInfo {
   review: string;
   /** True sends the caller's value to the browser. */
   client: boolean;
+  /**
+   * The places it reaches unless its rule names others, such as `['web']`. Only flags that
+   * declare this can be limited by platform, and their owners ask with a client.
+   */
+  platforms?: readonly string[];
 }
 
 /** Temporary release switches. Each is read by the one feature it releases. */
@@ -56,6 +68,7 @@ export const FLAGS = {
     owner: 'zolvery',
     review: '2027-03-31',
     client: true,
+    platforms: ['web'],
   },
   'zolvery-matchmaking': {
     title: 'Finding players',
@@ -64,6 +77,7 @@ export const FLAGS = {
     owner: 'zolvery',
     review: '2027-03-31',
     client: true,
+    platforms: ['web'],
   },
 } as const satisfies Record<`zolvery-${string}`, FlagInfo>;
 export type FlagName = keyof typeof FLAGS;
@@ -80,8 +94,12 @@ export type Group = keyof typeof GROUPS;
 export const isGroup = (g: unknown): g is Group =>
   typeof g === 'string' && Object.hasOwn(GROUPS, g);
 
+/** `platforms` replaces the places the flag declares, in the form `readReach` reads. */
+type Where = { platforms?: string[] };
 export type Rule =
-  { mode: 'off' } | { mode: 'some'; accounts: string[]; groups: string[] } | { mode: 'all' };
+  | { mode: 'off' }
+  | ({ mode: 'some'; accounts: string[]; groups: string[] } & Where)
+  | ({ mode: 'all' } & Where);
 
 export const OFF: Rule = { mode: 'off' };
 export const ALL: Rule = { mode: 'all' };
@@ -93,17 +111,45 @@ export function some(accounts: Iterable<string>, groups: Iterable<string>): Rule
   return a.length || g.length ? { mode: 'some', accounts: a, groups: g } : OFF;
 }
 
+/** The places in a settled form, or null when one can't be read or none is named. */
+export function places(raw: Iterable<unknown>): string[] | null {
+  const all: FlagReach[] = [];
+  for (const v of raw) {
+    const r = readReach(v);
+    if (!r) return null;
+    all.push(r);
+  }
+  return all.length ? [...new Set(all.map(reachText))].sort() : null;
+}
+
+/** `rule` limited to these places. */
+export const within = (rule: Rule, platforms: string[] | undefined): Rule =>
+  rule.mode === 'off' || !platforms ? rule : { ...rule, platforms };
+
 export interface Subject {
   /** The account's own id, or null for visitors and guests. */
   account: string | null;
   groups: string[];
+  /** Where the request came from. Absent when asking about the account alone. */
+  client?: FlagClient;
 }
 
 /** Answers come from memory and never throw. A flag never grants what `can()` refuses. */
 export interface Flags {
-  /** The subject for an actor the server identified. */
-  subject(actor: Actor): Subject;
+  /**
+   * The subject for an actor the server identified. Give the request, or a client, for
+   * flags that declare `platforms`.
+   */
+  subject(actor: Actor, from?: IncomingMessage | FlagClient): Subject;
+  /** Whether the flag is on for the subject. A flag that declares `platforms` needs a client. */
   on(name: FlagName, subject: Subject): boolean;
+  /**
+   * Whether the flag is on for the account in any place, for work in the background and
+   * for judging other players.
+   */
+  granted(name: FlagName, subject: Subject): boolean;
+  /** Whether the flag is released on the website alone. */
+  webOnly(name: FlagName): boolean;
   /** True only while the flag is on for everyone. */
   everyone(name: FlagName): boolean;
   /** True while the flag is on for anyone. */

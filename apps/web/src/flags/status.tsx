@@ -7,6 +7,7 @@ import {
   type FlagStatus,
   type FlagsStatus,
   profilePath,
+  readReach,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
@@ -46,6 +47,15 @@ function groupName(g: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+const PLACES = { web: 'Website', ios: 'iOS', android: 'Android' };
+
+/** "ios@1.2" reads as "iOS 1.2 and later". */
+function placeName(p: string) {
+  const r = readReach(p);
+  if (!r) return p;
+  return r.from ? `${PLACES[r.platform]} ${r.from} and later` : PLACES[r.platform];
+}
+
 function Flag({ f }: { f: FlagStatus }) {
   const mode = MODES[f.mode];
   const who = [
@@ -77,6 +87,9 @@ function Flag({ f }: { f: FlagStatus }) {
       {who.length > 0 && <Pills label="On for">{who}</Pills>}
       <Specs
         of={[
+          ...(f.platforms
+            ? [{ label: 'Where', value: f.platforms.map(placeName).join(', ') }]
+            : []),
           { label: 'Owner', value: f.owner },
           {
             label: f.overdue ? 'Review was due' : 'Review by',
@@ -163,9 +176,17 @@ function Lookup({
               <code>flag_group</code> equals <code>{g}</code>
             </Detail>
           ))}
+          {flags.some((f) => f.platforms) && (
+            <Detail label="Where">
+              <code>flag_platform</code> equals <code>web</code>, <code>ios</code>,{' '}
+              <code>android</code>, or a first release such as <code>ios@1.2</code>
+            </Detail>
+          )}
           <p className="hint">
             Give each condition its own set at 100% rollout. Visitors and guests get a flag only
             when it is on for everyone.
+            {flags.some((f) => f.platforms) &&
+              ' For flags that list where they apply, add the same flag_platform condition to every set.'}
           </p>
         </div>
       </Fold>

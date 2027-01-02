@@ -4,14 +4,20 @@ import type { Duplex } from 'node:stream';
 import {
   type Action,
   type Actor,
+  CLIENT_HEADER,
   can,
   type Entitlement,
   type ErrorCode,
+  type FlagClient,
+  IOS_AGENT,
   needsPlan,
   needsTerms,
   planNeeded,
   type Resource,
+  readClient,
   TERMS_NEEDED,
+  UNKNOWN_CLIENT,
+  versionIn,
 } from 'zolvery/platform';
 import { BUDGET } from './config';
 import { fileSender } from './sender';
@@ -165,9 +171,27 @@ export type Upgrade = (
   actor: Actor,
 ) => Promise<void>;
 
+/**
+ * Where a request comes from, for release flags limited to some platforms. The iOS app's
+ * user agent outweighs what the header claims. Callers can claim anything, so this keeps
+ * features out of the apps and guards nothing secret.
+ */
+export function clientOf(req: IncomingMessage): FlagClient {
+  const said = readClient(req.headers[CLIENT_HEADER]);
+  const agent = req.headers['user-agent'] ?? '';
+  if (agent.includes(IOS_AGENT)) {
+    if (said.platform === 'other' && req.headers[CLIENT_HEADER] !== undefined) return said;
+    const version =
+      versionIn(/(?:^|\s)Zolvery\/(\S+)/.exec(agent)?.[1]) ??
+      (said.platform === 'ios' ? said.version : undefined);
+    return version ? { platform: 'ios', version } : { platform: 'ios' };
+  }
+  return /zolvery/i.test(agent) && said.platform === 'web' ? UNKNOWN_CLIENT : said;
+}
+
 export interface RouteOptions {
   /** False answers 404 before anything else is checked, as for a feature not released. */
-  shown?: (actor: Actor) => boolean;
+  shown?: (actor: Actor, req: IncomingMessage) => boolean;
   /** Checked before the handler runs. */
   allow?: Action;
   bodyBytes?: number;

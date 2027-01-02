@@ -35,6 +35,25 @@ Flags are changed in PostHog. `/moderation/settings` shows their state and gives
 
 Put one filter in each set. Sets at 0% are ignored. Visitors and guests get a flag only when it is on for everyone. Disabling or deleting a flag turns it off.
 
+## Platforms
+
+A flag that declares `platforms` in `contract.ts` reaches only those places. `zolvery-friends` and `zolvery-matchmaking` declare `['web']`. See [the decision](../../../../docs/decisions/2027-01-01-web-only-flags.md).
+
+To change where such a flag reaches, add one `flag_platform` condition to every condition set, with the same values in each. Alone in a set it means everyone in those places. Beside `flag_account` or `flag_group` it limits that set.
+
+| `flag_platform` | Reaches                                  |
+| --------------- | ---------------------------------------- |
+| `web`           | The website in an ordinary browser       |
+| `ios`           | The iOS app                              |
+| `android`       | The Android app                          |
+| `ios@1.2`       | That release of the app and later ones   |
+
+The Android app reports no release, so `android@…` reaches nobody there yet. Other flags refuse `flag_platform`, because their owners don't ask with a client.
+
+The web app sends `x-zolvery-client` with every API request. `clientIn()` in `apps/web/src/app/shell.ts` decides it and `clientOf()` in `core/http.ts` reads it. Embeds, widgets, chat, and callers that send nothing are `other` and get none of these flags. Callers can claim any client, so never rely on this to protect anything.
+
+Owners ask with the request: `flags.on(FLAG, flags.subject(actor, req))`, which fits `shown` as `(actor, req) => …`. Without a client `on` is false. Use `granted` for background work and for judging other players. `everyone` and `anyone` ignore platforms too. `webOnly` says whether the flag reaches the website alone, as the privacy policy tells. Give notifications `reaches` and `webOnly` so they follow the same limits.
+
 ## Source
 
 `source.ts` is what flags need from wherever they are managed. `posthog.ts` reads `GET /flags/definitions` at start and every minute, using `POSTHOG_SECRET_KEY`. Without that key every flag is off. The server sends PostHog nothing about players, and browsers never evaluate flags. [Voice control](../voice/README.md#monitoring) can send anonymous totals, [OpenRouter](../voice/README.md#monitoring) can send a record of each model request without its content, and [website analytics](../analytics/README.md) can send events that carry no flag id.
@@ -45,4 +64,4 @@ A flag id is `zolvery-` and 24 random hex characters, made the first time a mode
 
 ## Development and tests
 
-Development servers ignore `POSTHOG_SECRET_KEY`. `ZOLVERY_FLAGS=zolvery-billing` turns flags on for everyone there. `switchable()` in `testing.ts` sets rules in server tests.
+Development servers ignore `POSTHOG_SECRET_KEY`. `ZOLVERY_FLAGS=zolvery-billing` turns flags on for everyone there, and `zolvery-friends:web+ios` also names where one reaches. `switchable()` in `testing.ts` sets rules in server tests.

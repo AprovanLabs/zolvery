@@ -29,7 +29,7 @@ const sw = self as unknown as {
   ): void;
   addEventListener(
     type: 'notificationclick',
-    fn: (e: Extendable & { notification: { data?: { path?: string }; close(): void } }) => void,
+    fn: (e: Extendable & { notification: { data?: { path?: string; web?: boolean }; close(): void } }) => void,
   ): void;
   addEventListener(type: 'install' | 'activate', fn: (e: Extendable) => void): void;
   addEventListener(
@@ -100,7 +100,7 @@ sw.addEventListener('push', (e) => {
   );
 });
 
-async function open(path: string) {
+async function open(path: string, web: boolean) {
   const all = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
   const { client, move } = windowFor(all, path);
   if (client) {
@@ -110,9 +110,12 @@ async function open(path: string) {
       return;
     } catch {}
   }
-  await sw.clients.openWindow(alertPath(path));
+  // The Android app claims marked addresses, and this page may be the website's alone.
+  await sw.clients.openWindow(alertPath(path, !web));
 }
 sw.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(open(pathOf(e.notification.data?.path, sw.location.origin)));
+  e.waitUntil(
+    open(pathOf(e.notification.data?.path, sw.location.origin), e.notification.data?.web === true),
+  );
 });

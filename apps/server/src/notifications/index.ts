@@ -5,18 +5,23 @@ import {
   type Actor,
   APNS,
   can,
+  clientText,
   FCM,
+  type FlagClient,
   type HoldNotifications,
+  isAppPlatform,
   type NotificationState,
   notificationTag,
+  readClient,
   type SentNotifications,
   type Subscribe,
   tablePath,
   turnPath,
+  UNKNOWN_CLIENT,
 } from 'zolvery/platform';
 import { BLOCKS, defineFeature, PLAYERS, SESSIONS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { type Ctx, HttpError, requireCan } from '../core/http';
+import { type Ctx, clientOf, HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body } from '../core/shared';
@@ -49,9 +54,31 @@ interface Row extends Device {
   player: string;
   transport: string;
   failures: number;
+  /** The client that turned it on or last asked about it. Null until one says. */
+  client: string | null;
 }
 
 const DAY_S = 86_400;
+
+/** The client a device belongs to. */
+function clientAt(r: Row): FlagClient {
+  const said = readClient(r.client);
+  const app = r.transport === APNS ? 'ios' : r.transport === FCM ? 'android' : null;
+  if (app) return said.platform === app ? said : { platform: app };
+  return r.transport === 'web' ? said : UNKNOWN_CLIENT;
+}
+
+/**
+ * What to remember of a device after `now` asked about it. Chrome and the Android app share
+ * one device, so a device an app has used stays that app's.
+ */
+function learned(was: string | null | undefined, now: FlagClient): string | null {
+  const before = readClient(was);
+  if (now.platform === 'other') return was ?? null;
+  if (isAppPlatform(before.platform) && !isAppPlatform(now.platform)) return was!;
+  if (before.platform === now.platform && !now.version) return was!;
+  return clientText(now);
+}
 const small = { bodyBytes: 4096 };
 
 /** Where push services can reach the operator. Apple refuses addresses on this machine. */
@@ -110,6 +137,8 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
        DROP TABLE push_devices;
        ALTER TABLE push_devices_next RENAME TO push_devices;
        CREATE INDEX push_devices_player ON push_devices(player, created);`,
+      // Which client the device belongs to, so news of a feature reaches only where it is offered.
+      'ALTER TABLE push_devices ADD COLUMN client TEXT;',
     ],
     async setup(app) {
       const { store } = app;
@@ -341,6 +370,10 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
       async function pass(w: Word) {
         const heard = await audience(w);
         if (!heard) return;
+        const to = w.reaches
+          ? heard.to.filter((r) => w.reaches!(heard.actor, clientAt(r)))
+          : heard.to;
+        if (!to.length) return;
         const words = await w.words(heard.actor);
         if (!words || closed) return;
         if (!allows(perPlayer, w.to) || !allows(overall, 'all')) return;
@@ -351,9 +384,10 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
           tag: w.tag,
           badge: await badge(heard.actor),
           ttl: w.ttl ?? DAY_S,
+          ...(w.webOnly ? { webOnly: true as const } : {}),
         };
         if (closed) return;
-        await Promise.all(heard.to.map((r) => deliver(r, alert)));
+        await Promise.all(to.map((r) => deliver(r, alert)));
       }
 
       async function send(n: News) {
@@ -504,7 +538,18 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
         }
       };
 
-      app.route('GET /api/notifications', async (ctx) => state(await mine(ctx)));
+      app.route('GET /api/notifications', async (ctx) => {
+        const session = await mine(ctx);
+        const held = await of(session);
+        const client = held ? learned(held.client, clientOf(ctx.req)) : null;
+        if (held && client !== held.client)
+          await store.run(
+            `UPDATE push_devices SET client = ? WHERE ${same}`,
+            client,
+            ...which(held),
+          );
+        return state(session);
+      });
       /** `step.why` names the reason should the step under way refuse. */
       async function register(ctx: Ctx, step: { why: Refusal }) {
         const session = await mine(ctx);
@@ -568,7 +613,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
             hash,
           );
           await store.run(
-            'INSERT INTO push_devices (session, player, transport, endpoint, endpoint_hash, keys, created) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO push_devices (session, player, transport, endpoint, endpoint_hash, keys, created, client) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             session,
             me,
             name,
@@ -576,6 +621,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
             hash,
             d.keys,
             Date.now(),
+            learned(known?.client, clientOf(req)),
           );
           await trim(me);
         });

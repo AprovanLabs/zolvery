@@ -23,6 +23,8 @@ function Privacy() {
     widgets,
     friends,
     matchmaking,
+    friendsOnWeb,
+    matchmakingOnWeb,
     watch,
     firebase,
     emailStays,
@@ -65,6 +67,13 @@ function Privacy() {
           the website, so what this page says about your browser applies to the app too. Some things
           described here, such as making games, private games, and AI help, are available only on
           the website.
+          {friendsOnWeb && matchmakingOnWeb
+            ? ' So are friends lists and finding players, for now.'
+            : friendsOnWeb
+              ? ' So are friends lists, for now.'
+              : matchmakingOnWeb
+                ? ' So is finding players, for now.'
+                : ''}
           {analytics && ' The app never uses the website analytics described below.'}
         </p>
         <p>
@@ -413,7 +422,8 @@ function Privacy() {
           Notifications are off until you turn them on. When you do, we store what lets us send
           notifications to that device: in a browser, an address and keys from the browser, and in
           an app, a push token for that device and whether it belongs to a test version of the app.
-          We link them to your sign-in there and to when you turned them on. We use them only to
+          We link them to your sign-in there, to when you turned them on, and to whether that device
+          uses the website or the app, with the app's version when it gives one. We use them only to
           tell you about invitations{friends && ', friend requests,'} and about what happens at
           turn-based tables, such as when it's your turn
           {matchmaking && ', and when we find players for you'}.
@@ -624,6 +634,8 @@ function Privacy() {
             voice,
             voiceTotals,
             matchmaking,
+            friendsOnWeb,
+            matchmakingOnWeb,
             analytics,
           }}
         />
@@ -655,12 +667,12 @@ function Privacy() {
         <p>
           Open <Link to={APP_PAGES.delete}>your account</Link>, sign in if asked, and choose Delete
           account. This permanently removes your profile and profile picture, email, matches,
-          results, votes, likes, ratings, favorites,{friends && ' friends and friend requests,'} the
-          record of games you played, notification settings, reports, feedback, blocks, access to
-          private games, and the games you made with their reviews. A few things remain without your
-          name: results of matches you shared with other players, games others remixed from yours,
-          anonymous statistics and AI costs, and the web addresses of deleted games, which are never
-          reused.
+          results, votes, likes, ratings, favorites,{friends && ' friends and friend requests,'}
+          {matchmaking && ' any search for players,'} the record of games you played, notification
+          settings, reports, feedback, blocks, access to private games, and the games you made with
+          their reviews. A few things remain without your name: results of matches you shared with
+          other players, games others remixed from yours, anonymous statistics and AI costs, and the
+          web addresses of deleted games, which are never reused.
         </p>
         <p>
           If Amazon Cognito doesn't respond while you delete your account, your email stays there

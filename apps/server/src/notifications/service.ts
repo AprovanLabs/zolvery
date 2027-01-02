@@ -1,5 +1,5 @@
 // What other features may add to notifications. See docs/decisions/0054-turn-notifications.md.
-import type { Actor, AlertKind, Subscribe } from 'zolvery/platform';
+import type { Actor, AlertKind, FlagClient, Subscribe } from 'zolvery/platform';
 import { serviceKey } from '../core/app';
 
 /** One notification, whatever carries it. About a table, it holds nothing a spectator can't see. */
@@ -19,6 +19,8 @@ export interface Alert {
   image?: string;
   /** Seconds it stays worth delivering. */
   ttl: number;
+  /** True when the page it opens is offered only on the website. */
+  webOnly?: true;
 }
 
 /** A device as its transport knows it. */
@@ -54,6 +56,10 @@ export interface Word {
   tag: string;
   /** Seconds it stays worth delivering. A day unless given. */
   ttl?: number;
+  /** Whether the page it opens is offered to `to` on this client. Every device hears otherwise. */
+  reaches?(to: Actor, client: FlagClient): boolean;
+  /** True keeps the Android app from claiming the link. */
+  webOnly?: boolean;
   /** The words for it, or null when it no longer holds. */
   words(to: Actor): Promise<{ title: string; body: string } | null>;
 }

@@ -7,6 +7,7 @@ import {
   botName,
   botsFor,
   can,
+  type FlagClient,
   GAME_GONE,
   type GameDetail,
   isPace,
@@ -32,6 +33,7 @@ import {
   type TableSummary,
   UNHURRIED_DAYS,
   UNHURRIED_KEEP_DAYS,
+  UNKNOWN_CLIENT,
 } from 'zolvery/platform';
 import {
   dealTeams,
@@ -1050,11 +1052,11 @@ export async function createTables(app: App, now = () => Date.now()) {
     await begin(t, game, t.players);
   }
 
-  /** The friends `me` can reach now. */
-  async function friendsOf(me: string): Promise<string[]> {
+  /** The friends `me` can reach now on `client`. */
+  async function friendsOf(me: string, client: FlagClient): Promise<string[]> {
     const friends = app.services.find(FRIENDS);
     const actor = friends?.offered() ? await accounts.get(me) : null;
-    return actor ? friends!.of(actor) : [];
+    return actor ? friends!.of(actor, client) : [];
   }
 
   /**
@@ -1065,11 +1067,12 @@ export async function createTables(app: App, now = () => Date.now()) {
     t: Row,
     game: GameDetail,
     me: string,
+    client: FlagClient,
     o: { only?: string; friends?: string[] } = {},
   ): Promise<string[]> {
     const access = game.private ? app.services.find(ACCESS) : undefined;
     const host = access && (await accounts.get(me));
-    const friends = new Set(o.friends ?? (await friendsOf(me)));
+    const friends = new Set(o.friends ?? (await friendsOf(me, client)));
     const played = await matches.partners(me);
     const ids = [
       ...new Set([...(access ? await access.players(game.slug) : []), ...played, ...friends]),
@@ -1114,7 +1117,14 @@ export async function createTables(app: App, now = () => Date.now()) {
     if (!takesGuests(t)) throw new HttpError(403, 'This table needs an account now');
   }
 
-  async function act(t: Row, game: GameDetail, actor: Actor, action: TableAction, o: any) {
+  async function act(
+    t: Row,
+    game: GameDetail,
+    actor: Actor,
+    action: TableAction,
+    o: any,
+    client: FlagClient,
+  ) {
     const me = actor.id!;
     const mine = t.players.find((p) => p.id === me);
     if (action === 'join') {
@@ -1272,7 +1282,10 @@ export async function createTables(app: App, now = () => Date.now()) {
         requireCan(actor, 'table.invite', game);
         if (freeAt(t, game) <= 0) throw new HttpError(409, 'This table is full');
         const who = o.player;
-        if (typeof who !== 'string' || !(await partnersOf(t, game, me, { only: who })).length)
+        if (
+          typeof who !== 'string' ||
+          !(await partnersOf(t, game, me, client, { only: who })).length
+        )
           throw new HttpError(404, "You can't invite that player");
         if ((await invites.sent(t.id)).has(who)) return;
         const crowded = () =>
@@ -1721,6 +1734,7 @@ export async function createTables(app: App, now = () => Date.now()) {
     o: object,
     then: (t: Row, game: GameDetail) => Promise<T>,
     still?: (t: Row, game: GameDetail) => Promise<boolean>,
+    client: FlagClient = UNKNOWN_CLIENT,
   ) {
     return serial(id, async () => {
       if (!actor.id) throw new HttpError(401, 'Sign in first');
@@ -1738,7 +1752,7 @@ export async function createTables(app: App, now = () => Date.now()) {
           try {
             const t = await admit(await need(id), actor.id);
             if (still && !(await still(t, game))) return null;
-            await act(t, game, actor, action, o);
+            await act(t, game, actor, action, o, client);
             break;
           } catch (e) {
             // `change` is the first write of an action, so deciding again is safe.
@@ -1779,6 +1793,7 @@ export async function createTables(app: App, now = () => Date.now()) {
       pace?: unknown,
       players?: unknown,
       meant?: unknown,
+      client: FlagClient = UNKNOWN_CLIENT,
     ): Promise<Table> {
       const game = await gameFor(app, actor, slug, actor.guest ? 'game.view' : 'table.open');
       if (actor.guest) {
@@ -1807,7 +1822,7 @@ export async function createTables(app: App, now = () => Date.now()) {
           typeof meant === 'string' &&
           /^[\w-]+$/.test(meant) &&
           !actor.guest &&
-          app.services.find(FRIENDS)?.offered()
+          app.services.find(FRIENDS)?.on(actor, client)
             ? meant
             : null;
         const free =
@@ -1941,8 +1956,8 @@ export async function createTables(app: App, now = () => Date.now()) {
 
     pace,
 
-    act: (actor: Actor, id: string, action: TableAction, o: object) =>
-      perform(actor, id, action, o, (t, game) => look(t, game, actor.id)),
+    act: (actor: Actor, id: string, action: TableAction, o: object, client?: FlagClient) =>
+      perform(actor, id, action, o, (t, game) => look(t, game, actor.id), undefined, client),
 
     /** Throws unless a new guest could sit down now. */
     async expectsGuest(actor: Actor, id: string) {
@@ -1954,14 +1969,18 @@ export async function createTables(app: App, now = () => Date.now()) {
       open(t, game);
     },
 
-    async partners(actor: Actor, id: string): Promise<Partner[]> {
+    async partners(
+      actor: Actor,
+      id: string,
+      client: FlagClient = UNKNOWN_CLIENT,
+    ): Promise<Partner[]> {
       const game = await gameFor(app, actor, (await need(id)).game);
       const t = await admit(await need(id), actor.id);
       if (!actor.id || !t.players.some((p) => p.id === actor.id))
         throw new HttpError(403, "You're not at this table");
       if (actor.guest || t.matched) return [];
-      const friends = await friendsOf(actor.id);
-      const ids = await partnersOf(t, game, actor.id, { friends });
+      const friends = await friendsOf(actor.id, client);
+      const ids = await partnersOf(t, game, actor.id, client, { friends });
       const sent = await invites.sent(id);
       const name = await namer(app, ids);
       return ids.map((p) => ({
