@@ -41,6 +41,7 @@ import { host as around } from './host';
 import { locatable } from './locate';
 import { Sideways } from './orientation';
 import { contrast, hurry, prefer, preferred, speed } from './prefer';
+import { pacing, timedMoves } from './progress';
 import { watchRoom } from './room';
 import { soundFor, soundOn, watchSound } from './sound';
 import { tiltFor } from './tilt';
@@ -140,6 +141,7 @@ export function GameFrame({
       if (!live) return;
       setReady(true);
       match?.sounds.load();
+      if (match && !debug) pacing()?.shown();
     };
 
     /** Everything that ties the frame to one match. */
@@ -167,7 +169,7 @@ export function GameFrame({
         (what) => frame?.reveal(tiltNotice(what)),
         (answer) => setAsking(answer && { answer }),
       );
-      const moves = bridgeFor(host);
+      const moves = debug ? bridgeFor(host) : timedMoves(bridgeFor(host));
       const sounds = soundFor();
       const bridge = roomBridge(
         tiltBridge(

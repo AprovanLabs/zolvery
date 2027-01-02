@@ -33,7 +33,8 @@ export default defineFeature({
     app.route('GET /api/session', ({ actor, req }): Session => {
       const on = app.services.find(VISIBLE_FLAGS)?.(actor, req) ?? [];
       const providers = app.services.find(OFFERED_PROVIDERS)?.(req) ?? [];
-      const analytics = app.services.find(WEB_ANALYTICS)?.config;
+      const offered = app.services.find(WEB_ANALYTICS);
+      const analytics = offered?.now?.() ?? offered?.config;
       return {
         actor,
         day: platformDay(),

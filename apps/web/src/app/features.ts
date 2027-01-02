@@ -299,6 +299,10 @@ export interface Slots {
     matchmakingOnWeb?: boolean;
     /** How visitors come to take part in website analytics, while it is offered. */
     analytics?: AnalyticsConsent;
+    /** True while the server sends totals of its work to PostHog. */
+    telemetry?: boolean;
+    /** True when browsers taking part in website analytics send such totals too. */
+    webTelemetry?: boolean;
   };
   /** Controls at the top of the Profile section on the account page. */
   'account.profile': Record<string, never>;
@@ -421,6 +425,8 @@ export interface ModerationPart {
 
 /** Hears about one match on the game page, embeds included. */
 export interface MatchWatch {
+  /** Opening the match began, after any wait while a newcomer reads the rules. */
+  begin?(): void;
   /** The match opened. Returns a function called when it closes. */
   open?(host: MatchHost): (() => void) | undefined;
   /** The rules or the view failed. */

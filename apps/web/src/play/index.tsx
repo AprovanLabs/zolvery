@@ -139,6 +139,7 @@ function useTable(
     };
     const begin = () => {
       setComing(true);
+      for (const w of seen) w.begin?.();
       return source.open(game, { ...setup, fresh, query, onError: fail }).then(
         (o) => {
           if (!live) return o.host.close();

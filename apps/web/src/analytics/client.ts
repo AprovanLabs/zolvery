@@ -15,11 +15,14 @@ import { onMove } from '../app/router';
 import { erase } from './consent';
 import { gate } from './gate';
 import { BLOCKED, maskAttribute, maskText, stars } from './mask';
+import { measure, type Play, type Source } from './measure';
 import { cleanUrl, type Known, pageOf } from './scrub';
 
 export interface Client {
   track(event: string, props: Record<string, unknown>): void;
   fail(error: unknown, props?: Record<string, unknown>): void;
+  /** Measures a part of one match, in visits chosen for telemetry. */
+  play(p: Play): void;
   /** Says whether the visitor is signed in. Signing out starts a new anonymous visitor. */
   visitor(signedIn: boolean, left: boolean): void;
   stop(): void;
@@ -37,6 +40,7 @@ export function start(
   config: WebAnalytics,
   games: Map<string, boolean>,
   learn: (path: string, data: unknown) => void,
+  returning = false,
 ): Client {
   if (made) {
     made.resume();
@@ -53,6 +57,10 @@ export function start(
     topic: (id) => !!topicOf(id),
   };
   const build = document.querySelector('meta[name="zolvery-build"]')?.getAttribute('content');
+
+  const measured = config.telemetry
+    ? measure({ ...config, telemetry: config.telemetry }, known, build, { returning })
+    : null;
 
   posthog.init(config.token, {
     api_host: config.host,
@@ -123,14 +131,16 @@ export function start(
       captureCanvas: { recordCanvas: false },
       maskCapturedNetworkRequestFn: (r) => ({ ...r, name: cleanUrl(r.name, known) }),
     },
-    before_send: (e) =>
-      e && live
-        ? gate(e, known, {
-            app: 'zolvery-web',
-            signed_in: signedIn,
-            ...(build ? { build } : {}),
-          })
-        : null,
+    before_send: (e) => {
+      if (!e || !live) return null;
+      const out = gate(e, known, {
+        app: 'zolvery-web',
+        signed_in: signedIn,
+        ...(build ? { build } : {}),
+      });
+      if (out?.event === '$exception' && !out.properties.source) measured?.fail('script');
+      return out;
+    },
   });
   if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing({ captureEventName: false });
 
@@ -145,6 +155,7 @@ export function start(
   const arrive = (path: string) => {
     if (!live || at !== path) return;
     posthog.capture('$pageview');
+    measured?.page(path);
     // After the page has drawn, so the first picture is of this page.
     if (pageOf(path, known).record) timer = setTimeout(() => record(true), 100);
   };
@@ -182,13 +193,18 @@ export function start(
 
   made = {
     track: (event, props) => void posthog.capture(event, props),
-    fail: (error, props) => void posthog.captureException(error, props),
+    fail(error, props) {
+      posthog.captureException(error, props);
+      measured?.fail((props?.source as Source) ?? 'script');
+    },
+    play: (p) => measured?.play(p),
     visitor(now, left) {
       signedIn = now;
       if (left && live) posthog.reset(true);
     },
     stop() {
       live = false;
+      measured?.stop();
       at = '';
       clearTimeout(timer);
       record(false);
@@ -203,6 +219,7 @@ export function start(
       posthog.reset(true);
       posthog.opt_in_capturing({ captureEventName: false });
       live = true;
+      measured?.resume();
       moved();
     },
   };

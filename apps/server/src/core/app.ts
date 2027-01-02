@@ -11,6 +11,7 @@ import {
   type WebAnalytics,
 } from 'zolvery/platform';
 import { ExecError, RulesError } from 'zolvery/runtime';
+import { SILENT, type Telemetry } from 'zolvery/telemetry';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
 import { builtCatalog, type Catalog } from './catalog';
 import { BUDGET, type Config } from './config';
@@ -33,6 +34,7 @@ import {
   type Upgrade,
 } from './http';
 import { clientKey, gauge, limiter, slotsPerKey, tooMany } from './limit';
+import type { Fault, Observed, Observer } from './observe';
 import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking, Screening } from './ranking';
@@ -281,9 +283,17 @@ export const OFFERED_PROVIDERS =
   serviceKey<(req: IncomingMessage) => SignInProvider[]>('offered-providers');
 
 /** Website analytics and the outside origins browsers reach for it, offered by the analytics feature. */
-export const WEB_ANALYTICS = serviceKey<{ config: WebAnalytics; connect: string[] }>(
-  'web-analytics',
-);
+export const WEB_ANALYTICS = serviceKey<{
+  config: WebAnalytics;
+  connect: string[];
+  /** The settings as they stand now, when they change while the server runs. */
+  now?: () => WebAnalytics;
+}>('web-analytics');
+
+/** Measurements any feature may take, offered by the telemetry feature. */
+export const TELEMETRY = serviceKey<Telemetry>('telemetry');
+/** Telemetry, or a stand-in that measures nothing. Look this up at request time or in `onStart`. */
+export const telemetry = (app: App): Telemetry => app.services.find(TELEMETRY) ?? SILENT;
 
 /** Paid plans, offered by the billing feature. Ask `can()` about an actor's entitlements. */
 export interface Billing {
@@ -348,6 +358,8 @@ export interface App {
   catalog: Catalog;
   issuer: Issuer | null;
   identify: Identify;
+  /** Hears about requests, jobs, and rules runs. Set by a feature during setup. */
+  observer: Observer | null;
   /** The client's address, seen through `TRUSTED_PROXIES`. Works for routes and upgrades. */
   clientIp(req: IncomingMessage): string;
   /**
@@ -403,15 +415,24 @@ export function order(features: Feature[]): Feature[] {
   return [...done];
 }
 
-function toReply(e: unknown): Reply {
+/** Why handling failed, or null for a refusal the handler meant. */
+function faultOf(e: unknown): Fault | null {
+  if (e instanceof HttpError) return null;
+  if (e instanceof StorageError || isStoreError(e, 'conflict', 'unavailable')) return 'storage';
+  if (e instanceof ExecError && e.kind === 'busy') return 'busy';
+  if (e instanceof RulesError || e instanceof ExecError) return 'rules';
+  return 'unexpected';
+}
+
+function toReply(e: unknown, fault = faultOf(e)): Reply {
   if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
-  if (e instanceof StorageError || isStoreError(e, 'conflict', 'unavailable')) {
+  if (fault === 'storage') {
     console.error(e);
     return json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503);
   }
-  if (e instanceof ExecError && e.kind === 'busy')
+  if (fault === 'busy')
     return json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503);
-  if (e instanceof RulesError || e instanceof ExecError) return json({ error: e.message }, 422);
+  if (fault === 'rules') return json({ error: (e as Error).message }, 422);
   console.error(e);
   return json({ error: 'Something went wrong' }, 500);
 }
@@ -448,6 +469,9 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   // Before any feature opens the journal, so that it shares the mirror.
   const data = over.store ? null : await openData(config.dataDir, placement, scopesOf(ordered));
   const closeStore = () => (data ? data.close() : app.store.close());
+  /** The feature being set up or started. */
+  let owner = 'core';
+  const owners = new Map<() => void | Promise<void>, string>();
 
   const app: App = {
     config,
@@ -458,12 +482,15 @@ export async function createApp(config: Config, features: Feature[], over: Overr
         (() => {
           throw new Error('No rules worker configured');
         }),
+      BUDGET.rules,
+      () => app.observer?.rules,
     ),
     services: createServices(),
     rankings: new Map(),
     catalog,
     issuer: config.dev ? fakeIssuer() : null,
     identify: () => GUEST,
+    observer: null,
     clientIp: (req) => clientIp(req, config.trusted),
     clientLimit(max, windowMs) {
       if (!limited) return () => {};
@@ -479,18 +506,22 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       const key = spec.replace(/:\w+/g, ':');
       if (seen.has(key)) throw new Error(`Duplicate route ${spec}`);
       seen.add(key);
-      routes.push(compileRoute(spec, handler, options));
+      routes.push(compileRoute(spec, handler, options, owner));
     },
     dress: (fn) => void dresses.push(fn),
     upgrade: (path, handler) => void upgrades.set(path, handler),
-    onStart: (fn) => void starters.push(fn),
+    onStart(fn) {
+      starters.push(fn);
+      owners.set(fn, owner);
+    },
     every(ms, fn) {
       let running = false;
+      const feature = owner;
       const timer = setInterval(async () => {
         if (running) return;
         running = true;
         try {
-          await fn();
+          await (app.observer ? app.observer.job(feature, fn) : fn());
         } catch (e) {
           console.error(e);
         } finally {
@@ -505,9 +536,14 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   try {
     for (const f of ordered) {
       if (f.migrations) await app.store.migrate(f.name, f.migrations);
+      owner = f.name;
       await f.setup(app);
     }
-    for (const fn of starters) await fn();
+    for (const fn of starters) {
+      owner = owners.get(fn) ?? 'core';
+      await fn();
+    }
+    owner = 'core';
   } catch (e) {
     await data?.close().catch(() => {});
     throw e;
@@ -575,7 +611,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     throw new HttpError(404, 'Not found');
   }
 
-  async function handle(req: IncomingMessage, res: ServerResponse) {
+  async function handle(req: IncomingMessage, res: ServerResponse, seen?: Observed) {
     const url = URL.parse(req.url ?? '/', config.origin);
     if (!url) throw new HttpError(400, 'Bad address');
     const path = url.pathname;
@@ -597,10 +633,17 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (r.method !== method) continue;
       const m = r.pattern.exec(path);
       if (!m) continue;
-      if (method !== 'GET' && !sameOrigin(req))
-        throw new HttpError(403, 'Cross-site request refused');
-      const actor: Actor = await billing(app).entitle(await app.identify(req, res));
-      const out = await answer(r, m, url, req, res, actor);
+      const work = async () => {
+        if (method !== 'GET' && !sameOrigin(req))
+          throw new HttpError(403, 'Cross-site request refused');
+        const actor: Actor = await billing(app).entitle(await app.identify(req, res));
+        if (seen) seen.actor = actor;
+        return answer(r, m, url, req, res, actor);
+      };
+      if (seen) seen.route = r;
+      const out = await (seen && app.observer
+        ? app.observer.request(seen as Observed & { route: Route }, work)
+        : work());
       if (res.headersSent || res.writableEnded) return;
       return send(res, out instanceof Reply ? out : json(out));
     }
@@ -623,9 +666,18 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     inFlight++;
     // The slot is held until the work is done and the response has left.
     const sent = new Promise((r) => res.once('finish', r).once('close', r));
-    return handle(req, res)
-      .catch((e) => (res.headersSent ? res.destroy() : send(res, toReply(e))))
+    const watch = req.url === '/health' ? null : app.observer;
+    const seen: Observed | undefined = watch
+      ? { req, route: null, actor: null, fault: null, since: performance.now() }
+      : undefined;
+    return handle(req, res, seen)
+      .catch((e) => {
+        const fault = faultOf(e);
+        if (seen) seen.fault = fault;
+        return res.headersSent ? res.destroy() : send(res, toReply(e, fault));
+      })
       .then(() => {
+        if (watch && seen) watch.end(seen, res.headersSent ? res.statusCode : 500);
         // Only now, since handling a request may take longer than this.
         if (!res.writableFinished && !res.destroyed) {
           res.setTimeout(BUDGET.stallMs, () => res.destroy());
@@ -639,11 +691,13 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   }
 
   function busy(res: ServerResponse) {
+    app.observer?.turnedAway('busy');
     res.setHeader('retry-after', '2');
     send(res, json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503));
   }
 
   function refuse(res: ServerResponse, e: unknown) {
+    app.observer?.turnedAway('limited');
     res.setHeader('retry-after', '10');
     send(res, toReply(e));
   }
@@ -701,6 +755,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       const release = holdSocket(req);
       if (!release) return socket.destroy();
       socket.once('close', release);
+      if (app.observer) socket.once('close', app.observer.opened());
       const actor = await billing(app).entitle(await app.identify(req));
       await handler(req, socket, head, actor);
     } catch {

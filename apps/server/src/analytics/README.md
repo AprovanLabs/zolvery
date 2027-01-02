@@ -43,6 +43,7 @@ Every event carries `app = zolvery-web`, so a shared project can filter on it.
 - `$exception` for uncaught errors, pages that fail to draw (`source = page`), and games that fail (`source = rules` or `view`).
 - `$web_vitals`.
 - Recordings of sampled sessions.
+- With [telemetry](../telemetry/README.md) on, totals of use, speed, and failures from sampled visits, without the visitor's id.
 
 Visitors are anonymous. Nothing calls `identify`, person profiles are off, and signing out starts a new visitor. `signed_in` says only whether someone was signed in. Events ask PostHog to skip geolocation.
 
@@ -57,4 +58,4 @@ Visitors are anonymous. Nothing calls `identify`, person profiles are off, and s
 
 ## Cost
 
-The SDK is a separate chunk loaded after the page is idle, and only for visitors who take part. One browser sends at most 400 events and 15 errors a day (`DAILY` in `gate.ts`). Lower `ZOLVERY_ANALYTICS_REPLAY` as traffic grows.
+The SDK is a separate chunk loaded after the page is idle, and only for visitors who take part. One browser sends at most 400 events, 15 errors, and 100 batches of telemetry a day (`DAILY` in `gate.ts`). Lower `ZOLVERY_ANALYTICS_REPLAY` as traffic grows.

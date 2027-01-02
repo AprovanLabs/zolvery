@@ -26,6 +26,8 @@ export function usePrivacy(): {
   voiceNavigation?: boolean;
   voiceNavigationOnWeb?: boolean;
   analytics?: PrivacyContact['analytics'];
+  telemetry?: boolean;
+  webTelemetry?: boolean;
 } {
   const loaded = useLoad('privacy', async () => {
     const got = await api<PrivacyContact>('/privacy');
@@ -50,6 +52,8 @@ export function usePrivacy(): {
       voiceNavigation: !!loaded.data.voiceNavigation,
       voiceNavigationOnWeb: !!loaded.data.voiceNavigationOnWeb,
       analytics: loaded.data.analytics,
+      telemetry: !!loaded.data.telemetry,
+      webTelemetry: !!loaded.data.webTelemetry,
       screening: !!loaded.data.screening,
     };
   return {
