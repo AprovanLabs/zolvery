@@ -101,7 +101,7 @@ const wide = (t: string) => Math.max(16, 8 + 7 * t.length);
 function placeOf(b: Spot, text: string, how: MiniTableCue['place']): Coord {
   const cx = b.x + b.w / 2;
   const w = wide(text);
-  const at = (x: number, y: number): Coord => ({ text, x, y, at: 'tag' });
+  const at = (x: number, y: number): Coord => ({ text, x, y, at: 'in', tag: true });
   switch (how) {
     case 'above':
       return at(cx, b.y - 9);
