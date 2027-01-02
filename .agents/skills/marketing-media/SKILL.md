@@ -25,6 +25,7 @@ Work files go to `.data/marketing/`. Never commit rendered media, takes, or samp
    - One mini game in a home screen widget: `pnpm marketing preview widget-games/<slug>` shows a draft, and `pnpm marketing new widget-games/<slug>` starts its spec. Pick a `concept` (`home`, `friends`, or `wrist`) and write the hook and captions. Show only what widgets do: games played alone stay in the widget, and only matches carry to the app or the watch.
    - One game on iPad: copy a file in `marketing/specs/ipad-games/` to `<slug>.ts` there. `ipadVideo()` replays the game's own video on a whole iPad screen. Hold the iPad sideways for games that put their controls beside the board, and upright (`portrait: true`) for tall or square boards.
    - Several games on iPad: follow `marketing/specs/ipad/trailer.mjs`, which uses `layout: 'tablet'`.
+   - Voice control: follow `marketing/specs/accessibility/` and "Voice control" in the toolkit README. Keep the model's provider out of the video.
    - Several games: `pnpm marketing new <set>/<name>` writes a trailer and a capture file. Reuse takes from other sets where they fit.
 4. **Record.** `pnpm marketing capture <target>`, then look at `.data/marketing/review/takes/<take>.jpg`. Tie cuts to marks (`m2+10`) so they survive small timing changes.
 5. **Preview.** `pnpm marketing preview <target>`. Changing text, cuts, crops, or music needs no new recording. After changing how a set's take is played, add `--recapture`. Single-game takes refresh themselves.

@@ -12,10 +12,11 @@ export const clockScript = () => readFileSync(`${KIT}/capture/clock.js`, 'utf8')
 /** Adds members to a recorder, keeping its getters. */
 export const extend = <A extends object, B extends object>(a: A, b: B) => Object.defineProperties(a, Object.getOwnPropertyDescriptors(b)) as A & B;
 
-/** `follows` keeps the clip in the viewport of a page that scrolls. */
-export async function grabber(page: Page, scale: number, quality = 93, follows = false) {
+/** `follows` keeps the clip in the viewport of a page that scrolls. `whole` takes the full window as drawn. */
+export async function grabber(page: Page, scale: number, quality = 93, follows = false, whole = false) {
   const cdp = await page.context().newCDPSession(page);
   const grab = async (clip: Rect, type: 'jpeg' | 'png' = 'jpeg') => {
+    if (whole) return Buffer.from((await cdp.send('Page.captureScreenshot', { format: type, ...(type === 'jpeg' ? { quality } : {}) })).data, 'base64');
     const down = follows ? (await cdp.send('Page.getLayoutMetrics')).cssVisualViewport.pageY : 0;
     const r = await cdp.send('Page.captureScreenshot', { format: type, ...(type === 'jpeg' ? { quality } : {}), clip: { ...clip, y: clip.y + down, scale }, optimizeForSpeed: true } as any);
     return Buffer.from(r.data, 'base64');
@@ -38,6 +39,8 @@ type Options = {
   whole?: boolean;
   /** The page scrolls, and the clip stays with the viewport. */
   scrolls?: boolean;
+  /** The browser draws at `dpr` itself. See launchWindow(). */
+  native?: boolean;
   /** Keys are shortcuts only, so no focus ring stays behind. */
   unfocused?: boolean;
   settleMs?: [number, number];
@@ -45,7 +48,7 @@ type Options = {
 
 export async function recorder(page: Page, o: Options) {
   const { w, h, clock } = o;
-  const { grab } = await grabber(page, o.dpr, 93, o.scrolls);
+  const { grab } = await grabber(page, o.dpr, 93, o.scrolls, o.native);
   let take = '', n = 0, frozen = false;
   let clip: Rect = { x: 0, y: 0, width: w, height: h };
   const marks: Record<string, number> = {};

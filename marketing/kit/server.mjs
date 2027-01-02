@@ -63,10 +63,17 @@ export const base = () => running.base;
 export function page(html) { const p = `/p/${n++}`; pages.set(p, html); return base() + p; }
 
 let browser;
-export async function launch() {
+async function start(more = []) {
   const { chromium } = await import('@playwright/test');
-  browser ??= chromium.launch({ args: ['--disable-features=IsolateOrigins,site-per-process', '--disable-site-isolation-trials', '--hide-scrollbars', '--font-render-hinting=none'] })
-    .catch((e) => { browser = undefined; throw e; }); // setup installs the browser after a failed launch
+  return chromium.launch({ args: ['--disable-features=IsolateOrigins,site-per-process', '--disable-site-isolation-trials', '--hide-scrollbars', '--font-render-hinting=none', ...more] });
+}
+export async function launch() {
+  browser ??= start().catch((e) => { browser = undefined; throw e; }); // setup installs the browser after a failed launch
   return browser;
 }
+/**
+ * A browser of its own whose one window is w×h at a true scale. Emulated scaling can drop
+ * composited layers beside a scaled game frame. Open its context with `viewport: null`.
+ */
+export const launchWindow = (w, h, dpr) => start([`--force-device-scale-factor=${dpr}`, `--window-size=${w},${h}`]);
 export async function quit() { if (browser) await (await browser).close(); browser = undefined; }

@@ -9,6 +9,7 @@ const memo = (k, f) => (cache.has(k) ? cache.get(k) : (cache.set(k, f()), cache.
 
 /** Runs a spec without needing its takes and returns the names it asked for. */
 export function discover(fn) {
+  cache.clear(); // takes may have been recorded again since the last pass
   const seen = (wanted = new Set());
   try { fn(); } catch (e) {
     // A stand-in can trip up a spec. Record what it asked for so far; the next pass finds the rest.
