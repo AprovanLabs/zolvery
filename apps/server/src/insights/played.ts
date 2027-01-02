@@ -28,7 +28,11 @@ const LENGTHS: [string, number][] = [
 ];
 
 /** Everyone who sat in these matches. */
-export const sitters = (list: readonly MatchOutline[]) => new Set(list.flatMap((m) => m.players));
+export function sitters(list: readonly MatchOutline[]) {
+  const all = new Set<string>();
+  for (const m of list) for (const p of m.players) all.add(p);
+  return all;
+}
 
 /** What a match's figures may draw on besides the match. */
 export interface Around {

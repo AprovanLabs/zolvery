@@ -236,17 +236,17 @@ export const BUDGET = {
     games: 300,
     /** Most groups of players, and most totals of single games, in one day's report. */
     splits: 150,
-    /** Most matches read for one day's report. */
-    matches: 20_000,
+    /** Most matches read for one day's report. They are held in memory while it is made. */
+    matches: 8000,
     /** Most players whose plan is read for one day's report. */
     plans: 2000,
     /** Most matches read from the six days before a report's day. */
-    week: 10_000,
+    week: 8000,
     /** Most matches whose move times are read for one day's report, and moves read of each. */
-    timed: 2000,
-    timedMoves: 200,
+    timed: 1000,
+    timedMoves: 100,
     /** Most accounts that joined lately read for one day's report. */
-    joined: 10_000,
+    joined: 5000,
     /** Most totals one feature offers for one day's report. */
     totals: 1000,
     /** Most groups of counts held between sends. */

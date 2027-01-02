@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { traitsOf } from 'zolvery/browse';
 import { type GameSummary, type Traits, tenureOf } from 'zolvery/platform';
-import { addDays, daysBetween, periodEnd, platformDay } from 'zolvery/runtime';
+import { addDays, daysBetween, periodEnd } from 'zolvery/runtime';
 import type { Total } from '../core/totals';
 import type { ServerEvent } from '../flags/posthog';
 import type { MatchOutline, MoveTimes } from '../matches/service';
@@ -48,6 +48,12 @@ function ager(day: string) {
     return n;
   };
 }
+
+/** How many platform days before `day` a moment fell. */
+const agesAt = (day: string) => {
+  const start = dayStart(day);
+  return (at: number) => -Math.floor((at - start) / 86_400_000) || 0;
+};
 
 function agesOf(rows: readonly Played[], day: string, by: (r: Played) => string) {
   const out = new Map<string, Ages>();
@@ -101,13 +107,21 @@ export function returns(ages: Ages, least: number): Traits {
   let regular = 0;
   let frequent = 0;
   for (const a of ages.values()) {
-    const first = Math.max(...a);
+    let first = 0;
+    let n = 0;
+    let now = false;
+    let then = false;
+    for (const x of a) {
+      if (x > first) first = x;
+      if (x < WINDOW) n++;
+      if (x < 7) now = true;
+      else if (x < 14) then = true;
+    }
     if (a.has(0)) {
       players++;
       if (first === 0) fresh++;
     }
-    if (within(a, 0, 6)) week++;
-    const n = [...a].filter((x) => x < WINDOW).length;
+    if (now) week++;
     if (n) {
       month++;
       days += n;
@@ -115,8 +129,6 @@ export function returns(ages: Ages, least: number): Traits {
       if (n >= 3) regular++;
       if (n >= 8) frequent++;
     }
-    const now = within(a, 0, 6);
-    const then = within(a, 7, 13);
     if (then) before++;
     if (now && then) kept++;
     else if (now && first < 7) fresh7++;
@@ -252,8 +264,9 @@ function activation(
   let cohort = 0;
   let active = 0;
   let stayed = 0;
+  const ageAt = agesAt(day);
   for (const [id, at] of arrivals) {
-    const age = daysBetween(platformDay(at), day);
+    const age = ageAt(at);
     const a = everyone.get(id) ?? new Set<number>();
     if (age === 0) {
       today++;
@@ -309,6 +322,7 @@ export function dayReport(input: DayInput) {
     account: joined && ((id) => joined.has(id)),
   };
   const ago = ager(day);
+  const ageAt = agesAt(day);
   const ageOf = (r: Played) => ago(r.day);
 
   const everyone: Ages = agesOf(counted, day, () => 'all').get('all') ?? new Map();
@@ -458,7 +472,7 @@ export function dayReport(input: DayInput) {
       m.set(p, ages);
     }
     const came = joined?.get(p);
-    if (came !== undefined) sort('tenure', tenureOf(daysBetween(platformDay(came), day)), p);
+    if (came !== undefined) sort('tenure', tenureOf(ageAt(came)), p);
     const n = breadth.get(p);
     if (!n) continue;
     sort('breadth', n === 1 ? '1' : n <= 3 ? '2-3' : n <= 9 ? '4-9' : '10+', p);

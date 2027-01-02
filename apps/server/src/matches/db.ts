@@ -1027,8 +1027,8 @@ export function matchDb(store: Store) {
       ),
 
     /** How matches of these games started in `[from, to)` went, without state. */
-    outlines: async (games: readonly string[], from: number, to: number, limit: number) => {
-      const rows = await store.all<OutlineRow>(
+    outlines: (games: readonly string[], from: number, to: number, limit: number) =>
+      store.all<OutlineRow>(
         `SELECT id, game, mode, status, ranked, solo, daily, casual, direct, guest, matched,
            series, seq, result, started, touched, ended, expires
          FROM matches WHERE game IN (?) AND started >= ? AND started < ?
@@ -1037,17 +1037,13 @@ export function matchDb(store: Store) {
         from,
         to,
         limit,
-      );
-      const seats: (Omit<SeatRow, 'name'> & { match: string; seat: number })[] = [];
-      for (let i = 0; i < rows.length; i += 2000)
-        seats.push(
-          ...(await store.all<(typeof seats)[number]>(
-            'SELECT match, seat, player, bot FROM match_seats WHERE match IN (?) ORDER BY match, seat',
-            rows.slice(i, i + 2000).map((r) => r.id),
-          )),
-        );
-      return { rows, seats };
-    },
+      ),
+    /** Who sat in these matches. */
+    outlineSeats: (ids: readonly string[]) =>
+      store.all<Omit<SeatRow, 'name'> & { match: string; seat: number }>(
+        'SELECT match, seat, player, bot FROM match_seats WHERE match IN (?) ORDER BY match, seat',
+        [...ids],
+      ),
     /** When people made the first `each` moves of these matches. */
     moveTimes: (ids: readonly string[], each: number) =>
       store.all<{ match: string; seat: number; at: number }>(

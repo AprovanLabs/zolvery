@@ -1902,13 +1902,15 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     async outlines(games, from, to, limit) {
       const out: MatchOutline[] = [];
       const t = now();
-      for (let i = 0; i < games.length && out.length < limit; i += 100) {
-        const { rows, seats } = await db.outlines(
-          games.slice(i, i + 100),
-          from,
-          to,
-          limit - out.length,
-        );
+      let newest: Awaited<ReturnType<typeof db.outlines>> = [];
+      for (let i = 0; i < games.length; i += 100) {
+        newest = newest.concat(await db.outlines(games.slice(i, i + 100), from, to, limit));
+        newest.sort((a, b) => b.started - a.started);
+        if (newest.length > limit) newest.length = limit;
+      }
+      for (let i = 0; i < newest.length; i += 1000) {
+        const rows = newest.slice(i, i + 1000);
+        const seats = await db.outlineSeats(rows.map((r) => r.id));
         const held = new Map<string, typeof seats>();
         for (const s of seats) {
           const list = held.get(s.match);
@@ -1953,8 +1955,8 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     async moveTimes(of, each) {
       const out = new Map<string, MoveTimes>();
       const timed = of.filter((m) => m.mode === 'live' && !m.device && m.moves > 0);
-      for (let i = 0; i < timed.length; i += 200) {
-        const part = new Map(timed.slice(i, i + 200).map((m) => [m.id, m.startedAt]));
+      for (let i = 0; i < timed.length; i += 100) {
+        const part = new Map(timed.slice(i, i + 100).map((m) => [m.id, m.startedAt]));
         const last = new Map<string, { at: number; who: Set<number> }>();
         for (const { match, seat, at } of await db.moveTimes([...part.keys()], each)) {
           const was = last.get(match);
