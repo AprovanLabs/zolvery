@@ -86,7 +86,8 @@ interface GridProps extends Box {
   /**
    * Draws a map from `territoryMap()`, one cell for each territory, with its
    * coasts, regions, mountains, rivers, passes, and sea crossings. It turns to
-   * suit the screen. A `mark` outlines the territory.
+   * suit the screen and keeps a symmetric map's `half` at the bottom. A
+   * `mark` outlines the territory.
    */
   map?: TerritoryMap;
   /** Turns a hex board clockwise in sixths of a circle. */

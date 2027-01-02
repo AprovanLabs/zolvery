@@ -71,7 +71,10 @@ export function useMapRoom(map: TerritoryMap | undefined) {
   return { turned, room };
 }
 
-/** Where the territories of a map sit, turned a quarter or around. */
+/**
+ * Where the territories of a map sit, turned a quarter or around. A symmetric
+ * map's `half` lies at the bottom either way.
+ */
 export function territoryLayout(map: TerritoryMap, turned = false, flip = false): TerritoryLayout {
   let id = seen.get(map);
   if (id === undefined) {
@@ -94,15 +97,26 @@ export function territoryLayout(map: TerritoryMap, turned = false, flip = false)
 function lay(map: TerritoryMap, turned: boolean, flip: boolean): TerritoryLayout {
   const W = map.width / UNIT;
   const H = map.height / UNIT;
-  const place = (x: number, y: number): Point => {
-    let [u, v] = [x / UNIT, y / UNIT];
-    if (flip) [u, v] = [W - u, H - v];
-    return turned ? [H - v, u] : [u, v];
-  };
   const width = turned ? H : W;
   const height = turned ? W : H;
   const ts = map.territories;
   const g = territoryGraph(map);
+  // A quarter turn keeps a symmetric map's lower half at the bottom, or on the left.
+  let around = flip;
+  if (turned && g.symmetry) {
+    const sym = g.symmetry;
+    let tilt = 0;
+    for (const i of sym.half) {
+      const [a, b] = [ts[i].at, ts[sym.twin(i)].at];
+      tilt += a[0] - b[0] + (a[1] - b[1]) * 0.25;
+    }
+    if (tilt < 0) around = !flip;
+  }
+  const place = (x: number, y: number): Point => {
+    let [u, v] = [x / UNIT, y / UNIT];
+    if (around) [u, v] = [W - u, H - v];
+    return turned ? [H - v, u] : [u, v];
+  };
   const sharp = (k: number) => place(map.corners[2 * k], map.corners[2 * k + 1]);
   const count = map.corners.length / 2;
   const edgeId = (a: number, b: number) => (a < b ? a * count + b : b * count + a);
