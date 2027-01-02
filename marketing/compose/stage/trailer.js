@@ -53,7 +53,7 @@ function stack(parent, s, W, H, pad) {
     y += h + gap;
     return { c, g, b };
   });
-  if (s.note) parent.append(el('div', 'note', s.note, { left: 0, right: 0, top: y - gap + 24, fontSize: 30 }));
+  if (s.note) parent.append(el('div', 'under', s.note, { left: 0, right: 0, top: y - gap + 24, fontSize: 30 }));
   return { card: parent, draw(t) {
     for (const { c, g, b } of items) {
       const d = c.at ?? 0;
@@ -64,7 +64,74 @@ function stack(parent, s, W, H, pad) {
 }
 const content = (parent, s, W, H, pad) => (s.layers ? layers(parent, s, W, H) : s.clips ? stack(parent, s, W, H, pad) : centered(parent, s, W, H, pad));
 
+const MIC = '<svg viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
+/** A take of voice control: headlines and the spoken lines on the left, the app on the right. */
+function spoken(s, node) {
+  const m = 40, H = S.h - 2 * m, W = Math.round(H * shape(s));
+  const panel = node.appendChild(el('div', 'panel', '', { left: S.w - W - m, top: m, width: W, height: H, borderRadius: 36, overflow: 'visible' }));
+  const b = board(panel, s, { w: W, h: H, radius: 36, shadow: '0 0 0 2px #e4e4ea, 0 18px 50px rgba(24,24,27,.14)' });
+  const left = 72, col = S.w - W - m - left - 56;
+  const text = node.appendChild(el('div', 'text', '', { left, top: 170, width: col, gap: 26 }));
+  text.append(label(s, 38));
+  const stackOf = text.appendChild(el('div', 'heads', '', { height: 200 }));
+  const heads = [[0, s.head], ...(s.heads || [])].map(([at, str]) => ({ at, e: stackOf.appendChild(el('h1', 'abs', str, { left: 0, right: 0, top: 0, fontSize: s.size || 80 })) }));
+  const lines = node.appendChild(el('div', 'said', '', { left, top: 0, width: col, height: S.h }));
+  const said = s.said.map((l) => {
+    const e = lines.appendChild(el('div', 'line', MIC + '<span></span>'));
+    e.lastChild.textContent = `“${l.text}”`;
+    return { ...l, e, h: e.offsetHeight };
+  });
+  return (t, first) => {
+    const i = first ? 1 : out5(t / 0.5), o = clamp((t - s.dur + 0.25) / 0.25);
+    b.draw(t);
+    put(panel, i * (1 - o)); put(text, i * (1 - o)); put(lines, i * (1 - o));
+    heads.forEach(({ at, e }, k) => {
+      const next = heads[k + 1]?.at ?? Infinity;
+      const a = k ? out5((t - at + 0.05) / 0.45) : 1, q = clamp((t - next + 0.25) / 0.2);
+      put(e, a * (1 - q), 0, (1 - a) * 24 - q * 16);
+    });
+    said.forEach(({ t: at, e, h }, k) => {
+      const a = out5((t - at + 0.05) / 0.3), n1 = said[k + 1], n2 = said[k + 2];
+      const up = n1 ? io((t - n1.t + 0.2) / 0.3) : 0, gone = n2 ? clamp((t - n2.t + 0.25) / 0.2) : 0;
+      e.classList.toggle('past', up > 0.5);
+      put(e, a * (1 - gone), 0, 800 - h + (1 - a) * 20 - up * ((n1?.h ?? 0) + 20), 1);
+    });
+  };
+}
+
+const tagOf = (s) => s && (s.tag || s.kicker || s.slug);
+/**
+ * With `transition: 'push'`, one panel stays put while its contents slide through and the
+ * headline rolls. `parts` is [label, headline, ...lines] and `caps` the captions below.
+ */
+function pushing(s, panel, b, text, parts, caps) {
+  const roll = rolling(s, text, parts[1], 10, true);
+  return (t, first, prev, next) => {
+    const fin = next?.type === 'end', gone = t >= s.dur;
+    const o = fin ? io((t - s.dur) / 0.3) : 0;
+    b.draw(t);
+    // Only the arriving scene paints the panel, so the two read as one.
+    panel.style.background = gone && !fin ? 'transparent' : s.tint || '#f1f1f4';
+    put(panel, 1 - o, 0, 0, 1 - 0.04 * o);
+    const z = 1 + (s.zoom ?? 0.025) * clamp(t / s.dur);
+    b.card.style.transform = `translateX(${pushed(s, t, panel.offsetWidth, panel.offsetWidth)}px) scale(${z})`;
+    roll(t, prev, next);
+    parts.forEach((p, k) => {
+      if (k === 1) return;
+      const same = k === 0 && tagOf(prev) === tagOf(s), keep = k === 0 && !fin && tagOf(next) === tagOf(s);
+      const a = first || same ? 1 : out5((t - 0.1 - k * 0.05) / 0.4), q = keep ? 0 : clamp((t - s.dur) / 0.18);
+      put(p, gone && keep ? 0 : a * (1 - q), 0, (1 - a) * 24 - q * 16);
+    });
+    caps.forEach(({ at, c }, k) => {
+      const end = caps[k + 1]?.at ?? s.dur;
+      const a = first && at === 0 ? 1 : out5((t - at - (at ? 0 : 0.08)) / 0.35), q = clamp((t - end + 0.1) / 0.14);
+      put(c, a * (1 - q), 0, (1 - a) * 24 - q * 10, 0.96 + 0.04 * a);
+    });
+  };
+}
+
 function game(s, node) {
+  if (s.said) return spoken(s, node);
   const V = S.h > S.w;
   if (!V) {
     const P = s.wide ? { x: 700, y: 56, w: 1164, h: 968 } : { x: 800, y: 56, w: 1064, h: 968 };
@@ -76,6 +143,7 @@ function game(s, node) {
     if (s.quote) parts.push(el('div', 'quote', quote(s), { fontSize: 42 }));
     if (s.sub) parts.push(el('div', 'sub muted', s.sub, { fontSize: 40 }));
     text.append(...parts); node.append(text);
+    if (s.leave) return pushing(s, panel, b, text, parts, []);
     return (t, first, prev, next) => {
       const fin = next?.type === 'end';
       const i = first ? 1 : out5(t / 0.55), o = io((t - s.dur + 0.05) / (fin ? 0.32 : 0.35));
@@ -94,6 +162,7 @@ function game(s, node) {
   const parts = [label(s, 44), el('h1', '', s.head, { fontSize: s.size || 84 })];
   text.append(...parts); node.append(text);
   const caps = (s.caps || []).map(([at, str]) => { const c = el('div', 'cap', `<div>${str}</div>`, { top: P.y + P.h + 44 }); node.append(c); fitLine(c.firstChild); return { at, c }; });
+  if (s.leave) return pushing(s, panel, b, text, parts, caps);
   return (t, first, prev, next) => {
     const key = (q, k) => (k === 0 && (q.tag || s.tag) ? q.tag : q.head);
     const i = first ? 1 : out5(t / 0.5), o = io((t - s.dur + 0.05) / 0.3);
@@ -129,7 +198,7 @@ function grid(s, node) {
   };
 }
 const run = sequence((s, node) => (s.type === 'grid' ? grid : game)(s, node), () => 0.32);
-const bug = S.w > S.h ? root.appendChild(el('div', 'abs', logo(40), { left: 110, bottom: 84 })) : null;
+const bug = S.w > S.h ? root.appendChild(el('div', 'abs', logo(40), { left: S.scenes[0].said ? 72 : 110, bottom: 84 })) : null;
 return (t) => {
   run(t);
   if (!bug) return;

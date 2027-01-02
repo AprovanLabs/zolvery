@@ -87,7 +87,7 @@
   width: 10px;
   height: calc(42px - var(--i) * 7px);
   border-radius: 3px 3px 1px 1px;
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
   transform-origin: bottom;
 }
 .top-steps i[data-on] {

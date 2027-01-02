@@ -30,6 +30,8 @@ export interface Preferences {
   /** Whether games play sounds. */
   sound?: boolean;
   speed?: Speed;
+  /** Whether games draw with stronger contrast and colors that are easier to tell apart. */
+  contrast?: boolean;
   /** Set by a host under browser tests. Never stored and never taken from a frame. */
   hurry?: boolean;
 }
@@ -38,11 +40,12 @@ const isSpeed = (v: unknown): v is Speed => typeof v === 'string' && Object.hasO
 
 /** Keeps only known preferences with valid values. */
 export function preferencesOf(given: unknown): Preferences {
-  const { auto, sound, speed } = (given ?? {}) as Preferences;
+  const { auto, sound, speed, contrast } = (given ?? {}) as Preferences;
   return {
     ...(typeof auto === 'boolean' && { auto }),
     ...(typeof sound === 'boolean' && { sound }),
     ...(isSpeed(speed) && { speed }),
+    ...(typeof contrast === 'boolean' && { contrast }),
   };
 }
 

@@ -62,7 +62,7 @@
 .z-power[aria-disabled],
 .z-roller[aria-disabled],
 .z-spin:disabled {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
   cursor: default;
 }
 .z-power-fill {
@@ -169,7 +169,7 @@
   vertical-align: middle;
 }
 .z-ball-icon[data-gone] {
-  opacity: 0.22;
+  opacity: calc(0.22 + var(--z-bold, 0) * 0.78);
 }
 .z-shots-table:focus {
   outline: none;

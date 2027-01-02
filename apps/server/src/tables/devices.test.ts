@@ -8,6 +8,7 @@ import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import tables from '.';
 import { createPeers, type Endpoint, PEER_TIMING } from './peers';
+import { deviceAt, live } from './testing';
 
 const race = defineGame({
   name: 'Race',
@@ -70,43 +71,7 @@ const see = async (who: string | null, t: Table): Promise<Table> =>
   (await a.as(who)(`/tables/${t.id}`)).body;
 const matches = () => a.app.services.get(MATCHES);
 
-function device(who: string, t: Table, more = '') {
-  const peer = `device-${who}-${Math.random().toString(36).slice(2)}`;
-  const ws = new WebSocket(
-    `${a.url.replace('http', 'ws')}/api/live?table=${t.id}&peer=${peer}${more}`,
-    { headers: { cookie: a.cookies[who] } } as any,
-  );
-  let last: Table | undefined;
-  const events: PeerEvent[] = [];
-  ws.onmessage = (e) => {
-    const m = JSON.parse(e.data);
-    if (m.peer) events.push(m.peer);
-    else last = m;
-  };
-  const until = (ok: (t: Table) => boolean) =>
-    vi.waitFor(
-      () => {
-        expect(last && ok(last)).toBe(true);
-        return last!;
-      },
-      { timeout: 5000 },
-    );
-  const call = (action: string, o: object = {}) =>
-    a.as(who)(`/tables/${t.id}/peer/${action}`, {
-      match: last!.match!.id,
-      term: last!.peers!.term,
-      peer,
-      ...o,
-    });
-  const event = () =>
-    vi.waitFor(() => {
-      expect(events.length).toBeGreaterThan(0);
-      return events.shift()!;
-    });
-  const forward = (to: string, part: string) =>
-    ws.send(JSON.stringify({ term: last!.peers!.term, to: a.ids[to], link: 'link-0001', part }));
-  return { ws, until, call, event, events, forward };
-}
+const device = (who: string, t: Table, more = '') => deviceAt(a, who, t, more);
 
 async function started(game = 'race', more = '') {
   const t = await open('ann', { game });
@@ -437,14 +402,6 @@ it('counts an early invitation once against the allowance', async () => {
   const full = (await act('cy', later, 'join')).body as Table;
   expect(full).toMatchObject({ status: 'waiting', invitation: { players: 3 } });
   expect(full.players).toHaveLength(3);
-});
-
-const live = defineGame({
-  name: 'Live',
-  seats: [2, 3],
-  setup: ({ seats }) => ({ n: Array<number>(seats).fill(0) }),
-  moves: {},
-  realtime: { rate: 30, maxSteps: 3000, tick() {}, bot: () => 1 },
 });
 
 it.each([false, true])('runs real-time tables on devices (plans: %s)', async (plans) => {

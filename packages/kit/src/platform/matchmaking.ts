@@ -6,7 +6,7 @@ import { chatPreset, inApp } from './app';
 import { type PlayerContent, playerContentWithin } from './content';
 import { type AppListing, type GameMeta, LENGTHS, type Length } from './discovery';
 import type { Person } from './moderation';
-import type { TablePace } from './tables';
+import type { TableBots, TablePace } from './tables';
 
 export const MATCHMAKING_FLAG = 'zolvery-matchmaking';
 
@@ -33,6 +33,22 @@ export const MATCHMAKING_LIMITS = {
   keepMs: DAY,
   /** How long someone who never made a first move is waited for. */
   noShowMs: { live: MINUTE, unhurried: DAY } satisfies Record<TablePace, number>,
+  /** Real-time matches. */
+  realtime: {
+    /** People seated at one table. Larger groups play poorly through the server. */
+    people: 2,
+    /** Seats in all once bots join a game without teams that has room for them. */
+    field: 4,
+    /** How long everyone has to arrive before the match is called off. */
+    arriveMs: 20_000,
+    /** How long the host's page may be hidden before another device takes over. */
+    hideMs: 5000,
+    /** How long a player may be away before the other may claim the win, and before it is given. */
+    claimMs: 10_000,
+    forfeitMs: 30_000,
+    /** Time past the game's own limit before the match closes. */
+    overtimeMs: 2 * MINUTE,
+  },
 };
 
 export const MATCH_PACES = ['live', 'unhurried', 'either'] as const;
@@ -67,6 +83,8 @@ export interface MatchWishes {
   skill: MatchSkill | null;
   /** Ranked matches only. */
   ranked: boolean;
+  /** Present when real-time games join the others. Picking one asks for it either way. */
+  realtime?: true;
 }
 
 export const ANY_MATCH: MatchWishes = {
@@ -93,6 +111,8 @@ export interface MatchGame {
   unhurried: MatchSetup | null;
   length: Length | null;
   ranked: boolean;
+  /** Present for real-time games, which only players who ask for them get. */
+  realtime?: true;
   /** Lower comes first when nobody asked for a game in particular. */
   order: number;
 }
@@ -123,8 +143,20 @@ const capped = (s: MatchSetup): MatchSetup | null => {
 export function matchGame(g: MatchSource): MatchGame | null {
   const m = g.manifest;
   if (!playerContentWithin(g)) return null;
-  if (!inApp(g) || !hasTables(m) || isVersus(m) || m.group || dealOf(m)) return null;
+  if (!inApp(g) || !hasTables(m) || m.group || dealOf(m)) return null;
   if (g.meta?.tags?.includes('clue-giving')) return null;
+  if (isVersus(m)) {
+    const n = MATCHMAKING_LIMITS.realtime.people;
+    if (m.coop || !seatCounts(m).includes(n)) return null;
+    return {
+      live: { players: n, sizes: [n], settings: {} },
+      unhurried: null,
+      length: g.meta?.length ?? null,
+      ranked: false,
+      realtime: true,
+      order: g.featured ? 50 : 200,
+    };
+  }
   const chat = chatPreset(g);
   const sizes = seatCounts(m);
   const live = capped({
@@ -143,6 +175,18 @@ export function matchGame(g: MatchSource): MatchGame | null {
   };
 }
 
+/**
+ * Bots that join people matched for a real-time game. Team games fill their
+ * own sides, so this is for games where everyone plays for themself.
+ */
+export function matchBots(m: Manifest): TableBots | null {
+  const { people, field } = MATCHMAKING_LIMITS.realtime;
+  const seats = Math.min(field, m.seats.max);
+  return isVersus(m) && !m.teams && m.hasBot && seats > people
+    ? { strength: 'medium', seats }
+    : null;
+}
+
 export const matchSizeOf = (n: number): MatchSize => (n <= 2 ? 'two' : n <= 4 ? 'few' : 'many');
 
 export const pacesOf = (p: MatchPace): TablePace[] =>
@@ -152,7 +196,7 @@ export const pacesOf = (p: MatchPace): TablePace[] =>
 export function matchSeats(slug: string, g: MatchGame, w: MatchWishes, pace: TablePace): number[] {
   const setup = g[pace];
   if (!setup || !pacesOf(w.pace).includes(pace)) return [];
-  if (w.games.length && !w.games.includes(slug)) return [];
+  if (w.games.length ? !w.games.includes(slug) : g.realtime && !w.realtime) return [];
   if (w.ranked && !g.ranked) return [];
   if (w.lengths.length && (!g.length || !w.lengths.includes(g.length))) return [];
   return setup.sizes.filter((n) => !w.sizes.length || w.sizes.includes(matchSizeOf(n)));
@@ -186,6 +230,7 @@ export function readWishes(v: unknown): MatchWishes | null {
   const skill = (o.skill ?? null) as MatchSkill | null;
   if (skill !== null && !MATCH_SKILL_IDS.includes(skill)) return null;
   if (o.ranked !== undefined && typeof o.ranked !== 'boolean') return null;
+  if (o.realtime !== undefined && typeof o.realtime !== 'boolean') return null;
   return {
     games: [...new Set(games as string[])],
     pace,
@@ -193,6 +238,7 @@ export function readWishes(v: unknown): MatchWishes | null {
     lengths,
     skill,
     ranked: o.ranked === true,
+    ...(o.realtime ? { realtime: true as const } : {}),
   };
 }
 
@@ -208,6 +254,7 @@ export interface MatchOffer {
   game: FoundGame;
   players: number;
   ranked: boolean;
+  realtime?: true;
   /** Time left to accept. */
   leftMs: number;
   accepted: boolean;
@@ -215,8 +262,8 @@ export interface MatchOffer {
   ready: number;
 }
 
-/** Why a search ended without a match. */
-export type SearchEnd = 'missed' | 'expired' | 'away' | 'unavailable';
+/** Why a search ended without a match. `absent` accepted one and never arrived. */
+export type SearchEnd = 'missed' | 'absent' | 'expired' | 'away' | 'unavailable';
 
 /** `GET /api/matchmaking`, and the answer to every change. */
 export interface MatchSearch {
@@ -231,6 +278,8 @@ export interface MatchSearch {
         others: number;
         /** Someone else turned down or missed the last match found. */
         again?: true;
+        /** As many real-time matches as the server carries are under way. */
+        busy?: true;
       }
     | { kind: 'offer'; offer: MatchOffer }
     | {
@@ -239,6 +288,8 @@ export interface MatchSearch {
         game: FoundGame;
         pace: TablePace;
         others: Person[];
+        /** Present while players are still arriving, so the search may yet resume. */
+        arriving?: true;
       };
 }
 

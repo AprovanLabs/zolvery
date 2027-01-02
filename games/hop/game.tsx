@@ -6,11 +6,13 @@ import {
   defineGame,
   Figure,
   Meter,
+  readTokens,
   Status,
   type StepSounds,
   useRealtime,
   useRoom,
   type ViewProps,
+  watchTokens,
   withCommas,
 } from 'zolvery';
 import { LENGTH, RATE, ZONE } from './body';
@@ -179,7 +181,7 @@ export default function View({ daily }: ViewProps<typeof game>) {
 
   useEffect(() => {
     const el = canvas.current!;
-    const sc = createScene(el);
+    const sc = createScene(el, readTokens);
     scene.current = sc;
     sc.rest(latest.current!);
     const paint = () => {
@@ -189,8 +191,13 @@ export default function View({ daily }: ViewProps<typeof game>) {
     paint();
     const watch = new ResizeObserver(paint);
     watch.observe(el);
+    const unwatch = watchTokens(() => {
+      sc.recolor();
+      sc.draw(latest.current!);
+    });
     return () => {
       watch.disconnect();
+      unwatch();
       scene.current = null;
     };
   }, []);

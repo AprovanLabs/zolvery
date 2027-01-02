@@ -93,7 +93,7 @@
   background: var(--z-used);
 }
 .z-bout-cards > .z-card[data-veiled] > * {
-  opacity: 0.6;
+  opacity: calc(0.6 + var(--z-bold, 0) * 0.4);
 }
 /* Only the top edge of a covered attack shows. */
 .z-bouts[data-layout="over"] .z-bout:not([data-open]) .z-bout-attack .z-card-pip {
@@ -120,10 +120,10 @@
   pointer-events: none;
 }
 .z-bout[data-off] {
-  opacity: 0.45;
+  opacity: calc(0.45 + var(--z-bold, 0) * 0.55);
 }
 .z-bouts[data-past] .z-bout {
-  opacity: 0.55;
+  opacity: calc(0.55 + var(--z-bold, 0) * 0.45);
 }
 .z-bout-note {
   display: flex;

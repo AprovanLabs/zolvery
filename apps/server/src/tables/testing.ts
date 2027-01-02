@@ -1,6 +1,7 @@
 // A small game and the steps of playing it, for tests of features around tables.
+import { expect, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import type { Table } from 'zolvery/platform';
+import type { PeerEvent, Table } from 'zolvery/platform';
 import { type Feature, PLAYERS } from '../core/app';
 import type { Store } from '../core/store';
 import type { arena } from '../matches/testing';
@@ -27,6 +28,15 @@ export const rally = defineGame({
     return w < 0 ? null : { winners: [w] };
   },
   bot: () => ['go'],
+});
+
+/** A real-time game that never ends by itself. */
+export const live = defineGame({
+  name: 'Live',
+  seats: [2, 3],
+  setup: ({ seats }) => ({ n: Array<number>(seats).fill(0) }),
+  moves: {},
+  realtime: { rate: 30, maxSteps: 3000, tick() {}, bot: () => 1 },
 });
 
 export function atTable(a: Awaited<ReturnType<typeof arena>>) {
@@ -96,3 +106,42 @@ export function beforeNextTx(store: Store, fn: () => Promise<unknown>) {
 
 export const count = async (store: Store, table: string) =>
   (await store.get<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))!.n;
+
+/** A device connected to a table, speaking for `who`. */
+export function deviceAt(a: Awaited<ReturnType<typeof arena>>, who: string, t: Table, more = '') {
+  const peer = `device-${who}-${Math.random().toString(36).slice(2)}`;
+  const ws = new WebSocket(
+    `${a.url.replace('http', 'ws')}/api/live?table=${t.id}&peer=${peer}${more}`,
+    { headers: { cookie: a.cookies[who] } } as any,
+  );
+  let last: Table | undefined;
+  const events: PeerEvent[] = [];
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.peer) events.push(m.peer);
+    else last = m;
+  };
+  const until = (ok: (t: Table) => boolean) =>
+    vi.waitFor(
+      () => {
+        expect(last && ok(last)).toBe(true);
+        return last!;
+      },
+      { timeout: 5000 },
+    );
+  const call = (action: string, o: object = {}) =>
+    a.as(who)(`/tables/${t.id}/peer/${action}`, {
+      match: last!.match!.id,
+      term: last!.peers!.term,
+      peer,
+      ...o,
+    });
+  const event = () =>
+    vi.waitFor(() => {
+      expect(events.length).toBeGreaterThan(0);
+      return events.shift()!;
+    });
+  const forward = (to: string, part: string) =>
+    ws.send(JSON.stringify({ term: last!.peers!.term, to: a.ids[to], link: 'link-0001', part }));
+  return { ws, until, call, event, events, forward };
+}

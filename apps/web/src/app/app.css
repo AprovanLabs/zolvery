@@ -47,6 +47,31 @@
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
+/* High contrast, turned on by the player. Games follow in the kit's tokens.css. */
+:root[data-contrast] {
+  --ink: #000000;
+  --ink-hover: #333333;
+  --muted: #333333;
+  --muted-strong: #1f1f1f;
+  --line: #a3a3a3;
+  --line-strong: #6b6b6b;
+  --soft: #e6e6e6;
+  --brand: #1c3fa8;
+  --brand-soft: #d3e0ff;
+  --gold: #ffd21f;
+  --shade: rgba(0, 0, 0, 0.45);
+  /* Read with a fallback, so the usual look needs none of these. */
+  --soft-strong: #d4d4d4;
+  --hover: #ededed;
+  --faint: #5e5e5e;
+  --focus-width: 3px;
+  --seat-0: #5a8afe;
+  --seat-1: #ff8b00;
+  --seat-2: #00ca87;
+  --seat-3: #bea9ff;
+  --seat-4: #ffa6bf;
+  --seat-5: #86e9ff;
+}
 @media (prefers-reduced-motion: reduce) {
   :root {
     --speed: 0ms;
@@ -134,7 +159,7 @@ textarea {
   color: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--brand);
+  outline: var(--focus-width, 2px) solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -1243,13 +1268,13 @@ button.text-link {
   transition: var(--shift);
 }
 .row > .icon {
-  color: #b4b4bc;
+  color: var(--faint, #b4b4bc);
   transition: var(--shift);
 }
 @media (hover: hover) {
   a.row:hover,
   button.row:hover {
-    background: #f7f7f8;
+    background: var(--hover, #f7f7f8);
   }
   a.row:hover > .icon {
     color: var(--muted);
@@ -1330,7 +1355,7 @@ button.row[aria-pressed="true"] {
   color: var(--paper);
 }
 .row-chosen[data-off] {
-  border: 1.5px solid #c4c4cc;
+  border: 1.5px solid var(--faint, #c4c4cc);
   background: none;
 }
 .row-chosen .icon {
@@ -1361,7 +1386,7 @@ button.row[aria-pressed="true"] {
   border: 0;
   border-radius: 50%;
   background: none;
-  color: #a1a1aa;
+  color: var(--faint, #a1a1aa);
   cursor: pointer;
   transition: var(--shift);
 }
@@ -1389,12 +1414,12 @@ button.row[aria-pressed="true"] {
 }
 @media (hover: hover) {
   .row-btn[data-menu]:hover {
-    background: var(--line-strong);
+    background: var(--soft-strong, var(--line-strong));
   }
 }
 .row-btn[data-menu]:active,
 .row-btn[data-menu][aria-expanded="true"] {
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
 }
 .row-btn[data-menu]:disabled {
   opacity: 0.5;
@@ -1481,7 +1506,7 @@ button.row[aria-pressed="true"] {
   background: var(--paper);
 }
 .pick[data-field]:hover {
-  background: #f7f7f8;
+  background: var(--hover, #f7f7f8);
 }
 .pick[data-field] b {
   color: var(--ink);
@@ -1550,7 +1575,7 @@ button.row[aria-pressed="true"] {
   background: var(--soft);
 }
 .pick-list > [role="option"]:active {
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
   transition-duration: 0ms;
 }
 .pick-list .icon {
@@ -1630,7 +1655,7 @@ button.row[aria-pressed="true"] {
   outline-offset: -2px;
 }
 .menu-list > .folded > .bar-btn:active:not(:disabled) {
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
 }
 .menu-list[data-sheet] > .folded > .bar-btn {
   gap: 14px;
@@ -1836,7 +1861,7 @@ button.row[aria-pressed="true"] {
   transition: var(--shift);
 }
 .cards > button:is(:hover, :active) {
-  background: #f7f7f8;
+  background: var(--hover, #f7f7f8);
 }
 .cards > button[aria-pressed="true"] {
   border-color: var(--ink);
@@ -1872,7 +1897,7 @@ button.row[aria-pressed="true"] {
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1.5px solid #c4c4cc;
+  border: 1.5px solid var(--faint, #c4c4cc);
   border-radius: 50%;
   color: var(--paper);
   transition: var(--shift);
@@ -1932,7 +1957,7 @@ button.row[aria-pressed="true"] {
   color: var(--ink);
 }
 .chips :is(button, a):active:not(:disabled, [aria-pressed="true"]) {
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
   color: var(--ink);
 }
 .chips button[aria-pressed="true"] {
@@ -2035,7 +2060,7 @@ button.row[aria-pressed="true"] {
   height: 22px;
   margin: 0;
   border-radius: 99px;
-  background: #d4d4d8;
+  background: var(--faint, #d4d4d8);
   appearance: none;
   cursor: pointer;
   transition: var(--shift);
@@ -2235,7 +2260,7 @@ button.row[aria-pressed="true"] {
   height: 40px;
 }
 .copy-field[data-link] .btn-secondary:hover:not(:disabled) {
-  background: var(--line);
+  background: var(--soft-strong, var(--line));
 }
 
 .share-field {

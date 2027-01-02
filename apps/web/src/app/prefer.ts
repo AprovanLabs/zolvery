@@ -45,6 +45,17 @@ export const watchPreferences = (l: () => void) => {
 export const speed = (): Speed => preferred().speed ?? DEFAULT_SPEED;
 export const useSpeed = () => useSyncExternalStore(watchPreferences, speed, speed);
 
+/** Whether the app and its games draw with stronger contrast. */
+export const contrast = () => preferred().contrast === true;
+export const useContrast = () => useSyncExternalStore(watchPreferences, contrast, contrast);
+
+/** Marks the page with `data-contrast` while that choice is on. `app.css` follows it. */
+export function showContrast() {
+  const show = () => document.documentElement.toggleAttribute('data-contrast', contrast());
+  show();
+  watchPreferences(show);
+}
+
 let testing = false;
 
 /**

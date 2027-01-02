@@ -87,3 +87,47 @@
     --z-speed: 0ms;
   }
 }
+
+/* High contrast. The host marks the page when the player turns it on.
+   Greys darken, and fills keep their hue but move further apart in lightness
+   and along the blue-yellow axis, so they stay distinct with color blindness.
+   Every fill still carries ink text at 6:1 or better. */
+:root[data-contrast] {
+  --z-ink: #000000;
+  --z-muted: #262626;
+  --z-faint: #5e5e5e;
+  --z-rule: #8c8c8c;
+  --z-used: #c8c8c8;
+  --z-soft: #e4e4e4;
+  --z-hold: #ffe03a;
+  --z-good: #4fd6b0;
+  --z-bad: #f26a50;
+  --z-red: #a50f14;
+  --z-seat-0: #5a8afe;
+  --z-seat-1: #ff8b00;
+  --z-seat-2: #00ca87;
+  --z-seat-3: #bea9ff;
+  --z-seat-4: #ffa6bf;
+  --z-seat-5: #86e9ff;
+  --z-accent: #5a8afe;
+  --z-tint: #d3e0ff;
+  --z-deep: #1c3fa8;
+  --z-last: #b3c8ff;
+  --z-leaf: #5fcf6e;
+  --z-gold: #ffd21f;
+  --z-wood: #d99a5c;
+  --z-lift-dark: #4a4a4a;
+
+  /* Read with a fallback, so the usual look needs none of these. */
+  /* How far faded marks and pale tints move toward full strength. */
+  --z-bold: 0.4;
+  --z-focus: #1c3fa8;
+  --z-dark: #a9b3c9;
+  --z-dark-hover: #96a2bd;
+  --z-last-dark: #8aa6f0;
+  --z-red-held: #8f0c10;
+  --z-quiet: #1a1a1a;
+  --z-off: #5e5e5e;
+  --z-edge: #000000;
+  --z-hair: 1px;
+}

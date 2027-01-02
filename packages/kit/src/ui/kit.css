@@ -49,7 +49,7 @@ button {
   }
 }
 :focus-visible {
-  outline: 3px solid var(--z-seat-0);
+  outline: 3px solid var(--z-focus, var(--z-seat-0));
   outline-offset: 2px;
 }
 
@@ -236,7 +236,7 @@ button {
   margin-left: 1px;
   font-size: 0.6em;
   font-weight: 600;
-  opacity: 0.65;
+  opacity: calc(0.65 + var(--z-bold, 0) * 0.35);
 }
 .z-seat-note {
   max-width: 100%;
@@ -285,7 +285,7 @@ button.z-card:active:not(:disabled) {
 button.z-die:disabled,
 button.z-card:disabled {
   cursor: default;
-  opacity: 0.45;
+  opacity: calc(0.45 + var(--z-bold, 0) * 0.55);
 }
 
 .z-button {
@@ -303,7 +303,7 @@ button.z-card:disabled {
 .z-button small {
   font-size: inherit;
   font-weight: 500;
-  opacity: 0.6;
+  opacity: calc(0.6 + var(--z-bold, 0) * 0.4);
 }
 @media (hover: hover) {
   :where(.z-button:hover:not(:disabled, [data-primary])) {
@@ -405,7 +405,7 @@ button.z-die[aria-pressed="true"]:active:not(:disabled) {
   outline-offset: -5px;
 }
 .z-choice:disabled {
-  opacity: 0.45;
+  opacity: calc(0.45 + var(--z-bold, 0) * 0.55);
 }
 .z-choice button:disabled {
   cursor: default;
@@ -441,7 +441,7 @@ button.z-die[aria-pressed="true"]:active:not(:disabled) {
 }
 .z-field ::placeholder {
   color: var(--z-muted);
-  opacity: 0.8;
+  opacity: calc(0.8 + var(--z-bold, 0) * 0.2);
 }
 .z-field :disabled {
   background: var(--z-used);
@@ -591,7 +591,7 @@ button.z-die[aria-pressed="true"]:active:not(:disabled) {
   border: max(1.5px, calc(var(--z-w) * 0.03)) solid var(--z-ink);
   border-radius: calc(var(--z-w) * 0.07);
   background: repeating-linear-gradient(45deg, var(--z-ink) 0 2px, transparent 2px 7px);
-  opacity: 0.75;
+  opacity: calc(0.75 + var(--z-bold, 0) * 0.25);
 }
 .z-card[data-face][data-down] {
   background: var(--z-paper);
@@ -629,7 +629,7 @@ button.z-die[aria-pressed="true"]:active:not(:disabled) {
 }
 /* Red stays readable on the held color. */
 .z-card[data-face][data-red]:is([aria-pressed="true"], [data-selected]) {
-  color: #b3141b;
+  color: var(--z-red-held, #b3141b);
 }
 .z-card[data-face]:is([aria-pressed="true"], [data-selected]) {
   transform: translateY(-10px);
@@ -643,10 +643,10 @@ button.z-card[data-face]:disabled {
   transform: translateY(var(--z-lift));
 }
 button.z-card[data-face][data-red]:disabled {
-  color: #9c4a4f;
+  color: var(--z-red-held, #9c4a4f);
 }
 button.z-card[data-face]:focus-visible {
-  outline: 3px solid #3059d4;
+  outline: 3px solid var(--z-focus, #3059d4);
   outline-offset: 1px;
 }
 @media (hover: hover) {
@@ -881,10 +881,10 @@ button.z-card[data-face]:focus-visible {
   grid-area: 1 / 1 / -1 / -1;
 }
 .z-trick[data-past] > .z-play[data-played] {
-  opacity: 0.6;
+  opacity: calc(0.6 + var(--z-bold, 0) * 0.4);
 }
 .z-trick[data-past] > .z-play[data-lost] {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 .z-trick[data-skip] {
   cursor: pointer;
@@ -921,7 +921,7 @@ button.z-card[data-face]:focus-visible {
   transform: translateY(-2px) scale(1.04);
 }
 .z-play[data-lost] {
-  opacity: 0.6;
+  opacity: calc(0.6 + var(--z-bold, 0) * 0.4);
 }
 .z-play[data-lost] .z-card {
   box-shadow: none;
@@ -1166,12 +1166,12 @@ button.z-card[data-face]:focus-visible {
   transform: translateY(-6px);
 }
 .z-pile[data-target] .z-card:last-child {
-  outline: 3px dashed #3059d4;
+  outline: 3px dashed var(--z-focus, #3059d4);
   outline-offset: 1px;
 }
 .z-pile[data-target] .z-card[data-slot] {
   outline: 0;
-  border-color: #3059d4;
+  border-color: var(--z-focus, #3059d4);
   background: var(--z-soft);
 }
 .z-pile[data-target][data-over] .z-card:last-child {
@@ -1179,10 +1179,10 @@ button.z-card[data-face]:focus-visible {
   outline-width: 5px;
 }
 .z-pile .z-card[data-lifted] {
-  opacity: 0.3;
+  opacity: calc(0.3 + var(--z-bold, 0) * 0.7);
 }
 .z-pile:focus-visible {
-  outline: 3px solid #3059d4;
+  outline: 3px solid var(--z-focus, #3059d4);
   outline-offset: 3px;
 }
 .z-pile-note {
@@ -1253,7 +1253,7 @@ button.z-card[data-face]:focus-visible {
   transition: background var(--z-speed);
 }
 .z-cells[data-look="plain"] .z-cell {
-  box-shadow: inset 0 0 0 0.5px var(--z-faint);
+  box-shadow: inset 0 0 0 var(--z-hair, 0.5px) var(--z-faint);
 }
 .z-cells[data-look="tiles"] .z-cell {
   border: var(--z-line-thin) solid var(--z-ink);
@@ -1261,7 +1261,7 @@ button.z-card[data-face]:focus-visible {
 }
 .z-cell[data-dark],
 .z-cell[data-tone="dark"] {
-  background: #c9cfdc;
+  background: var(--z-dark, #c9cfdc);
 }
 .z-cell[data-tone="soft"] {
   background: var(--z-soft);
@@ -1301,7 +1301,7 @@ button.z-cell[aria-disabled] {
     background: var(--z-soft);
   }
   button.z-cell[data-dark]:hover:not([aria-disabled], [data-selected], [data-tone]) {
-    background: #b4bdd3;
+    background: var(--z-dark-hover, #b4bdd3);
   }
 }
 .z-cells[data-ground]
@@ -1327,7 +1327,7 @@ button.z-cell[aria-disabled] {
 }
 .z-cell:focus-visible {
   z-index: 1;
-  outline: 3px solid #3059d4;
+  outline: 3px solid var(--z-focus, #3059d4);
   outline-offset: -3px;
 }
 .z-cell[data-mark]::after {
@@ -1340,13 +1340,13 @@ button.z-cell[aria-disabled] {
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--z-ink);
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 .z-cell[data-mark="ring"]::after {
   inset: 4%;
   border: max(3px, calc(var(--z-c) * 0.08)) solid var(--z-ink);
   border-radius: 50%;
-  opacity: 0.55;
+  opacity: calc(0.55 + var(--z-bold, 0) * 0.45);
 }
 .z-cell[data-mark="cross"]::after {
   width: 30%;
@@ -1354,7 +1354,7 @@ button.z-cell[aria-disabled] {
   background:
     linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%),
     linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
-  opacity: 0.5;
+  opacity: calc(0.5 + var(--z-bold, 0) * 0.5);
 }
 .z-cell[data-tone="bad"][data-mark="cross"]::after {
   opacity: 1;
@@ -1438,7 +1438,7 @@ button.z-cell[aria-disabled] {
   box-shadow: inset 0 0 0 6px var(--z-hold);
 }
 .z-cell[data-cursor]:focus-visible {
-  outline-color: #3059d4;
+  outline-color: var(--z-focus, #3059d4);
 }
 
 .z-keys {
@@ -1478,7 +1478,7 @@ button.z-cell[aria-disabled] {
 }
 .z-key:disabled {
   cursor: default;
-  opacity: 0.45;
+  opacity: calc(0.45 + var(--z-bold, 0) * 0.55);
 }
 .z-key[data-wide] {
   flex-basis: calc(var(--z-key) * 1.5 + var(--z-key-gap) / 2);
@@ -1606,7 +1606,7 @@ button.z-cell[aria-disabled] {
   height: 4px;
   border-radius: 50%;
   background: currentColor;
-  opacity: 0.6;
+  opacity: calc(0.6 + var(--z-bold, 0) * 0.4);
 }
 @media (prefers-reduced-motion: no-preference) {
   .z-whose > i {
@@ -1739,7 +1739,7 @@ button.z-cell[aria-disabled] {
   display: block;
 }
 .z-dice-row[data-faded] {
-  opacity: 0.35;
+  opacity: calc(0.35 + var(--z-bold, 0) * 0.65);
 }
 .z-dice-row[data-faded] .z-die {
   box-shadow: none;
@@ -1920,7 +1920,7 @@ button.z-cardgroup {
   cursor: pointer;
 }
 button.z-cardgroup:focus-visible {
-  outline: 3px solid #3059d4;
+  outline: 3px solid var(--z-focus, #3059d4);
   outline-offset: 3px;
 }
 .z-cardgroup[data-selected] {
@@ -1930,10 +1930,10 @@ button.z-cardgroup:focus-visible {
   background: var(--z-hold);
 }
 .z-cardgroup[data-selected] > .z-card[data-face][data-red] {
-  color: #b3141b;
+  color: var(--z-red-held, #b3141b);
 }
 .z-cardgroup[data-dim] {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 .z-cardgroup[data-mark]:not([data-selected]) {
   outline: 3px solid var(--z-deep);
@@ -2007,7 +2007,7 @@ button.z-cardgroup:focus-visible {
   height: 3px;
   border-radius: 2px;
   background: var(--z-ink);
-  opacity: 0.25;
+  opacity: calc(0.25 + var(--z-bold, 0) * 0.75);
   transform-origin: left;
   animation: z-drain linear both;
 }

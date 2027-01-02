@@ -41,11 +41,12 @@ export function LobbyPreferences({
   );
 }
 
-/** The same choices in the details of a match at a table. */
-export const MatchPreferences = ({ match }: { match: MatchSlot }) => (
+/** The same choices in a table's details. Choices about looks need no `match`. */
+export const MatchPreferences = ({ match }: { match: MatchSlot | null }) => (
   <Section title="Preferences" aside="For every game" optional>
     <div className="options">
-      <Slot name="game.preferences" props={match} />
+      {match && <Slot name="game.preferences" props={match} />}
+      <Slot name="game.display" props={{}} />
     </div>
   </Section>
 );

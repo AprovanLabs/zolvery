@@ -67,6 +67,14 @@ it('forfeits the match it was asked about', () => {
   ).toContain('The other team wins');
 });
 
+it('names the other person in a real-time match matchmaking found', () => {
+  const relayed = playing(4, 0, { matched: true, device: {} });
+  expect(exitOf(relayed, {}, 'p1')?.ask?.says).toBe('P0 wins and the game ends now.');
+  expect(
+    exitOf(relayed, { teams: ['a', 'b'] as unknown as Manifest['teams'] }, 'p0')?.ask?.says,
+  ).toContain('The other team wins');
+});
+
 it('cancels an invite nobody accepted instead of forfeiting', () => {
   const exit = exitOf(playing(2, 0, { invitation: { players: 2, open: [1] } }), {}, 'p0');
   expect(exit).toMatchObject({ label: 'Cancel invite', action: 'leave' });

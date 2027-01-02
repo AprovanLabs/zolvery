@@ -9,8 +9,10 @@ function install() {
   const all = Object.values(runs());
   const orig = globalThis.fetch;
   let hold = false, last = null;
-  const waiting = [];
+  const waiting = [], deciding = new Map();
+  let ids = 0;
   process.on('message', (m) => {
+    if (m?.id) { deciding.get(m.id)?.(m.answers); deciding.delete(m.id); return; }
     if (m === 'hold') hold = true;
     if (m === 'next') waiting.shift()?.();
     if (m === 'release') { hold = false; waiting.splice(0).forEach((f) => f()); }
@@ -22,7 +24,12 @@ function install() {
 
   globalThis.fetch = async (url, init) => {
     if (!String(url).includes('openrouter.ai')) return orig(url, init);
-    const { messages } = JSON.parse(init.body);
+    const { messages, state, questions } = JSON.parse(init.body);
+    if (questions) {
+      // Voice control's questions go to the capture script, which holds the recorded answers.
+      const id = ++ids, answers = await new Promise((ok) => { deciding.set(id, ok); process.send({ id, ask: { state, questions } }); });
+      return new Response(JSON.stringify(answers ? { answers, usage: { cost: 0.0001 } } : { error: { message: 'No recorded answer' } }), { status: answers ? 200 : 400, headers: { 'content-type': 'application/json' } });
+    }
     const sys = String(messages[0].content), first = String(messages[1].content);
     if (hold) await new Promise((r) => waiting.push(r));
     if (sys.startsWith('You draw icons')) return reply(last?.files['icon.svg'] ?? 'No icon.');

@@ -24,6 +24,7 @@ const nameOf = (t: TableBrief, id: string | null) =>
 
 /** Live tables are played together, so only invitations reach players away from them. */
 export function newsOf(e: TableEvent): News[] {
+  if (e.kind === 'missed') return [];
   const t = e.table;
   const m = t.match;
   const tell = (to: string[], by: string | null): News[] =>

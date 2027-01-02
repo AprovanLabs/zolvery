@@ -96,6 +96,32 @@ export const check = (texts) => [...new Set(texts.filter(Boolean))].flatMap((x) 
 /** Moments about four seconds apart, for reviewing long scenes. */
 const every = (s) => { const n = Math.ceil(s.dur / 4); return Array.from({ length: n }, (_, i) => s.t0 + (s.dur * (i + 0.5)) / n); };
 
+/** What voice control answered, in a sentence. */
+function told({ kind, reply, played }) {
+  const move = reply.replace(/\. Say cancel to stop\.$/, '');
+  if (kind === 'go') return played ? `The game shows "${move}", counts down, and plays it.` : `The game shows "${move}" and starts counting down.`;
+  if (kind === 'ask') { const [, q, o] = /^(.*?\?) (.*)$/.exec(reply) ?? [, '', reply]; return `The game asks "${q}" and offers ${o.replace(/\.$/, '').replace(/\. (?=\d:)/g, ', ')}.`; }
+  if (played) return `The game plays it and shows "${played}".`;
+  return `The game shows "${reply}".`;
+}
+const bare = (x) => String(x ?? '').replace(/<[^>]+>/g, ' ').replaceAll('’', "'");
+/** The words of a video with spoken lines, for posting beside it. */
+function transcript(scenes, end) {
+  const out = [];
+  let head;
+  for (const s of scenes) {
+    const title = (x) => { if (x && x !== head) out.push(`On screen: ${bare((head = x))}`); };
+    title(s.head);
+    const heads = [...(s.heads ?? [])];
+    for (const l of s.said ?? []) {
+      while (heads.length && heads[0][0] <= l.t + 0.01) title(heads.shift()[1]);
+      out.push(`Player: "${l.text}"\n${l.reply}`);
+    }
+  }
+  out.push(`On screen: Zolvery. ${[end.head, end.url || 'zolvery.com', end.sub].filter(Boolean).map((x) => bare(x).replace(/([^.?!])$/, '$1.')).join(' ')}`);
+  return out.join('\n\n') + '\n';
+}
+
 // ---- Trailers and themed trailers: one scene per game or feature
 
 export function build(spec, bpm) {
@@ -105,7 +131,8 @@ export function build(spec, bpm) {
   const cues = [], warn = [], texts = [spec.caption];
   let t = 0;
   const scenes = (spec.transition ? transitions(spec.transition, spec.scenes) : spec.scenes).map((s, k) => {
-    const dur = s.dur ?? s.beats * beat;
+    // A take of voice control runs its own length.
+    const dur = s.dur ?? (s.beats === undefined && s.take && meta(s.take).said ? length(resolve(s, { unit: spec.unit }).seg) : s.beats * beat);
     const o = { dur, fit: s.fit ?? themed, unit: spec.unit, taps: spec.taps ?? themed, drags: !!spec.drags };
     const r = { type: 'game', ...resolve(s, o), dur, t0: t };
     if (r.slug && !r.name) r.name = nameOf(r.slug);
@@ -135,6 +162,20 @@ export function build(spec, bpm) {
       // Quiet games get a soft tap on each move.
       if (themed && !s.sfx && m.sounds.reduce((a, e) => a + (e.play?.length ?? 0), 0) < 3)
         for (const f of new Set([...Object.values(m.marks), ...m.taps.map((p) => p.f)])) { const a = when(f); if (a !== null && a < dur) cues.push(cue(t + a, spec.tap ?? 'place', 0.75)); }
+      // Spoken lines play with their captions, which stay up until the next line.
+      if (m.said && !r.hold) {
+        r.said = [];
+        for (const l of m.said) {
+          const a = when(l.f);
+          if (a === null || a >= dur) continue;
+          if (l.audio && !s.mute) cues.push({ t: t + a, voice: l.audio });
+          r.said.push({ t: a, dur: l.dur, text: l.text, at: when(l.at) ?? a + l.dur, reply: told(l) });
+        }
+        // The line before stays in view above the newest.
+        r.said.forEach((l, i) => { if ((r.said[i + 2]?.t ?? dur) - l.t < 2) warn.push(`caption "${l.text}" shows for under 2s`); });
+      }
+      // Headlines that follow one another within a scene, at moments in the take.
+      if (s.heads) { r.heads = s.heads.map(([x, text]) => [when(x) ?? 0, text]); texts.push(...r.heads.map((x) => x[1])); }
       if (s.hit !== undefined) r.hit = when(s.hit);
       if (o.fit) for (const [, , sp] of r.seg) if (sp > 2.6 || sp < 0.5) warn.push(`${s.take} plays at ${sp.toFixed(2)}x`);
     }
@@ -150,8 +191,9 @@ export function build(spec, bpm) {
   const body = t;
   return {
     layout: spec.layout ?? (themed ? 'themed' : 'trailer'), theme: spec.theme, stores: spec.stores, w, h, beat, scenes: [...scenes, end], body, total: body + END,
+    transcript: scenes.some((s) => s.said) ? transcript(scenes, end) : undefined,
     beats: Math.round(body / beat), cues, warn: [...warn, ...check([...texts, end.head])],
-    review: [0, ...(spec.often ? scenes.flatMap(every) : scenes.map((s) => s.t0 + s.dur * 0.65)), ...(scenes.length < 3 ? scenes.flatMap((s) => (s.caps ?? []).slice(1).map(([a]) => s.t0 + a + 0.6)) : []), body + END - 0.1],
+    review: [0, ...scenes.flatMap((s) => (s.said ?? []).map((l) => s.t0 + Math.min(s.dur - 0.3, l.at + 0.6))), ...(spec.often ? scenes.flatMap(every) : scenes.filter((s) => !s.said).map((s) => s.t0 + s.dur * 0.65)), ...(scenes.length < 3 ? scenes.flatMap((s) => (s.caps ?? []).slice(1).map(([a]) => s.t0 + a + 0.6)) : []), body + END - 0.1],
   };
 }
 

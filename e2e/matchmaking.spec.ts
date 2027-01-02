@@ -14,7 +14,18 @@ import {
   TERMS_VERSION,
 } from 'zolvery/platform';
 import { billingServer } from './billing-server';
-import { choose, fits, idOf, ON_WEB, signIn, unique } from './people';
+import {
+  choose,
+  closePanel,
+  fits,
+  gameAction,
+  idOf,
+  ON_WEB,
+  openPanel,
+  signIn,
+  unique,
+} from './people';
+import { playing } from './realtime';
 
 // Players in one test would be matched with those of another.
 test.describe.configure({ mode: 'serial' });
@@ -217,4 +228,99 @@ test('starts a turn-based match at once @phone', async ({ browser }, info) => {
   await expect(found).toContainText(b.name);
   await found.getByRole('button', { name: 'Play' }).click();
   await expect(a.page).toHaveURL(b.page.url());
+});
+
+/** Hides a page and its game as switching tabs would. */
+async function hide(page: Page) {
+  for (const f of page.frames())
+    await f.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'hidden',
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+}
+
+test('two players meet in a real-time game through the server @phone', async ({
+  browser,
+}, info) => {
+  test.setTimeout(90_000);
+  const a = await player(browser, info, 'ada');
+  const b = await player(browser, info, 'bo');
+  const signals: string[] = [];
+  for (const p of [a, b])
+    p.page.on('request', (r) => r.url().includes('/peer/signal') && signals.push(r.url()));
+
+  await a.page.goto('/find-players');
+  const include = a.page.getByRole('switch', { name: 'Include real-time games' });
+  await expect(include).not.toBeChecked();
+  await include.check();
+  await expect(a.page.getByText('nobody sees your IP address')).toBeVisible();
+  expect(await fits(a.page)).toBe(true);
+  await button(a.page, 'Find players').click();
+  await expect(a.page.getByText('Real-time games', { exact: true })).toBeVisible();
+  expect((await a.search()).wishes?.realtime).toBe(true);
+
+  await b.page.goto('/play/hockey?mode=online');
+  await b.page.getByRole('link', { name: 'Find players' }).click();
+  await expect(b.page.getByText('Computer teammates fill out both teams.')).toBeVisible();
+  await button(b.page, 'Find players').click();
+  for (const p of [a, b]) {
+    await expect(p.page.getByText('2 players, real-time. Stay until the end.')).toBeVisible(soon);
+    await button(p.page, 'Accept').click();
+  }
+  for (const p of [a, b])
+    await expect(p.page.locator('.play-top')).toHaveAttribute('data-direct', 'relayed', {
+      timeout: 25_000,
+    });
+  await Promise.all([playing(a.page), playing(b.page)]);
+  expect(signals).toEqual([]);
+
+  const { state } = await a.search();
+  if (state.kind !== 'matched') throw new Error('Not matched');
+  const table = () => get<Table>(a.page.request, `/tables/${state.table}`);
+  const t = await table();
+  expect(t).toMatchObject({ game: 'hockey', matched: true, device: true, ranked: false });
+
+  await openPanel(a.page);
+  await expect(a.page.getByText("other players don't see your IP address")).toBeVisible();
+  await expect(button(a.page, 'Connection settings')).toHaveCount(0);
+  await closePanel(a.page);
+
+  const [host, guest] = t.peers!.host === a.id ? [a, b] : [b, a];
+  await hide(host.page);
+  await expect(guest.page.getByText(`${host.name} is away`)).toBeVisible(soon);
+  await expect.poll(async () => (await table()).peers?.host, soon).toBe(guest.id);
+  await button(guest.page, 'Claim win').click({ timeout: 20_000 });
+  await expect(guest.page.getByRole('link', { name: 'Find new players' })).toBeVisible(soon);
+  await expect(button(guest.page, 'Rematch')).toBeVisible();
+});
+
+test('a missed real-time game returns the other player to the line', async ({ browser }, info) => {
+  test.setTimeout(90_000);
+  const a = await player(browser, info, 'ada');
+  const b = await player(browser, info, 'bo');
+  await a.look({ games: ['whirlabout'] });
+  await b.look({ games: ['whirlabout'] });
+  await a.page.goto('/find-players');
+  await button(a.page, 'Accept').click();
+  const { state } = await b.search();
+  if (state.kind !== 'offer') throw new Error('No offer');
+  await post(b.page.request, '/matchmaking/answer', { offer: state.offer.id, accept: true });
+  await expect(a.page.getByText(`Waiting for ${b.name} to arrive`)).toBeVisible(soon);
+  await expect(a.page).toHaveURL(/\/find-players/, { timeout: 35_000 });
+  await expect(a.page.getByText('You kept your place in line')).toBeVisible();
+
+  await b.page.goto('/find-players');
+  await expect(b.page.getByText("You didn't make it into the game in time")).toBeVisible();
+  await button(b.page, 'Find players').click();
+  for (const p of [a, b]) await button(p.page, 'Accept').click({ timeout: 15_000 });
+  await Promise.all([playing(a.page), playing(b.page)]);
+  await (await gameAction(b.page, 'Forfeit')).click();
+  const ask = b.page.getByRole('dialog');
+  await expect(ask).toContainText(`${a.name} wins`);
+  await ask.getByRole('button', { name: 'Forfeit' }).click();
+  await expect(a.page.getByText('You won by forfeit').first()).toBeVisible(soon);
 });

@@ -8,22 +8,29 @@ const listeners = new Set<() => void>();
 
 /** What the host last sent of the choices only it makes. */
 let sent = '';
-const hosted = ({ speed, sound }: Preferences) => `${speed}|${sound}`;
+const hosted = ({ speed, sound, contrast }: Preferences) => `${speed}|${sound}|${contrast}`;
 let hurry = false;
+
+/** Marks the page with `data-contrast`, which swaps in the stronger tokens of `tokens.css`. */
+function showContrast(on: boolean) {
+  if (typeof document !== 'undefined')
+    document.documentElement?.toggleAttribute('data-contrast', on);
+}
 
 /**
  * Takes in what the host sent. A choice made in this frame wins over later
- * copies, except for speed and sound, which only the host sets.
+ * copies, except for speed, sound, and contrast, which only the host sets.
  */
 export function receive(given: unknown, keep: (p: Preferences) => void) {
   if (!given) return;
   hurry = hurried(given);
   if (save) {
-    const { speed, sound } = preferencesOf(given);
-    const sig = hosted({ speed, sound });
+    const { speed, sound, contrast } = preferencesOf(given);
+    const sig = hosted({ speed, sound, contrast });
     if (sig === sent) return;
     sent = sig;
-    held = { ...held, speed, sound };
+    held = { ...held, speed, sound, contrast };
+    showContrast(contrast === true);
     queueMicrotask(() => {
       for (const l of listeners) l();
     });
@@ -31,6 +38,7 @@ export function receive(given: unknown, keep: (p: Preferences) => void) {
   }
   held = preferencesOf(given);
   sent = hosted(held);
+  showContrast(held.contrast === true);
   save = keep;
 }
 
@@ -51,6 +59,9 @@ export function prefer(p: Preferences) {
 
 /** Whether the player wants sounds. */
 export const soundOn = () => held.sound ?? true;
+
+/** Whether the player asked for stronger contrast. */
+export const contrastOn = () => held.contrast === true;
 
 export const watchPreferences = (l: () => void) => {
   listeners.add(l);

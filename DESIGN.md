@@ -59,6 +59,8 @@ Inside a game, color carries meaning and everything else is ink, paper, and grey
 
 A new game gives its `Board` one `accent`: `sky`, `leaf`, `sand`, `rose`, `lilac`, `sea`, `clay`, or `stone`. Choose `stone`, the neutral one, when seat colors or other meaningful colors already fill the board. The accent sets `--z-accent` for pieces, `--z-tint` for a highlighted surface, and `--z-deep` for lines and text. Pieces take a `tone` (`accent`, `good`, `hold`, `bad`, `soft`) or a `seat` in place of raw colors, and only when that color tells the player something. Panels, stats, badges, controls, and the ground of a real-time `Playfield` stay neutral by default.
 
+Players can turn on High contrast in a game's details or on their account page. It marks the root with `data-contrast`, and both sets of tokens take stronger values: darker text and lines, and fills of the same hues that sit further apart for color-blind players. Anything drawn with the tokens follows. `--z-bold` strengthens faded marks and pale tints inside the kit. Canvas drawing reads the tokens with `readTokens` and `watchTokens`.
+
 ## Typography
 
 ```yaml

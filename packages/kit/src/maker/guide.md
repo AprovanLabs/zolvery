@@ -80,7 +80,7 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Show what just happened: `last` on the cell, a `<Badge>`, or the status line. Don't add event logs, move histories, or paragraphs of rules.
 - Lay the game out upright for a 360px-wide phone. Avoid fixed widths over 320px, and put at most three short buttons in a row.
 - The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
-- Give every `Grid` cell and icon-only control a `label` saying what is there, such as "Red tower, 3 high". Say what a color means in words or with a mark too.
+- Give every `Grid` cell and icon-only control a `label` saying what is there, such as "Red tower, 3 high". Say what a color means in words or with a mark too. Use the tokens below over fixed colors, so high contrast reaches your game. On a canvas, read them with `readTokens` and redraw in `watchTokens`.
 - Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `var(--z-font-body)` for sentences, `var(--z-font-label)` for labels, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. Draw boards flat from above or the side, without perspective. `z-hidden` hides text visually.
 
 ## Steady layout

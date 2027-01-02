@@ -43,6 +43,7 @@ export function leaving(table: Table, me: string | null, stays?: string): Exit {
 export function quitting(
   table: Table,
   m: Pick<Manifest, 'coop' | 'teams'>,
+  me: string | null,
   how: 'cancel' | 'forfeit',
 ): Exit {
   if (how === 'cancel')
@@ -59,8 +60,11 @@ export function quitting(
     };
   const { id, observation } = table.match!;
   const { seats } = observation;
-  // Whether forfeiting hands the other player a win.
-  const two = seats.length === 2 && !m.coop;
+  // Whether forfeiting hands the other player a win. Real-time matches that
+  // matchmaking found are between two people, whatever bots fill other seats.
+  const relayed = !!table.matched && !!table.device;
+  const two = !m.coop && (relayed ? !m.teams : seats.length === 2);
+  const rival = relayed ? table.players.find((p) => p.id !== me) : seats.find((s) => !s.local);
   return {
     label: 'Forfeit',
     icon: 'flag',
@@ -69,7 +73,7 @@ export function quitting(
     ask: {
       title: 'Forfeit this game?',
       says: two
-        ? `${seats.find((s) => !s.local)?.name} wins and the game ends now.`
+        ? `${rival?.name} wins and the game ends now.`
         : m.teams?.length === 2
           ? 'The other team wins and the game ends now for everyone.'
           : 'The game ends now for everyone at the table.',
@@ -89,5 +93,5 @@ export function exitOf(
   if (table.status === 'waiting') return leaving(table, me);
   if (table.status !== 'playing' || !table.match || table.match.observation.me === null)
     return null;
-  return quitting(table, m, table.invitation?.open ? 'cancel' : 'forfeit');
+  return quitting(table, m, me, table.invitation?.open ? 'cancel' : 'forfeit');
 }
