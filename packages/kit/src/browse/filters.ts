@@ -15,6 +15,7 @@ import {
   SWITCHES,
   type Switch,
 } from './shelves';
+import { isTopRated, isTrending, marked } from './standing';
 import { plural } from './words';
 
 /** Tags offered under an empty search box, and in Filter before it unfolds. */
@@ -57,16 +58,27 @@ export const anyFilter = (b: Browse, page?: Topic) =>
   filtersOf(b, page).length > 0 || !!b.sort || (!page && !!b.category);
 
 /** The ways to order a list. Searches, favorites, and similar games have one of their own. */
-function orders(b: Browse): FilterOption[] {
+function orders(games: GameSummary[], b: Browse): FilterOption[] {
   const own = b.q?.trim() ? 'Best match' : b.favorites ? 'Last added' : b.like ? 'Most alike' : '';
-  const now = b.sort ?? (own ? 'best' : 'popular');
-  const list: [Sort | 'best', string][] = Object.entries(SORTS) as [Sort, string][];
+  const usual: Sort = b.rated ? 'rated' : 'popular';
+  const now = b.sort ?? (own ? 'best' : usual);
+  // Orders drawn from play and ratings wait until there is enough of either.
+  const ready = (id: Sort) =>
+    id === now ||
+    (id === 'trending'
+      ? marked(games, isTrending)
+      : id === 'rated'
+        ? marked(games, isTopRated)
+        : true);
+  const list: [Sort | 'best', string][] = (Object.entries(SORTS) as [Sort, string][]).filter(
+    ([id]) => ready(id),
+  );
   if (own) list.unshift(['best', own]);
   return list.map(([id, label]) => ({
     id,
     label,
     on: id === now,
-    to: { ...b, sort: id === 'best' ? undefined : id },
+    to: { ...b, sort: id === 'best' || (!own && b.rated && id === 'rated') ? undefined : id },
   }));
 }
 
@@ -116,7 +128,7 @@ export function filterGroups(
   const mine = kept(games, loved).length > 0 || !!b.favorites;
   const tags = pick('tag', 'tag', 'Tags', TAGS, c.tags);
   const groups: FilterGroup[] = [
-    { id: 'sort', title: 'Sort by', kind: 'order', options: orders(b) },
+    { id: 'sort', title: 'Sort by', kind: 'order', options: orders(games, b) },
     ...(page ? [] : [pick('category', 'category', 'Category', CATEGORIES, kinds)]),
     pick('players', 'players', 'Players', COUNTS, c.counts),
     pick('length', 'length', 'Play time', LENGTHS, c.lengths),
@@ -126,7 +138,12 @@ export function filterGroups(
       kind: 'many',
       options: [
         ...(mine ? [flip('favorites', 'Favorites only')] : []),
-        ...c.switches.filter((s) => !without.includes(s)).map((s) => flip(s, SWITCHES[s])),
+        ...(b.rated || (c.switches.includes('rated') && marked(games, isTopRated))
+          ? [flip('rated', SWITCHES.rated)]
+          : []),
+        ...c.switches
+          .filter((s) => s !== 'rated' && !without.includes(s))
+          .map((s) => flip(s, SWITCHES[s])),
       ],
     },
     ...(page?.tag

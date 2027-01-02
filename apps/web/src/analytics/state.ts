@@ -31,6 +31,11 @@ export function tell(fn: (c: Client) => void) {
   else if (waiting.length < 20) waiting.push(fn);
 }
 
+/** Counts something a visitor did with a public game, if they take part. */
+export function track(event: string, game: GameSummary, props: Record<string, string> = {}) {
+  if (isPublic(game)) tell((c) => c.track(event, { ...props, game: game.slug }));
+}
+
 const idle = (fn: () => void) => {
   const later = () =>
     'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn);

@@ -15,6 +15,7 @@ import {
   tagInfo,
 } from 'zolvery/platform';
 import { facts, fold, offers, tagCounts } from './likeness';
+import { byPlace, byRating, standing, trendingCategories, trendingTags } from './standing';
 
 /** Lowercase words without accents, apostrophes, or hyphens, for matching what people type. */
 export const plain = (s: string) =>
@@ -124,13 +125,18 @@ export function topics(
     if (k.length > 3 && keys.some((x) => x.startsWith(k))) return 2;
     return keys.some((x) => close(k, x)) ? 1 : 0;
   };
+  let hot: Set<string> | undefined;
+  const rising = (t: Topic) => {
+    hot ??= new Set<string>([...trendingCategories(list), ...trendingTags(list)]);
+    return hot.has((t.category ?? t.tag)!) ? 1 : 0;
+  };
   const found = TOPICS.flatMap((n) => {
     if (n.topic.tag && !offers(counts, n.topic.tag)) return [];
     const s = score(n);
     if (!s) return [];
     const count = list.filter((g) => within(g, n.topic)).length;
-    return count ? [{ topic: n.topic, name: n.name, count, s }] : [];
-  }).sort((a, b) => b.s - a.s || b.count - a.count);
+    return count ? [{ topic: n.topic, name: n.name, count, s, hot: rising(n.topic) }] : [];
+  }).sort((a, b) => b.s - a.s || b.hot - a.hot || b.count - a.count);
   // Guesses at a typo only when nothing matches as typed.
   return found
     .filter((f) => f.s > 1 || found[0].s === 1)
@@ -247,15 +253,9 @@ type Match = (text: string, word: string) => boolean;
 const literal: Match = (text, w) =>
   text.includes(w) || (w.length > 4 && w.endsWith('s') && text.includes(stem(w)));
 
-function rank(
-  games: GameSummary[],
-  words: string[],
-  asks: Ask[],
-  whole: string,
-  match: Match = literal,
-) {
+function tierOf(words: string[], asks: Ask[], whole: string, match: Match = literal) {
   const every = (text: string) => words.every((w) => match(text, w));
-  const score = (g: GameSummary) => {
+  return (g: GameSummary) => {
     const { name, aliases, kind, known, all } = entry(g);
     if (name === whole) return 7;
     if (aliases.includes(whole)) return 6;
@@ -267,8 +267,22 @@ function rank(
     if (aliases.some(every)) return 4;
     return every(`${name} ${kind}`) ? 3 : 1;
   };
+}
+
+function rank(
+  games: GameSummary[],
+  words: string[],
+  asks: Ask[],
+  whole: string,
+  match: Match = literal,
+) {
+  const score = tierOf(words, asks, whole, match);
   return games
-    .map((g) => [score(g), g] as const)
+    .map((g) => {
+      const n = score(g);
+      // Standing orders equals and never outweighs a better match.
+      return [n > 0 ? n + standing(g) / 10 : 0, g] as const;
+    })
     .filter(([n]) => n > 0)
     .sort((a, b) => b[0] - a[0])
     .map(([, g]) => g);
@@ -277,9 +291,54 @@ function rank(
 /** The most words a search may have for typos in it to be guessed at. */
 const GUESSED = 6;
 
+/** Words that ask for an order. With too little play to go on, the usual order stands. */
+const LEANS: [string, (games: GameSummary[]) => GameSummary[]][] = [
+  ['trending', (g) => byPlace(g, 'trending')],
+  ['popular', (g) => g],
+  ['most popular', (g) => g],
+  ['top rated', (g) => byRating(g)],
+  ['best rated', (g) => byRating(g)],
+  ['highest rated', (g) => byRating(g)],
+  ['highly rated', (g) => byRating(g)],
+  ['most liked', (g) => byRating(g)],
+  ['best', (g) => byRating(g)],
+];
+LEANS.sort((a, b) => b[0].length - a[0].length);
+
+function lean(games: GameSummary[], typed: string[]) {
+  const whole = typed.join(' ');
+  for (const [phrase, order] of LEANS) {
+    const parts = phrase.split(' ');
+    const i = typed.findIndex((_, at) => parts.every((p, j) => typed[at + j] === p));
+    if (i < 0) continue;
+    // A game called that keeps its name.
+    const named = games.some((g) => {
+      const { name, aliases } = entry(g);
+      return name.includes(whole) || aliases.some((a) => a.includes(whole));
+    });
+    if (named) return null;
+    const rest = [...typed.slice(0, i), ...typed.slice(i + parts.length)];
+    return { phrase, order, rest: rest.every((w) => FILLER.has(w)) ? [] : rest };
+  }
+  return null;
+}
+
 /** Games matching a search, best first. */
 export function search(games: GameSummary[], query: string): GameSummary[] {
   const typed = wordsOf(query);
+  const l = lean(games, typed);
+  if (!l) return find(games, typed);
+  if (!l.rest.length) return l.order(games);
+  const found = find(games, l.rest);
+  if (!found.length) return find(games, typed);
+  // Keep closer matches ahead, ordering only within each kind of match.
+  const { asks, rest } = parse(l.rest);
+  const words = asks.length ? rest.filter((w) => !FILLER.has(w)) : meaningful(rest);
+  const tier = tierOf(words, asks, l.rest.join(' '));
+  return l.order(found).sort((a, b) => tier(b) - tier(a));
+}
+
+function find(games: GameSummary[], typed: string[]): GameSummary[] {
   const whole = typed.join(' ');
   if (!typed.length) return games;
   const { asks, rest } = parse(typed);
@@ -347,7 +406,8 @@ export function catalogWords(games: GameSummary[], said: string): string | null 
   const topic = TOPICS.find((n) => n.keys.includes(k));
   if (topic && search(games, topic.name).length) return topic.name;
 
-  const { asks, rest } = parse(words);
+  const l = lean(games, words);
+  const { asks, rest } = parse(l ? l.rest : words);
   const vocabulary = new Map<string, string>();
   const learn = (w: string) => {
     if (!vocabulary.has(stem(w))) vocabulary.set(stem(w), w);
@@ -356,7 +416,7 @@ export function catalogWords(games: GameSummary[], said: string): string | null 
   for (const n of TOPICS) for (const w of split(n.name)) learn(w);
   for (const g of own) for (const w of entry(g).vocabulary) learn(w);
   for (const g of own) for (const w of split(g.manifest.description ?? '')) learn(w);
-  const out: string[] = [];
+  const out: string[] = l ? [l.phrase] : [];
   for (const a of asks) {
     const [n] = a.text.split(' ');
     out.push(a.strict ? `${count(n)} players` : a.text);

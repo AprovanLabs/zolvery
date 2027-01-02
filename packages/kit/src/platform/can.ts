@@ -178,7 +178,7 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'game.rate': weighs,
   // Telling moderators about a game. Anyone who plays may, signed in or not.
   'game.feedback': (a, r) => takesFeedback(r) && !a.hidden && !r.hidden,
-  // Keeping a public game among one's private favorites. Nobody else sees them.
+  // Keeping a public game among one's favorites. Others see only totals.
   'game.favorite': (a, r) => hasAccount(a) && !r.hidden && !r.private,
   // Playing by voice, which spends on a model. Only in first-party games for now.
   'game.voice': (a, r) => hasAccount(a) && !a.hidden && !r.ownerId && !r.hidden,

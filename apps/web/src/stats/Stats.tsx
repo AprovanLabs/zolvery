@@ -11,8 +11,39 @@ import './stats.css';
 const split = (c: PlayCount) =>
   c.plays ? `${plural(c.plays, 'play')}, ${rate(c)} finished` : 'None';
 
+/** One bar for each day, oldest first. */
+export function Days({
+  days,
+  total,
+}: {
+  days: { day: string; n: number; label: string; bad?: boolean }[];
+  total: string;
+}) {
+  const top = Math.max(1, ...days.map((d) => d.n));
+  return (
+    <div>
+      <h3>Last {days.length} days</h3>
+      <ol className="stats-days" aria-label={`${total} in the last ${days.length} days`}>
+        {days.map((d) => {
+          const label = `${shortDay(d.day)}: ${d.label}`;
+          return (
+            <li key={d.day} title={label} data-bad={d.bad || undefined}>
+              <span className="sr-only">{label}</span>
+              <i style={{ height: `${(d.n / top) * 100}%` }} />
+            </li>
+          );
+        })}
+      </ol>
+      <div className="stats-axis" aria-hidden="true">
+        <span>{shortDay(days[0].day)}</span>
+        <span>{total}</span>
+        <span>Today</span>
+      </div>
+    </div>
+  );
+}
+
 function More({ s, id }: { s: StatsDetail; id: string }) {
-  const top = Math.max(1, ...s.days.map((d) => d.plays));
   const recent = s.days.reduce((n, d) => n + d.plays, 0);
   return (
     <div className="stats-more">
@@ -21,30 +52,17 @@ function More({ s, id }: { s: StatsDetail; id: string }) {
         <Detail label="Signed-in players">{count(s.ranked.players)}</Detail>
         <Detail label="Practice and guests">{split(s.practice)}</Detail>
       </div>
-      <div>
-        <h3>Last {s.days.length} days</h3>
-        <ol
-          className="stats-days"
-          aria-label={`${plural(recent, 'play')} in the last ${s.days.length} days`}
-        >
-          {s.days.map((d) => {
-            const label = `${shortDay(d.day)}: ${plural(d.plays, 'play')}, ${d.finished} finished${
-              d.errors ? `, ${plural(d.errors, 'error')}` : ''
-            }`;
-            return (
-              <li key={d.day} title={label} data-bad={d.errors > 0 || undefined}>
-                <span className="sr-only">{label}</span>
-                <i style={{ height: `${(d.plays / top) * 100}%` }} />
-              </li>
-            );
-          })}
-        </ol>
-        <div className="stats-axis" aria-hidden="true">
-          <span>{shortDay(s.days[0].day)}</span>
-          <span>{plural(recent, 'play')}</span>
-          <span>Today</span>
-        </div>
-      </div>
+      <Days
+        total={plural(recent, 'play')}
+        days={s.days.map((d) => ({
+          day: d.day,
+          n: d.plays,
+          bad: d.errors > 0,
+          label: `${plural(d.plays, 'play')}, ${d.finished} finished${
+            d.errors ? `, ${plural(d.errors, 'error')}` : ''
+          }`,
+        }))}
+      />
       <Slot name="stats.more" props={{ id }} />
       <div>
         <h3>Recent errors</h3>

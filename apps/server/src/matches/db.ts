@@ -997,6 +997,13 @@ export function matchDb(store: Store) {
         game,
         since,
       ))!,
+    perGame: (games: string[], since: number) =>
+      store.all<{ game: string; started: number; finished: number }>(
+        `SELECT game, count(*) AS started, sum(CASE WHEN status = 'finished' THEN 1 ELSE 0 END) AS finished
+         FROM matches m WHERE game IN (?) AND started >= ? AND guest IS NULL AND NOT ${ARCHIVED} GROUP BY game`,
+        games,
+        since,
+      ),
     perDay: (game: string, day: string) =>
       store.all<{ day: string; started: number; finished: number }>(
         `SELECT day, count(*) AS started, sum(CASE WHEN status = 'finished' THEN 1 ELSE 0 END) AS finished

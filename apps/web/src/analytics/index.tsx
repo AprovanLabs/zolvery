@@ -84,7 +84,9 @@ function Privacy({ analytics, webTelemetry }: Slots['privacy.section']) {
         </li>
         <li>
           Which public games you start and finish, how you played, such as on your own or the daily
-          game, and whether a game failed. Your moves and scores aren't included.
+          game, and whether a game failed. When we ask whether you liked a game, whether you
+          answered or skipped, and whether you liked or disliked a game you rated. Your moves and
+          scores aren't included.
         </li>
         <li>
           Where you click on public pages, such as the home page and game pages, including whether

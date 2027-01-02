@@ -1,4 +1,4 @@
-// Each account's favorite games. Only that account sees them.
+// Each account's favorite games. Only that account sees its list; others see totals at most.
 import {
   type Actor,
   type AdoptFavorites,
@@ -183,6 +183,22 @@ export default defineFeature({
     };
     app.services.provide(FAVORITES, {
       of: async (actor) => (can(actor, 'game.favorite') ? (await listOf(actor)).games : []),
+      async all(most) {
+        const out: { seq: number; game: string; player: string }[] = [];
+        while (out.length < most) {
+          const limit = Math.min(BUDGET.usage.page, most - out.length);
+          const last = out.at(-1);
+          const got = await store.all<{ seq: number; game: string; player: string }>(
+            `SELECT seq, game, player FROM favorites ${last ? 'WHERE seq < ?' : ''}
+             ORDER BY seq DESC LIMIT ?`,
+            ...(last ? [last.seq] : []),
+            limit,
+          );
+          out.push(...got);
+          if (got.length < limit) break;
+        }
+        return out.map(({ game, player }) => ({ game: now(game), player }));
+      },
     });
 
     app.route('GET /api/favorites', ({ actor }) => listOf(actor), { allow: 'game.favorite' });

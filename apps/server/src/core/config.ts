@@ -450,10 +450,14 @@ export const BUDGET = {
     gamesPerDay: 40,
     /** Most recent records of play read when the order is worked out. */
     rows: 30_000,
+    /** Most recent ratings, and most recent favorites, weighed when the order is worked out. */
+    weighed: 10_000,
     /** Matches on players' devices being timed at once. */
     timing: 5000,
     /** Ratings and prompts one account may send a minute. */
     ratingsPerMinute: 20,
+    /** Times a moderator may have popularity worked out again in a minute. */
+    recountsPerMinute: 6,
   },
   review: {
     /** Listing dates and file permissions remembered. */

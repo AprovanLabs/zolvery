@@ -394,6 +394,11 @@ export interface Matches {
     o?: { game?: string; only?: string[]; limit?: number; before?: number; casual?: boolean },
   ): Promise<PlayerHistory>;
   stats(game: string, since?: number): Promise<GameStats>;
+  /** Matches started and finished in each of `games` since `since`. Games without any are left out. */
+  counts(
+    games: string[],
+    since: number,
+  ): Promise<{ game: string; started: number; finished: number }[]>;
   /** The same counts for each day from `day` on. */
   daily(game: string, day: string): Promise<{ day: string; started: number; finished: number }[]>;
   content: Content;
@@ -1842,6 +1847,8 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     },
 
     stats: (game, since = 0) => db.stats(game, since),
+
+    counts: db.perGame,
 
     daily: db.perDay,
 

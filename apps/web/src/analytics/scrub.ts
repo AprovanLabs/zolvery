@@ -227,7 +227,7 @@ function cleanChain(chain: string, known: Known): string {
 }
 
 /** Properties of our own events. Any other name without a `$`, such as an ad click id, is dropped. */
-const OURS = new Set(['token', 'distinct_id', 'game', 'mode', 'source', 'game_version']);
+const OURS = new Set(['token', 'distinct_id', 'game', 'mode', 'source', 'game_version', 'rating']);
 
 function cleanFrame(f: Props, known: Known): Props {
   const out: Props = { ...f };

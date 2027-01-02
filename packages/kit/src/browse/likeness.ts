@@ -12,6 +12,7 @@ import {
 } from 'zolvery/platform';
 import { playsLocally } from '../runtime/host';
 import type { Manifest } from '../runtime/protocol';
+import { standing } from './standing';
 
 /** Why a game can't be played on one device, or null when it can. */
 export function localNeed(m: Manifest): 'online' | 'players' | 'content' | null {
@@ -182,6 +183,7 @@ export function similar(
   const ranked = offerable(shown, (g) => g.slug === home || g.slug === game.slug || skip(g))
     .map((g, i) => ({ g, i, n: likeness(game, g, counts) }))
     .filter((c) => c.n >= enough(game))
+    .map((c) => ({ ...c, n: c.n + standing(c.g) }))
     .sort((a, b) => b.n - a.n || a.i - b.i)
     .map((c) => c.g);
   // A short list that all follows one tag gives its last place to another side of the game.
@@ -237,7 +239,7 @@ export function picks(
         because = p;
       }
     });
-    return best ? [{ game: g, because, i, n: best + (sum - best) / 3 }] : [];
+    return best ? [{ game: g, because, i, n: best + (sum - best) / 3 + standing(g) }] : [];
   });
   scored.sort((a, b) => b.n - a.n || a.i - b.i);
   // One pick for each game played comes first, so a single taste doesn't fill the list.

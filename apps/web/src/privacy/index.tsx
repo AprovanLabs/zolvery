@@ -56,16 +56,16 @@ function Privacy() {
         <p>
           We use what this page describes to run Zolvery: to sign you in, play games with other
           people, keep results and leaderboards, send the notifications you ask for, answer
-          feedback, and handle reports. We also use the games played, ratings, feedback, and reports
-          to understand what works and to improve Zolvery, and we use favorites and the games the
-          same people play to suggest games.
+          feedback, and handle reports. We also use the games played, ratings, totals of favorites,
+          feedback, and reports to understand what works and to improve Zolvery, and we use
+          favorites and the games the same people play to suggest games.
         </p>
         <p>
           We don't sell your information, share it with ad platforms, or use it to target ads. We
-          may look at overall totals of how often each game is played to decide which games to
-          promote. Apart from what other people see, as described below, it goes only to the
-          services that help us run Zolvery, such as our hosting provider, the sign-in service, and
-          the push services that deliver notifications
+          may look at overall totals of how often each game is played, liked, and kept as a favorite
+          to decide which games to promote. Apart from what other people see, as described below, it
+          goes only to the services that help us run Zolvery, such as our hosting provider, the
+          sign-in service, and the push services that deliver notifications
           {analytics
             ? ', and the service described under Website analytics'
             : telemetry
@@ -523,17 +523,22 @@ function Privacy() {
         <p>
           When you're signed in and finish a game, including one played on your own device, we
           record that your account played that game on that day. We don't record your moves or
-          scores for games on your device. We use this record to order the list of games and to find
+          scores for games on your device. We use this record to order the list of games, search
+          results, and suggestions, to show which games and categories are trending, and to find
           games that the same people play, and delete it after 90 days. Other players see only the
-          order, and suggestions drawn from at least ten players. If a game suddenly gains far more
-          players than usual, moderators may see which accounts played it that day, to check for
-          abuse.
+          order, which games are trending, and suggestions drawn from at least ten players.
+          Moderators see totals for each game and category without names. If a game suddenly gains
+          far more players than usual, moderators may see which accounts played it that day, to
+          check for abuse.
         </p>
         <p>
-          After a game we may ask whether you liked it. We keep your thumbs up or down, any reason
-          you pick, and which games we asked about and when. A game's maker and moderators see
-          totals and reasons without names. Once enough players have rated a game, everyone can see
-          the share who liked it. Ratings stay until you delete your account or the game is deleted.
+          When you're signed in, we may ask once whether you liked a game after you first finish it.
+          We keep your like or dislike, any reason you pick, and which games we asked about, when,
+          and whether you skipped. Ratings help order and suggest games. A game's maker and
+          moderators see totals and reasons without names, and moderators also see how many players
+          answered or skipped. Once enough players have rated a game, everyone can see the share who
+          liked it and whether it is among the top rated. Ratings stay until you delete your account
+          or the game is deleted.
         </p>
 
         <h3>Favorites</h3>
@@ -541,9 +546,11 @@ function Privacy() {
           Without an account, including when you play as a guest, the games you mark as favorites
           stay in your browser. When you create an account or sign in, your browser sends them to us
           and they join that account. For an account we store which games are favorites and the
-          order you added them, so they follow you to your other devices. Only you see your
-          favorites in Zolvery. They don't count toward a game's popularity or rating, and makers
-          don't see them. Your browser also uses them to suggest games to you.
+          order you added them, so they follow you to your other devices. Only you see your list of
+          favorites in Zolvery. We count how many players keep each game as a favorite. Those totals
+          help order the list of games, and moderators see them without names. They don't change a
+          game's rating, and makers don't see them. Your browser also uses them to suggest games to
+          you.
         </p>
         <p>
           Removing a favorite deletes it. Favorites kept only in your browser also go when you clear

@@ -124,10 +124,14 @@ it('leaves out matches that are too short', async () => {
   const { s } = await start([], usageFeature({ shortest: 60_000 }));
   await local('ann');
   await s.play('ann', 'one', ['win']);
-  expect((await s.as('ann')('/games/one/rating')).body).toEqual({ can: false, rating: null });
+  expect((await s.as('ann')('/games/one/rating')).body).toEqual({
+    can: false,
+    rating: null,
+    ask: 60_000,
+  });
 });
 
-it('asks once per game and once a day, and keeps one changeable rating', async () => {
+it('asks once per game, rests after skips, and keeps one changeable rating', async () => {
   const { s, pub } = await start();
   const ann = s.as('ann');
   expect((await ann('/games/one/rating', { up: true })).status).toBe(403);
@@ -136,9 +140,10 @@ it('asks once per game and once a day, and keeps one changeable rating', async (
 
   await s.play('ann', 'one', ['win']);
   await local('ann', 'two');
+  expect((await ann('/games/one/rating')).body.ask).toBe(0);
   expect((await ann('/games/one/rating/ask', {})).body).toEqual({ ask: true });
   expect((await ann('/games/one/rating/ask', {})).body).toEqual({ ask: false });
-  expect((await ann('/games/two/rating/ask', {})).body).toEqual({ ask: false });
+  expect((await ann('/games/one/rating')).body.ask).toBeUndefined();
 
   expect((await ann('/games/one/rating', { up: false, reason: 'rude' })).status).toBe(400);
   expect((await ann('/games/one/rating', { up: true, reason: 'hard' })).status).toBe(400);
@@ -159,7 +164,16 @@ it('asks once per game and once a day, and keeps one changeable rating', async (
   expect((await ann('/games/two/rating/ask', {})).body).toEqual({ ask: true });
   await ann('/games/two/rating/dismiss', {});
   await local('ann', 'duel');
-  await s.app.store.run('UPDATE usage_asked SET at = at - ?', 2 * DAY);
+  // One skip leaves other games alone.
+  expect((await ann('/games/duel/rating')).body.ask).toBe(0);
+  for (const g of ['x', 'y'])
+    await s.app.store.run(
+      'INSERT INTO usage_asked (player, game, at, dismissed) VALUES (?, ?, ?, ?)',
+      s.ids.ann,
+      g,
+      Date.now(),
+      Date.now(),
+    );
   expect((await ann('/games/duel/rating/ask', {})).body).toEqual({ ask: false });
   await s.app.store.run('UPDATE usage_asked SET dismissed = dismissed - ?', QUIET_MS);
   expect((await ann('/games/duel/rating/ask', {})).body).toEqual({ ask: true });
@@ -261,7 +275,7 @@ it('keeps play and ratings from private testing out of the public score', async 
     score: 0,
     held: null,
   });
-  expect((await s.as('ann')('/games/one/rating')).body).toEqual({ can: false, rating: null });
+  expect((await s.as('ann')('/games/one/rating')).body).toMatchObject({ can: false, rating: null });
   await local('ann');
   await s.as('ann')('/games/one/rating', { up: false });
   expect(await svc.ratings('one')).toMatchObject({ up: 0, down: 1, testing: { up: 1 } });
