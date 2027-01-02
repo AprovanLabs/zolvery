@@ -272,9 +272,7 @@ function read(b: Board, m: Moment, list: readonly Choice[], cmd: Command): AreaR
       if (words.some((x) => !x)) break;
       const lead =
         k === 2 && !cue.things[head[0].on[0]].ends ? `${nameFor(cue, head[0].on[1])} to ` : '';
-      const next: Choice = { ...head[0].c };
-      next.then = lead + words.join(' then ');
-      return { go: next };
+      return { go: { ...head[0].c, afterward: lead + words.join(' then ') } };
     }
   }
   return null;

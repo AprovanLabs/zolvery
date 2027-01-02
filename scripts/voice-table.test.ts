@@ -140,7 +140,7 @@ async function open(
         `"${heard}" gave ${JSON.stringify(Object.keys(r))} ${'ask' in r ? r.ask.map((c) => c.label) : ''}`,
       );
     await play(now.me, r.go.move);
-    return r.go.then ? `${r.go.label}; ${await say(r.go.then)}` : r.go.label;
+    return r.go.afterward ? `${r.go.label}; ${await say(r.go.afterward)}` : r.go.label;
   }
   async function bot() {
     const seat = match.turn[0];
