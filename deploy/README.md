@@ -370,4 +370,4 @@ The previous site was served by GitHub Pages. This repository no longer deploys 
 
 ## Test
 
-`deploy/smoke.sh` builds the image, runs it under these limits, publishes a game, plays matches, opens a WebSocket, applies load, and restores a backup. CI runs it on every pull request. It fails when the server restarts or its processes hold more than 165 MB (`anon` in the cgroup's `memory.stat`, which leaves out file cache). After any failure it prints the restart count and out-of-memory events.
+`deploy/smoke.sh` builds the image, runs it under these limits, publishes a game, plays matches, opens a WebSocket, applies load, and restores a backup. `pnpm ci:local` and the nightly CI run include it. It fails when the server restarts or its processes hold more than 165 MB (`anon` in the cgroup's `memory.stat`, which leaves out file cache). After any failure it prints the restart count and out-of-memory events.

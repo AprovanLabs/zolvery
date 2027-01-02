@@ -75,7 +75,7 @@ Give every table a primary key, use at most 8 columns in a key, and keep indexed
 ## Tests
 
 - `pnpm test` runs the suite on SQLite. `statements.test.ts` loads every feature and counts statements: at most 5 for a move, 12 for a finish, and 10 for `/api/games` and `/api/today` however many games there are.
-- `ZOLVERY_TEST_POSTGRES=postgres://user:pass@localhost:5432/postgres pnpm test:pg` runs it and every server test on Postgres 16. CI runs this on every pull request and on `main`.
+- `ZOLVERY_TEST_POSTGRES=postgres://user:pass@localhost:5432/postgres pnpm test:pg` runs it and every server test on Postgres 16. `pnpm ci:local` and the nightly CI run include it.
 - `pnpm test:dsql` runs it on Aurora DSQL with `ZOLVERY_DSQL_ENDPOINT`, `ZOLVERY_DSQL_USER`, `ZOLVERY_DSQL_SCHEMA`, and AWS credentials. The schema must exist and begin with `test_`. Its tables are dropped before and after. The server with every feature then runs on the schema built there.
 
 ## Operations
