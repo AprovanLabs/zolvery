@@ -286,3 +286,35 @@ Compiling a game's rules ignores `mini.ts` and leaves out the kit code in `packa
 ## In the editor
 
 A maker's draft can have a `mini.ts` too, and [AI help](../apps/server/src/assist/README.md) writes one when asked. The editor's preview then offers **Mini mode** under **View**. The server plays and draws it as a widget would, through `POST /api/maker/games/:id/mini/:preview`, for the draft's owner alone and whatever the release flag says. Errors from the game are shown as they are. Widgets and voice control still offer only Zolvery's own games, and remixes of those games leave `mini.ts` out. See [this decision](decisions/2027-01-01-ai-builder-kit.md).
+
+## Voice-only views
+
+A game that doesn't fit a widget can still describe its moves for voice control. Set `voiceOnly: true` in `defineMini()`. The view is never drawn or offered in widgets or on watches, `parts` may be left out, and `VOICE_ONLY_LIMITS` in `check.ts` allows larger boards, such as grids of 20 a side and 1,500 moves. Keep parts where highlights or coordinate labels should appear. `ctx.voice` is true in any view that voice control reads.
+
+```ts
+export default defineMini<State>({
+  voiceOnly: true,
+  view: (s) => ({
+    prompt: s.question,
+    moves: [
+      {
+        answer: {
+          a11y: 'Guess a country',
+          hint: 'Say a country',
+          known: COUNTRIES,
+          move: ['guess', MINI_INPUT],
+        },
+      },
+      { to: 'menu', label: 'Pass', move: ['pass'] },
+    ],
+  }),
+});
+```
+
+An `answer` takes the player's own words, read on the device. Its `kind` is `text`, `number` ("2.5 million"), `span` ("between 20 and 50", giving `[low, high]`), `letter`, or `custom`. `known` matches words to a full list of valid names; never narrow it to the right one. Words no other move claims count as the answer when `open` is `always`, which is the default for the only answer of its kind. Otherwise the player names the answer first or starts with one of its `lead` phrases.
+
+Give an answer a `move`, a `draft`, or `resolve`. `resolve(value)` runs in the sandbox after the player speaks and returns one result, several to choose among, or `null` to let the words pass on. `refuse()` tells the player why. A result has a `move` or `draft` and may add `a11y`, `targets`, `travels`, and `news`. `verbatim: true` keeps dictated writing as said, and `quick: true` applies a draft at once. `sample` is a valid value that trials play. To report what came of an answer, put `MINI_INPUT` in an entry of the view's `news`, such as `{ move: ['guess', MINI_INPUT], says: 'Correct!' }`.
+
+`pick`, `enter`, and `range` also take `draft` and `news` in place of `move`, in any mini view, and `quick: true` applies a draft tap at once.
+
+`cues` carries plain data for the readers of particular kinds of play. Each kind has a file in `mini/areas`, `runtime/mini/areas`, `locate/areas`, and `apps/web/src/voice/areas`. See [this decision](decisions/2027-01-01-voice-only-views.md).

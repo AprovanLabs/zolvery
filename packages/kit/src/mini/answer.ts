@@ -30,6 +30,8 @@ export interface MiniResolved extends MiniDescribed {
   travels?: boolean;
   /** What the player is told once it is done, in place of its label. */
   news?: string;
+  /** Applies this change to the draft at once. */
+  quick?: boolean;
 }
 
 /**
@@ -73,6 +75,13 @@ export interface MiniAnswer {
       max?: number;
       /** Most words of `text`. Defaults to 6. */
       words?: number;
+      /**
+       * Keeps dictated writing as said, such as a clue that begins "It was".
+       * Only a `lead` is taken off.
+       */
+      verbatim?: boolean;
+      /** Applies this change to the draft at once, as a step toward a move. */
+      quick?: boolean;
       /** Whether a number may have a fraction. Defaults to true. */
       decimals?: boolean;
       /**
