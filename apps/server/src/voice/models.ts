@@ -16,10 +16,12 @@ export interface PaidModel {
   score(ask: VoiceAsk, signal: AbortSignal): Promise<{ scores: VoiceScores; cost: number | null }>;
 }
 
-export const DEFAULT_MODEL = 'google/gemini-decision-2';
-/** Dollars per million input tokens. Output is free. */
+export const DEFAULT_MODEL = 'typesafe/jev-1.16';
+/**
+ * Dollars per million input tokens. Output is free. Add only models whose
+ * terms allow players aged 13 and up.
+ */
 const KNOWN: Record<string, { price: number; reader: VoiceReader }> = {
-  'google/gemini-decision-2': { price: 0.1, reader: 'google' },
   'typesafe/jev-1.16': { price: 0.042, reader: 'typesafe' },
 };
 const OPENROUTER = 'https://openrouter.ai/api/v1/decisions';

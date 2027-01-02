@@ -2,8 +2,8 @@ import { type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalSt
 import {
   type GameDetail,
   VOICE_READERS,
+  type VoiceReader,
   type VoiceRequest,
-  type VoiceSetup,
 } from 'zolvery/platform';
 import {
   describeMini,
@@ -13,7 +13,7 @@ import {
   sharedDrafts,
 } from 'zolvery/runtime';
 import { type Decider, readDecision, VOICE_LIMITS } from 'zolvery/voice';
-import { ApiFailure, api, explain, useSession } from '../app/api';
+import { ApiFailure, api, explain } from '../app/api';
 import { drafts } from '../app/drafts';
 import type { GameSlot, MatchSlot } from '../app/features';
 import { host as around } from '../app/host';
@@ -28,7 +28,7 @@ import { Marks, pointsAt } from './Highlights';
 import { announce, Pill } from './Pill';
 import { useRoom } from './room';
 import { findRecognizer, handedOver, type Recognizer, speak } from './speech';
-import { preferVoice, setVoice, useOffer, useVoice, voiceOn, voiceState } from './state';
+import { preferVoice, useOffer, useVoice, voiceOn, voiceState } from './state';
 import './voice.css';
 
 /** Games where saying a move aloud can give away a secret. */
@@ -61,21 +61,11 @@ function useRecognizer() {
   return r;
 }
 
-function Agree({
-  game,
-  offer,
-  onClose: close,
-}: {
-  game: GameDetail;
-  offer: VoiceSetup;
-  onClose: () => void;
-}) {
-  const me = useSession().actor.id!;
-  const { turn } = useVoice();
+function Agree({ game, onClose: close }: { game: GameDetail; onClose: () => void }) {
+  const v = useVoice();
   const r = useRecognizer();
   const agree = () => {
-    setVoice({ agreed: me });
-    turn(true);
+    v.agree();
     close();
   };
   return (
@@ -115,7 +105,7 @@ function Agree({
           {r !== null &&
             'Your browser or device turns speech into text, sometimes through its maker’s speech service. Zolvery never receives audio. '}
           To pick your move, the text of each command and the position you see go to{' '}
-          {VOICE_READERS[offer.reader]}. We don't store what you say.{' '}
+          {v.reader && VOICE_READERS[v.reader]}. We don't store what you say.{' '}
           <Link className="text-link" to="/privacy">
             Privacy
           </Link>
@@ -135,7 +125,7 @@ function useSwitch(game: GameDetail) {
     on: v.on,
     problem: v.problem,
     turn: (on: boolean) => (on && !v.agreed ? setAsking(true) : v.turn(on)),
-    dialog: asking && offer && <Agree game={game} offer={offer} onClose={() => setAsking(false)} />,
+    dialog: asking && offer && <Agree game={game} onClose={() => setAsking(false)} />,
   };
 }
 
@@ -194,10 +184,15 @@ export function Preference({ game, mode }: GameSlot) {
 }
 
 const decider =
-  (game: string): Decider =>
+  (game: string, reader: VoiceReader): Decider =>
   async ({ heard, situation, choices }) => {
+    const sent = { game, reader, heard, situation, choices } satisfies VoiceRequest;
     const d = readDecision(
-      await api('/voice/decide', { game, heard, situation, choices } satisfies VoiceRequest),
+      await api('/voice/decide', sent).catch((e) => {
+        // The reader changed. Learning the new one turns voice off until the player agrees.
+        if (e instanceof ApiFailure && e.status === 409) void voiceOn.load();
+        throw e;
+      }),
       choices.length,
     );
     if (!d) throw new Error("Voice control couldn't answer. Try again.");
@@ -263,7 +258,14 @@ function useBeside(dock: RefObject<HTMLElement | null>) {
   return beside;
 }
 
-function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolean }) {
+function Live({
+  game,
+  host,
+  version,
+  again,
+  waits,
+  reader,
+}: MatchSlot & { waits: boolean; reader: VoiceReader }) {
   const { prefs } = useVoice();
   const r = useRecognizer();
   const typed = r === null || prefs.type;
@@ -305,7 +307,7 @@ function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolea
       game: game.manifest.name,
       look,
       session,
-      decide: decider(game.slug),
+      decide: decider(game.slug, reader),
       recognizer: typed ? null : mic,
       wait: () => voiceState().prefs.wait,
       linger: 450,
@@ -316,7 +318,7 @@ function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolea
       say: speak,
       speaks: () => voiceState().prefs.speak,
       over: (e) =>
-        e instanceof ApiFailure && (e.code === 'limit' || [401, 403, 404].includes(e.status)),
+        e instanceof ApiFailure && (e.code === 'limit' || [401, 403, 404, 409].includes(e.status)),
       explain,
     });
     set(c);
@@ -332,7 +334,7 @@ function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolea
       session.close();
       set(null);
     };
-  }, [host, game, version, r, mic, typed, canAgain]);
+  }, [host, game, version, reader, r, mic, typed, canAgain]);
 
   useEffect(() => {
     if (!mic) return;
@@ -394,7 +396,7 @@ function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolea
 
 export function Dock(props: MatchSlot) {
   const offer = useOffer(props.game);
-  const { on, ready, arrived, problem } = useVoice();
+  const { on, reader, ready, arrived, problem } = useVoice();
   // Whether this match was already open with voice off.
   const [was, setWas] = useState({ on, waits: false });
   const [seenOff, setSeenOff] = useState(false);
@@ -402,7 +404,7 @@ export function Dock(props: MatchSlot) {
   if (was.on !== on) setWas({ on, waits: on && arrived && seenOff });
   return (
     <>
-      {offer && on && <Live {...props} waits={was.waits} />}
+      {offer && on && reader && <Live {...props} waits={was.waits} reader={reader} />}
       <Unsaved problem={problem} />
     </>
   );

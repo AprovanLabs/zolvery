@@ -10,11 +10,13 @@ export const VOICE_FLAG = 'zolvery-voice';
 export interface VoiceRequest extends Pick<VoiceAsk, 'heard' | 'situation' | 'choices'> {
   /** The game's slug. */
   game: string;
+  /** Who the player agreed may read it. The server refuses any other. */
+  reader: VoiceReader;
 }
 export type VoiceReply = VoiceDecision;
 
 /** Who reads the words a player says. */
-export type VoiceReader = 'google' | 'typesafe' | 'openrouter' | 'own';
+export type VoiceReader = 'typesafe' | 'openrouter' | 'own';
 
 /**
  * Whether an account has voice control on, in every game and on every device.
@@ -52,7 +54,6 @@ export interface VoiceBudget extends AssistBudget {
 
 /** Who reads a player's words, as a sentence names them. */
 export const VOICE_READERS: Record<VoiceReader, string> = {
-  google: 'OpenRouter, which passes them to a Google AI model',
   typesafe: 'OpenRouter, which passes them to a TypeSafe AI model',
   openrouter: 'OpenRouter, which passes them to an AI model provider',
   own: 'an AI model we run ourselves',

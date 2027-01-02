@@ -48,8 +48,9 @@ function Privacy({ voice, voiceTotals }: Slots['privacy.section']) {
         it follows you to your other devices. Deleting your account deletes both.
         {voiceTotals &&
           ' Our server sends PostHog totals across all players, such as the number of commands and their cost, with nothing that identifies you.'}{' '}
-        Your device remembers that you agreed to use voice control and how you chose to use it, such
-        as how long a move waits.
+        Your device remembers that you agreed to use voice control, which provider you agreed to,
+        and how you chose to use it, such as how long a move waits. If the provider changes, we ask
+        you again.
       </p>
     </>
   );

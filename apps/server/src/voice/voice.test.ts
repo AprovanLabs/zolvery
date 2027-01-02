@@ -16,7 +16,12 @@ import { noTotals, posthogTotals, type Report, reporterFrom } from './totals';
 
 const L = BUDGET.voice;
 const ASK: VoiceAsk = { heard: 'secret words', game: 'Rally', choices: ['Count up', 'Pass'] };
-const SENT = { game: 'rally', heard: 'count up', choices: ['Count up', 'Pass'] };
+const SENT = {
+  game: 'rally',
+  reader: 'typesafe',
+  heard: 'count up',
+  choices: ['Count up', 'Pass'],
+};
 
 let a: Awaited<ReturnType<typeof arena>>;
 let flags: ReturnType<typeof switchable>;
@@ -87,12 +92,19 @@ it('decides with the game named by the server', async () => {
   expect((await a.as('ann')('/voice')).body).toEqual({
     account: a.ids.ann,
     on: false,
-    reader: 'google',
+    reader: 'typesafe',
     left: L.perDay - 2,
   });
   expect((await a.as('ann')('/voice?game=rally')).body.offered).toBe(false);
   expect((await a.as('ann')('/voice?game=theirs')).status).toBe(403);
   expect((await say('ann', { choices: [] })).status).toBe(400);
+});
+
+it('sends nothing to a reader the player did not agree to', async () => {
+  for (const reader of ['own', 'google', undefined])
+    expect((await say('ann', { reader })).status).toBe(409);
+  expect(asked).toEqual([]);
+  expect((await say('ann')).status).toBe(200);
 });
 
 it('keeps whether each account has voice on', async () => {
@@ -131,7 +143,10 @@ it('keeps whether each account has voice on', async () => {
 
 it('is hidden while the flag is off and open only to accounts', async () => {
   expect((await a.as('ann')('/session')).body.flags).toEqual([VOICE_FLAG]);
-  expect((await a.as(null)('/privacy')).body).toMatchObject({ voice: 'google', voiceTotals: true });
+  expect((await a.as(null)('/privacy')).body).toMatchObject({
+    voice: 'typesafe',
+    voiceTotals: true,
+  });
   expect((await say(null)).status).toBe(401);
   expect((await say('ann', { game: 'theirs' })).status).toBe(403);
   expect(can({ ...GUEST, id: 'g', guest: { until: 1 } }, 'game.voice')).toBe(false);
@@ -242,9 +257,9 @@ it('asks OpenRouter without retention and keeps words out of logs', async () => 
   const m = openRouterDecisions({ key: 'k', fetcher });
   expect(await m.score(ASK, signal)).toEqual({ scores: { choices: [1, 0], none: 0 }, cost: 19 });
   const sent = JSON.parse(fetcher.mock.calls[0][1].body);
-  expect(sent.model).toBe('google/gemini-decision-2');
+  expect(sent.model).toBe('typesafe/jev-1.16');
   expect(sent.provider).toMatchObject({ data_collection: 'deny', zdr: true });
-  expect(m.quote(ASK)).toBeGreaterThan(19);
+  expect(m.quote(ASK)).toBeGreaterThan(0);
 
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const bad = openRouterDecisions({
@@ -258,15 +273,19 @@ it('asks OpenRouter without retention and keeps words out of logs', async () => 
 it('reads its settings', async () => {
   expect(voiceModel({}, false, fakeDecisions)).toBeNull();
   expect(voiceModel({ ZOLVERY_AI_FAKE: '1' }, false, fakeDecisions)).toBeNull();
-  const c = voiceModel(
-    { OPENROUTER_API_KEY: 'k', ZOLVERY_VOICE_MODEL: 'typesafe/jev-1.16' },
-    false,
-    fakeDecisions,
-  )!;
-  expect(c.reader).toBe('typesafe');
-  expect(() =>
-    voiceModel({ OPENROUTER_API_KEY: 'k', ZOLVERY_VOICE_MODEL: 'x/y' }, false, fakeDecisions),
-  ).toThrow(/ZOLVERY_VOICE_PRICE/);
+  const c = voiceModel({ OPENROUTER_API_KEY: 'k' }, false, fakeDecisions)!;
+  expect([c.model, c.reader]).toEqual(['typesafe/jev-1.16', 'typesafe']);
+  for (const other of ['x/y', 'google/gemini-decision-2'])
+    expect(() =>
+      voiceModel({ OPENROUTER_API_KEY: 'k', ZOLVERY_VOICE_MODEL: other }, false, fakeDecisions),
+    ).toThrow(/ZOLVERY_VOICE_PRICE/);
+  expect(
+    voiceModel(
+      { OPENROUTER_API_KEY: 'k', ZOLVERY_VOICE_MODEL: 'x/y', ZOLVERY_VOICE_PRICE: '0.1' },
+      false,
+      fakeDecisions,
+    )!.reader,
+  ).toBe('openrouter');
   expect(() => voiceModel({ ZOLVERY_VOICE_URL: 'file:///x' }, false, fakeDecisions)).toThrow();
   expect(
     voiceModel({ ZOLVERY_VOICE_URL: 'http://model:8080/v1/decisions' }, false, fakeDecisions)!

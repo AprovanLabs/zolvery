@@ -58,7 +58,11 @@ async function player(browser: Browser, info: TestInfo, name: string, on = true)
   await context.addInitScript(
     ([id, on]) => {
       if (window !== top) return;
-      if (on) localStorage.setItem('zolvery.voice.agreed', JSON.stringify(id));
+      if (on)
+        localStorage.setItem(
+          'zolvery.voice.agreed',
+          JSON.stringify({ account: id, reader: 'typesafe' }),
+        );
       const w = window as any;
       w.SpeechRecognition = class {
         onresult: ((e: unknown) => void) | null = null;

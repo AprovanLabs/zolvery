@@ -25,7 +25,7 @@ export function matchWords({ heard, choices }: VoiceAsk): VoiceScores {
 
 export const fakeDecisions = (): PaidModel => ({
   model: 'stand-in',
-  reader: 'google',
+  reader: 'typesafe',
   quote: () => 200,
   score: async (ask) => ({ scores: matchWords(ask), cost: 100 }),
 });
