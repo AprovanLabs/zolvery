@@ -17,14 +17,14 @@ const HELP = `pnpm marketing <command> [targets] [options]
   new <slug>             Start specs/games/<slug>.ts, or specs/widget-games/<slug>.ts for widget-games/<slug>
   new <set>/<name>       Start a trailer in specs/<set>/
   deliver <target...> --to <dir> [--review <dir>]  Copy rendered single-game videos that passed every check
-  tool <name> [args]     Run tools/<name>.ts: scout, seeds, minis, or find <slug> [name] from a game's spec
+  tool <name> [args]     Run tools/<name>.ts: scout, seeds, minis, voice, or find <slug> [name] from a game's spec
   music <name...>        Render a music track or style to MP3
   overview <target...>   One sheet of everything rendered for these targets
   report                 Write captions and warnings of rendered media to report.csv
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, themes, ai-beta, app-store, ipad-store, play-store, watch, watch-games, widget-games, ipad, ipad-games, games), an id (launch/trailer), a unique
+Targets: a set (launch, accessibility, themes, ai-beta, app-store, ipad-store, play-store, watch, watch-games, widget-games, ipad, ipad-games, games), an id (launch/trailer), a unique
 short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>, widget-games/<any mini game>,
 group:<name> or cat:<category> for every game in one, or all (without store sets, unless --captures is given).
 
@@ -34,6 +34,7 @@ Options:
   --captures <dir>       Folder of device screenshots and recordings for app-store, ipad-store, or watch
   --draft                Stand in for missing device captures and mark the output as a draft
   --recapture            Record takes again even when cached
+  --yes                  Let voice control takes pay for missing model answers and spoken lines
   --only videos|stills   Limit a set to one kind
   --resume               Skip outputs that already exist
   --accept               With deliver, copy videos that have warnings too
@@ -53,12 +54,13 @@ if (out) process.env.MARKETING_OUT = resolve(process.env.INIT_CWD ?? '.', out);
 const captures = flag('captures');
 if (captures) process.env.MARKETING_CAPTURES = resolve(process.env.INIT_CWD ?? '.', captures);
 if (has('draft')) process.env.MARKETING_DRAFT = '1';
+if (has('yes')) process.env.MARKETING_YES = '1';
 const to = flag('to'), reviewTo = flag('review'), accept = has('accept');
 const only = flag('only'), jobs = +(flag('jobs') ?? 3), force = has('recapture'), resume = has('resume');
 const [cmd = 'help', ...rest] = args;
 if (cmd === 'help' || has('help')) { console.log(HELP); process.exit(0); }
 
-const { KIT, REPO, WORK, OUT, dir, ff, json, probe, catalog } = await import('./kit/env.mjs');
+const { KIT, REPO, WORK, OUT, END, dir, ff, json, probe, catalog } = await import('./kit/env.mjs');
 const B = await import('./kit/bundle.mjs');
 if (stores) await import('./kit/brand.mjs').catch((e) => die(e.message));
 
@@ -114,9 +116,9 @@ function select(items, targets) {
   return [...picked.values()];
 }
 
-function gif(src, file, start = 0, length = 12) {
+function gif(src, file, start = 0, length = 12, { speed = 1.25, width = 800 } = {}) {
   dir(dirname(file));
-  ff('-ss', start, '-t', length, '-i', src, '-vf', 'setpts=0.8*PTS,fps=10,scale=800:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle', file);
+  ff('-ss', start, '-t', length, '-i', src, '-vf', `setpts=${1 / speed}*PTS,fps=10,scale=${width}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle`, file);
   console.log(file);
 }
 
@@ -160,7 +162,8 @@ async function produce(mode) {
         if (i.kind === 'stills') await renderStill(i.id, i.make(), fileOf(i));
         else {
           await renderVideo(i.id, i.slug ? ix.plans[i.slug] : i.make(), fileOf(i), { game: !!i.slug, preview: mode === 'preview' });
-          if (mode === 'render') for (const g of i.gifs) gif(fileOf(i), g.file, g.start, g.length);
+          // `body` takes everything before the end card.
+          if (mode === 'render') for (const g of i.gifs) gif(fileOf(i), g.file, g.start, g.body ? +probe(fileOf(i), 'format=duration') - END - 0.3 - (g.start ?? 0) : g.length, g);
         }
       } catch (e) { console.error(`${i.id} FAILED: ${e.stack ?? e.message}`); failed.push(i.id); }
     }

@@ -45,6 +45,7 @@ pnpm marketing render widget-games        # single-game videos in a home screen 
 | `shots <target...>` | Lists the device captures a store set needs |
 | `tool scout <slug...>` | A still and a DOM outline of each game. `SEED` and `AHEAD` adjust it |
 | `tool seeds <slug> [count] [level] [settings]` | Seeds the first seat wins. `LOG=<seed>` prints that match move by move |
+| `tool voice <slug> "<command>"... [--yes]` | What voice control does with each command. See [Voice control](#voice-control) |
 | `tool minis [slug...]` | Plays each mini game and reports how it films in a widget. `SHOTS=1` saves a picture of each |
 | `tool find <slug> [name] [args]` | Runs a search kept in that game's spec |
 | `deliver <target...> --to <dir> [--review <dir>]` | Copies rendered single-game videos that passed every check, with their review sheet and details. `--accept` includes those with warnings |
@@ -54,7 +55,7 @@ pnpm marketing render widget-games        # single-game videos in a home screen 
 | `shrink <file.mp4> [MB]` | Re-encodes under a size limit, 8 MB by default |
 | `gif <file.mp4> [start] [length]` | Makes a silent GIF |
 
-A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `app-store-1.1`, `ipad-store`, `play-store`, `watch`, `watch-games`, `widget-games`, `ipad`, `ipad-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `widget-games/<slug>` for any mini game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
+A target is a set (`launch`, `accessibility`, `themes`, `ai-beta`, `app-store`, `app-store-1.1`, `ipad-store`, `play-store`, `watch`, `watch-games`, `widget-games`, `ipad`, `ipad-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `widget-games/<slug>` for any mini game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
 
 | Option | Effect |
 | --- | --- |
@@ -63,6 +64,7 @@ A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `app-store-1.1`, 
 | `--captures <dir>` | Folder of device screenshots and recordings for `app-store`, `ipad-store`, or `watch` |
 | `--draft` | Stands in for missing device captures and marks the output as a draft |
 | `--recapture` | Records takes again |
+| `--yes` | Lets voice control takes pay for missing model answers and spoken lines |
 | `--only videos\|stills` | Limits a set to one kind |
 | `--resume` | Skips files that already exist |
 | `--jobs <n>` | Captures at once, 3 by default |
@@ -82,7 +84,7 @@ A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `app-store-1.1`, 
 | `kit/` | Paths, brand and copy, the local server, bundling, the take cache, device captures, and phone and tablet screens |
 | `capture/` | The harness that plays a game on a virtual clock and records frames and sounds |
 | `compose/` | Timelines, transitions, layouts, the end card, stills, and encoding |
-| `audio/` | The music engine, tracks, styles, and the mix |
+| `audio/` | The music engine, tracks, styles, spoken lines, and the mix |
 | `specs/<set>/` | Capture scripts (`.ts`) and the videos and stills made from them (`.mjs`) |
 | `specs/store-lineup/` | The scenes and headlines Google Play and the App Store share, and the native iOS captures |
 | `specs/games/` | One file per single-game video, searches included |
@@ -134,7 +136,7 @@ A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`
 
 ## Trailers
 
-A `.mjs` file in a set exports `videos`, `stills`, or both. Each maps a name to a function that returns a spec, so a run touches only the takes it needs. `gifs` cuts GIFs from rendered videos. Import helpers from `../../compose/index.mjs`.
+A `.mjs` file in a set exports `videos`, `stills`, or both. Each maps a name to a function that returns a spec, so a run touches only the takes it needs. `gifs` cuts GIFs from rendered videos: `{ from, start, length }`, or `body: true` for everything before the end card, with optional `speed` and `width`. Import helpers from `../../compose/index.mjs`.
 
 A trailer is `{ music, scenes, end, w, h, theme, taps, cut, caption, mix }`. It is 1080×1920 unless `w` and `h` say otherwise. `theme` (`sports`, `word`, `party`, `board`, `cards`) switches to the themed layout. `end` takes `head`, `sub`, `slug`, or `tag`. `stores` limits its badges, as `--stores` does.
 
@@ -356,6 +358,17 @@ These videos run as one continuous walkthrough in every category. `EDITIONS.widg
 ## Recorded AI runs
 
 `specs/<set>/runs/runs.json` maps an id to `{ prompt, summary, ms, from }`, and the folder of that name holds the files the AI builder wrote. The toolkit compiles these games for capture, and the local server replays the answers, so nothing calls a model.
+
+## Voice control
+
+`voiceTake(name, slug, { answers, open, log, lines })` films voice control in the real app. `specs/accessibility/` is an example. The take runs on a local server of its own with voice control turned on, agrees to it off camera, and passes each line to the app through a stand-in for the browser's speech recognition. The app decides, shows, and plays every move itself.
+
+Each line is `{ say, then, shows, hold, mark }`. `then` is what the pill must show next (`go`, `ask`, `chose`, `done`, `note`) and `shows` is text it must hold, so a take fails when the app answers differently. A move plays and the take waits for the next turn, unless `hold` gives the seconds to stay, as before a "cancel". `mark` names the moment the line starts, and the same name plus `r` marks the answer.
+
+- **Model answers.** Commands that need the model replay answers kept in the `answers` file under `specs/`. `pnpm marketing capture <take> --recapture --yes` asks the model for missing ones with `OPENROUTER_API_KEY`, using `ZOLVERY_VOICE_MODEL` or the server's default. The seed fixes the computer's replies, so the same position comes back each time.
+- **Speech.** Put one recording per line in `.data/marketing/voice/`, or in the folder `MARKETING_VOICE` names, called after its words: `knight-to-f3.m4a` for "Knight to f3". `--yes` has a synthetic voice speak the missing ones (`MARKETING_SPEAKER=model:voice` changes it). Otherwise a line without a recording gets a caption only. Recordings stay out of git.
+- **Trying commands.** `pnpm marketing tool voice chess "knight to f3~" "cancel" --yes` prints what each does. `~` stays on the countdown, a JSON argument sets `open` and `log`, and `SHOTS=<dir>` saves screenshots.
+- **Video.** Use the take as a scene of a wide trailer about 1080 pixels tall. Without `dur` or `beats` it runs its own length at normal speed. The spoken lines play over quieter music and show as captions. `heads: [[mark, text], ...]` changes the headline along the way. Rendering also writes a transcript beside the video as `.txt`.
 
 ## Music and sound
 

@@ -64,7 +64,43 @@ function stack(parent, s, W, H, pad) {
 }
 const content = (parent, s, W, H, pad) => (s.layers ? layers(parent, s, W, H) : s.clips ? stack(parent, s, W, H, pad) : centered(parent, s, W, H, pad));
 
+const MIC = '<svg viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
+/** A take of voice control: headlines and the spoken lines on the left, the app on the right. */
+function spoken(s, node) {
+  const m = 40, H = S.h - 2 * m, W = Math.round(H * shape(s));
+  const panel = node.appendChild(el('div', 'panel', '', { left: S.w - W - m, top: m, width: W, height: H, borderRadius: 36, overflow: 'visible' }));
+  const b = board(panel, s, { w: W, h: H, radius: 36, shadow: '0 0 0 2px #e4e4ea, 0 18px 50px rgba(24,24,27,.14)' });
+  const left = 72, col = S.w - W - m - left - 56;
+  const text = node.appendChild(el('div', 'text', '', { left, top: 170, width: col, gap: 26 }));
+  text.append(label(s, 38));
+  const stackOf = text.appendChild(el('div', 'heads', '', { height: 200 }));
+  const heads = [[0, s.head], ...(s.heads || [])].map(([at, str]) => ({ at, e: stackOf.appendChild(el('h1', 'abs', str, { left: 0, right: 0, top: 0, fontSize: s.size || 80 })) }));
+  const lines = node.appendChild(el('div', 'said', '', { left, top: 0, width: col, height: S.h }));
+  const said = s.said.map((l) => {
+    const e = lines.appendChild(el('div', 'line', MIC + '<span></span>'));
+    e.lastChild.textContent = `“${l.text}”`;
+    return { ...l, e, h: e.offsetHeight };
+  });
+  return (t, first) => {
+    const i = first ? 1 : out5(t / 0.5), o = clamp((t - s.dur + 0.25) / 0.25);
+    b.draw(t);
+    put(panel, i * (1 - o)); put(text, i * (1 - o)); put(lines, i * (1 - o));
+    heads.forEach(({ at, e }, k) => {
+      const next = heads[k + 1]?.at ?? Infinity;
+      const a = k ? out5((t - at + 0.05) / 0.45) : 1, q = clamp((t - next + 0.25) / 0.2);
+      put(e, a * (1 - q), 0, (1 - a) * 24 - q * 16);
+    });
+    said.forEach(({ t: at, e, h }, k) => {
+      const a = out5((t - at + 0.05) / 0.3), n1 = said[k + 1], n2 = said[k + 2];
+      const up = n1 ? io((t - n1.t + 0.2) / 0.3) : 0, gone = n2 ? clamp((t - n2.t + 0.25) / 0.2) : 0;
+      e.classList.toggle('past', up > 0.5);
+      put(e, a * (1 - gone), 0, 800 - h + (1 - a) * 20 - up * ((n1?.h ?? 0) + 20), 1);
+    });
+  };
+}
+
 function game(s, node) {
+  if (s.said) return spoken(s, node);
   const V = S.h > S.w;
   if (!V) {
     const P = s.wide ? { x: 700, y: 56, w: 1164, h: 968 } : { x: 800, y: 56, w: 1064, h: 968 };
@@ -129,7 +165,7 @@ function grid(s, node) {
   };
 }
 const run = sequence((s, node) => (s.type === 'grid' ? grid : game)(s, node), () => 0.32);
-const bug = S.w > S.h ? root.appendChild(el('div', 'abs', logo(40), { left: 110, bottom: 84 })) : null;
+const bug = S.w > S.h ? root.appendChild(el('div', 'abs', logo(40), { left: S.scenes[0].said ? 72 : 110, bottom: 84 })) : null;
 return (t) => {
   run(t);
   if (!bug) return;
