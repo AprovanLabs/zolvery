@@ -31,18 +31,20 @@ export function untilTouched(stop: () => void, ms?: number, late?: () => void) {
   return end;
 }
 
-/** Scrolls back to `y` once the page has loaded enough to reach it. Returns a function that lets go. */
-export function restoreScroll(y: number) {
+/**
+ * Scrolls back to `y` once the page has loaded enough to reach it. Returns a
+ * function that lets go. With `patient`, it doesn't try before the page is tall
+ * enough: a native web view claims to reach `y` too early, then falls back to the top.
+ */
+export function restoreScroll(y: number, patient = false) {
   let frame = 0;
   const letGo = untilTouched(
     () => cancelAnimationFrame(frame),
     1500,
-    () => window.scrollTo(0, y),
+    patient ? () => window.scrollTo(0, y) : undefined,
   );
   const step = () => {
-    // WebKit claims to reach `y` on a page still too short for it, then falls back to the top.
-    const room = document.documentElement.scrollHeight - window.innerHeight;
-    if (room >= y - 2) {
+    if (!patient || document.documentElement.scrollHeight - window.innerHeight >= y - 2) {
       window.scrollTo(0, y);
       if (Math.abs(window.scrollY - y) <= 2) return letGo();
     }

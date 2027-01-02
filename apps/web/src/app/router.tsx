@@ -74,7 +74,7 @@ export const placeKept = (key: string): number | undefined => places[key] ?? kep
 let letGo = () => {};
 function restore(y: number) {
   letGo();
-  letGo = restoreScroll(y);
+  letGo = restoreScroll(y, !!base);
 }
 
 let returning = false;

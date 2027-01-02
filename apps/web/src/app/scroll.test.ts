@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 it('waits until the page is tall enough to scroll back', () => {
-  restoreScroll(600);
+  restoreScroll(600, true);
   vi.advanceTimersByTime(200);
   expect(asked).toEqual([]);
   height = 2000;
@@ -44,16 +44,22 @@ it('waits until the page is tall enough to scroll back', () => {
 });
 
 it('scrolls as far as it can once time runs out', () => {
-  restoreScroll(600);
+  restoreScroll(600, true);
   height = 1000;
   vi.advanceTimersByTime(2000);
   expect(asked).toEqual([600]);
 });
 
 it('leaves the page alone once the player takes over', () => {
-  restoreScroll(600);
+  restoreScroll(600, true);
   win.dispatchEvent(new Event('wheel'));
   height = 2000;
   vi.advanceTimersByTime(2000);
   expect(asked).toEqual([]);
+});
+
+it('tries at once in an ordinary browser', () => {
+  restoreScroll(600);
+  vi.advanceTimersByTime(20);
+  expect(asked).toEqual([600]);
 });
