@@ -293,6 +293,8 @@ test.describe('voice navigation', () => {
     await expect(pill()).toContainText("I didn't catch a command");
     await type('could we look over the rules together');
     await expect(pill()).toContainText("couldn't answer");
+    await pill().click({ button: 'right' });
+    await expect(pill()).toContainText('Turn off voice navigation');
     await type('open settings');
     await expect(page).toHaveURL(/\/account$/);
   });
@@ -303,5 +305,59 @@ test.describe('voice navigation', () => {
     await page.goto('/account');
     await expect(toggle()).not.toBeChecked();
     await expect(pill()).toHaveCount(0);
+  });
+
+  test('turns off from a hold on the pill @phone', async () => {
+    await open('/account');
+    await expect(pill()).toHaveText('Listening');
+    const off = (name: string) => pill().getByRole('button', { name: `Turn off ${name}` });
+    const hold = async (on = pill()) => {
+      await on.hover();
+      await page.mouse.down();
+      await expect(on).toHaveAttribute('data-kind', 'menu');
+      await page.mouse.up();
+    };
+    await hold();
+    await expect(off('voice navigation')).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    await off('voice navigation').click();
+    await expect(pill()).toHaveCount(0);
+    await expect(toggle()).not.toBeChecked();
+    expect(await page.evaluate(() => (window as any).__mic)).toBe(false);
+
+    // In a match with both on, either or both can go.
+    await page.request.post('/api/voice', { data: { account: voice.account, on: true } });
+    await keep('voice.agreed', consent());
+    await page.evaluate(
+      (v) => localStorage.setItem('zolvery.voice.navigate', v),
+      JSON.stringify(consent()),
+    );
+    await page.goto('/play/chess?mode=local');
+    const games = page.getByRole('region', { name: 'Voice control' });
+    await expect(frame()).toBeVisible();
+    await expect(games.locator('.voice-pill')).toHaveText('Listening');
+    await page.locator('.topbar').getByRole('button', { name: 'Rules' }).click();
+    const lent = rulesOf(page).locator('.voice-pill');
+    await expect(lent).toHaveText('Listening');
+    await hold(lent);
+    await page.keyboard.press('Escape');
+    await expect(lent).toHaveText('Listening');
+    await say('close');
+    await expect(games.locator('.voice-pill')).toHaveText('Listening');
+
+    await hold();
+    expect(await fits(page)).toBe(true);
+    await off('voice control').click();
+    const pages = page.getByRole('region', { name: 'Voice navigation' });
+    await expect(pages.locator('.voice-pill')).toHaveText('Listening');
+    await page.locator('.topbar').getByRole('button', { name: 'Voice control' }).click();
+    await expect(games.locator('.voice-pill')).toBeVisible();
+    await hold();
+    await off('both').click();
+    await expect(pill()).toHaveCount(0);
+    await expect
+      .poll(async () => (await (await page.request.get('/api/voice')).json()).on)
+      .toBe(false);
+    expect(await page.evaluate(() => localStorage.getItem('zolvery.voice.navigate'))).toBeNull();
   });
 });
