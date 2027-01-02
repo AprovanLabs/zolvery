@@ -20,6 +20,7 @@ import { caller } from '../matches/caller';
 import { MATCHES } from '../matches/service';
 import { PUBLISHING } from '../publish/service';
 import { jpegSize } from './jpeg';
+import { metaOf, storedMeta } from './meta';
 import { FEEDBACK_WEBHOOK, feedbackWebhook, shotLinks, webhookConfig } from './webhook';
 
 const SQL = `
@@ -46,6 +47,8 @@ const MISTAKE_SQL = `
 ALTER TABLE feedback ADD COLUMN mistake INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE feedback ADD COLUMN day TEXT;`;
 
+const META_SQL = 'ALTER TABLE feedback ADD COLUMN meta TEXT;';
+
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 const L = BUDGET.feedback;
@@ -64,6 +67,7 @@ interface Row {
   shot: string | null;
   mistake: number;
   day: string | null;
+  meta: string | null;
 }
 
 const side = (v: unknown): v is number =>
@@ -105,7 +109,7 @@ function readShot(v: unknown): Buffer | null {
 export default defineFeature({
   name: 'feedback',
   after: ['auth'],
-  migrations: [SQL, MISTAKE_SQL],
+  migrations: [SQL, MISTAKE_SQL, META_SQL],
   setup(app) {
     const { store } = app;
     const people = app.services.get(PLAYERS);
@@ -159,7 +163,7 @@ export default defineFeature({
       to &&
       feedbackWebhook(to, async (id) => {
         const r = await store.get<Omit<Row, 'player'>>(
-          'SELECT id, game, version, width, height, scale, text, at, shot FROM feedback WHERE id = ?',
+          'SELECT id, game, version, width, height, scale, text, at, shot, meta FROM feedback WHERE id = ?',
           id,
         );
         if (!r) return null;
@@ -169,6 +173,7 @@ export default defineFeature({
           version: r.version,
           text: r.text,
           viewport: { width: r.width, height: r.height, scale: r.scale },
+          meta: storedMeta(r),
           createdAt: new Date(r.at).toISOString(),
           screenshotUrl: r.shot ? links!.sign(r.id) : null,
         };
@@ -225,6 +230,7 @@ export default defineFeature({
           const text = readText(o.text);
           const version = await readVersion(game, o.version);
           const view = readViewport(o.viewport);
+          const meta = metaOf(req, o.commit);
           const shot = readShot(o.shot);
           const mistake = o.mistake === undefined ? null : body<{ match: string }>(o.mistake);
           const who =
@@ -245,8 +251,8 @@ export default defineFeature({
               requireCan(now, 'game.feedback', game);
               await allow(now);
               const { id } = (await store.get<{ id: number }>(
-                `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+                `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day, meta)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
                 game.slug,
                 game.manifest.name,
                 version,
@@ -261,6 +267,7 @@ export default defineFeature({
                 shot?.length ?? 0,
                 mistake ? 1 : 0,
                 day,
+                meta,
               ))!;
               if (hook) store.afterCommit(() => hook.send(id));
             });
@@ -302,6 +309,7 @@ export default defineFeature({
             version: r.version,
             current: g?.version === r.version,
             viewport: { width: r.width, height: r.height, scale: r.scale },
+            meta: storedMeta(r),
             text: r.text,
             by: p ? { id: r.player!, name: p.name } : null,
             at: r.at,

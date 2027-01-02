@@ -553,9 +553,13 @@ function Privacy() {
           you send it, and you can remove it first. When you send feedback, we store what you wrote,
           the screenshot if you kept it, the game and its version, the day of the puzzle when you
           report a mistake in one, the size and pixel density of your browser window, the time, and
-          your account or guest name if you have one.{' '}
+          your account or guest name if you have one. We also store a few technical details with it:
+          whether you used the website or the app, the name and version of your operating system and
+          browser where your browser tells us, the app's version when it gives one, and which build
+          of Zolvery you had open. We don't store the full description your browser sends of itself,
+          known as the user agent.{' '}
           {feedbackSent
-            ? 'Moderators see it. When you send it, we also pass it to an automated, secure internal service that helps us sort and review feedback, which may use AI. That service gets what you wrote, your screenshot, the game and its version, your window size, and the time, without your account or guest name. It can see anything your message or screenshot shows.'
+            ? 'Moderators see it. When you send it, we also pass it to an automated, secure internal service that helps us sort and review feedback, which may use AI. That service gets what you wrote, your screenshot, the game and its version, your window size, those technical details, and the time, without your account or guest name. It can see anything your message or screenshot shows.'
             : 'Only moderators see it.'}{' '}
           We use it to fix and improve games.
         </p>

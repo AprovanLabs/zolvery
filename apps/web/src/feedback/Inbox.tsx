@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { FEEDBACK, type Feedback, type FeedbackList, profilePath } from 'zolvery/platform';
+import {
+  FEEDBACK,
+  type Feedback,
+  type FeedbackList,
+  type FeedbackMeta,
+  profilePath,
+} from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
 import { ago, number } from '../app/format';
@@ -14,8 +20,16 @@ import './feedback.css';
 /** Mistakes shown among other sections before a moderator asks for the rest. */
 const FIRST = 5;
 
+const PLACES: Record<FeedbackMeta['platform'], string> = {
+  web: 'Website',
+  ios: 'iOS app',
+  android: 'Android app',
+  other: 'Unknown platform',
+};
+
 function Message({ f, removed }: { f: Feedback; removed: () => void }) {
   const { width, height, scale } = f.viewport;
+  const m = f.meta;
   const day = f.mistake?.day && !f.game.gone ? f.mistake.day : null;
   return (
     <Item
@@ -66,17 +80,31 @@ function Message({ f, removed }: { f: Feedback; removed: () => void }) {
           />
         </a>
       )}
-      <p className="hint">
-        <Facts
-          of={[
-            `${width} × ${height}${scale !== 1 ? ` at ${scale}x` : ''}`,
-            <span title={f.version}>
-              Version {f.version.slice(0, 8)}
-              {f.game.gone ? ' (game removed)' : f.current ? ' (current)' : ' (older)'}
-            </span>,
-          ]}
-        />
-      </p>
+      <div className="feedback-facts">
+        {m && (
+          <p className="hint">
+            <Facts
+              of={[
+                m.appVersion ? `${PLACES[m.platform]} ${m.appVersion}` : PLACES[m.platform],
+                m.os,
+                m.browser,
+                m.commit && `Build ${m.commit}`,
+              ]}
+            />
+          </p>
+        )}
+        <p className="hint">
+          <Facts
+            of={[
+              `${width} × ${height}${scale !== 1 ? ` at ${scale}x` : ''}`,
+              <span title={f.version}>
+                Game version {f.version.slice(0, 8)}
+                {f.game.gone ? ' (game removed)' : f.current ? ' (current)' : ' (older)'}
+              </span>,
+            ]}
+          />
+        </p>
+      </div>
     </Item>
   );
 }

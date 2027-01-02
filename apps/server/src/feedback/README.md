@@ -7,6 +7,36 @@ Players send feedback about first-party games, with an optional screenshot, and 
 - Feedback past `FEEDBACK.keepDays`, or beyond what is kept, goes in batches. `BUDGET.feedback.kept` keeps the whole table small enough that deleting a sender's or a game's feedback fits in one transaction.
 - Screenshots live in the `feedback` storage folder through `keptBlobs()` in `core/uploads.ts`.
 
+## Metadata
+
+Each piece of feedback keeps a `meta` object that says where and on what it was sent. Moderators see it under the message, `GET /api/feedback` returns it, and the webhook carries the same object. See the [decision](../../../../docs/decisions/2027-01-02-feedback-metadata.md).
+
+```json
+{
+  "platform": "ios",
+  "os": "iOS 18.6",
+  "browser": "WebKit",
+  "appVersion": "1.2",
+  "commit": "0123456789ab",
+  "gameVersion": "0123456789abcdef0123456789abcdef"
+}
+```
+
+| Field         | Meaning                                                                                                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform`    | `web`, `ios`, `android`, or `other`, from `clientOf()` in `core/http.ts`, which reads `x-zolvery-client` and the iOS app's user agent as release flags do. |
+| `os`          | The operating system, such as `Windows` or `iOS 17.5`. A version is given only where the user agent tells a real one.                                      |
+| `browser`     | The browser and its version, such as `Chrome 140`. `WebKit` inside the iOS app.                                                                            |
+| `appVersion`  | The phone app's release, such as `1.2`. The Android app reports none.                                                                                      |
+| `commit`      | The first 12 characters of the commit the page was built from.                                                                                             |
+| `gameVersion` | Hash of the game version on screen, the same as `version`.                                                                                                 |
+
+- Every field but `platform` and `gameVersion` is `null` when unknown. `meta` itself is `null` for feedback sent before this was kept.
+- The `meta` column holds the object as JSON without `gameVersion`, which comes from the `version` column.
+- `os` and `browser` are read from the user agent in `meta.ts` and hold only fixed names and version numbers. The user agent itself isn't stored.
+- `pnpm build` writes the commit into the page as `<meta name="zolvery-commit">`, and the form sends it as `commit`. `scripts/commit.ts` reads it from `.git`, of which `deploy/Dockerfile.dockerignore` lets in only `HEAD`, `packed-refs`, and `refs/heads`. A build outside a checkout, or an image built from a git worktree, has none. An unusable `commit` is dropped.
+- Callers can claim any of these values except `gameVersion`.
+
 ## Webhook
 
 The server can post each new piece of feedback to one receiver the operator runs. It is off by default. See the [decision](../../../../docs/decisions/2027-01-02-feedback-webhook.md).
@@ -33,6 +63,14 @@ X-Hub-Signature-256: sha256=<hex>
   "version": "0123456789abcdef0123456789abcdef",
   "text": "The board is cut off on my phone",
   "viewport": { "width": 390, "height": 844, "scale": 3 },
+  "meta": {
+    "platform": "web",
+    "os": "iOS 17.5",
+    "browser": "Safari 17.5",
+    "appVersion": null,
+    "commit": "0123456789ab",
+    "gameVersion": "0123456789abcdef0123456789abcdef"
+  },
   "createdAt": "2027-01-02T02:40:00.000Z",
   "screenshotUrl": "https://zolvery.com/api/feedback/42/shot/signed?exp=1798861200&sig=5bdcc146..."
 }
@@ -45,6 +83,7 @@ X-Hub-Signature-256: sha256=<hex>
 | `version`       | Hash of the game version the player had on screen.                                                         |
 | `text`          | What the player wrote, as stored.                                                                          |
 | `viewport`      | Window `width` and `height` in CSS pixels, and `scale` in device pixels per CSS pixel.                     |
+| `meta`          | Where and on what it was sent. See [Metadata](#metadata).                                                  |
 | `createdAt`     | When it was stored, in ISO 8601 UTC.                                                                       |
 | `screenshotUrl` | A [signed link](#screenshot-links) to the JPEG screenshot, good for one hour. `null` without a screenshot. |
 
@@ -85,7 +124,7 @@ function genuine(rawBody, header, secret) {
 
 ### Privacy
 
-- The body holds no player id, name, email, or IP address. The text and the screenshot can still show names or other personal details.
+- The body holds no player id, name, email, IP address, or user agent. The text and the screenshot can still show names or other personal details.
 - Anyone holding a `screenshotUrl` can fetch that image until it expires. Keep it out of logs. Whoever knows `FEEDBACK_WEBHOOK_SECRET` can make links to any stored screenshot, so share it only with the receiver. Changing it ends every link.
 - While the webhook is on, the feedback form and the privacy page tell players that "an automated, secure internal service" receives feedback.
 - Deleting feedback here doesn't reach copies the receiver kept.

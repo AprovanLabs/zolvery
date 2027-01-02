@@ -172,9 +172,9 @@ export type Upgrade = (
 ) => Promise<void>;
 
 /**
- * Where a request comes from, for release flags limited to some platforms. The iOS app's
- * user agent outweighs what the header claims. Callers can claim anything, so this keeps
- * features out of the apps and guards nothing secret.
+ * Where a request comes from, for release flags limited to some platforms and for
+ * feedback. The iOS app's user agent outweighs what the header claims. Callers can claim
+ * anything, so this keeps features out of the apps and guards nothing secret.
  */
 export function clientOf(req: IncomingMessage): FlagClient {
   const said = readClient(req.headers[CLIENT_HEADER]);

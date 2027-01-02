@@ -1,5 +1,6 @@
 // Feedback players send about a game, read by moderators.
 import type { GameMeta } from './discovery';
+import type { FlagClient } from './flags';
 import type { Person } from './moderation';
 
 export const FEEDBACK = {
@@ -22,6 +23,25 @@ export interface Viewport {
 }
 
 /**
+ * Where and on what a player sent feedback. The server reads most of it from the request.
+ * Null marks what couldn't be told.
+ */
+export interface FeedbackMeta {
+  /** The website, a phone app, or `other`, as `CLIENT_HEADER` names it. */
+  platform: FlagClient['platform'];
+  /** The operating system, with its version where the user agent tells it, such as `iOS 17.5`. */
+  os: string | null;
+  /** The browser and its version, such as `Chrome 140`, or `WebKit` in the iOS app. */
+  browser: string | null;
+  /** The phone app's release, such as `1.2`. */
+  appVersion: string | null;
+  /** The short commit the page was built from. */
+  commit: string | null;
+  /** The game version on screen. */
+  gameVersion: string;
+}
+
+/**
  * Whether players are invited to report mistakes in a game's answers: trivia
  * games, and word games whose daily puzzles are written ahead.
  */
@@ -39,6 +59,8 @@ export interface NewFeedback {
   /** The version on screen. */
   version: string;
   viewport: Viewport;
+  /** The commit the page was built from. The server works out the rest of `FeedbackMeta`. */
+  commit?: string;
   /** A JPEG in base64. */
   shot?: string;
   /** Set when reporting a mistake in the game's content. `match` is the server match played. */
@@ -53,6 +75,8 @@ export interface Feedback {
   /** True while `version` is the game's current one. */
   current: boolean;
   viewport: Viewport;
+  /** Null for feedback sent before this was kept. */
+  meta: FeedbackMeta | null;
   text: string;
   /** Null for someone who wasn't signed in. */
   by: Person | null;

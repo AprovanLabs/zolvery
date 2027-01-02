@@ -52,7 +52,7 @@ export interface FlagId {
 
 /**
  * The header in which the web app tells the server where it runs, as `web`, `ios/1.2`,
- * `android`, or `other`. Release flags limited to some platforms read it.
+ * `android`, or `other`. Release flags limited to some platforms read it, and feedback keeps it.
  */
 export const CLIENT_HEADER = 'x-zolvery-client';
 
