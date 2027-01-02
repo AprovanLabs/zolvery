@@ -1,0 +1,148 @@
+.dehla {
+  gap: 10px;
+}
+.dehla .z-status {
+  min-height: 32px;
+}
+.dp-mate::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dehla [data-streak] {
+  font-weight: 800;
+}
+.dp-side {
+  display: inline-flex;
+  align-items: baseline;
+}
+.dp-side b {
+  padding: 0 7px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  color: var(--z-ink);
+  font-variant-numeric: tabular-nums;
+}
+.dp-side small {
+  font-size: 12px;
+}
+.dp-side[data-made] b {
+  background: var(--z-good);
+}
+.dp-pot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 58px;
+  padding: 4px 8px;
+  border: var(--z-line-thin) solid transparent;
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  white-space: nowrap;
+}
+.dp-pot[data-rich] {
+  border-color: var(--z-ink);
+}
+.dehla .dp-pot .dp-pile.z-pile {
+  --z-grow-cards: 1;
+  --z-card-w: 28px;
+  margin-bottom: 4px;
+}
+.dp-about {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.dp-about > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+}
+.dp-about .z-chip {
+  padding: 0 3px;
+  font-size: 12px;
+}
+.dp-pot small {
+  color: var(--z-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dp-claim {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  max-width: 76px;
+  line-height: 1.15;
+}
+.dp-claim small {
+  white-space: normal;
+  text-align: right;
+}
+.dehla .dp-table[data-steady] {
+  min-height: 300px;
+}
+.dehla .dp-table .z-trick[data-sides] {
+  --z-card-w: 54px;
+}
+.dp-side {
+  gap: 4px;
+}
+@media (min-width: 461px) {
+  .dehla .dp-table[data-steady] {
+    min-height: 290px;
+  }
+  .dehla .dp-table:has(.dp-pot) {
+    flex-direction: row;
+    gap: 20px;
+  }
+  .dehla .dp-table .z-trick[data-sides] {
+    --z-card-w: 68px;
+  }
+  .dp-pot {
+    flex-direction: column;
+    justify-content: space-between;
+    width: 150px;
+    height: 236px;
+    padding: 16px 8px 12px;
+    text-align: center;
+  }
+  .dehla .dp-pot .dp-pile.z-pile {
+    --z-card-w: 56px;
+    margin-bottom: 6px;
+  }
+  .dp-about {
+    flex: none;
+    justify-items: center;
+    gap: 6px;
+  }
+  .dp-about > span {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    max-width: 110px;
+    height: 48px;
+  }
+  .dp-about .z-chip {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+  .dp-claim {
+    justify-items: center;
+    align-content: center;
+    max-width: none;
+    height: 44px;
+  }
+  .dp-claim small {
+    text-align: center;
+  }
+}

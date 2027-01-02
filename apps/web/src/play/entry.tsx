@@ -209,6 +209,7 @@ export function Entry({
                 settings={
                   <SettingsForm
                     fold
+                    manifest={manifest}
                     defs={manifest.settings}
                     value={choices.settings}
                     onChange={(settings) => choose({ ...choices, settings })}

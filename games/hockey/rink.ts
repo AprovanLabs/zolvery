@@ -10,6 +10,7 @@ import {
   type SportHooks,
   type SportSide,
   type SportState,
+  type SquadStart,
   sway,
   teamSport,
   type Wall,
@@ -81,6 +82,12 @@ export const sport = teamSport<State>({
   court: RINK,
   rate: RATE,
   size: 3,
+  squad: {
+    about: {
+      switch: 'You can switch to any computer teammate, and you take over whoever gets the puck.',
+    },
+    extra: 'Each side also has a computer goalie.',
+  },
   radius: SIZE,
   speed: 250,
   grip: 0.1,
@@ -110,9 +117,9 @@ function lineUp(s: State, side: SportSide) {
   s.aim[side] = aimFor(s, side, 0);
 }
 
-export function start(goal: number, random: Random, seats = 2): State {
+export function start(goal: number, random: Random, seats = 2, squad?: SquadStart): State {
   const s = {
-    ...sport.start({ goal, seconds: secondsFor(goal), sides: seats }, random),
+    ...sport.start({ goal, seconds: secondsFor(goal), sides: seats, squad }, random),
     k: [],
     aim: [],
   };

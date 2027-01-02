@@ -23,7 +23,7 @@ Players choose a widget's game by icon and name, as they browse games in the app
 
 ### Icons
 
-`icon` is the path of a 192 by 192 PNG with transparency, at most 64 KB. It is a finished rounded tile on a white ground with clear corners, so show it as it is. The server sends one for every item, and a generic tile for a game without art.
+`icon` is the path of a 192 by 192 PNG with transparency, at most 64 KB. It is a finished rounded tile with clear corners, so show it as it is. A game's tile has a white ground, and the entry for the latest game has a blue one. The server sends one for every item, and a generic tile for a game without art.
 
 - Fetch only paths matching `/preview/[A-Za-z0-9_/-]{1,200}\.png` on the same origin, with a plain `GET`: no key, no cookies, no redirects. Accept PNGs up to 256 KB and 512 pixels a side.
 - What a path holds never changes, so cache by path for good.

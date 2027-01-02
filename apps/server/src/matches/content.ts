@@ -13,7 +13,10 @@ import {
   isDay,
   type Json,
   LIMITS,
+  type Manifest,
   type Match,
+  type MatchConfig,
+  resolveSettings,
   takesContent,
 } from 'zolvery/runtime';
 import type { App } from '../core/app';
@@ -22,8 +25,31 @@ import * as sequential from '../core/seq';
 import type { Fill, Filling, Past } from './fill';
 import { describeOnly, type Entries, INFO, type InfoRow, infoOf } from './series';
 
-/** Starts a daily match of `day` as players would get it, without keeping it. */
-export type Trial = (game: GameDetail, day: string, content?: Json) => Promise<Match>;
+/** Starts a daily match of `day` as players would get it, without keeping it. `behind` lets players' moves go first. */
+export type Trial = (
+  game: GameDetail,
+  day: string,
+  content?: Json,
+  behind?: boolean,
+) => Promise<Match>;
+
+/** The daily match content is tried in. */
+export const trialConfig = (
+  { seats, hasBot, settings }: Manifest,
+  seed: string,
+  day: string,
+  content?: Json,
+): MatchConfig => ({
+  seed,
+  day,
+  daily: true,
+  settings: resolveSettings(settings, {}),
+  ...(content === undefined ? {} : { content }),
+  seats: Array.from({ length: seats.min }, (_, i) => ({
+    name: `P${i + 1}`,
+    bot: i > 0 && hasBot ? 'medium' : null,
+  })),
+});
 
 /**
  * Private daily content supplied by a game's author, stored as entries of the

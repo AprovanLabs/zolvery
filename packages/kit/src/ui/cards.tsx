@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 import type { Seat } from '../api';
-import { cardName, isRed, type Play, type PlayingCard, rankLabel, suitOf } from '../play/cards';
+import { cardName, isRed, type PlayingCard, rankLabel, suitOf } from '../play/cards';
 import { MatchContext } from '../view/context';
 import { sound } from '../view/sound';
 import { cx, seatColor, vars } from './base';
@@ -35,11 +35,11 @@ import {
 } from './layout';
 import { animate, keysOf, shake, slide, travel, useCardMotion } from './motion';
 import { Emblem, useMarks } from './named';
-import type { TrickHand } from './pace';
+import type { TrickHand, TrickPlay } from './pace';
 import { ring } from './ring';
 
 export { SeatTag } from './named';
-export type { TrickHand };
+export type { TrickHand, TrickPlay };
 export { type CardFaces, SuitMark };
 
 /** A card in a line of text, such as `10♥`. */
@@ -636,7 +636,7 @@ export function Trick({
   className,
   children,
 }: {
-  plays: readonly Play[];
+  plays: readonly TrickPlay[];
   winner?: Seat | null;
   /** Marks a finished trick nobody won. */
   tied?: boolean;
@@ -726,7 +726,7 @@ export function Trick({
 
   const open = (s: Seat) => !plays.some((p) => p.seat === s);
   const waits = turn != null && sides && open(turn) && !over ? turn : null;
-  const piles = new Map<Seat, Play[]>();
+  const piles = new Map<Seat, TrickPlay[]>();
   for (const p of plays) piles.set(p.seat, [...(piles.get(p.seat) ?? []), p]);
   const most = Math.max(deep, ...[...piles.values()].map((p) => p.length));
   const blank = !plays.length && empty;
@@ -780,7 +780,8 @@ export function Trick({
               <Face
                 key={`${i}${q.card}`}
                 card={q.card}
-                label={`${name(q.seat)}: ${cardName(q.card)}${i < pile.length - 1 ? '' : won ? ', wins' : leads ? ', winning' : ''}`}
+                faceDown={!!q.down || undefined}
+                label={`${name(q.seat)}: ${typeof q.down === 'string' ? q.down : q.down ? 'Face-down card' : cardName(q.card)}${i < pile.length - 1 ? '' : won ? ', wins' : leads ? ', winning' : ''}`}
                 more={{ 'data-card': q.card, 'data-under': i < pile.length - 1 || undefined }}
                 style={i ? vars({ '--z-i': i }) : undefined}
               />

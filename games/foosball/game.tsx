@@ -308,16 +308,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         hint={HINT}
         call={call}
         callSeat={s.last >= 0 && s.call ? s.last : null}
-        hud={() =>
-          live && (
-            <div
-              className="foos-grab"
-              role="application"
-              aria-label="Drag to slide your rods. Flick up or tap to kick."
-              {...thumb.surface}
-            />
-          )
-        }
+        grab={live && thumb.grab}
         overlay={(outer) => {
           const v = inner(outer);
           const size = Math.max(26, 13 * v.px);

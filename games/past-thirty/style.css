@@ -1,0 +1,47 @@
+.t-tray {
+  gap: 10px;
+}
+.t-head {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+}
+.t-sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+}
+.t-sum > b {
+  font: 800 36px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.t-target {
+  --z-die-size: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font: var(--z-font-label);
+}
+.t-target .z-die {
+  background: var(--z-hold);
+  box-shadow: none;
+}
+.t-head .z-meter {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+}
+.t-goal {
+  margin-left: auto;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.t-tray .z-reroll {
+  --z-die-size: 72px;
+  gap: 20px 18px;
+}
+.thirty .z-actions .z-button {
+  min-width: 120px;
+}

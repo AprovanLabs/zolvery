@@ -1,5 +1,5 @@
-// Daily content a model generates for official games. Money is in US dollars.
-import type { Random } from '../api';
+// Daily content generated for official games, by a model or by code. Money is in US dollars.
+import type { Move, Random, Strength } from '../api';
 
 export type { Random };
 
@@ -123,4 +123,100 @@ export interface GeneratedBatch {
   name: string;
   days: GeneratedDay[];
   before: string | null;
+}
+
+/** What a generator written in code knows while it makes one instance. */
+export interface CodeMaking<C = any>
+  extends Pick<Making<C>, 'day' | 'random' | 'recent' | 'builtIn'> {
+  /** Text that differs on every try, for generators that take a seed. */
+  seed: string;
+  /** The level chosen for this day. */
+  level: Strength;
+  /** One fresh line from the `make` or `maker` given to `fill`, at this day's level unless told. */
+  draw(level?: Strength): string;
+}
+
+/** What proves an instance playable: a win for seat 0, any ending, or only a start. */
+export type CodeProof = 'win' | 'finish' | 'start';
+
+/**
+ * How the server makes more of one game's daily content in code. Export it as
+ * `export const supply = {...}` from `scripts/puzzles/<slug>.ts`. Every field
+ * is optional: `{}` reuses the `make` and `same` given to `fill`. Instances
+ * that pass every check are scheduled without review.
+ */
+export interface CodeGenerator<C = any> {
+  /** One level, or seven from Monday to Sunday. Defaults to `medium`. */
+  level?: Strength | readonly Strength[];
+  /** Makes one instance when it isn't a single line from `fill`. Null tries again. */
+  make?(m: CodeMaking<C>): C | null | Promise<C | null>;
+  /** The same text for copies of one instance. Defaults to `fill`'s `same`. */
+  same?(content: C): string;
+  /** Throws to reject an instance. */
+  check?(content: C, recent: C[]): void;
+  /** Moves for seat 0 that solve it on `day`, when the game's bot can't. */
+  solve?(content: C, day: string): Move[];
+  /** Defaults to `win`. `finish` suits scored games without a winner. `start` requires `check`. */
+  proof?: CodeProof;
+  /** `week` gives one instance to all seven days, Monday to Sunday. Defaults to `day`. */
+  span?: 'day' | 'week';
+  /** Instances the game ships, when they aren't in `fill`'s bank. */
+  bank?: readonly C[];
+}
+
+/** Whether code or a model makes a game's instances. */
+export type GeneratorKind = 'code' | 'model';
+
+/** A game that more instances can be requested for. */
+export interface RequestableGame {
+  game: string;
+  name: string;
+  icon: string | null;
+  kind: GeneratorKind;
+  /** How long one instance lasts. */
+  span: 'day' | 'week';
+  /** Most instances one request may ask for now. 0 when no days are free. */
+  most: number;
+  /** Days after today with stored content, and the last of them. */
+  ahead: number;
+  until: string | null;
+  /** About how many different puzzles the game ships, when it says. */
+  builtIn: number | null;
+  /** Whether each instance waits for approval. */
+  approval: boolean;
+}
+
+export interface RequestFailure {
+  day: string;
+  error: string;
+}
+
+/** Instances someone asked for, made in the background. */
+export interface GenerateRequest extends BackfillBatch {
+  game: string;
+  name: string;
+  kind: GeneratorKind;
+  span: 'day' | 'week';
+  /** True while this request's instances are being made. Others wait their turn. */
+  active: boolean;
+  /** Instances given up on, and the latest reasons, newest first. */
+  failed: number;
+  failures: RequestFailure[];
+  /** The first and last day filled. */
+  from: string | null;
+  to: string | null;
+  at: number;
+}
+
+/** `GET /api/generate/requests`. Moderators only. */
+export interface GenerateRequests {
+  games: RequestableGame[];
+  /** Newest first. */
+  requests: GenerateRequest[];
+}
+
+/** `POST /api/generate/requests`, which answers with `GenerateRequests`. Stop one with `POST /api/generate/batches/:id/stop`. */
+export interface NewGenerateRequest {
+  game: string;
+  count: number;
 }

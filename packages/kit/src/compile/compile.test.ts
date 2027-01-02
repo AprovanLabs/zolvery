@@ -18,6 +18,7 @@ import {
   packGame,
 } from './index';
 import { facade, importedNames } from './modules';
+import { sliceFor, sliceKit } from './slices';
 
 let kit: KitBuild;
 let box: Executor;
@@ -121,11 +122,20 @@ it('gives a build only the kit modules it imports', () => {
 
 /** The kit with one more module, larger than any bundle may be. */
 function grown(): KitBuild {
-  const grow = (part: KitBuild['guest']) => ({
-    files: {
-      ...part.files,
-      'play/huge.js': `export const huge = ${JSON.stringify('x'.repeat(GAME_SIZE.bundle))};`,
-    },
+  const huge = 'x'.repeat(GAME_SIZE.bundle);
+  const grow = (part: KitBuild['guest']): KitBuild['guest'] => ({
+    ...part,
+    ...(part.slices
+      ? {
+          slices: {
+            ...part.slices,
+            'play/huge.js': {
+              slices: [{ code: [[0, `var huge = "${huge}";`]], inner: [], outer: [] }],
+              exports: { huge: [0, 'huge'] },
+            },
+          },
+        }
+      : { files: { ...part.files, 'play/huge.js': `export const huge = "${huge}";` } }),
     exports: Object.fromEntries(
       Object.entries(part.exports).map(([spec, t]) => [spec, { ...t, huge: 'play/huge.js' }]),
     ),
@@ -179,6 +189,83 @@ it('gives tests the runtime names they import', async () => {
   );
   expect(program).toContain('chance');
   expect(program).not.toContain('splitMessage');
+});
+
+it('gives tests only the kit declarations they reach', async () => {
+  const harness = kit.harness!;
+  expect(harness.slices).toBeDefined();
+  for (const [file, names] of Object.entries(harness.optional!))
+    for (const name of Object.keys(names))
+      expect(harness.slices![file].slices.some((s) => s.outer.some(([l]) => l === name))).toBe(
+        true,
+      );
+  const reached = (...words: string[]) =>
+    Object.keys(sliceFor(harness, new Set(['runTests', 'play']), () => new Set(words)));
+  expect(reached()).toContain('runtime/engine.js');
+  expect(reached()).not.toContain('runtime/mini/check.js');
+  expect(reached()).not.toContain('runtime/widget.js');
+  expect(reached('mini')).toContain('runtime/mini/check.js');
+  expect(reached('widget')).toContain('runtime/widget.js');
+
+  const run = async (body: string) => {
+    const program = await compileTest(
+      {
+        'game.tsx': source(),
+        'game.test.ts': `import { expect, it } from 'vitest'; import { play } from 'zolvery/test';
+          import { game } from './game';
+          const sum = (v) => ({ scores: [v.n], board: { rows: 1, cols: 1, cells: [{}] } });
+          it('runs', async () => { const m = await play(game); ${body} });`,
+      },
+      'game.test.ts',
+      kit,
+    );
+    return box.run(program, [0]);
+  };
+  expect(await run(`await m.move(['inc']); expect(m.state.n).toBe(2);`)).toBeNull();
+  expect(await run(`expect((await m.summary(sum)).scores).toEqual([1]);`)).toBeNull();
+  expect(
+    await run(
+      `const v = await m.mini({ view: () => ({ parts: [{ choices: { items: [{ id: 'ok', label: 'Go' }] } }], moves: [{ to: 0, move: ['inc'] }] }) });
+       expect(v.parts).toHaveLength(1);`,
+    ),
+  ).toBeNull();
+  expect(
+    await run(`expect((await m.widget({ view: () => ({ moves: [] }) }, sum)).moves).toEqual([]);`),
+  ).toBeNull();
+  expect(await run(`await m['mi' + 'ni']({});`)).toMatch(/Write "mini" out/);
+});
+
+it('follows renamed and passed-on kit names in tests', async () => {
+  const files = {
+    'a.js':
+      'var one = 1, two = 2, n = 0; function up() { return ++n; }\nexport { one, two as deux, up };',
+    'b.js': 'import { deux } from "./a.js";\nexport * from "./a.js";\nexport { deux as pair };',
+    'c.js':
+      'import { pair, up } from "./b.js";\nvar both = pair + up();\nboth += 0;\nexport { both };',
+  };
+  const sliced = sliceKit(
+    { files, exports: { zolvery: { pair: 'b.js', deux: 'a.js', both: 'c.js' } } },
+    fileURLToPath(import.meta.url),
+  );
+  expect(sliced.exports.zolvery.pair).toBe('a.js');
+  expect(facade(sliced, 'zolvery', new Set(['pair']))).toBe(
+    'export { deux as pair } from "./a.js";',
+  );
+  const out = sliceFor(sliced, new Set(['both']), () => new Set());
+  expect(Object.keys(out).sort()).toEqual(['a.js', 'c.js']);
+  expect(out['a.js']).not.toContain('one');
+  const odd = { files: { 'a.js': 'import * as b from "./b.js";' }, exports: {} };
+  expect(sliceKit(odd, fileURLToPath(import.meta.url))).toBe(odd);
+
+  const program = await compileTest(
+    {
+      'game.test.ts': `import { it } from 'vitest'; import { carryMini } from 'zolvery/runtime';
+        it('runs', () => { if (typeof carryMini !== 'function') throw new Error('missing'); });`,
+    },
+    'game.test.ts',
+    kit,
+  );
+  expect(await box.run(program, [0])).toBeNull();
 });
 
 it('builds the same rules the earlier way', async () => {

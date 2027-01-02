@@ -80,6 +80,9 @@ test('terms and privacy name the operator and cover the app', async ({ page }) =
   await expect(text).toContainText(`run by ${OPERATOR}`);
   await expect(text).toContainText('push token');
   await expect(text).toContainText('Apple Push Notification service');
+  await expect(text.getByText(/Apple Push Notification service|Apple's push service/)).toHaveCount(
+    1,
+  );
 });
 
 test('pages the app opens name no other phone platform', async ({ page }) => {

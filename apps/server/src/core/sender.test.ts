@@ -50,6 +50,11 @@ async function serve(send: Send, sizes: Record<string, number> = {}) {
   const done: Promise<void>[] = [];
   const server = createServer((req, res) => {
     const name = req.url!.slice(1);
+    // Something else on the machine may probe the port.
+    if (req.method !== 'GET' || !(Object.hasOwn(sizes, name) || files.has(name))) {
+      res.writeHead(404).end();
+      return;
+    }
     const size = sizes[name] ?? bytes(name).length;
     res.writeHead(200, { 'content-length': String(size) });
     res.flushHeaders();
@@ -144,6 +149,26 @@ describe('sending files', () => {
     expect(seen.buffers.size).toBeGreaterThan(0);
     expect(seen.buffers.size).toBeLessThanOrEqual(limits.buffers);
     expect(seen.open).toBe(0);
+  });
+
+  it('turns away requests for unknown paths', async () => {
+    const { port, done } = await serve(fileSender(limits));
+    for (const [method, path] of [
+      ['HEAD', '/'],
+      ['GET', '/'],
+      ['GET', '/toString'],
+    ]) {
+      const status = await new Promise((ok, no) =>
+        request({ port, host: '127.0.0.1', path, method, agent: false }, (res) =>
+          res.resume().on('end', () => ok(res.statusCode)),
+        )
+          .on('error', no)
+          .end(),
+      );
+      expect(status).toBe(404);
+    }
+    expect(done).toHaveLength(0);
+    expect((await read(port, 'c')).equals(bytes('c'))).toBe(true);
   });
 
   it('sends only the bytes read when reads come up short', async () => {

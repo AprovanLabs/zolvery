@@ -330,6 +330,8 @@ const verdict = (o: Outcome, scored: boolean) => {
 
 type Props = ViewProps<typeof game>;
 const UNTYPED = { stage: 1, text: '' };
+const UNWRITTEN = { pick: 0, clues: {} };
+const BLANK = ['', ''];
 
 function Solve({ state: s, move, myTurn, seq }: Props) {
   const r = s.now!;
@@ -491,9 +493,15 @@ function Solve({ state: s, move, myTurn, seq }: Props) {
 }
 
 function Write({ state: s, move, myTurn, daily }: Props) {
-  const [kept, setPick] = useDraft(0, 'write', 'word');
-  const pick = s.choices[kept] ? kept : 0;
+  // Shared with voice control, which keeps the same shape in mini.ts.
+  const [kept, keep] = useDraft<{ pick: number; clues: Record<string, string[]> }>(
+    UNWRITTEN,
+    'write',
+    'clue',
+  );
+  const pick = s.choices[kept.pick] ? kept.pick : 0;
   const p = s.choices[pick];
+  const setPick = (i: number) => keep({ ...kept, pick: i });
   // Each word starts the ideas somewhere else.
   const from = (p.word.length + p.word.charCodeAt(0)) % ANGLES.length;
 
@@ -514,6 +522,8 @@ function Write({ state: s, move, myTurn, daily }: Props) {
       </fieldset>
       <EntryForm
         id={p.word}
+        value={kept.clues[p.word] ?? BLANK}
+        onChange={(clue) => keep({ pick, clues: { ...kept.clues, [p.word]: clue } })}
         rows={2}
         meter
         limits={CLUE}

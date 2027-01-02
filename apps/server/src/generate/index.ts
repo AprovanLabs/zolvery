@@ -1,13 +1,19 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { GenerateStatus, Generator } from 'zolvery/platform';
-import { defineFeature } from '../core/app';
+import type {
+  GenerateRequests,
+  GenerateStatus,
+  Generator,
+  NewGenerateRequest,
+} from 'zolvery/platform';
+import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { body } from '../core/shared';
-import { BATCHES_SQL } from './batches';
+import { BATCHES_SQL, REQUESTS_SQL } from './batches';
 import { generateConfig } from './config';
 import { droppedSql } from './dropped';
+import { loadMakers, type Makers } from './makers';
 import {
   createGenerate,
   GENERATE,
@@ -25,7 +31,10 @@ async function load(dist: string): Promise<Record<string, Generator>> {
 }
 
 /** Builds the feature. Tests pass their own generators and run the schedule themselves. */
-export function generateFeature(given?: Record<string, Generator>, { manual = false } = {}) {
+export function generateFeature(
+  given?: Record<string, Generator>,
+  { manual = false, makers }: { manual?: boolean; makers?: Makers } = {},
+) {
   return defineFeature({
     name: 'generate',
     after: ['matches'],
@@ -35,15 +44,19 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
       BATCHES_SQL,
       SUPPLIED_SQL,
       droppedSql('generate'),
+      REQUESTS_SQL,
     ],
     async setup(app) {
       const { config } = app;
       const settings = generateConfig(config.env, config.dev);
       const generators = settings ? (given ?? (await load(config.distDir))) : {};
-      const gen = await createGenerate(app, settings, generators);
+      const coded = makers ?? (given ? {} : await loadMakers(config.distDir));
+      const gen = await createGenerate(app, settings, generators, coded, { manual });
       app.services.provide(GENERATE, gen);
+      app.services.find(PLAYERS)?.onDelete((id) => gen.forget(id));
       app.onClose(gen.close);
       if (!manual) {
+        app.onStart(gen.kickRequests);
         // In the background, so model calls never hold up the server.
         if (settings || (await gen.pending())) app.onStart(gen.kick);
         if (settings) app.every(BUDGET.generate.everyMs, gen.kick);
@@ -74,6 +87,16 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
         require('game.author', game);
         await gen.approve(params.slug, params.day);
       });
+      app.route('GET /api/generate/requests', () => gen.requests(), mod);
+      app.route(
+        'POST /api/generate/requests',
+        async (ctx): Promise<GenerateRequests> => {
+          const { game, count } = body<NewGenerateRequest>(await ctx.body());
+          await gen.request(ctx.actor.id, game!, count!);
+          return gen.requests();
+        },
+        mod,
+      );
       const batch = '/api/generate/batches/:id';
       app.route(
         `GET ${batch}`,

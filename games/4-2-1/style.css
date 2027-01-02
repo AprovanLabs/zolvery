@@ -1,0 +1,47 @@
+.q-tray {
+  gap: 14px;
+}
+.q-head {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.q-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+}
+.q-name > b {
+  font: 800 26px / 1 var(--z-display);
+}
+.q-worth {
+  display: flex;
+  height: 28px;
+}
+.q-tray .z-reroll {
+  --z-die-size: 76px;
+  gap: 18px;
+  padding: 14px 0 10px;
+}
+.q-table {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  width: 100%;
+  min-height: 44px;
+  padding-top: 12px;
+  border-top: var(--z-line-thin) solid var(--z-used);
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.q-table > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.quatre .z-actions .z-button {
+  min-width: 120px;
+}

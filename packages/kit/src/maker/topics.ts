@@ -77,7 +77,9 @@ export const TOPICS: Topic[] = [
     title: 'Dice games',
     parts: [
       'play/dice',
+      'play/rerolls',
       'ui/dice',
+      'ui/rerolls',
       'ui/base:Die',
       'ui/autoplay:useRoll',
       'ui/autoplay:RollOptions',
@@ -85,6 +87,15 @@ export const TOPICS: Topic[] = [
     words: w(
       'dice|die\\b|roll(s|ed|ing|er)?\\b|yahtzee|yatzy|yacht|farkle|craps|backgammon|ludo|parcheesi|pachisi|snakes and ladders|chutes|race (game|to the)|racing|push.your.luck|doubles|bunco|shut the box|royal game of ur|d6|d20|pig\\b|gambl|bet(s|ting)?\\b|wager|risk it|board game for (2|two|3|three|4|four) to',
     ),
+  },
+  {
+    id: 'races',
+    title: 'Race games',
+    parts: ['play/course', 'play/courserace', 'ui/course'],
+    words: w(
+      'ludo|parch(ee|i)si|pachisi|chaupar|aggravation|sorry!|uckers|yut|senet|royal game of ur|race (game|to the|home|around)|racing (game|board)|roll.and.move|cowrie|throwing sticks|cross.and.circle|home (lane|stretch|column)|safe squares?',
+    ),
+    with: ['dice'],
   },
   {
     id: 'boards',
@@ -170,10 +181,10 @@ export const TOPICS: Topic[] = [
   {
     id: 'aim',
     title: 'Aiming games',
-    parts: ['play/physics', 'ui/aim', 'ui/replay'],
+    parts: ['play/physics', 'ui/aim', 'ui/throwing', 'ui/replay'],
     with: ['sounds'],
     words: w(
-      'aim|shoot|shot|pool\\b|billiard|snooker|golf|putt|curl(ing)?\\b|shuffleboard|carrom|crokinole|bocce|bowl(ing|s)?\\b|pucks?\\b|balls?\\b|marbles?\\b|physics|collid|collision|bounce|sling|flick|launch|catapult|darts?\\b|archery|replay',
+      'aim|shoot|shot|pool\\b|billiard|snooker|golf|putt|curl(ing)?\\b|shuffleboard|carrom|crokinole|bocce|bowl(ing|s)?\\b|pucks?\\b|balls?\\b|marbles?\\b|physics|collid|collision|bounce|sling|flick|launch|catapult|darts?\\b|cornhole|throw(ing)? game|archery|replay',
     ),
   },
   {
@@ -232,6 +243,7 @@ export const TOPICS: Topic[] = [
       'TestMatch.advance',
       'play/pad',
       'ui/playfield',
+      'ui/padsend',
     ],
     words: w(
       'real.?time|arcade|action game|reflex|reaction|twitch|snake\\b|pong|breakout|tetris|flappy|runner|platformer|dodg|falling|asteroid|space invaders|shooter|shoot.em|whack|endless|catch(ing)? (falling|the falling)|steer|timed action|in real time|paddle|air hockey|arena|joystick|d-pad|fast.paced|pinball|bumper|slot cars?|race ?tracks?|car racing|racing (game|track|circuit)|go-?karts?\\b',
@@ -244,6 +256,7 @@ export const TOPICS: Topic[] = [
     parts: [
       'play/sport',
       'play/team',
+      'play/squad',
       'play/sportplay',
       'play/sportparts',
       'play/keepers',

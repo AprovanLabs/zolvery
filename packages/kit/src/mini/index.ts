@@ -2,6 +2,7 @@
 export type * from './answer';
 export * from './areas';
 export * from './bidding';
+export * from './course';
 export * from './define';
 export * from './helpers';
 export * from './push';

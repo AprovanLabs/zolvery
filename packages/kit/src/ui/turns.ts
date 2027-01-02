@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { Seat } from '../api';
-import type { Play, PlayingCard, TrickRules } from '../play/cards';
+import type { PlayingCard, TrickRules } from '../play/cards';
 import { judgeTrick } from '../play/tricks';
 import { SPEEDS } from '../runtime/prefer';
 import { MatchContext } from '../view/context';
@@ -21,6 +21,7 @@ import {
   type Table,
   type Taken,
   type TrickHand,
+  type TrickPlay,
   waiting,
 } from './pace';
 
@@ -47,7 +48,7 @@ function useStretch() {
  * null before the first trick of a hand.
  */
 export function useTrick<T extends Taken>(
-  plays: readonly Play[],
+  plays: readonly TrickPlay[],
   last: T | null | undefined,
   id: string | number | null,
   {

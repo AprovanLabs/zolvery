@@ -1,0 +1,80 @@
+.z-board.rugby {
+  gap: 10px;
+}
+.rugby-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  height: 36px;
+  margin: 0 auto;
+  padding: 0 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  font: var(--z-font-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rugby-tackles {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+}
+.rugby-tackles svg {
+  width: 20px;
+  height: 20px;
+}
+.rugby-label {
+  width: 78px;
+}
+.rugby-tackles .z-pips {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.rugby-tackles .z-pips > i {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+}
+.rugby-clock {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rugby-clock .z-meter {
+  flex: 1;
+  justify-content: stretch;
+  min-width: 0;
+}
+.rugby-clock .z-track {
+  height: 12px;
+}
+.rugby-clock b {
+  flex: none;
+  width: 32px;
+  font: 800 17px / 1 var(--z-display);
+  text-align: right;
+}
+.rugby-clock[data-low] b {
+  color: var(--z-red);
+}
+@media (max-width: 420px) {
+  .rugby-strip {
+    gap: 10px;
+    padding: 0 10px;
+  }
+  .rugby-label {
+    width: 74px;
+  }
+  .rugby-tackles .z-pips > i {
+    width: 12px;
+    height: 12px;
+  }
+}

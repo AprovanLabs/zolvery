@@ -2,8 +2,12 @@
 export type * from './api';
 export { defineGame, refuse } from './core';
 export type * from './mini';
-export { defineMini } from './mini';
-export * from './mini/areas';
+export { courseSummary, defineMini, miniCourse } from './mini';
+export * from './mini/areas/board';
+export * from './mini/areas/council';
+export * from './mini/areas/interlude';
+export * from './mini/areas/path';
+export * from './mini/areas/table';
 export * from './mini/bidding';
 export * from './mini/helpers';
 export * from './mini/push';
