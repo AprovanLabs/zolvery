@@ -1,0 +1,7 @@
+{
+  "category": "cards",
+  "tags": ["shedding", "trick-taking", "classic"],
+  "length": "medium",
+  "aliases": ["getaway", "get away", "punjabi card game"],
+  "app": { "chat": { "sizes": [3, 4, 5, 6] } }
+}

@@ -1,0 +1,9 @@
+.thulla {
+  gap: 8px;
+}
+.thulla .th-table {
+  padding-block: 10px;
+}
+.thulla .z-status {
+  min-height: 44px;
+}
