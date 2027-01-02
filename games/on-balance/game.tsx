@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Badge,
   Board,
@@ -23,6 +22,7 @@ import {
   useDraft,
   useKeepFocus,
   useKeys,
+  useRecap,
   useRecord,
   useSend,
   useTable,
@@ -165,9 +165,9 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
 
   // A finished crossing stays on screen until this viewer moves on.
   const now = v.rounds.length - 1;
-  const [seen, setSeen] = useState({ lot: v.lot, k: now });
+  const recap = useRecap(now, { key: v.lot, latest: true, label: 'Next crossing' });
   const [look, setLook] = useDraft<number | null>(null, v.lot);
-  const reviewing = !over && seen.lot === v.lot && seen.k < now;
+  const reviewing = !over && recap.at !== null;
   const done = v.rounds.filter((x) => x.taken !== null);
   const k = over ? (look ?? Math.max(0, done.length - 1)) : reviewing ? now - 1 : now;
   const r = v.rounds[k];
@@ -585,7 +585,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           {(reviewing || covered || (arguing && !over && me !== null)) && (
             <Controls height={50}>
               {reviewing && !beat.busy && (
-                <Button primary onClick={() => setSeen({ lot: v.lot, k: now })}>
+                <Button primary onClick={recap.next}>
                   Next crossing
                 </Button>
               )}

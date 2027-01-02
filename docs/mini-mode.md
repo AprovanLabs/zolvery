@@ -142,6 +142,29 @@ A puzzle with rules of its own can write `puzzle` itself. `fills` then gives wha
 
 Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), [Star Battle](../games/star-battle/mini.ts) (regions, tools), [Pyramid Solitaire](../games/pyramid-solitaire/mini.ts) (cards in a scene), [Cassino](../games/cassino/mini.ts) (picks after a tap), [Table for Three](../games/table-for-three/mini.ts) (groups), [Target Number](../games/target-number/mini.ts) (puzzle controls), and [Spare Lance](../games/spare-lance/mini.ts) (drafts).
 
+### Hidden roles
+
+`miniCouncil(ctx, { role, stats, seat })` is the table of a hidden-role game, the counterpart of `<Council>`. It shows the player's role and the players, and returns the parts and moves of each step.
+
+```ts
+const c = miniCouncil(ctx, {
+  role: role && { name: 'Pirate', bad: true, goal: 'sink three ships', secret: '{2} is with you' },
+  stats: [{ label: 'Round', value: v.round }],
+  seat: (i) => ({ stance: v.said[i], secret: i === 2 && 'Ally', done: v.done[i] && 'voted' }),
+});
+return c.view({ about: 'Final vote', news, ...c.vote({ vote: (i) => ['vote', i] }) });
+```
+
+- `c.vote({ vote, can, skip })` chooses one player. A plain vote asks first. With `does: 'Protect {who}'` it is any other choice of player and asks only with a `caution`.
+- `c.approve({ vote, what })` is a yes or no vote. `c.team({ count, move, does })` chooses several players and suggests none.
+- `c.talk({ say, claims, remarks, reports })` makes one statement: suspect or trust a player, claim a role, or stay quiet. `say` turns what was said into a move. With `combine`, a single part is still said at once, and "Say several things" or a claim that needs more gathers parts in the draft until "Say it".
+- `c.choose(options)` gives buttons. An option with `step` changes `c.step`, which lasts until the next move or while `at` stays the same. `c.draft(next)` does the same for a tap of your own.
+- `c.view({ about, news, facts, past, board, players })` puts it together. `players: false` leaves the players out beside a board.
+
+The player can hide their role. `secret` and `secrets` are left out while it is covered, and the cover is shared with `useCover()` in the full game. Check `c.open` before drawing private marks of your own. Pass `secret: true` to `view` when the moves on offer would give the role away, for every role alike. `past` facts show only at the end or with `recordSetting()`.
+
+`miniSays(seat, 'take')` writes a seat with its verb, `miniWho(seats)` lists seats, and `miniSquare('C4')` gives other ways a square is heard. See [Mafia](../games/mafia/mini.ts), [Sourcomb](../games/sourcomb/mini.ts), and [this decision](decisions/2027-01-01-hidden-roles-by-voice.md).
+
 ## Drafts
 
 A draft holds what a player sets up before moving, such as where ships go. It is the same draft the full game keeps with `useDraft(empty, key, name)`, so a change made by voice shows on the board and the other way round.
