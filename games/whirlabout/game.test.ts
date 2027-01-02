@@ -11,6 +11,8 @@ import {
   BURST,
   CALM,
   CREEP,
+  dashTarget,
+  EV,
   GIANT,
   SEEKER,
   type State,
@@ -133,6 +135,59 @@ describe('whirlabout', () => {
     run(s, 10);
     expect(s.p[1].out).toBeFalsy();
     expect(s.p[1].rest).toBeGreaterThan(0);
+  });
+
+  it('bonks a rival by dashing through them and readies the next dash', () => {
+    const s = duel(3, 130);
+    expect(dashTarget(s, 0, [1, 0.3])).toBe(1);
+    run(s, 1, 0, { x: 1, y: 0.3, alt: true });
+    until(s, () => !!s.p[1].out);
+    expect(s.scores).toEqual([1, 0, 0]);
+    expect(s.note[1]).toBe(EV.zip);
+    expect(s.h[1].g).toBeDefined();
+    expect(s.p[0].rest).toBe(0);
+    run(s, 60);
+    expect(s.p[0].x).toBeGreaterThan(s.p[1].x);
+    expect(s.h[0].m).toBeUndefined();
+  });
+
+  it('misses with a dash that passes by', () => {
+    const s = duel(3, 130);
+    put(s, 1, s.p[0].x + 70, MID + 70);
+    run(s, 1, 0, { x: 1, alt: true });
+    run(s, 20);
+    expect(s.p[1].out).toBeFalsy();
+    expect(s.p[0].rest).toBeGreaterThan(0);
+  });
+
+  it('bounces two dashes apart', () => {
+    const s = duel(3, 130);
+    const inputs = [1, -1].map((x, i) => toPad({ x, altTaps: s.seats[i].alts + 1 }));
+    step(s, inputs, random);
+    until(s, () => s.note[1] === EV.bump);
+    run(s, 20);
+    expect(s.p.some((p) => p.out)).toBe(false);
+    expect(s.p[1].x - s.p[0].x).toBeGreaterThan(60);
+  });
+
+  it('knocks a dash back with a swat', () => {
+    const s = duel(3, 140);
+    run(s, 1, 0, { x: 1, alt: true });
+    expect(action(s, 1)).toBe('Swat');
+    press(s, 1);
+    until(s, () => s.note[1] === EV.block);
+    run(s, 20);
+    expect(s.p.some((p) => p.out)).toBe(false);
+  });
+
+  it('pops a bubble with a dash', () => {
+    const s = duel(3, 120);
+    s.h[1].b = 1;
+    run(s, 1, 0, { x: 1, alt: true });
+    run(s, 20);
+    expect(s.h[1].b).toBe(0);
+    expect(s.p[1].out).toBeFalsy();
+    expect(s.p[0].rest).toBeGreaterThan(0);
   });
 
   it('blocks an incoming throw with a swat', () => {

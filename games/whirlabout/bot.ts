@@ -20,12 +20,14 @@ import {
   GIANT,
   groundOf,
   hitOf,
+  incoming,
   live,
   type State,
   SWAT,
   sees,
   sport,
   threat,
+  ZIP_FAR,
 } from './play';
 
 interface Skill {
@@ -43,6 +45,8 @@ interface Skill {
   /** Chance of recalling early and of a quick throw. */
   smart: number;
   greed: number;
+  /** How readily it dashes through a rival. */
+  zip: number;
 }
 
 const SKILL: Record<Strength, Skill> = {
@@ -56,6 +60,7 @@ const SKILL: Record<Strength, Skill> = {
     far: 310,
     smart: 0.3,
     greed: 0.5,
+    zip: 0.2,
   },
   medium: {
     speed: 0.89,
@@ -67,6 +72,7 @@ const SKILL: Record<Strength, Skill> = {
     far: 300,
     smart: 0.5,
     greed: 0.7,
+    zip: 0.4,
   },
   hard: {
     speed: 0.94,
@@ -78,6 +84,7 @@ const SKILL: Record<Strength, Skill> = {
     far: 270,
     smart: 0.7,
     greed: 0.85,
+    zip: 0.65,
   },
 };
 
@@ -172,6 +179,32 @@ export function choose(s: State, seat: Seat, strength: Strength): PadInput | nul
   const beat = Math.floor((s.rt + seat * 23) / 80);
   const turn = chance(h.l + beat * 7, seat) < 0.5 ? -1 : 1;
 
+  // Meet a dash coming this way.
+  const dasher = incoming(s, seat);
+  if (dasher >= 0) {
+    const o = s.p[dasher];
+    const e = gap(p, o) || 1;
+    if (chance(s.h[dasher].l + Math.floor(s.t / 40), seat + 90) < k.dodge * 0.6) {
+      if (h.w === 0 && h.a === 0 && p.cool === 0 && action(s, seat) === 'Swat')
+        return freePad(t, 0, 0, 'main');
+      if (p.rest === 0) return freePad(t, (o.x - p.x) / e, (o.y - p.y) / e, 'alt');
+    }
+  }
+
+  // The opening of a round gets a breath, longer in a crowd.
+  const opening = s.rt < k.think * 0.6 + s.p.length * 18 + chance(h.l, 61) * 50 && h.c >= s.rt - 1;
+
+  // Dash through a rival in reach, likelier when they can't answer.
+  const weak = !armed(s, j) || s.h[j].w < 0 || s.h[j].a > 0;
+  const wants =
+    p.rest === 0 &&
+    p.dash === 0 &&
+    !opening &&
+    q.dash === 0 &&
+    chance(h.l + beat * 31, seat + 50) < k.zip * (weak ? 1.1 : 0.45) * (s.p.length > 2 ? 0.7 : 1);
+  if (wants && d < ZIP_FAR - 15 && d > 60 && (s.rt + seat) % 10 === 0 && clear(g, p, q, 10))
+    return freePad(t, ux, uy, 'alt');
+
   // Up close, swat.
   if (armed(s, seat) && h.w === 0 && p.cool === 0 && action(s, seat) === 'Swat') {
     const near = sport.nearest(s, seat);
@@ -207,8 +240,6 @@ export function choose(s: State, seat: Seat, strength: Strength): PadInput | nul
   }
 
   const ready = h.w === 0 && h.a === 0 && p.cool === 0;
-  // The opening of a round gets a breath, longer in a crowd.
-  const opening = s.rt < k.think * 0.6 + s.p.length * 18 + chance(h.l, 61) * 50 && h.c >= s.rt - 1;
   const wait = k.think * (0.6 + chance(h.l, 5) * 0.8);
   const quick = h.q > 0 && h.c > 6 && chance(h.l, 9) < k.smart * 0.6;
   const open = !armed(s, j) && h.c > wait * (1 - k.smart * 0.6);
@@ -235,12 +266,13 @@ export function choose(s: State, seat: Seat, strength: Strength): PadInput | nul
         : undefined,
     );
 
-  if (!sees(s, seat, j) || d > k.far) {
-    const rush =
-      !armed(s, j) && d < 200 && d > 110 && p.rest === 0 && chance(h.l, 31) < k.smart * 0.5;
-    return go(inside(s, q.x, q.y), k.speed, rush && clear(g, p, q) ? 'alt' : undefined);
-  }
-  const want = armed(s, j) || (k.smart < 0.4 && chance(h.l, 13) < 0.5) ? k.far * 0.75 : 120;
+  if (!sees(s, seat, j) || d > k.far) return go(inside(s, q.x, q.y));
+  const want =
+    wants && d < 260
+      ? 130
+      : armed(s, j) || (k.smart < 0.4 && chance(h.l, 13) < 0.5)
+        ? k.far * 0.75
+        : 120;
   const along = clampTo(d - want, -80, 80);
   return go(inside(s, p.x + ux * along - uy * 90 * turn, p.y + uy * along + ux * 90 * turn));
 }
