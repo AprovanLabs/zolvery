@@ -6,7 +6,7 @@ import UIKit
 struct Room: Equatable {
   /// The site leaves its phone layout above this width.
   static let phone: CGFloat = 600
-  /// The widest the catalog grows.
+  /// The widest a chat's picker grows.
   static let most: CGFloat = 1240
   /// The widest a list or a notice grows.
   static let column: CGFloat = 640
@@ -21,25 +21,15 @@ struct Room: Equatable {
   func sides(_ limit: CGFloat = Self.most) -> CGFloat {
     wide ? max(0, ((width - limit) / 2).rounded(.down)) : 0
   }
-  /// The margin at each edge of the catalog.
+  /// The margin at each edge of a chat's picker.
   var edge: CGFloat { wide ? 28 + sides() : 16 }
   /// Width left for content inside the margins.
   var inner: CGFloat { width - 2 * edge }
 
   /// Columns of game icons.
   var tiles: Int { wide ? max(5, Int(inner / 132)) : 4 }
-  var icon: CGFloat { wide ? 96 : 72 }
   /// Columns of game rows with descriptions.
   var rows: Int { wide ? max(2, Int(inner / 380)) : 1 }
-  /// Featured cards in view at once.
-  var features: Int { wide ? max(2, Int(inner / 360)) : 1 }
-
-  /// Width of one featured card in a carousel `w` points wide inside its margins.
-  func feature(_ w: CGFloat, gap: CGFloat) -> CGFloat {
-    guard wide else { return w - 40 }
-    let n = CGFloat(features)
-    return (w - 40 - gap * (n - 1)) / n
-  }
 
   func grid(_ count: Int, spacing: CGFloat) -> [GridItem] {
     Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: count)

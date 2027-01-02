@@ -31,35 +31,44 @@ final class PadUITests: UICase {
     let id = try await ada.awaiting(from: sam)
     XCUIDevice.shared.orientation = .portrait
     let app = launch(ada, chat: false)
-    let search = app.textFields["search"]
-    wait(search)
+    let field = search(app)
+    wait(field)
     await turn(app, .portrait)
-
-    let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'featured-'"))
-    wait(cards.firstMatch)
-    XCTAssertEqual(cards.element(boundBy: 0).frame.minY, cards.element(boundBy: 1).frame.minY)
+    let window = app.windows.firstMatch
+    let page = app.webViews.firstMatch
+    XCTAssertEqual(page.frame.width, window.frame.width)
     await pause(2)
     shot("ipad-portrait")
     await turn(app, .landscapeLeft)
+    XCTAssertEqual(page.frame.width, window.frame.width)
     shot("ipad-landscape")
 
-    search.tap()
-    search.typeText("four in a row\n")
-    let row = app.buttons["open-four-in-a-row"]
+    await search(app, for: "four in a row")
+    let row = game(app, "Four in a Row")
     wait(row)
-    await pause(1.5)
     shot("ipad-search")
-    row.press(forDuration: 2)
-    let share = app.buttons["Share"]
+    app.webViews.buttons["Cancel"].tap()
+    gone(app.webViews.buttons["Cancel"])
+
+    open(app, "/browse/board")
+    let share = app.webViews.buttons["Share"]
     wait(share)
     share.tap()
     await pause(3)
     XCTAssertEqual(app.state, .runningForeground)
     shot("ipad-share")
-    app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.9)).tap()
+    window.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.9)).tap()
     await pause(1)
-    app.buttons["Cancel"].firstMatch.tap()
-    wait(cards.firstMatch)
+
+    let cancel = app.webViews.buttons["Cancel"]
+    // A simulator can drop the first key it gets.
+    for _ in 0..<3 where !cancel.exists {
+      app.typeKey("f", modifierFlags: .command)
+      _ = cancel.waitForExistence(timeout: 5)
+    }
+    wait(cancel)
+    app.typeKey("[", modifierFlags: .command)
+    gone(cancel)
 
     tab(app, "Your turn").tap()
     let waiting = app.buttons["turn-four-in-a-row"]
@@ -71,7 +80,6 @@ final class PadUITests: UICase {
     for _ in 0..<20 where try await ada.match(id).seq < 2 { await pause(0.5) }
     let played = try await ada.match(id)
     XCTAssertEqual(played.seq, 2)
-    let page = app.webViews.firstMatch
     XCTAssertEqual(page.frame.width, app.windows.firstMatch.frame.width)
     shot("ipad-game-landscape")
     await turn(app, .portrait)

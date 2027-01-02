@@ -1,8 +1,8 @@
 # iOS app
 
-The Zolvery app for iPhone and iPad (iOS 18 and later) and its iMessage and widget extensions. Native screens cover the catalog, the list of turns, settings, and the game picker in Messages. Games themselves load from the live site. See [the decision](../../docs/decisions/2026-12-31-native-ios-app.md).
+The Zolvery app for iPhone and iPad (iOS 18 and later) and its iMessage and widget extensions. Native screens cover the list of turns, settings, and the game picker in Messages. The catalog and the games load from the live site. See [the decision](../../docs/decisions/2026-12-31-native-ios-app.md).
 
-The app talks to the site through [the app contract](../../docs/app-contract.md): `GET /api/app/catalog` lists the games, and bridge v2 carries messages between a page and native code. A new game or a changed rule needs no app release.
+The app talks to the site through [the app contract](../../docs/app-contract.md): `GET /api/app/catalog` lists the games for native screens, and bridge v2 carries messages between a page and native code. A new game or a changed rule needs no app release.
 
 | Folder               | Holds                                                                 |
 | -------------------- | --------------------------------------------------------------------- |
@@ -18,7 +18,8 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 
 ## How it works
 
-- **Games** shows featured games, today's puzzles, recently played games, and the whole catalog with search and filters. The server answers searches and describes the filters (`GET /api/app/browse`), so both improve without an app release. Holding a game offers a quick start, an invite link, or sharing. **Your turn** lists tables and invitations. **You** holds the account, notifications, haptics (iPhone only), help, the game index, and deletion.
+- **Games** shows the website's home, with its search, categories, and featured carousel, so changes to it need no app release. **Your turn** lists tables and invitations. **You** holds the account, notifications, haptics (iPhone only), help, the game index, and deletion.
+- `App/Home.swift` keeps one web view at the root of **Games** for the whole launch. Home, search, and categories stay in it. Any other page it links to opens natively, and a link back into the catalog from such a page closes it and shows that link at the root. Pulling down refreshes, and tapping the selected tab returns to the top. See [the contract](../../docs/app-contract.md#root-web-view) and [this decision](../../docs/decisions/2027-01-01-web-home-in-ios-app.md).
 - A game or table opens in a web view over the tab. The native back button closes an open dialog or goes back inside the page first.
 - Only the site's main frame can call the bridge, so games in their sandboxed frames can't reach native code. Other sites open in Safari.
 - The app and the Messages extension share one session through the keychain, out of the widget's reach. Sign-in happens in the app.
@@ -35,8 +36,8 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 The same app and extensions run natively on iPad. See [this decision](../../docs/decisions/2027-01-01-ipad.md).
 
 - The app turns to every orientation and resizes in Split View, Stage Manager, and iPadOS windows. It keeps one window.
-- Pages load at one CSS pixel to the point, so the site shows its wide layout.
-- `Chat/Room.swift` lays out native screens by the width they have. Above 600 points the catalog adds columns and puts search beside the logo, and lists keep to a centered column. Narrower windows use the iPhone layout.
+- Pages load at one CSS pixel to the point and fill the width, so the site shows its wide layout.
+- `Chat/Room.swift` lays out native screens by the width they have. Above 600 points the picker in Messages adds columns and lists keep to a centered column. Narrower windows use the iPhone layout.
 - The share sheet opens as a popover. Command-F searches and Command-[ goes back.
 - The widget keeps its large size. An Apple Watch pairs only with an iPhone.
 

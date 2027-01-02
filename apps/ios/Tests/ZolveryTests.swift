@@ -55,7 +55,6 @@ final class SiteTests: XCTestCase {
   func testPages() {
     XCTAssertEqual(Site.table(inPath: "/t/abc"), "abc")
     XCTAssertEqual(Site.table(inPath: "/t/abc/x1"), "abc")
-    XCTAssertEqual(Site.game(inPath: "/play/chess?mode=daily"), "chess")
     XCTAssertEqual(site.path(of: URL(string: "https://zolvery.com/table/a?turn=m.2")!), "/table/a?turn=m.2")
     XCTAssertEqual(site.path(of: URL(string: "https://zolvery.com")!), "/")
     XCTAssertFalse(Site.validPage("/\\evil.test"))
@@ -177,10 +176,6 @@ final class CatalogTests: XCTestCase {
     XCTAssertEqual(hearts.chat?.size(for: 3), 3)
     XCTAssertEqual(hearts.chat?.size(for: 9), 4)
     XCTAssertEqual(hearts.chat?.start(players: 3), "/chat/hearts?players=3")
-    XCTAssertEqual(hearts.facts, "3–5 players")
-    XCTAssertEqual(hearts.dailyPath, "/play/hearts?mode=daily")
-    XCTAssertEqual(c.game("chess")?.facts, "2 players · Over 20 min")
-    XCTAssertEqual(c.games.filter { $0.matches("classic CHESS") }.count, 1)
     XCTAssertEqual(c.name("naval-battle"), "Naval Battle")
   }
 

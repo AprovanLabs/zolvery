@@ -3,66 +3,47 @@ import XCTest
 final class AppTests: UICase {
   func testBrowseAndPlay() async throws {
     let app = launch(nil, chat: false)
-    let featured = button(app, id: "featured-")
-    wait(featured)
+    wait(search(app))
     await pause(3)
     shot("app")
+    XCTAssertFalse(app.buttons["back"].exists)
 
-    app.buttons["messages-help"].tap()
-    wait(app.buttons["Open Messages"])
-    await pause()
-    shot("help")
-    app.buttons["Done"].tap()
-
-    let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category-'"))
-    if chips.count > 1 {
-      chips.element(boundBy: 1).tap()
-      wait(button(app, id: "open-"))
-      await pause(1.5)
-      shot("category")
-      app.buttons["category-all"].tap()
-    }
-
-    let search = app.searchFields.firstMatch
-    wait(search)
-    search.tap()
-    search.typeText("four in a row\n")
-    let row = app.buttons["open-four-in-a-row"]
+    await search(app, for: "four in a row")
+    let row = game(app, "Four in a Row")
     wait(row)
-    // A busy simulator can take a long press for a tap and open the game instead.
-    let now = app.buttons["Play now"]
+    shot("search")
+    row.tap()
+    let back = app.buttons["back"]
+    wait(back)
     let start = app.webViews.buttons["Start game"]
-    for attempt in 1...3 {
-      await pause(1.5)
-      row.press(forDuration: 2)
-      if now.waitForExistence(timeout: 8) {
-        shot("menu")
-        now.tap()
-        break
-      }
-      if app.buttons["back"].exists {
-        if attempt == 3 {
-          wait(start)
-          start.tap()
-          break
-        }
-        app.buttons["back"].tap()
-        wait(row)
-      }
-    }
+    wait(start)
+    gone(app.tabBars.buttons["Games"])
+    await scrollAndTap(app, start)
     wait(board(app))
     await pause()
     shot("game")
     await drop(app, 4)
     await pause(2)
 
-    let back = app.buttons["back"]
     for _ in 0..<3 where back.exists {
       back.tap()
       await pause(1.5)
     }
     gone(back)
+    // Home kept its place.
+    wait(app.webViews.buttons["Cancel"])
+    wait(row)
     wait(app.tabBars.buttons["Games"])
+    app.webViews.buttons["Cancel"].tap()
+    gone(app.webViews.buttons["Cancel"])
+
+    app.tabBars.buttons["You"].tap()
+    wait(app.buttons["Playing in Messages"])
+    app.buttons["Playing in Messages"].tap()
+    wait(app.buttons["Open Messages"])
+    await pause()
+    shot("help")
+    app.buttons["Done"].tap()
   }
 
   func testTurns() async throws {
@@ -75,7 +56,7 @@ final class AppTests: UICase {
     let third = try await mia.awaiting(from: ada)
 
     let app = launch(ada, chat: false)
-    wait(find(app, "Four in a Row, Your turn"))
+    wait(game(app, "Four in a Row"))
     await pause(2)
     shot("app-signed-in")
     app.tabBars.buttons["Your turn"].tap()
@@ -196,7 +177,7 @@ final class AppTests: UICase {
 
   func testGameOutsideTheApp() async throws {
     let app = launch(nil, chat: false)
-    wait(app.buttons["category-all"])
+    wait(search(app))
     app.open(URL(string: "zolvery://open?path=/play/blackjack")!)
     wait(app.staticTexts["Not in the app"])
     shot("not-in-app")
@@ -204,7 +185,7 @@ final class AppTests: UICase {
     let leave = app.buttons["notice-action"]
     XCTAssertEqual(leave.label, "Go back")
     leave.tap()
-    wait(app.buttons["category-all"])
+    wait(search(app))
   }
 
   func testTooYoungIsBlocked() async throws {
@@ -220,7 +201,7 @@ final class AppTests: UICase {
     chat.terminate()
 
     let teen = launch(nil, chat: false, ["ZOLVERY_AGE": "13"])
-    wait(teen.buttons["category-all"])
+    wait(search(teen))
     teen.terminate()
 
     let unsure = launch(nil, chat: false, ["ZOLVERY_AGE": "fail"])
@@ -231,7 +212,7 @@ final class AppTests: UICase {
   }
 
   func testOffline() async throws {
-    let app = launch(nil, chat: false, ["ZOLVERY_ORIGIN": "http://127.0.0.1:9"])
+    let app = launch(nil, chat: false, ["ZOLVERY_ORIGIN": "http://127.0.0.1:4799"])
     wait(app.staticTexts["Can't reach Zolvery"])
     shot("offline")
   }

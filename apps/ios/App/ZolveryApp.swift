@@ -134,8 +134,8 @@ private struct Tabs: View {
   @State private var away = false
 
   var body: some View {
-    TabView(selection: $model.tab) {
-      stack(.games) { GamesView(model: model, browser: model.browser) }
+    TabView(selection: model.chosen) {
+      stack(.games) { HomeView(home: model.home, host: model.home.host) }
         .tabItem { Label("Games", systemImage: "square.grid.2x2") }.tag(Tab.games)
       stack(.turns) { TurnsView(model: model, push: model.push) }
         .tabItem { Label("Your turn", systemImage: "hourglass") }.tag(Tab.turns)
@@ -146,6 +146,7 @@ private struct Tabs: View {
     .tint(.ink)
     .preferredColorScheme(.light)
     .task {
+      model.home.open()
       await model.refresh()
       // Keeps the list of turns fresh while the app is in front.
       while !Task.isCancelled {
@@ -209,13 +210,18 @@ struct PageView: View {
     .navigationBarBackButtonHidden()
     .toolbar(.hidden, for: .navigationBar)
     .toolbar(.hidden, for: .tabBar)
-    .overlay(alignment: .leading) {
-      // A swipe from the edge goes back, as the hidden system button would.
-      Color.clear.frame(width: 10).contentShape(Rectangle())
-        .gesture(
-          DragGesture(minimumDistance: 20).onEnded { g in
-            if g.translation.width > 60 { model.back(page, tab) }
-          })
-    }
+    .overlay(alignment: .leading) { EdgeSwipe { model.back(page, tab) } }
+  }
+}
+
+/// A swipe from the edge goes back, as the hidden system button would.
+struct EdgeSwipe: View {
+  let back: () -> Void
+  var body: some View {
+    Color.clear.frame(width: 10).contentShape(Rectangle())
+      .gesture(
+        DragGesture(minimumDistance: 20).onEnded { g in
+          if g.translation.width > 60 { back() }
+        })
   }
 }

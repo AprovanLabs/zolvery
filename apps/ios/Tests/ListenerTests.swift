@@ -311,7 +311,7 @@ final class ListenerTests: XCTestCase {
     }
     model.open("/")
     let h = try await page()
-    model.pages[.games] = [Page(host: h, signingIn: false, start: "/play/chess")]
+    model.pages[.games] = [Page(host: h, start: "/play/chess")]
 
     var stops = 0
     func start() async throws {
@@ -328,7 +328,7 @@ final class ListenerTests: XCTestCase {
 
     try await start()
     let over = try await page()
-    model.pages[.games]?.append(Page(host: over, signingIn: false, start: "/play/reversi"))
+    model.pages[.games]?.append(Page(host: over, start: "/play/reversi"))
     XCTAssertFalse(ears.on)
     let hidden = await model.listener.listen(h, true)
     XCTAssertEqual(hidden, .off)

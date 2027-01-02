@@ -36,6 +36,7 @@ enum Call: Equatable {
   case orientation(turns: Bool)
   case appTransaction
   case listen(on: Bool, hints: [String])
+  case refreshed
 }
 
 enum BridgeError: String, Error { case unsupported, invalid, failed }
@@ -45,20 +46,24 @@ enum Bridge {
   static let handler = "zolveryBridge"
   static let limit = 32_768
 
-  static func capabilities(_ s: Surface) -> [String] {
+  /// `root` is the web view at the root of the Games tab, which shows no games.
+  static func capabilities(_ s: Surface, root: Bool = false) -> [String] {
     let both = [
       "hello", "route", "ready", "sessionChanged", "share", "unavailable", "close", "openApp",
       "openOutside", "haptic", "appTransaction",
     ]
+    let app = both + ["pushState", "enablePush", "disablePush", "badge", "seen"]
     switch s {
     case .chat: return both + ["table", "turnDone", "expand"]
-    case .app: return both + ["pushState", "enablePush", "disablePush", "badge", "seen", "orientation", "listen"]
+    case .app: return app + (root ? ["refreshed"] : ["orientation", "listen"])
     }
   }
 
-  static func setup(_ site: Site, _ s: Surface) -> String {
-    "window.__zolveryHost = " + json(["v": version, "origin": site.name, "surface": s.rawValue,
-      "platform": "ios", "build": Build.label]) + ";"
+  static func setup(_ site: Site, _ s: Surface, root: Bool = false) -> String {
+    var host: [String: Any] = ["v": version, "origin": site.name, "surface": s.rawValue,
+      "platform": "ios", "build": Build.label]
+    if root && s == .app { host["root"] = true }
+    return "window.__zolveryHost = " + json(host) + ";"
   }
 
   private struct Head: Decodable {
@@ -107,12 +112,12 @@ enum Bridge {
     var reason: Reason?
   }
 
-  static func parse(_ text: String, site: Site, surface: Surface) -> Result<Call, BridgeError> {
+  static func parse(_ text: String, site: Site, surface: Surface, root: Bool = false) -> Result<Call, BridgeError> {
     guard text.utf8.count <= limit else { return .failure(.invalid) }
     let data = Data(text.utf8)
     let d = JSONDecoder()
     guard let head = try? d.decode(Head.self, from: data) else { return .failure(.invalid) }
-    guard head.v == version, capabilities(surface).contains(head.call) else {
+    guard head.v == version, capabilities(surface, root: root).contains(head.call) else {
       return .failure(.unsupported)
     }
     do {
@@ -138,6 +143,7 @@ enum Bridge {
     case "expand": return .expand
     case "appTransaction": return .appTransaction
     case "close": return .close
+    case "refreshed": return .refreshed
     case "pushState": return .pushState
     case "enablePush": return .enablePush
     case "disablePush": return .disablePush
