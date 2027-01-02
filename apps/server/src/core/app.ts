@@ -93,6 +93,8 @@ export interface Players {
   named(name: string): Promise<string | null>;
   /** When each of these accounts joined. Guests and hidden or deleted players are left out. */
   joined(ids: readonly string[]): Promise<Map<string, number>>;
+  /** The same for at most `limit` accounts that joined in `[from, to)`, newest first. */
+  joinedBetween(from: number, to: number, limit: number): Promise<Map<string, number>>;
   /**
    * Registers cleanup for deleted accounts. Call during setup, with `after: ['auth']`.
    * The hook runs inside the deleting transaction; throw an `HttpError` to refuse.

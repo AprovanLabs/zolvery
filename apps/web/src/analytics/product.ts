@@ -17,6 +17,7 @@ import {
   sharePath,
   type Table,
   type Traits,
+  tenureOf,
 } from 'zolvery/platform';
 import type { LocalHost, MatchHost, Observation } from 'zolvery/runtime';
 import type { Shared } from '../app/host';
@@ -41,11 +42,13 @@ const KEPT = 'analytics.visits';
 const UNTOLD = new Set([
   'match.opened',
   'match.moved',
+  'match.begun',
   'match.replayed',
   'archive.opened',
   'voice.command',
   'signout',
   'game.rated',
+  'game.rating_skipped',
   'favorite.changed',
 ]);
 
@@ -72,9 +75,6 @@ export type Moment =
   | { kind: 'closed'; host: MatchHost };
 
 export type Send = <E extends EventName>(event: E, props: EventProps<E>, now?: boolean) => void;
-
-const tenure = (days: number) =>
-  days < 1 ? 'new' : days < 7 ? 'week' : days < 30 ? 'month' : 'longer';
 
 const tableOf = (t: Table): Traits => ({
   game: t.game,
@@ -423,7 +423,7 @@ export function product(
       return {
         ...segment(),
         platform: o.installed ? 'installed_web' : 'web',
-        ...(kept ? { tenure: tenure(Math.floor((now() - kept.first) / DAY)) } : {}),
+        ...(kept ? { tenure: tenureOf(Math.floor((now() - kept.first) / DAY)) } : {}),
       };
     },
     traits: traitsFor,

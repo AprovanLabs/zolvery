@@ -33,6 +33,14 @@ export type Happening =
 /** `table` is how the table stood right after. */
 export type TableEvent = Happening & { table: TableBrief };
 
+/** How the table of an event was set up, and when its match began and last moved before. */
+export interface TableSetup {
+  ranked: boolean;
+  startedAt: number | null;
+  /** For `turn` and `over`, when the move before was made. */
+  before: number | null;
+}
+
 /** One of a player's unhurried tables and its latest match. */
 export interface RecentTable {
   /** Always has a `match`. */
@@ -70,7 +78,7 @@ export interface Tables {
     id: string,
   ): Promise<{ brief: TableBrief; game: GameDetail; record: MatchRecord | null } | null>;
   /** Hears what happens at every table, in order. */
-  on(fn: (event: TableEvent) => void | Promise<void>): () => void;
+  on(fn: (event: TableEvent, setup: TableSetup) => void | Promise<void>): () => void;
   /** Resolves once listeners have heard everything that happened so far. */
   told(): Promise<void>;
   /** Whether `player` has the table in sight now. */

@@ -13,9 +13,10 @@ Product events in PostHog answer these questions. See [the README](../../apps/se
 
 - One vocabulary in `zolvery/platform` and `zolvery/browse` describes players, matches, and games for browsers and the server. Every event about a game carries its traits, so any question can be split by them.
 - Browsers that take part in website analytics send events about visits, matches, actions, sharing, and browsing. Each event and property is declared in one list.
-- The server can send daily totals of players, returns, ratings, and matches across everyone, worked out from records it already keeps. It is off unless `ZOLVERY_INSIGHTS` is set, stores nothing new, and leaves out games with fewer than five players.
+- The server can send daily totals of players, returns, ratings, and matches across everyone, worked out from records it already keeps. It is off unless `ZOLVERY_INSIGHTS` is set, stores nothing new, and leaves out games and groups with fewer than five players.
+- Features offer further totals through `offerTotals()` in `core/totals.ts`. Records kept for one stated purpose, such as notifications, favorites, and searches for players, stay out, and devices report nothing new.
 - Splitting those totals by platform or plan, and counting games started from chat, each wait behind a switch of their own.
-- Analytics inside the phone apps and iMessage is left for later.
+- Analytics inside the phone apps and iMessage is left for later, including events without an identifier.
 
 ## Alternatives
 

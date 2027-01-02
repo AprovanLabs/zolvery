@@ -16,7 +16,9 @@ export const ACTIONS: Record<string, string> = {
   'POST /api/auth/signout': 'signout',
   'POST /api/matches': 'match.opened',
   'POST /api/matches/:id/moves': 'match.moved',
+  'POST /api/matches/:id/begin': 'match.begun',
   'POST /api/matches/:id/replay': 'match.replayed',
+  'POST /api/matches/:id/close': 'match.discarded',
   'POST /api/games/:slug/archive/:day': 'archive.opened',
   'POST /api/tables': 'table.opened',
   'POST /api/tables/guest': 'table.opened_as_guest',
@@ -36,6 +38,8 @@ export const ACTIONS: Record<string, string> = {
   'POST /api/friends/:id/accept': 'friend.accepted',
   'POST /api/favorites/:slug': 'favorite.changed',
   'POST /api/games/:slug/rating': 'game.rated',
+  'POST /api/games/:slug/rating/dismiss': 'game.rating_skipped',
+  'POST /api/games/:slug/boards/:board/entries/:entry': 'entry.voted',
   'POST /api/games/:slug/feedback': 'feedback.sent',
   'POST /api/entries/:link/like': 'entry.liked',
   'POST /api/entries/:link/answer': 'entry.answered',
@@ -92,6 +96,10 @@ export const segmentOf = (a: Actor): Traits => ({
   account: hasAccount(a) ? 'account' : a.guest ? 'guest' : 'anonymous',
   ...planOf(a),
 });
+
+/** How long someone has been around. */
+export const tenureOf = (days: number) =>
+  days < 1 ? 'new' : days < 7 ? 'week' : days < 30 ? 'month' : 'longer';
 
 /** Ways a match is played, as the game page names them. */
 export const PLAY_MODES = ['local', 'daily', 'ranked', 'archive', 'challenge', 'online'] as const;

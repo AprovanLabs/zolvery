@@ -27,6 +27,7 @@ import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body, gameFor } from '../core/shared';
 import { inBatches } from '../core/store';
+import { offerTotals } from '../core/totals';
 import { caller } from '../matches/caller';
 import { MATCHES } from '../matches/service';
 
@@ -70,6 +71,20 @@ export default defineFeature({
           ).changes,
       );
     });
+
+    offerTotals(app, async ({ day }) =>
+      (
+        await store.all<{ game: string; kind: string; visits: number }>(
+          `SELECT game, kind, visits FROM showcase_arrivals WHERE day = ? ORDER BY game, kind LIMIT ${BUDGET.insights.totals}`,
+          day,
+        )
+      ).map(({ game, kind, visits }) => ({
+        what: 'arrivals',
+        game,
+        about: { kind },
+        figures: { visits },
+      })),
+    );
 
     // Nobody goes on playing an entry that was hidden.
     boards.onHide(async ({ game, board, player, day, hidden }) => {

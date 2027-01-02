@@ -5,25 +5,33 @@ import {
   type GameSummary,
   GUEST,
   isPublic,
+  opponentsOf,
   paceOf,
   planOf,
   type Traits,
 } from 'zolvery/platform';
 import { addDays, platformDay } from 'zolvery/runtime';
-import { billing, defineFeature, serviceKey } from '../core/app';
+import { billing, defineFeature, GUEST_PLAYERS, PLAYERS, serviceKey } from '../core/app';
 import { BUDGET, type Config, isLoopback } from '../core/config';
 import { clientOf } from '../core/http';
 import { onEnded } from '../core/observe';
 import { cache } from '../core/shared';
+import { type Total, totalSources } from '../core/totals';
 import { posthogEvents, posthogHost, posthogToken, type SendEvents } from '../flags/posthog';
 import { MATCHES } from '../matches/service';
-import { CHAT_OPENED, TABLES } from '../tables/events';
+import { CHAT_OPENED, TABLES, type TableEvent, type TableSetup } from '../tables/events';
 import { USAGE } from '../usage/service';
+import { sitters, span } from './played';
 import { ratingsOf } from './ratings';
-import { dayReport, dayStart, lookbackFrom } from './report';
+import { ARRIVALS, dayReport, dayStart, lookbackFrom, WEEK } from './report';
 import { tally } from './tally';
 
 const B = BUDGET.insights;
+const DAY = 86_400_000;
+
+/** Actions counted across everyone: those about playing. Others wait for the platform split. */
+const PLAYING = /^(match|archive|table|entry|game)\./;
+const counted = (action: string) => PLAYING.test(action) && action !== 'match.moved';
 
 export interface InsightsConfig {
   send: SendEvents;
@@ -100,12 +108,24 @@ export const insightsFeature = (
         if (!usage || !matches) return;
         const rows = await usage.played(lookbackFrom(day), day);
         const from = dayStart(day);
-        const played = await matches.outlines(
-          [...games.keys()],
-          from,
-          from + 86_400_000,
-          B.matches,
-        );
+        const to = from + DAY;
+        const slugs = [...games.keys()];
+        const played = await matches.outlines(slugs, from, to, B.matches);
+        const earlier = await matches.outlines(slugs, from - (WEEK - 1) * DAY, from, B.week);
+        const week = [...played, ...earlier];
+        const times = await matches.moveTimes(played.slice(0, B.timed), B.timedMoves);
+        const people = app.services.find(PLAYERS);
+        const joined = await people?.joined([
+          ...new Set([...rows.map((r) => r.player), ...sitters(week)]),
+        ]);
+        const arrivals = await people?.joinedBetween(from - (ARRIVALS - 1) * DAY, to, B.joined);
+        const totals: Total[] = [];
+        for (const source of totalSources(app))
+          try {
+            totals.push(...(await source({ day, from, to })));
+          } catch (e) {
+            warn(e);
+          }
         const seen = new Map<string, Set<string>>();
         for (const r of rows) {
           if (!games.has(r.game)) continue;
@@ -128,10 +148,17 @@ export const insightsFeature = (
           games: [...games.values()],
           rows,
           matches: played,
+          week,
+          times,
           more,
+          since: await usage.sinceAll([...seen.keys()]),
+          joined,
+          arrivals,
+          totals,
           plans: held,
           least,
           most: B.games,
+          splits: B.splits,
         });
         for (let i = 0; i < events.length; i += B.batch) await send(events.slice(i, i + B.batch));
       };
@@ -149,14 +176,16 @@ export const insightsFeature = (
         sent = day;
       };
 
+      app.onStart(() =>
+        onEnded(app, (o, status) => {
+          if (!o.route || status >= 400) return;
+          const action = ACTIONS[`${o.route.method} ${o.route.path}`];
+          if (!action) return;
+          if (platforms) counts.add({ what: 'action', action, platform: clientOf(o.req).platform });
+          else if (counted(action)) counts.add({ what: 'action', action });
+        }),
+      );
       if (platforms) {
-        app.onStart(() =>
-          onEnded(app, (o, status) => {
-            if (!o.route || status >= 400) return;
-            const action = ACTIONS[`${o.route.method} ${o.route.path}`];
-            if (action) counts.add({ what: 'action', action, platform: clientOf(o.req).platform });
-          }),
-        );
         const chats = cache<string, true>(B.chats);
         app.services.provide(CHAT_OPENED, (t) => {
           if (chats.has(t.id)) return;
@@ -174,16 +203,58 @@ export const insightsFeature = (
 
       app.services.provide(INSIGHTS, { platforms, plans, run });
       app.onStart(() => {
-        app.services.find(TABLES)?.on((e) => {
+        app.services.find(TABLES)?.on((e, setup) => {
           const a = about(e.table.game);
-          if (a) counts.add({ what: 'table', event: e.kind, pace: paceOf(e.table.pace), ...a });
+          if (!a) return;
+          const { more, sums } = tableOf(e, setup, now());
+          counts.add(
+            { what: 'table', event: e.kind, pace: paceOf(e.table.pace), ...a, ...more },
+            sums,
+          );
         });
+        // Guests who go on to sign in. A visitor who only becomes a guest isn't one.
+        const people = app.services.find(PLAYERS);
+        if (people)
+          app.services.find(GUEST_PLAYERS)?.onJoin(async (guest, account) =>
+            app.store.afterCommit(async () => {
+              try {
+                if (!(await people.joined([account])).size) return;
+                counts.add({ what: 'conversion', event: guest === account ? 'new' : 'existing' });
+              } catch (e) {
+                warn(e);
+              }
+            }),
+          );
         void run().catch(warn);
       });
       app.every(B.everyMs, () => run().catch(warn));
       app.onClose(() => flush().catch(warn));
     },
   });
+
+/** What a count of something at a table says about it. */
+function tableOf(e: TableEvent, setup: TableSetup | undefined, now: number) {
+  const more: Traits = {};
+  const sums: Record<string, number> = {};
+  if (setup) more.ranked = setup.ranked;
+  const m = e.table.match;
+  if (!m) return { more, sums };
+  if (e.kind === 'started' || e.kind === 'over') {
+    const seats = m.seats.length;
+    more.opponents = opponentsOf({ seats, bots: m.seats.filter((s) => s.bot).length });
+  }
+  if (e.kind === 'turn' && setup?.before != null) sums.waited = span(m.at - setup.before);
+  if (e.kind === 'over') {
+    const won = m.winners?.length ?? 0;
+    more.outcome =
+      m.forfeit !== undefined
+        ? 'forfeited'
+        : (m.outcome ?? (!won || won === m.seats.length ? 'draw' : 'won'));
+    sums.moves = m.seq;
+    if (setup?.startedAt != null) sums.seconds = span(now - setup.startedAt);
+  }
+  return { more, sums };
+}
 
 const warn = (e: unknown) =>
   console.warn(`Insights: ${e instanceof Error ? e.message : 'sending failed'}`);

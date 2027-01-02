@@ -320,6 +320,16 @@ export function createPlayers(
       );
       return new Map(rows.map((p) => [p.id, p.created]));
     },
+    async joinedBetween(from, to, limit) {
+      const rows = await db.all<{ id: string; created: number }>(
+        `SELECT id, created FROM players WHERE hidden = 0 AND guest IS NULL
+         AND created >= ? AND created < ? ORDER BY created DESC, id LIMIT ?`,
+        from,
+        to,
+        limit,
+      );
+      return new Map(rows.map((p) => [p.id, p.created]));
+    },
     onDelete(hook, o) {
       hooks.push(hook);
       if (o?.drain) drains.push(o.drain);

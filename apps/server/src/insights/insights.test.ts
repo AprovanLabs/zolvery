@@ -3,13 +3,16 @@ import { defineGame } from 'zolvery/guest';
 import { CLIENT_HEADER, type GameSummary } from 'zolvery/platform';
 import { addDays, platformDay } from 'zolvery/runtime';
 import { collector } from 'zolvery/telemetry/testing';
-import { BILLING, NO_BILLING, telemetry } from '../core/app';
+import { signInFrom } from '../auth/testing';
+import { BILLING, defineFeature, NO_BILLING, telemetry } from '../core/app';
+import { offerTotals } from '../core/totals';
 import { posthogEvents, type ServerEvent } from '../flags/posthog';
-import { MATCHES } from '../matches/service';
+import { MATCHES, type MatchOutline } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import privacy from '../privacy';
 import { fakePublishing } from '../publish/testing';
+import showcase from '../showcase';
 import stats from '../stats';
 import tables from '../tables';
 import { TABLES } from '../tables/events';
@@ -18,8 +21,18 @@ import { telemetryFeature } from '../telemetry';
 import usage from '../usage';
 import type { Usage } from '../usage/service';
 import feature, { INSIGHTS, type InsightsConfig, insightsFeature, insightsFrom } from '.';
+import { tally as played } from './played';
 import { ratingsOf } from './ratings';
-import { DAY_EVENT, dayReport, dayStart, GAME_EVENT, MATCHES_EVENT, returns } from './report';
+import {
+  DAY_EVENT,
+  dayReport,
+  dayStart,
+  GAME_EVENT,
+  GROUP_EVENT,
+  MATCHES_EVENT,
+  returns,
+  TOTAL_EVENT,
+} from './report';
 import { ACTIVITY_EVENT, tally } from './tally';
 
 const solo = defineGame({
@@ -33,6 +46,8 @@ const solo = defineGame({
   end: (s) => (s.done ? { winners: [0] } : null),
   boards: { best: { title: 'Best', score: () => 1 } },
 });
+
+const daily = defineGame({ ...solo, name: 'Daily', daily: {} } as any);
 
 let a: Awaited<ReturnType<typeof arena>> | undefined;
 afterEach(async () => {
@@ -50,7 +65,7 @@ async function start(more: Partial<InsightsConfig> = {}, others: any[] = []) {
     ...more,
   });
   a = await arena(
-    { solo, rally },
+    { solo, rally, daily },
     ['ann', 'bob'],
     [fakePublishing().feature, stats, usage, tables, moderation, f, privacy, ...others],
   );
@@ -109,6 +124,15 @@ it('measures who comes back', () => {
     d30_rate: 0.5,
   });
   expect(returns(ages, 5)).not.toHaveProperty('d1_rate');
+  expect(returns(ages, 1)).toMatchObject({
+    d1_week_cohort: 3,
+    d1_week_returned: 1,
+    d7_week_rate: 1,
+    last_week_players: 1,
+    kept_players: 1,
+    week_new_players: 3,
+    returned_players: 1,
+  });
 });
 
 it('leaves out games with few players and names no one', () => {
@@ -131,9 +155,31 @@ it('leaves out games with few players and names no one', () => {
     most: 10,
   };
   const events = dayReport(input);
-  expect(events.map((e) => e.event)).toEqual([DAY_EVENT, GAME_EVENT]);
+  expect(events.map((e) => e.event).filter((e) => e !== GROUP_EVENT)).toEqual([
+    DAY_EVENT,
+    GAME_EVENT,
+  ]);
   expect(events[0].properties).toMatchObject({ players: 2, games_per_player: 1.5 });
-  expect(events[1].properties).toMatchObject({ game: 'big', players: 2 });
+  expect(events.at(-1)!.properties).toMatchObject({ game: 'big', players: 2, player_share: 1 });
+  const ago = (n: number) => dayStart(addDays(day, -n)) + 1000;
+  const [first] = dayReport({
+    ...input,
+    rows: [
+      { ...row('big', 'p1'), day: addDays(day, -8) },
+      { ...row('big', 'p1'), day: addDays(day, -5) },
+    ],
+    arrivals: new Map([
+      ['p1', ago(8)],
+      ['p2', ago(8)],
+      ['p3', ago(0)],
+    ]),
+  });
+  expect(first.properties).toMatchObject({
+    signups: 1,
+    signup_cohort: 2,
+    activation_rate: 0.5,
+    activated_again: 1,
+  });
   expect(JSON.stringify(events)).not.toMatch(/p1|hidden/);
   expect(dayReport(input).map((e) => e.uuid)).toEqual(events.map((e) => e.uuid));
   expect(events[0].uuid).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
@@ -174,7 +220,34 @@ it('reports a day of play once', async () => {
   const text = JSON.stringify(sent);
   for (const word of [m.id, t.id, s.ids.ann, 'Ann', 'platform', 'chat'])
     expect(text).not.toContain(word);
-  expect(s.app.observer).toBeNull();
+  expect(named(DAY_EVENT)[0]).toMatchObject({
+    signups: 4,
+    signups_played: 2,
+    matches_started: 3,
+    match_players: 2,
+    match_guests: 0,
+    pairs: 1,
+  });
+  expect(named(MATCHES_EVENT)).toContainEqual(
+    expect.objectContaining({ kind: 'ranked', opponents: 'solo', timed: 2, took_under_1m: 2 }),
+  );
+  expect(named(GROUP_EVENT)).toContainEqual(
+    expect.objectContaining({ by: 'tenure', value: 'new', players: 2 }),
+  );
+  expect(named(GROUP_EVENT)).toContainEqual(
+    expect.objectContaining({ by: 'has_leaderboard', value: 'true', week_won: 2 }),
+  );
+  expect(named(TOTAL_EVENT)).toContainEqual(
+    expect.objectContaining({ what: 'ratings', game: 'solo', likes: 1, dislikes: 1 }),
+  );
+  expect(named(TOTAL_EVENT)).toContainEqual(expect.objectContaining({ what: 'hours' }));
+  expect(named(ACTIVITY_EVENT)).toContainEqual(
+    expect.objectContaining({ what: 'action', action: 'table.opened', count: 1 }),
+  );
+  expect(named(ACTIVITY_EVENT)).toContainEqual(
+    expect.objectContaining({ event: 'started', opponents: 'people', ranked: false }),
+  );
+  expect(text).not.toContain('match.moved');
 });
 
 it('splits by platform and counts chat games only when switched on', async () => {
@@ -227,7 +300,155 @@ it('outlines matches against bots', async () => {
     ],
   });
   const [o] = await matches.outlines(['rally'], 0, Date.now() + 1000, 10);
-  expect(o).toMatchObject({ seats: 2, bots: 1, strength: 'hard', person: 1, status: 'open' });
+  expect(o).toMatchObject({
+    seats: 2,
+    bots: 1,
+    strength: 'hard',
+    person: 1,
+    status: 'open',
+    players: [s.ids.ann],
+  });
+});
+
+it('times moves and counts how table matches end', async () => {
+  const { s, tomorrow, named } = await start();
+  const matches = s.app.services.get(MATCHES);
+  const at = atTable(s);
+  const t = await at.started();
+  await at.move('ann', t);
+  await at.move('bob', t);
+  await at.act('ann', t, 'forfeit', { match: t.match!.id });
+  const list = await matches.outlines(['rally'], 0, Date.now() + 1000, 10);
+  const times = await matches.moveTimes(list, 50);
+  expect(times.get(t.match!.id)).toMatchObject({ gaps: 1, movers: 2 });
+  await tomorrow();
+  expect(named(ACTIVITY_EVENT)).toContainEqual(
+    expect.objectContaining({ event: 'turn', waited: expect.any(Number) }),
+  );
+  expect(named(ACTIVITY_EVENT)).toContainEqual(
+    expect.objectContaining({ event: 'over', outcome: 'forfeited', moves: expect.any(Number) }),
+  );
+});
+
+it('gathers totals other features offer and counts guests who sign in', async () => {
+  const broken = defineFeature({
+    name: 'broken',
+    setup: (app) =>
+      offerTotals(app, async () => {
+        throw new Error('no totals');
+      }),
+  });
+  const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { s, tomorrow, named } = await start({}, [showcase, broken]);
+  const now = Date.now();
+  const db = s.app.store;
+  await db.run(
+    'INSERT INTO showcase_arrivals (day, game, kind, visits) VALUES (?, ?, ?, ?)',
+    platformDay(now),
+    'solo',
+    'entry',
+    3,
+  );
+  for (const who of ['ann', 'bob'])
+    await db.run(
+      `INSERT INTO board_entries (id, game, board, period, player, name, entry, average, mix, at)
+       VALUES (?, 'solo', 'crowd', 'd', ?, 'n', '1', 1, 0, ?)`,
+      who,
+      s.ids[who],
+      now,
+    );
+  await db.run(
+    'INSERT INTO board_votes (entry, voter, value, at) VALUES (?, ?, 2, ?)',
+    'ann',
+    s.ids.bob,
+    now,
+  );
+  await db.run(
+    "INSERT INTO board_reactions (entry, who, kind, at) VALUES ('ann', ?, 'like', ?)",
+    s.ids.bob,
+    now,
+  );
+  await s.visitor('v1', 'daily');
+  await s.visitor('v2', 'daily');
+  await signInFrom(s, 'newcomer', s.cookies.v2);
+  await vi.waitFor(async () => {
+    await s.app.services.get(INSIGHTS).run();
+    expect(named(ACTIVITY_EVENT)).toContainEqual(
+      expect.objectContaining({ what: 'conversion', event: 'new', count: 1 }),
+    );
+  });
+  await tomorrow();
+  quiet.mockRestore();
+  const totals = named(TOTAL_EVENT);
+  expect(totals).toContainEqual(
+    expect.objectContaining({ what: 'arrivals', kind: 'entry', game: 'solo', visits: 3 }),
+  );
+  expect(totals).toContainEqual(
+    expect.objectContaining({ what: 'entries', game: 'solo', count: 2 }),
+  );
+  expect(totals).toContainEqual(
+    expect.objectContaining({ what: 'judgments', game: 'all', count: 1 }),
+  );
+  expect(totals).toContainEqual(expect.objectContaining({ what: 'entry_likes', game: 'all' }));
+  expect(totals).not.toContainEqual(expect.objectContaining({ what: 'judgments', game: 'solo' }));
+  expect(named(DAY_EVENT)[0]).toMatchObject({ match_guests: 1 });
+});
+
+it('sums up matches', () => {
+  const m = (o: Partial<MatchOutline>): MatchOutline => ({
+    id: 'm',
+    game: 'g',
+    mode: 'live',
+    status: 'finished',
+    ranked: true,
+    guest: false,
+    solo: true,
+    daily: false,
+    casual: false,
+    archived: false,
+    device: false,
+    matched: false,
+    series: null,
+    result: { winners: [0] },
+    startedAt: 0,
+    touchedAt: 90_000,
+    endedAt: 120_000,
+    moves: 4,
+    seats: 2,
+    bots: 1,
+    vacant: 0,
+    strength: 'easy',
+    person: 0,
+    players: ['p'],
+    ...o,
+  });
+  const got = played(
+    [
+      m({}),
+      m({ result: { winners: [1] } }),
+      m({ result: { winners: [] } }),
+      m({ status: 'closed', result: null, players: ['q'] }),
+      m({ status: 'open', result: null, moves: 0, touchedAt: 0, players: ['r'] }),
+    ],
+    { account: (id) => id === 'p' },
+  );
+  expect(got).toMatchObject({
+    started: 5,
+    finished: 3,
+    closed: 1,
+    open: 1,
+    untouched: 1,
+    won: 1,
+    lost: 1,
+    drawn: 1,
+    replays: 2,
+    median_seconds: 120,
+    took_under_5m: 3,
+    unfinished_moves: 4,
+    unfinished_seconds: 90,
+    match_players: 3,
+    match_guests: 2,
+  });
 });
 
 it('prefers the popularity snapshot for ratings', async () => {

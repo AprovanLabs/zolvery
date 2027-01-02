@@ -107,7 +107,9 @@ export interface Stored {
 }
 
 export interface OutlineRow {
+  id: string;
   game: string;
+  mode: string;
   status: MatchStatus;
   ranked: number;
   solo: number;
@@ -116,14 +118,13 @@ export interface OutlineRow {
   direct: number;
   guest: number | null;
   matched: number | null;
+  series: string | null;
   seq: number;
   result: string | null;
   started: number;
+  touched: number;
   ended: number | null;
-  seats: number;
-  bots: number;
-  strength: SeatRow['bot'];
-  person: number | null;
+  expires: number;
 }
 
 export type NewRow = Omit<
@@ -1025,21 +1026,36 @@ export function matchDb(store: Store) {
         day,
       ),
 
-    /** How matches of these games started in `[from, to)` went, without players or state. */
-    outlines: (games: readonly string[], from: number, to: number, limit: number) =>
-      store.all<OutlineRow>(
-        `SELECT m.game, m.status, m.ranked, m.solo, m.daily, m.casual, m.direct, m.guest, m.matched,
-           m.seq, m.result, m.started, m.ended, count(s.seat) AS seats, count(s.bot) AS bots,
-           min(s.bot) AS strength, min(CASE WHEN s.bot IS NULL THEN s.seat END) AS person
-         FROM matches m JOIN match_seats s ON s.match = m.id
-         WHERE m.game IN (?) AND m.started >= ? AND m.started < ?
-         GROUP BY m.id, m.game, m.status, m.ranked, m.solo, m.daily, m.casual, m.direct, m.guest,
-           m.matched, m.seq, m.result, m.started, m.ended
-         ORDER BY m.started DESC, m.id LIMIT ?`,
+    /** How matches of these games started in `[from, to)` went, without state. */
+    outlines: async (games: readonly string[], from: number, to: number, limit: number) => {
+      const rows = await store.all<OutlineRow>(
+        `SELECT id, game, mode, status, ranked, solo, daily, casual, direct, guest, matched,
+           series, seq, result, started, touched, ended, expires
+         FROM matches WHERE game IN (?) AND started >= ? AND started < ?
+         ORDER BY started DESC, id LIMIT ?`,
         [...games],
         from,
         to,
         limit,
+      );
+      const seats: (Omit<SeatRow, 'name'> & { match: string; seat: number })[] = [];
+      for (let i = 0; i < rows.length; i += 2000)
+        seats.push(
+          ...(await store.all<(typeof seats)[number]>(
+            'SELECT match, seat, player, bot FROM match_seats WHERE match IN (?) ORDER BY match, seat',
+            rows.slice(i, i + 2000).map((r) => r.id),
+          )),
+        );
+      return { rows, seats };
+    },
+    /** When people made the first `each` moves of these matches. */
+    moveTimes: (ids: readonly string[], each: number) =>
+      store.all<{ match: string; seat: number; at: number }>(
+        `SELECT l.match, l.seat, l.at FROM match_moves l
+         JOIN match_seats s ON s.match = l.match AND s.seat = l.seat
+         WHERE l.match IN (?) AND l.seq < ? AND s.bot IS NULL ORDER BY l.match, l.seq`,
+        [...ids],
+        each,
       ),
 
     // Retention.

@@ -244,6 +244,8 @@ it('names routes and features that exist', () => {
     .join('\n');
   const known = (spec: string) => {
     if (code.includes(`'${spec}'`)) return true;
+    const board = /^(POST) \/api\/games\/:slug\/boards(\/.*)$/.exec(spec);
+    if (board) return code.includes(`\`${board[1]} \${base}${board[2]}\``);
     const m = /^(POST \/api\/tables\/:id)\/(\w+)$/.exec(spec);
     return !!m && code.includes(`${m[1]}/\${action}`) && code.includes(`'${m[2]}'`);
   };

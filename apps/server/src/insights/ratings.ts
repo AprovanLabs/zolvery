@@ -14,6 +14,9 @@ export interface Popular {
   trend?: number;
   trending?: boolean;
   topRated?: boolean;
+  rank?: number;
+  asked?: number;
+  dismissed?: number;
 }
 /** `USAGE` once it offers popularity. Until then ratings are read game by game. */
 type Source = Usage & { popularity?(): Promise<{ games: Popular[] }> };
@@ -43,6 +46,11 @@ export function ratedTraits(p: Popular, least: number): Traits {
     for (const [r, c] of reasons) out[`dislike_${r}`] = c;
   }
   if (p.responseRate != null && n >= least) out.response_rate = round(p.responseRate);
+  if (p.rank !== undefined) out.rank = p.rank;
+  if (p.asked !== undefined && p.asked >= least) {
+    out.asked = p.asked;
+    if (p.dismissed !== undefined) out.dismissed = p.dismissed;
+  }
   if (p.trend !== undefined) out.trend = round(p.trend);
   if (p.trending !== undefined) out.trending = p.trending;
   if (p.topRated !== undefined) out.top_rated = p.topRated;
