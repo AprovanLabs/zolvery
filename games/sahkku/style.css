@@ -1,0 +1,12 @@
+.sahkku .sk-piece.z-figure {
+  --z-fig: calc(var(--z-c) * 0.86);
+}
+.sahkku .sk-asleep.z-figure {
+  opacity: 0.8;
+}
+.sahkku .sk-king.z-figure {
+  --z-fig: calc(var(--z-c) * 1.02);
+}
+.sahkku .z-course-track .z-points > path {
+  stroke-width: 3px;
+}

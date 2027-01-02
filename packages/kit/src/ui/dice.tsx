@@ -21,6 +21,8 @@ export function Dice({
   pyramid,
   sticks,
   kernels,
+  cowries,
+  long,
   total,
   roll,
   onRoll,
@@ -39,6 +41,10 @@ export function Dice({
   sticks?: boolean;
   /** Draws each die as a kernel that shows 0 or 1. */
   kernels?: boolean;
+  /** Draws each die as a cowrie shell that shows 0 or 1. */
+  cowries?: boolean;
+  /** Draws long dice with pointed ends. 1 to 3 show as strokes and any higher value as a cross. */
+  long?: boolean;
   /** Shows the sum beside the dice, or what a function makes of the throw. */
   total?: boolean | ((dice: readonly number[]) => number | string);
   /** Names the throw when `values` is used without `race`, so a repeated throw tumbles too. */
@@ -142,11 +148,12 @@ export function Dice({
         <div
           ref={row}
           role="group"
-          aria-label={`${sticks ? 'Sticks' : 'Dice'}${total && shown.length ? `, total ${sum}` : ''}`}
+          aria-label={`${sticks ? 'Sticks' : cowries ? 'Shells' : 'Dice'}${total && shown.length ? `, total ${sum}` : ''}`}
           className="z-dice-row"
           data-faded={(faded && !reading) || undefined}
           aria-hidden={swapped || undefined}
-          data-pyramid={pyramid || kernels || undefined}
+          data-pyramid={pyramid || kernels || cowries || long || undefined}
+          data-long={long || undefined}
           data-sticks={sticks || undefined}
         >
           {shown.length
@@ -157,6 +164,8 @@ export function Dice({
                     pyramid={pyramid}
                     stick={sticks}
                     kernel={kernels}
+                    cowrie={cowries}
+                    long={long}
                     spent={spent?.[i]}
                   />
                 </span>

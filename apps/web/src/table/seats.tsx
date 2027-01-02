@@ -185,12 +185,12 @@ export function BotOptions({
   const first = addBot(m, table);
   // Computer players always fill a team table's empty seats.
   const least = m.teams && bots ? teamsAt(m, table, { ...bots, seats: 0 }).seats : 0;
-  const sizes = m.teams ? seatCounts(m).filter((v) => v >= least) : [];
+  const sizes = m.teams && !m.squad ? seatCounts(m).filter((v) => v >= least) : [];
   if (!bots && !first) return null;
   const rows = (
     <>
       <ChoiceRow<Strength | 'off'>
-        label="Computer players"
+        label={m.squad ? 'Computer skill' : 'Computer players'}
         value={bots?.strength ?? 'off'}
         options={seated || m.teams ? LEVELS : [{ value: 'off', label: 'Off' }, ...LEVELS]}
         onChange={(s) => {

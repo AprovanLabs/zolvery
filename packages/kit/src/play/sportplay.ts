@@ -30,8 +30,8 @@ import {
   type ShotRelease,
   scoreOn,
   shotMeter,
-  turnSeat,
 } from './sportparts';
+import { squadLeaders, yieldsSeat } from './squad';
 import {
   type Runner,
   type SportBall,
@@ -201,7 +201,7 @@ export interface SportPlayOptions<S extends PlayState = PlayState>
   attacking?: (s: S) => SportSide;
   /** Whether runner `to` may receive a pass from `from`. */
   mates?: (s: S, from: number, to: number) => boolean;
-  /** Seats of `side` that take turns starting with the ball. Defaults to all of them. */
+  /** Seats of `side` that take turns starting with the ball. Defaults to `squadLeaders`. */
   leaders?: (s: S, side: SportSide) => readonly Seat[];
   /** Whether an idle runner drifts to a nearby loose ball. Defaults to true. */
   drift?: boolean;
@@ -874,7 +874,8 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
   const nextUp = (s: S, side: SportSide) => {
     const n = s.kit.turns[side];
     const lead = o.leaders?.(s, side);
-    const k = lead?.length ? lead[n % lead.length] : turnSeat(s.seats, side, n);
+    const among = lead?.length ? lead : squadLeaders(s, side);
+    const k = among.length ? among[n % among.length] : -1;
     s.kit.turns[side] = (s.kit.turns[side] + 1) % 60;
     return k >= 0 ? s.seats[k].on : side * o.size;
   };
@@ -1121,8 +1122,9 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
     if (coming) {
       if (pad.pressed) t.queued = true;
       if (h.walk?.(s, seat, pad, dir, random) === true) return;
+      const from = coming.by >= 0 ? seatOf(s, coming.by) : -1;
       if (
-        (o.pass?.steer || (s.seats.length > 2 && coming.by >= 0 && seatOf(s, coming.by) >= 0)) &&
+        (o.pass?.steer || (s.seats.length > 2 && from >= 0 && !yieldsSeat(s, from))) &&
         (dx || dy)
       )
         return base.move(p, dx, dy, speed);
@@ -1136,7 +1138,7 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
       b.flight === 'pass' &&
       b.side === t.side &&
       b.recv >= 0 &&
-      seatOf(s, b.recv) < 0
+      (seatOf(s, b.recv) < 0 || yieldsSeat(s, seatOf(s, b.recv)))
     ) {
       base.claim(s, b.recv);
       if (t.on === b.recv) return;

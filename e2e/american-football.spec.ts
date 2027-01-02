@@ -182,7 +182,7 @@ test('shares a side with a teammate in American Football', async ({ page, browse
   await guest.goto(tablePath(id));
   await guest.getByRole('button', { name: 'Join table' }).click();
   await guest.getByRole('button', { name: 'Switch to Blue' }).click();
-  await page.getByRole('button', { name: 'Start with 2 computer players' }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
   await Promise.all([playing(page), playing(guest)]);
   await expect(frameOf(page).locator('.z-seats')).toContainText(`You, ${bo}`);
   await expect(frameOf(page).locator('.z-seats > li')).toHaveCount(2);

@@ -5,6 +5,8 @@ import {
   Choice,
   type Clip,
   type ClipSound,
+  Drifting,
+  type DriftWave,
   defineGame,
   type Point,
   Seats,
@@ -14,14 +16,15 @@ import {
   seatColor,
   spotsAt,
   TableBar,
+  useDrift,
   useKeys,
   useReplay,
   useSend,
   useTable,
   type ViewProps,
 } from 'zolvery';
-import { ARC, aimFor, BREADTH, HAND_AT, markFor, onTable, released, TABLE, wander } from './aim';
-import { Aloft, BagFace, EDGE, Guide, Lawn, lie, Ticking, tilt } from './art';
+import { ARC, aimFor, BREADTH, HAND_AT, markFor, onTable, released, TABLE } from './aim';
+import { Aloft, BagFace, EDGE, Guide, Lawn, lie, tilt } from './art';
 import {
   EACH,
   fly,
@@ -117,6 +120,11 @@ function clipOf(p: Play): Shown {
   return { ...r, settled: r.time, time: end, sounds, rest };
 }
 
+const WAVES: [DriftWave, DriftWave] = [
+  [0.7, 2.6, 0.3, 4.3],
+  [0.75, 2.1, 0.25, 3.9],
+];
+
 const calm = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -173,14 +181,9 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   const [aims, setAims] = useState<Record<number, Point>>({});
   const style = styles[state.turn] ?? 'slide';
   const pick = (s: Style) => live && setStyles({ ...styles, [state.turn]: s });
-  const began = useRef(performance.now());
+  const drift = useDrift({ waves: WAVES, seed: state.replays.count + 1, always: true });
   const aimed = useRef<{ at: Point; held: boolean }>({ at: OPENING, held: false });
   const still = calm();
-  const drift = () =>
-    wander(
-      ((performance.now() - began.current) / 1000) * (still ? 0.7 : 1),
-      state.replays.count + 1,
-    );
 
   useKeys(
     live
@@ -296,18 +299,17 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   }
   if (live)
     over.push(
-      <Ticking
-        key="guide"
-        draw={() => (
+      <Drifting key="guide" drift={drift}>
+        {(d) => (
           <Guide
             at={aimed.current.at}
-            t={released(aimed.current.at, drift(), style)}
+            t={released(aimed.current.at, d, style)}
             style={style}
             seat={state.turn}
             held={aimed.current.held}
           />
         )}
-      />,
+      </Drifting>,
     );
   if (play?.tally && show.landed)
     pins.push({ at: [230, BREADTH / 2], art: <Settled t={play.tally} /> });
@@ -410,7 +412,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
                 const at = markFor(shot);
                 if (at[0] > 0 && at[0] < W && at[1] > 0 && at[1] < L)
                   setAims({ ...aims, [state.turn]: at });
-                const thrown = released(at, drift(), style);
+                const thrown = released(at, drift.now(), style);
                 send(() => move('toss', thrown));
               }
             : undefined

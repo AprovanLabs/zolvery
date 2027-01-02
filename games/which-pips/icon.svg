@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Which Pips</title>
+  <rect x="22" y="112" width="120" height="120" rx="24" fill="#ffd84d"/>
+  <g fill="#111" stroke="none"><circle cx="54" cy="144" r="11"/><circle cx="82" cy="172" r="11"/><circle cx="110" cy="200" r="11"/></g>
+  <circle cx="172" cy="84" r="62" fill="#6fd3c7"/>
+  <path d="M154 68c0-24 38-24 38 0 0 14-20 14-20 30" fill="none"/>
+  <circle cx="172" cy="120" r="9" fill="#111" stroke="none"/>
+</svg>

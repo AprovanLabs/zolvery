@@ -17,5 +17,6 @@ Score more goals than your opponent in a three-on-three game.
 - Shots from far away or from a sharp angle are less accurate.
 - Goalies play by themselves. The team scored on gets the puck next.
 - Online, up to six people can play, three to a team. Computer players fill empty spots.
-- When a friend has the puck, Call asks for a pass. With three people on a team, each keeps one skater and Dash takes the place of Switch.
+- Before a game, choose whether you switch into computer teammates or keep them permanent. With permanent teammates you keep one skater all game.
+- When a friend or a permanent teammate has the puck, Call asks for a pass. With three people on a team or permanent teammates, Dash takes the place of Switch.
 - A tie goes to 45 seconds of overtime, where the next goal wins.

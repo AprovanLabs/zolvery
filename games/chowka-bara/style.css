@@ -1,0 +1,4 @@
+.cb-lock.z-figure {
+  --z-fig: calc(var(--z-c) * 0.46);
+  opacity: 0.7;
+}

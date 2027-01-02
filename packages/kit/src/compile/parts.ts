@@ -24,6 +24,8 @@ export interface Part {
   inner: string[];
   /** Names it uses from other modules, by the name it uses. */
   outer: [string, Source][];
+  /** Each declaration with its place in the file. */
+  pieces: [at: number, code: string][];
 }
 
 export interface Parts {
@@ -32,6 +34,10 @@ export interface Parts {
   owner: Map<string, number>;
   /** For each exported name, the declared name or the import behind it. */
   exports: Map<string, string | Source>;
+  /** With `inPlace`: modules whose every name this one passes on. */
+  stars: string[];
+  /** With `inPlace`: modules imported for their side effects. */
+  bare: string[];
 }
 
 interface Unit {
@@ -48,13 +54,19 @@ interface Unit {
 /**
  * Splits `text`, an ES module as esbuild prints it. Returns null when the
  * module has statements that must stay together.
+ *
+ * With `inPlace`, the parts are meant to be joined again in one module. Then
+ * re-exports are read too, and a module that must stay together is one part.
  */
-export function splitParts(ts: typeof TS, text: string): Parts | null {
+export function splitParts(ts: typeof TS, text: string, inPlace = false): Parts | null {
   const K = ts.SyntaxKind;
   const file = ts.createSourceFile('m.js', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   const imports = new Map<string, Source>();
   const exported: [string, string][] = [];
   const units: Unit[] = [];
+  const stars: string[] = [];
+  const bare: string[] = [];
+  let together = false;
 
   const bound = (n: TS.BindingName, out: string[] = []) => {
     if (ts.isIdentifier(n)) out.push(n.text);
@@ -127,12 +139,30 @@ export function splitParts(ts: typeof TS, text: string): Parts | null {
     if (ts.isImportDeclaration(s)) {
       const spec = (s.moduleSpecifier as TS.StringLiteral).text;
       const c = s.importClause;
+      if (!c && inPlace) {
+        bare.push(spec);
+        continue;
+      }
       if (!c || c.name || !c.namedBindings || !ts.isNamedImports(c.namedBindings)) return null;
       for (const e of c.namedBindings.elements) {
         const name = (e.propertyName ?? e.name).text;
         imports.set(e.name.text, { spec, name });
       }
     } else if (ts.isExportDeclaration(s)) {
+      if (inPlace && s.moduleSpecifier) {
+        const spec = (s.moduleSpecifier as TS.StringLiteral).text;
+        if (!s.exportClause) {
+          stars.push(spec);
+          continue;
+        }
+        if (!ts.isNamedExports(s.exportClause)) return null;
+        for (const e of s.exportClause.elements) {
+          const local = `*${e.name.text}`;
+          imports.set(local, { spec, name: (e.propertyName ?? e.name).text });
+          exported.push([local, e.name.text]);
+        }
+        continue;
+      }
       if (s.moduleSpecifier || !s.exportClause || !ts.isNamedExports(s.exportClause)) return null;
       for (const e of s.exportClause.elements)
         exported.push([(e.propertyName ?? e.name).text, e.name.text]);
@@ -144,9 +174,19 @@ export function splitParts(ts: typeof TS, text: string): Parts | null {
         const pure = init && /^\s*\/\*\s*@__PURE__\s*\*\//.test(text.slice(init.pos, init.end));
         const value = !init || !ts.isFunctionLike(init);
         const names = bound(d.name);
+        if (!names.length && inPlace) {
+          together = true;
+          unit(`var ${d.getFullText().trim()};`, names, d, true, []);
+          continue;
+        }
         if (!names.length) return null;
         unit(`var ${d.getFullText().trim()};`, names, d, value, pure ? [] : callsIn(d));
       }
+    } else if (inPlace) {
+      together = true;
+      const named = (s as TS.ClassDeclaration).name;
+      const names = ts.isClassDeclaration(s) && named ? [named.text] : [];
+      unit(s.getText(), names, s, true, []);
     } else return null;
   }
 
@@ -163,6 +203,8 @@ export function splitParts(ts: typeof TS, text: string): Parts | null {
     const [x, y] = [top(a), top(b)];
     up[Math.max(x, y)] = Math.min(x, y);
   };
+
+  if (together) for (let i = 1; i < units.length; i++) merge(0, i);
 
   // A variable that changes stays with everything that reads or writes it.
   const changing = new Set<string>();
@@ -235,13 +277,16 @@ export function splitParts(ts: typeof TS, text: string): Parts | null {
 
   const parts = [...members.values()].map((list): Part => {
     const names = list.flatMap((i) => units[i].names);
-    const self = partOf(names[0]);
+    const self = number.get(top(list[0]))!;
     const uses = [...new Set(list.flatMap((i) => [...units[i].uses]))];
+    if (together)
+      for (const n of imports.keys()) if (!n.startsWith('*') && !uses.includes(n)) uses.push(n);
     return {
       code: list.map((i) => units[i].code).join('\n'),
       names,
       inner: uses.filter((n) => owner.has(n) && partOf(n) !== self),
       outer: uses.filter((n) => imports.has(n)).map((n) => [n, imports.get(n)!]),
+      pieces: list.map((i) => [i, units[i].code]),
     };
   });
 
@@ -251,5 +296,11 @@ export function splitParts(ts: typeof TS, text: string): Parts | null {
     if (!at) return null;
     exports.set(name, at);
   }
-  return { parts, owner: new Map([...owner.keys()].map((n) => [n, partOf(n)])), exports };
+  return {
+    parts,
+    owner: new Map([...owner.keys()].map((n) => [n, partOf(n)])),
+    exports,
+    stars,
+    bare,
+  };
 }

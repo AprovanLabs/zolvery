@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
-import type { Point, Random, Strength } from 'zolvery';
+import { driftAt, type Point, type Random, type Strength } from 'zolvery';
 import { chance } from 'zolvery/runtime';
 import { type Hit, hitAt, spotFor } from '../../games/darts/board';
 import { choose } from '../../games/darts/bot';
 import { start, toss } from '../../games/darts/leg';
-import { WAVER, wander } from '../../games/darts/target';
+import { WAVER, WAVES } from '../../games/darts/target';
 
+const wander = (t: number, seed: number) => driftAt(t, seed, WAVES);
 const seeded = (n: number): Random => chance(n.toString(16).padStart(64, '0'));
 const T20: Hit = { n: 20, times: 3 };
 const BULL: Hit = { n: 25, times: 2 };

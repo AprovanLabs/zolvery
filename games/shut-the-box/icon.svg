@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Shut the Box</title>
+  <rect x="18" y="30" width="220" height="196" rx="24" fill="#d9a877"/>
+  <rect x="44" y="58" width="46" height="110" rx="10"/>
+  <rect x="105" y="128" width="46" height="40" rx="10" fill="#a87a4c"/>
+  <rect x="166" y="58" width="46" height="110" rx="10"/>
+  <path d="M60 88l8-8v40M182 82h14l-14 38" fill="none" stroke-width="10"/>
+  <path d="M44 198h168" fill="none"/>
+</svg>

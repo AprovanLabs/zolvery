@@ -154,10 +154,10 @@ function Privacy() {
               token so we can tell it to update when one of those matches changes. This works
               whether or not you turned on notifications. We store the token, and whether it belongs
               to a test version of the app, with the widget key. The message only says to update and
-              holds nothing about you or your matches. It travels through the Apple Push
-              Notification service, which sees when we send one to your device. We delete the token
-              with the key, or sooner when the push service stops accepting it. We count recent
-              messages in memory to limit them.
+              holds nothing about you or your matches. It travels the same way as notifications sent
+              with a push token, described under Notifications. We delete the token with the key, or
+              sooner when the push service stops accepting it. We count recent messages in memory to
+              limit them.
             </p>
           </>
         )}
@@ -406,10 +406,10 @@ function Privacy() {
         <p>
           Notifications are off until you turn them on. When you do, we store what lets us send
           notifications to that device: in a browser, an address and keys from the browser, and in
-          an app that uses Apple's push service, a push token for that device and whether it belongs
-          to a test version of the app. We link them to your sign-in there and to when you turned
-          them on. We use them only to tell you about invitations and about what happens at
-          turn-based tables, such as when it's your turn.
+          an app, a push token for that device and whether it belongs to a test version of the app.
+          We link them to your sign-in there and to when you turned them on. We use them only to
+          tell you about invitations and about what happens at turn-based tables, such as when it's
+          your turn.
         </p>
         <p>
           A notification can include the game's name, players' names, the result, a link to the
@@ -420,9 +420,21 @@ function Privacy() {
         <p>
           Notifications sent through a browser travel encrypted through the push service of the
           browser's maker, such as Google, Apple, Mozilla, or Microsoft. That service can't read
-          them, though it sees when we send one to your device. Notifications sent with a push token
-          travel through the Apple Push Notification service. Apple receives the token and the
-          content of each notification to deliver it, under Apple's own privacy policy.
+          them, though it sees when we send one to your device.{' '}
+          {widgets ? (
+            <>
+              Notifications sent with a push token, and the messages that tell widgets to update,
+              travel through the Apple Push Notification service. Apple receives the token and the
+              content of each message to deliver it, and sees when we send one to your device, under
+              Apple's own privacy policy.
+            </>
+          ) : (
+            <>
+              Notifications sent with a push token travel through the Apple Push Notification
+              service. Apple receives the token and the content of each notification to deliver it,
+              under Apple's own privacy policy.
+            </>
+          )}
         </p>
         <p>
           Turn notifications off with the Notifications switch on your{' '}
