@@ -1,6 +1,17 @@
 // How the lawn, hoops, and aim look. Nothing here affects play.
 import type { ReactNode } from 'react';
-import { type Point, type Shot, type Spots, seatColor } from 'zolvery';
+import {
+  type ArenaPaints,
+  ArenaTerrain,
+  type Point,
+  type Shot,
+  SlopeGround,
+  type SlopePaints,
+  type SlopePath,
+  type Spots,
+  seatColor,
+  toShot,
+} from 'zolvery';
 import { type Course, H, HALF, type Hoop, type Kind, LEG, R, type Ready, STAKE_R, W } from './lawn';
 
 export const MARGIN = 22;
@@ -10,12 +21,14 @@ const C = {
   edge: '#3f9a5c',
   grass: '#58b571',
   stripe: '#62bd7a',
+  deep: '#2f7d4b',
   wood: '#e2aa6b',
   woodDark: '#b87a43',
 };
 
-export function Lawn() {
-  const bands = 8;
+export function Lawn({ c }: { c?: Course }) {
+  // Plain grass lets slopes stand out.
+  const bands = c?.garden ? 0 : 8;
   return (
     <g>
       <rect
@@ -45,11 +58,42 @@ export function Lawn() {
   );
 }
 
+const PAINTS: ArenaPaints = {
+  hedge: [C.deep, '#4aa565'],
+  tree: [C.deep, '#4aa565'],
+  rock: ['#b9b6ae', '#8c887f'],
+  wall: ['#e2aa6b', '#b87a43'],
+};
+const SLOPES: SlopePaints = {
+  bands: ['#4aa865', '#74c684', '#9ad796', '#c2e8ad'],
+  line: C.deep,
+  arrow: C.deep,
+};
+
+/** The slopes and obstacles of a garden course. */
+export function Grounds({ c }: { c: Course }) {
+  const g = c.garden!;
+  return (
+    <g>
+      <SlopeGround field={g.slopes} width={W} height={H} paints={SLOPES} />
+      <rect width={W} height={H} fill="none" stroke={PAPER} strokeWidth={4} />
+      <ArenaTerrain map={g.map} layer="solids" paints={PAINTS} />
+    </g>
+  );
+}
+
 /** An arrow painted on the grass through a hoop. */
-export function Arrow({ h, strong }: { h: Hoop; strong?: boolean }) {
+export function Arrow({ h, strong, edged }: { h: Hoop; strong?: boolean; edged?: boolean }) {
   const k = h.way;
   const chevron = (d: number, w: number) =>
     `M${h.x + k * (d - w * 0.7)} ${h.y - w}L${h.x + k * d} ${h.y}L${h.x + k * (d - w * 0.7)} ${h.y + w}`;
+  if (!strong && edged)
+    return (
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={chevron(34, 11)} stroke={C.deep} strokeOpacity={0.6} strokeWidth={10} />
+        <path d={chevron(34, 11)} stroke={PAPER} strokeOpacity={0.85} strokeWidth={5} />
+      </g>
+    );
   if (!strong)
     return (
       <path
@@ -152,9 +196,22 @@ export function Tag({ n, lit, done }: { n: number; lit: boolean; done: boolean }
 }
 
 /** Where a hoop's number sits: outside it, toward the nearer edge or beside the middle. */
-export function tagAt(h: Hoop): Point {
+export function tagAt(h: Hoop, c?: Course): Point {
   const side = h.y > H / 2 ? 1 : -1;
-  return [h.x, h.y + side * (HALF + 36)];
+  const p: Point = [h.x, h.y + side * (HALF + 36)];
+  if (!c?.garden) return p;
+  const q: Point = [h.x, h.y - side * (HALF + 36)];
+  const room = ([x, y]: Point) =>
+    Math.min(
+      c.garden!.map.room(x, y),
+      y - 10,
+      H - 10 - y,
+      Math.hypot(x - c.stake[0], y - c.stake[1]) - 25,
+      ...c.hoops.map((o) =>
+        o === h ? 99 : Math.hypot(x - o.x, Math.max(0, Math.abs(y - o.y) - HALF)) - 10,
+      ),
+    );
+  return room(p) < 20 && room(q) > room(p) ? q : p;
 }
 
 const MARKS = ['dot', 'ring', 'bar', 'diamond'];
@@ -271,6 +328,109 @@ function Guide({
   );
 }
 
+const lineOf = (pts: Point[]) =>
+  pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+
+function Curve({ pts, faint, tone = PAPER }: { pts: Point[]; faint?: boolean; tone?: string }) {
+  if (pts.length < 2) return null;
+  const d = lineOf(pts);
+  const look = { d, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  if (faint)
+    return (
+      <path {...look} stroke={PAPER} strokeOpacity={0.75} strokeWidth={4} strokeDasharray="1 12" />
+    );
+  return (
+    <g>
+      <path {...look} stroke={INK} strokeOpacity={0.5} strokeWidth={9} />
+      <path {...look} stroke={tone} strokeWidth={5} />
+    </g>
+  );
+}
+
+/** The stretch of a path between two distances along it. */
+function cut(pts: Point[], a: number, b: number): Point[] {
+  const out: Point[] = [];
+  let gone = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1];
+    const q = pts[i];
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (l === 0) continue;
+    const mix = (d: number): Point => [
+      p[0] + ((q[0] - p[0]) * (d - gone)) / l,
+      p[1] + ((q[1] - p[1]) * (d - gone)) / l,
+    ];
+    if (gone + l > a && gone < b) {
+      if (!out.length) out.push(mix(Math.max(a, gone)));
+      out.push(mix(Math.min(b, gone + l)));
+    }
+    gone += l;
+  }
+  return out;
+}
+
+/** The aim over sloping ground, bent as the ball will bend. */
+function Bent({ c, r, beside, held }: { c: Course; r: Ready; beside: number; held: boolean }) {
+  const field = c.garden!.slopes;
+  const spots = r.from;
+  const far = r.ground.distanceFor(r.shot.power);
+  const trace = (list: Spots, body: number, len: number) =>
+    field.path(
+      c.lawn,
+      list,
+      body,
+      toShot(r.shot.x, r.shot.y, c.lawn.powerFor(Math.max(1, len)) / 1000),
+    );
+  const show = (list: Spots, body: number, len: number, tone?: string, known?: SlopePath) => {
+    const way = known ?? trace(list, body, len);
+    const half = way.hit ? Math.min(way.length, len / 2) : way.length / 2;
+    const head = cut(way.points, 0, half);
+    const end = head[head.length - 1] ?? way.points[0];
+    const prev = head[head.length - 2] ?? end;
+    const l = Math.hypot(end[0] - prev[0], end[1] - prev[1]) || 1;
+    const side: Point = [-(end[1] - prev[1]) / l, (end[0] - prev[0]) / l];
+    return (
+      <g key={body}>
+        <Curve pts={cut(way.points, half, way.length)} faint />
+        <g className="croq-reach">
+          <Curve pts={head} tone={tone} />
+        </g>
+        {held && half < way.length - 1 && head.length > 1 && (
+          <Guide a={along(end, side, -12)} b={along(end, side, 12)} tone={tone} />
+        )}
+      </g>
+    );
+  };
+  if (r.kind && beside >= 0) {
+    const [mine, theirs] = SHARE[r.kind];
+    const other = spots.map((p, i) => (i === r.ball ? null : p));
+    const self = spots.map((p, i) => (i === beside ? null : p));
+    return (
+      <>
+        {theirs > 0 && show(other, beside, far * theirs, seatColor(beside))}
+        {mine > 0 && show(self, r.ball, far * mine)}
+      </>
+    );
+  }
+  const way = field.path(c.lawn, spots, r.ball, r.shot);
+  if (way.body < 0) return show(spots, r.ball, far, undefined, way);
+  const q = spots[way.body]!;
+  const hit = way.points[way.points.length - 1];
+  const prev = way.points[way.points.length - 2] ?? spots[r.ball]!;
+  const l = Math.hypot(hit[0] - prev[0], hit[1] - prev[1]) || 1;
+  const s: Point = [-way.normal[0], -way.normal[1]];
+  const share = Math.max(0, ((hit[0] - prev[0]) * s[0] + (hit[1] - prev[1]) * s[1]) / l);
+  return (
+    <>
+      <g className="croq-reach">
+        <Curve pts={way.points} />
+      </g>
+      <circle cx={hit[0]} cy={hit[1]} r={R} fill="none" stroke={PAPER} strokeWidth={4} />
+      <Guide a={q} b={along(q, s, R + 40 + 90 * share)} />
+    </>
+  );
+}
+
 /** Share of an open roll each ball covers after a stroke from beside another. */
 const SHARE: Record<Kind, [number, number]> = { roll: [0.45, 0.85], knock: [0, 1], slip: [1, 0] };
 
@@ -322,7 +482,8 @@ export function Aim({
   };
 
   let lines: ReactNode;
-  if (r.kind && beside >= 0) {
+  if (c.garden) lines = <Bent c={c} r={r} beside={beside} held={held} />;
+  else if (r.kind && beside >= 0) {
     const [mine, theirs] = SHARE[r.kind];
     const q = spots[beside]!;
     const alone = spots.map((p, i) => (i === r.ball || i === beside ? null : p));

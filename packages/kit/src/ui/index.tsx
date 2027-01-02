@@ -73,6 +73,7 @@ export {
 export * from './rerolls';
 export { SceneView } from './scene';
 export * from './sheet';
+export * from './slopes';
 export {
   playSound,
   type SoundCue,

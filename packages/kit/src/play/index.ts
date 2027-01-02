@@ -124,6 +124,7 @@ export * from './relay';
 export * from './rerolls';
 export * from './river';
 export * from './roles';
+export * from './rollterrain';
 export {
   inkGap,
   type Placement,
@@ -164,6 +165,7 @@ export {
   turnBoard,
   turnOfDay,
 } from './sheet';
+export * from './slopes';
 export * from './sport';
 export * from './sportparts';
 export * from './sportplay';
