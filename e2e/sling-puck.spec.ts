@@ -1,6 +1,16 @@
 import { expect, type Page, test } from '@playwright/test';
 import { choose, startGame } from './people';
-import { begin, field, forfeit, frameOf, middle, press, seatLive, watchErrors } from './realtime';
+import {
+  begin,
+  field,
+  forfeit,
+  frameOf,
+  middle,
+  press,
+  pressAs,
+  seatLive,
+  watchErrors,
+} from './realtime';
 
 const table = (page: Page) => frameOf(page).locator('[data-phase]');
 const pucks = (page: Page, side: number) => frameOf(page).locator(`[data-side="${side}"]`);
@@ -19,6 +29,45 @@ async function pullBack(page: Page, side = 0) {
   return hand;
 }
 
+/** Which way the aim line points on screen, as a unit vector. */
+const aimOf = (page: Page) =>
+  frameOf(page)
+    .locator('[data-aim] line')
+    .first()
+    .evaluate((l: SVGLineElement) => {
+      const m = l.getScreenCTM()!;
+      const a = new DOMPoint(l.x1.baseVal.value, l.y1.baseVal.value).matrixTransform(m);
+      const b = new DOMPoint(l.x2.baseVal.value, l.y2.baseVal.value).matrixTransform(m);
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      return { x: (b.x - a.x) / d, y: (b.y - a.y) / d };
+    });
+
+/** Checks that the aim follows a finger numbered as an iPhone may number it. */
+async function steer(page: Page, side = 0) {
+  await expect(table(page)).toHaveAttribute('data-phase', 'play');
+  const b = (await field(page).boundingBox())!;
+  const tall = b.height > b.width;
+  // The puck in the middle of this side.
+  const at = await middle(frameOf(page).locator(`[data-puck="${side * 5 + 4}"]`));
+  const hand = await pressAs(page, -1525662976, at);
+  for (const across of [0, -0.6, 0.6]) {
+    const back = { x: tall ? across : -1, y: tall ? 1 : across };
+    await hand.to({ x: at.x + back.x * 60, y: at.y + back.y * 60 });
+    const d = Math.hypot(back.x, back.y);
+    await expect
+      .poll(async () => {
+        const aim = await aimOf(page);
+        return Math.hypot(aim.x + back.x / d, aim.y + back.y / d);
+      })
+      .toBeLessThan(0.1);
+  }
+  await hand.to(at);
+  await expect(frameOf(page).locator('[data-aim]')).toHaveCount(0);
+  await hand.up();
+  await expect(frameOf(page).locator(`[data-held][data-side="${side}"]`)).toHaveCount(0);
+  expect(await shots(page)).toBe(0);
+}
+
 test('slings pucks against the computer @phone', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
   await page.goto('/play/sling-puck?mode=local');
@@ -31,6 +80,7 @@ test('slings pucks against the computer @phone', async ({ page, isMobile }) => {
   if (isMobile) expect(mine.y).toBeGreaterThan(theirs.y);
   else expect(mine.x).toBeLessThan(theirs.x);
 
+  await steer(page);
   const hand = await pullBack(page);
   await hand.up();
   await expect.poll(() => shots(page)).toBe(1);
@@ -66,6 +116,8 @@ test('plays online over a slow connection', async ({ page, browser, baseURL }) =
   });
   const mine = await middle(pucks(t.guest, 1).first());
   expect(mine.x).toBeLessThan((await middle(pucks(t.guest, 0).first())).x);
+
+  await steer(t.guest, 1);
 
   // Each player sees the other draw back.
   const a = await pullBack(page, 0);

@@ -64,6 +64,45 @@ export async function press(page: Page, at: Spot) {
   };
 }
 
+/**
+ * Presses and drags a made-up finger numbered `id`. Browsers on iPhone and
+ * iPad often number touches below zero, which desktop browsers never do.
+ */
+export async function pressAs(page: Page, id: number, at: Spot) {
+  const box = (await page.locator('iframe').boundingBox())!;
+  let last = at;
+  const send = (type: string, p: Spot) => {
+    last = p;
+    return frameOf(page)
+      .locator('body')
+      .evaluate(
+        (_, [type, id, x, y]) => {
+          const w = window as Window & { finger?: Element | null };
+          if (type === 'pointerdown') w.finger = document.elementFromPoint(x, y);
+          w.finger!.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              composed: true,
+              pointerId: id,
+              pointerType: 'touch',
+              isPrimary: true,
+              buttons: type === 'pointerup' ? 0 : 1,
+              clientX: x,
+              clientY: y,
+            }),
+          );
+        },
+        [type, id, p.x - box.x, p.y - box.y] as [string, number, number, number],
+      );
+  };
+  await send('pointerdown', at);
+  return {
+    to: (p: Spot) => send('pointermove', p),
+    up: () => send('pointerup', last),
+  };
+}
+
 /** Holds back everything this page sends to other devices, in order. */
 export const lag = (page: Page, ms: number, jitter = 0) =>
   page.addInitScript(

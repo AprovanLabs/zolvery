@@ -41,7 +41,7 @@ export interface FieldPick {
 
 /** A finger or mouse over a `Playfield`, as `grab` hears it. */
 export interface FieldTouch {
-  /** Tells pointers apart. */
+  /** Tells pointers apart. Never negative, though browsers on iPhones give negative ones. */
   id: number;
   /** The place on the field under the pointer, even when dragged past its edge. */
   at: Point;
@@ -175,6 +175,12 @@ const TAP_MS = 300;
 const TAP_DRIFT = 10;
 const FINGERTIP = 22;
 
+/**
+ * WebKit on iPhone and iPad numbers touches from a random 32-bit start, so
+ * about half of all sessions get negative ids. Games often keep -1 for none.
+ */
+export const fieldId = (id: number) => (id < 0 ? id + 2 ** 32 : id);
+
 function list(names: string[]) {
   return names.length < 2
     ? (names[0] ?? '')
@@ -298,7 +304,7 @@ export function Playfield({
     keys: new Set<string>(),
     acts: new Set<string | number>(),
     alts: new Set<string | number>(),
-    finger: -1,
+    finger: null as number | null,
     ox: 0,
     oy: 0,
     heard: [[0], [0], [0]],
@@ -384,7 +390,7 @@ export function Playfield({
     c.swaps.clear();
     c.tap = null;
     setSwapDown(false);
-    c.finger = -1;
+    c.finger = null;
     if (!c.pointing) c.x = c.y = 0;
     setDown(false);
     setStick(null);
@@ -513,14 +519,14 @@ export function Playfield({
       if (mouse) return swap(e.pointerId, true, id);
       // A finger may mean to drag, so a tap counts once it lifts.
       c.tap = { finger: e.pointerId, id, x: e.clientX, y: e.clientY, at: performance.now() };
-      if (c.finger !== -1) return;
+      if (c.finger !== null) return;
     }
     if (second) {
       if (!sticks(e) && controls !== 'hold') aim(e);
       return alt(e.pointerId, true);
     }
     if (controls === 'hold') return act(e.pointerId, true);
-    if (c.finger !== -1) {
+    if (c.finger !== null) {
       // A second finger acts.
       return act(e.pointerId, true);
     }
@@ -565,7 +571,7 @@ export function Playfield({
       }
     }
     if (c.finger === e.pointerId) {
-      c.finger = -1;
+      c.finger = null;
       if (sticks(e)) {
         c.x = c.y = 0;
         setStick(null);
@@ -582,7 +588,7 @@ export function Playfield({
     const r = el.getBoundingClientRect();
     const [x, y] = lens(r, vw, vh).at(e.clientX, e.clientY);
     return {
-      id: e.pointerId,
+      id: fieldId(e.pointerId),
       at: spin(f.toTable([x - margin, y - margin])),
       x: e.clientX,
       y: e.clientY,

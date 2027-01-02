@@ -77,7 +77,8 @@ export function useSling(o: SlingControls) {
     hands: null as ReturnType<typeof slingHands> | null,
     grip: null as Grip | null,
     fired: null as Grip | null,
-    finger: -1,
+    /** The pointer that holds the grip, or null when keys hold it. */
+    finger: null as number | null,
     start: [0, 0] as Point,
     reach: 100,
     touch: false,
@@ -112,7 +113,7 @@ export function useSling(o: SlingControls) {
     const g = c.grip;
     if (!g) return;
     c.grip = null;
-    c.finger = -1;
+    c.finger = null;
     c.owed = false;
     if (cancel || pullSize(g.pull) < latest.current.least) c.hands!.drop();
     else {
@@ -177,7 +178,7 @@ export function useSling(o: SlingControls) {
       c.aim = l.aimFrom(l.anchor(c.pick));
       take(c.pick);
       draw(keyedPull(c.grip!));
-    } else if (!p.held && c.grip && c.finger < 0) {
+    } else if (!p.held && c.grip && c.finger === null) {
       c.grip.pull = keyedPull(c.grip);
       release();
     }
@@ -201,7 +202,7 @@ export function useSling(o: SlingControls) {
     if (!live) return release(true);
     // The table refused the grip, as when the puck had already crossed.
     if (heard.swaps[l.seat!] === c.hands!.grips && on !== g.puck) return release(true);
-    if (c.finger < 0) {
+    if (c.finger === null) {
       c.aim = clampTo(c.aim + (c.push[1] * STEER) / 60, l.mid - l.span, l.mid + l.span);
       draw(keyedPull(g));
     } else if (c.owed) draw(g.pull);
