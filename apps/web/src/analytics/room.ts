@@ -12,7 +12,7 @@ const KEY = [
   '.btn-primary',
   '.entry-new > .btn',
   '.entry .card > .btn',
-  '.entry-left .btn',
+  '.resume',
   '.alerts-offer:not([data-held])',
   '.dock',
   '.table-dock',

@@ -343,33 +343,6 @@
   text-align: center;
   text-wrap: balance;
 }
-.entry-left {
-  display: grid;
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
-}
-.entry-left > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 14px 14px 18px;
-}
-.entry-left > div + div {
-  border-top: 1px solid var(--line);
-}
-.entry-left > div > div {
-  flex: 1;
-  min-width: 0;
-}
-.entry-left b {
-  display: block;
-  font-weight: 600;
-}
-.entry-left small {
-  color: var(--muted);
-  font-size: 13px;
-}
-
 .share-note {
   margin-top: -6px;
 }

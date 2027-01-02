@@ -166,10 +166,28 @@ const company = (m: Manifest, count: number, level: Strength) =>
     ? `${levelName(level)} computer ${count > 2 ? 'teammates' : 'teammate'}`
     : `${levelName(level)} computer`;
 
-/** A few words on a table, such as "3 players · Hard · One hand". */
-export function summarize(m: Manifest, { count, opponent, settings, group }: Choices): string {
+/** "6 players in 3 teams". */
+const groupOf = (g: Group) =>
+  g.players.length && g.teams.length
+    ? `${playerCount(g.players.length)} in ${g.teams.length} teams`
+    : groupWords(g);
+
+/** A chosen option, with its setting's name where a bare number or switch wouldn't say enough. */
+const chosen = (label: string, option: string) =>
+  /^(\d+|on|off)$/i.test(option) ? `${label}: ${option.toLowerCase()}` : option;
+
+/** Lowers the capital of a phrase that follows another. Names such as "South America" keep theirs. */
+const inList = (t: string) =>
+  /^\p{Lu}[^\p{Lu}]*$/u.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+
+/**
+ * A few phrases on a table, ready to read as one list: "3 players", "hard
+ * computer", "one hand". Of the game's own settings it names the first and any
+ * other left off its default.
+ */
+export function summarize(m: Manifest, { count, opponent, settings, group }: Choices): string[] {
   const parts: string[] = [];
-  if (group) parts.push(groupWords(group));
+  if (group) parts.push(groupOf(group));
   else if (m.squad && m.teams) parts.push(sidesOf(m, m.squad.size * m.teams.length));
   else if (countsFor(m).length > 1)
     parts.push(count === 1 ? 'Solo' : m.teams ? sidesOf(m, count) : playerCount(count));
@@ -178,12 +196,14 @@ export function summarize(m: Manifest, { count, opponent, settings, group }: Cho
     parts.push(
       squadControl(m.squad, settings) === 'switch' ? 'Switching on' : 'Permanent teammates',
     );
+  let first = true;
   for (const [id, def] of Object.entries(m.settings))
     if (def.type === 'choice' && !(m.squad && id === SQUAD)) {
       const o = def.options.find((x) => x.value === settings[id]);
-      if (o) parts.push(o.label);
+      if (o && (first || o.value !== def.default)) parts.push(chosen(def.label, o.label));
+      first = false;
     }
-  return parts.join(' · ');
+  return parts.map((t, i) => (i ? inList(t) : t));
 }
 
 export function verdict({ result, seats, group }: Observation, teams?: readonly string[]): string {

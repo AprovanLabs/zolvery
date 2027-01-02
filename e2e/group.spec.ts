@@ -32,7 +32,7 @@ test('keeps a group through changes, reloads, and the next game @phone', async (
   await page.reload();
   await expect(heading).toHaveText('Pass to Ben');
   await toSetup(page);
-  await expect(page.locator('.entry-left')).toContainText('3 players');
+  await expect(page.getByRole('region', { name: 'Unfinished games' })).toContainText('3 players');
   await expect(page.getByLabel('Name of Player 3')).toHaveValue('Cy');
   expect(g.errors).toEqual([]);
 });

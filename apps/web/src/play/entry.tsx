@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { type Actor, can, type GameDetail, playersOf } from 'zolvery/platform';
 import { useLoad } from '../app/api';
 import type { GameSlot } from '../app/features';
-import { ago } from '../app/format';
 import { recall, remember } from '../app/memory';
 import { Slot } from '../app/registry';
 import { navigate } from '../app/router';
@@ -11,6 +10,7 @@ import type { HostSource, LobbySource, Unfinished } from '../app/sources';
 import { Button, GameIcon, Section, SwitchRow, Tabs } from '../app/ui';
 import { LOCAL } from './local';
 import { type Choices, choicesFor, choicesOf, playPath, setupFor, summarize } from './model';
+import { ResumeList, ResumeRow } from './resume';
 import { hasChoices, SettingsForm, SetupForm } from './setup';
 
 export type Source = HostSource | LobbySource;
@@ -144,33 +144,32 @@ export function Entry({
       <Slot name="setup.tags" props={slot} off={offline} />
 
       {left.length > 0 && (
-        <Section title="Continue" replay="show">
-          <div className="entry-left">
-            {left.map((w, i) => {
-              const was = choicesOf(manifest, w.setup);
-              const about = [w.source.id !== LOCAL && w.source.label, summarize(manifest, was)]
-                .filter(Boolean)
-                .join(' · ');
-              return (
-                <div key={w.source.id}>
-                  <div>
-                    <b>{about || 'Game in progress'}</b>
-                    <small>Last played {ago(w.at)}</small>
-                  </div>
-                  <Button
-                    kind={resume && i === 0 ? 'primary' : 'secondary'}
-                    onClick={() => {
-                      remember(setupKey(slug), was);
-                      enter(slug, w.source.id);
-                    }}
-                  >
-                    Continue
-                  </Button>
-                </div>
-              );
-            })}
-          </div>
-        </Section>
+        <ResumeList label="Unfinished games" replay="show">
+          {left.map((w, i) => {
+            const was = choicesOf(manifest, w.setup);
+            const what =
+              w.source.id !== LOCAL
+                ? `${w.source.label.toLowerCase()} game`
+                : practice
+                  ? 'practice'
+                  : left.length > 1
+                    ? 'casual game'
+                    : 'game';
+            return (
+              <ResumeRow
+                key={w.source.id}
+                to={playPath(slug, w.source.id)}
+                title={`Continue ${what}`}
+                about={summarize(manifest, was)}
+                at={w.at}
+                primary={resume && i === 0}
+                onOpen={() => {
+                  remember(setupKey(slug), was);
+                }}
+              />
+            );
+          })}
+        </ResumeList>
       )}
       <Slot name="setup.waiting" props={slot} off={offline} />
 

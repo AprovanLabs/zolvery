@@ -21,10 +21,12 @@ const manifest = async () => ({
 it('sums up a squad by the players on each side', async () => {
   const m = await manifest();
   const c = choicesFor(m);
-  expect(summarize(m, c)).toBe('3 v 3 · Medium computer · Switching on');
-  expect(summarize(m, { ...c, settings: { squad: 'fixed' } })).toBe(
-    '3 v 3 · Medium computer · Permanent teammates',
-  );
+  expect(summarize(m, c)).toEqual(['3 v 3', 'medium computer', 'switching on']);
+  expect(summarize(m, { ...c, settings: { squad: 'fixed' } })).toEqual([
+    '3 v 3',
+    'medium computer',
+    'permanent teammates',
+  ]);
 });
 
 it('takes only the seats people need at a table', async () => {

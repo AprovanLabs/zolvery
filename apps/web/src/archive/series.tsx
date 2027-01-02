@@ -19,6 +19,7 @@ import { Button, Icon, Load, Notice, Page, Problem, Row, Rows, Section, Strip } 
 import { SignIn } from '../boards/Board';
 import { liveHost, liveOf, needsTerms, start } from '../boards/live';
 import { playPath } from '../play/model';
+import { ResumeList, ResumeRow } from '../play/resume';
 import { entryStatus, groupBy, type SeriesView } from './entries';
 import './archive.css';
 
@@ -222,17 +223,13 @@ export function seriesParts(view: SeriesView) {
     const key = loaded.status === 'ready' ? loaded.data.unfinished : undefined;
     if (!key) return null;
     return (
-      <Section title={words.waiting}>
-        <Rows>
-          <Row
-            to={view.play(game.slug, key)}
-            icon={view.tile(key)}
-            title={words.resume(view.short(key))}
-            status="Continue"
-            strong
-          />
-        </Rows>
-      </Section>
+      <ResumeList label={words.waiting}>
+        <ResumeRow
+          to={view.play(game.slug, key)}
+          title={`Continue ${view.label.toLowerCase()}`}
+          about={[words.resume(view.short(key))]}
+        />
+      </ResumeList>
     );
   }
 
