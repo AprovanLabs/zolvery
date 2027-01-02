@@ -13,6 +13,7 @@ List `publish` in `after` and get `PUBLISHING` from `service.ts`, or look it up 
 - **Moderation:** `setHidden(slug, hidden)`. A maker can't publish or delete a hidden game.
 - **Listing:** `LISTINGS.listedAt(slug)` says when a maker game was listed, or null while it is private. `onChange(fn)` runs inside the transaction that lists or unlists one. Listing starts leaderboards fresh. `catalog.list()` omits private games, and `catalog.get()` returns them marked `private`, so use `gameFor()` for anything a caller names. Files of unlisted versions have expiring addresses from `catalog.files`.
 - **Unlisting:** `LISTINGS.setUnlisted(slug, on)` takes any listed game out of the catalog without changing its listing or firing `onChange`. The game is then served as private and marked `unlisted`. `withheld(slug)` gives what `can()` needs for it, and `onUnlist(fn)` hears of changes. See [decision 0075](../../../../docs/decisions/0075-unlisting-games.md).
+- **Held games:** first-party games for which `publicContentExceeds()` is true under `ZOLVERY_PUBLIC_CONTENT` count as unlisted too, and carry `heldForContent`. The set comes from the build at startup and is never stored, so changing the setting and restarting brings the games back. `setUnlisted()` refuses to relist one. See [the decision](../../../../docs/decisions/2027-01-01-held-public-content.md).
 - **Stats:** `game(idOrSlug)`, `games(owner)`, `release(version)`, and `onRetire(fn)`.
 
 ## Time for checks

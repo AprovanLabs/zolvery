@@ -61,8 +61,13 @@ export interface GameSummary {
   private?: true;
   /** Set when the viewer was invited to this private game. */
   invited?: true;
-  /** Set with `private` while a moderator keeps the game out of the catalog. */
+  /** Set with `private` while a moderator or the server keeps the game out of the catalog. */
   unlisted?: true;
+  /**
+   * Set with `unlisted` while the server keeps the game out because it shows
+   * the public freer player content than the server allows.
+   */
+  heldForContent?: true;
   icon: string | null;
   manifest: Manifest;
   /** The game this one was remixed from. */
