@@ -1,6 +1,7 @@
 // Where readers of the support, privacy, and terms pages can reach whoever runs this site.
 import { FCM, type PrivacyContact } from 'zolvery/platform';
 import { billing, defineFeature, SCREENING, WEB_ANALYTICS } from '../core/app';
+import { FEEDBACK_WEBHOOK } from '../feedback/webhook';
 import { FLAGS_SERVICE } from '../flags/contract';
 import { FRIENDS } from '../friends/service';
 import { MATCHMAKING } from '../matchmaking/service';
@@ -49,6 +50,7 @@ export default defineFeature({
         ...(friends?.offered() ? { friends: true } : {}),
         ...(friends?.offered() && friends.webOnly() ? { friendsOnWeb: true } : {}),
         ...(app.services.find(NOTIFICATIONS)?.transport(FCM) ? { firebase: true } : {}),
+        ...(app.services.find(FEEDBACK_WEBHOOK)?.on ? { feedbackSent: true as const } : {}),
         ...(matchmaking?.offered() ? { matchmaking: true } : {}),
         ...(matchmaking?.offered() && matchmaking.webOnly() ? { matchmakingOnWeb: true } : {}),
         // The watch app ships once mini mode is on for everyone.
