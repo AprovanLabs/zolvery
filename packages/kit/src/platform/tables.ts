@@ -208,7 +208,8 @@ export interface OpenTable {
   players?: number;
   /**
    * The player this table is meant for. A table already offered to someone
-   * else isn't reused. Inviting them is a separate step.
+   * else isn't reused, and one reused can invite them again if they declined
+   * or let the invitation expire. Inviting them is a separate step.
    */
   with?: string;
   /** `chat` takes everything but `game` and `players` from the game's chat preset. */

@@ -98,6 +98,17 @@ export function createInvites(store: Store, now: () => number) {
         player,
       );
     },
+    /** Forgets an invitation that was declined or expired, so it can be sent anew. */
+    renew: async (tbl: string, player: string, sender: string) => {
+      await store.run(
+        `DELETE FROM table_invites WHERE tbl = ? AND player = ? AND sender = ?
+         AND (declined = 1 OR NOT ${fresh})`,
+        tbl,
+        player,
+        sender,
+        ...since(),
+      );
+    },
     /** Withdraws what a player sent from a table. */
     withdraw: async (tbl: string, sender: string) => {
       await store.run('DELETE FROM table_invites WHERE tbl = ? AND sender = ?', tbl, sender);

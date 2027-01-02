@@ -182,3 +182,24 @@ test('adds someone from a table and ends it by blocking', async ({ browser }, in
   await expect(ada.page.getByRole('link', { name: `Invite ${cy.who} to a game` })).toHaveCount(0);
   expect(await (await cy.api.get('/api/friends')).json()).toEqual([]);
 });
+
+test('invites a friend again after they declined', async ({ browser }, info) => {
+  const ada = await player(browser, info, 'ada');
+  const bo = await player(browser, info, 'bo');
+  await befriend(ada, bo);
+  const invite = async () => {
+    await ada.page.goto(`/play/tic-tac-toe?mode=online&invite=${bo.id}`);
+    await button(ada.page, `Invite ${bo.who}`).click();
+    await ada.page.waitForURL(/\/table\//);
+    await expect(ada.page.getByText('Invited', { exact: true })).toBeVisible();
+  };
+  const decline = button(bo.page, `Decline ${ada.who}'s invitation`);
+  await invite();
+  await bo.page.goto('/');
+  await decline.click();
+  await expect(decline).toHaveCount(0);
+  await expect.poll(async () => (await bo.api.get('/api/table-invites')).json()).toEqual([]);
+  await invite();
+  await bo.page.reload();
+  await expect(decline).toBeVisible();
+});

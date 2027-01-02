@@ -1755,13 +1755,24 @@ export async function createTables(app: App, now = () => Date.now()) {
       const size = checkedSize(game, players, unhurried);
       return opening(me, async () => {
         // A table meant for one player isn't one already offered to another.
+        const whom =
+          typeof meant === 'string' &&
+          /^[\w-]+$/.test(meant) &&
+          !actor.guest &&
+          app.services.find(FRIENDS)?.offered()
+            ? meant
+            : null;
         const free =
-          typeof meant === 'string' && app.services.find(FRIENDS)?.offered()
+          whom !== null
             ? await sequential.filter(
                 (await active(me)).filter((t) => t.game === game.slug),
-                async (t) => [...(await invites.sent(t.id))].every((p) => p === meant),
+                async (t) => [...(await invites.sent(t.id))].every((p) => p === whom),
               )
             : await active(me);
+        // Opening it for them again lets an invitation they declined or missed go out anew.
+        const renew = async (id: string) => {
+          if (whom !== null) await invites.renew(id, whom, me);
+        };
         // An invitation nobody has accepted yet is offered again.
         const begun =
           size && casual
@@ -1772,7 +1783,10 @@ export async function createTables(app: App, now = () => Date.now()) {
                   JSON.stringify(t.settings) === JSON.stringify(chosen),
               )
             : undefined;
-        if (begun) return look(begun, game, me);
+        if (begun) {
+          await renew(begun.id);
+          return look(begun, game, me);
+        }
         if ((unhurried || !casual || !between) && (await left(me))?.left === 0) throw spent(me, me);
         const setPace = async (id: string) => {
           await store.run('UPDATE tables SET unhurried = ? WHERE id = ?', +unhurried, id);
@@ -1795,6 +1809,7 @@ export async function createTables(app: App, now = () => Date.now()) {
               await change(t, async () => {
                 if (repaced) await makeRoom(me, unhurried);
                 await setPace(t.id);
+                await renew(t.id);
                 await store.run(
                   `UPDATE tables SET settings = ?, casual = ?, direct = ?${casual ? '' : ', bots = NULL'} WHERE id = ?`,
                   JSON.stringify(chosen),

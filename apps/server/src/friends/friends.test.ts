@@ -319,6 +319,27 @@ it('invites friends who never played together, each to a table of their own', as
   expect((await a.as('cy')('/table-invites')).body).toHaveLength(1);
 });
 
+it('invites a friend again after they declined or the invitation expired', async () => {
+  await befriend('ann', 'bob');
+  const inbox = async () => (await a.as('bob')('/table-invites')).body;
+  for (const o of [{ pace: 'live' }, { players: 2 }]) {
+    const invite = async () => {
+      const x = await t.open('ann', { ...o, with: a.ids.bob });
+      expect((await t.act('ann', x, 'invite', { player: a.ids.bob })).status).toBe(200);
+      expect(await inbox()).toHaveLength(1);
+      return x;
+    };
+    const x = await invite();
+    await a.as('bob')(`/table-invites/${x.id}/decline`, {});
+    expect(await inbox()).toEqual([]);
+    expect((await invite()).id).toBe(x.id);
+    await a.app.store.run('UPDATE table_invites SET at = 0');
+    expect(await inbox()).toEqual([]);
+    expect((await invite()).id).toBe(x.id);
+    await t.act('ann', x, 'leave');
+  }
+});
+
 it('notifies about requests and acceptances once', async () => {
   await a.as('ann')('/notifications', { endpoint: 'ann' });
   await a.as('bob')('/notifications', { endpoint: 'bob' });
