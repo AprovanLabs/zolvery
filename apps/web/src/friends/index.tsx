@@ -71,6 +71,11 @@ function Privacy({ friends, friendsOnWeb }: Slots['privacy.section']) {
         it. We suggest people you played with lately from your recent matches.
       </p>
       <p>
+        You can turn off friend requests on your friends page. That declines any requests waiting,
+        and nobody new can send you one. We remember this choice until you turn requests back on or
+        delete your account. Players who look you up can see that you aren't accepting requests.
+      </p>
+      <p>
         Removing a friend or cancelling a request deletes it. We don't notify the other player, but
         they no longer see you on their list. Requests expire after {FRIEND_REQUEST_DAYS} days. If
         you decline one, we remember that until the request expires, so the same player can't send

@@ -28,6 +28,7 @@ const game = (
     ownerId: null,
     icon: null,
     app: o.chat ? { chat: {} } : {},
+    playerContent: {},
     meta: { category: 'board', tags: o.tags ?? [], length: o.length ?? 'quick' },
     manifest: normalizeManifest({
       runtime: RUNTIME_VERSION,
@@ -47,6 +48,8 @@ const games = [
   game('clues', { tags: ['clue-giving'] }),
   game('made', {}, { ownerId: 'ada' }),
   game('solo', { min: 1, max: 1 }),
+  game('words', {}, { playerContent: { words: 'limited' } }),
+  game('unsaid', {}, { playerContent: undefined }),
 ];
 const shelf = shelfOf(games);
 const w = (more: Partial<MatchWishes>): MatchWishes => ({ ...ANY_MATCH, ...more });

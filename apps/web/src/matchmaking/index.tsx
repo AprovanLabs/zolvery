@@ -66,8 +66,10 @@ function Privacy({ matchmaking, matchmakingOnWeb }: Slots['privacy.section']) {
       <p>
         Leaving deletes your search. When a search ends by itself or finds a game, we keep how it
         ended for about a day, or until you start another or delete your account. The game itself is
-        kept like any other match. Your device remembers your last choices and the last matched game
-        it showed you.
+        kept like any other match, with a note that we found the players for it. We use that note to
+        keep those players from inviting each other to other games or to private games, unless they
+        also played together some other way or became friends. Your device remembers your last
+        choices and the last matched game it showed you.
       </p>
     </>
   );

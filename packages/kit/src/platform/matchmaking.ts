@@ -3,6 +3,7 @@ import type { Settings } from '../api';
 import { dealOf, hasTables, isVersus, ranks, seatCounts } from '../runtime/manifest';
 import type { Manifest } from '../runtime/protocol';
 import { chatPreset, inApp } from './app';
+import { type PlayerContent, playerContentWithin } from './content';
 import { type AppListing, type GameMeta, LENGTHS, type Length } from './discovery';
 import type { Person } from './moderation';
 import type { TablePace } from './tables';
@@ -98,6 +99,7 @@ export interface MatchGame {
 
 export type MatchSource = {
   app?: AppListing;
+  playerContent?: PlayerContent;
   ownerId: string | null;
   private?: true;
   hidden?: boolean;
@@ -114,11 +116,13 @@ const capped = (s: MatchSetup): MatchSetup | null => {
 
 /**
  * How people who don't know each other play this game, or null when they can't.
- * Only first-party games the phone apps offer qualify, which leaves out typed text,
- * drawings, and gambling. Clue-giving games need players who can talk.
+ * Only first-party games known to carry nothing players wrote, drew, or built qualify.
+ * They must also be offered in the phone apps, which leaves out gambling. Clue-giving
+ * games need players who can talk.
  */
 export function matchGame(g: MatchSource): MatchGame | null {
   const m = g.manifest;
+  if (!playerContentWithin(g)) return null;
   if (!inApp(g) || !hasTables(m) || isVersus(m) || m.group || dealOf(m)) return null;
   if (g.meta?.tags?.includes('clue-giving')) return null;
   const chat = chatPreset(g);

@@ -9,6 +9,7 @@ import {
   FRIENDS_MAX,
   FRIENDS_PAGE,
   type Friend,
+  type FriendSettings,
   type FriendTie,
   hasAccount,
   linkedPlayer,
@@ -40,6 +41,8 @@ CREATE TABLE friendships (
 CREATE INDEX friendships_sender ON friendships (sender);
 CREATE INDEX friendships_recipient ON friendships (recipient);
 CREATE INDEX friendships_at ON friendships (at);`;
+// Accounts that take no friend requests.
+const CLOSED_SQL = 'CREATE TABLE friends_closed (player TEXT PRIMARY KEY);';
 
 interface Row {
   pair: string;
@@ -71,7 +74,7 @@ function tieOf(r: Row | undefined, me: string): FriendTie {
 export default defineFeature({
   name: 'friends',
   after: ['auth', 'flags', 'matches', 'moderation'],
-  migrations: [SQL],
+  migrations: [SQL, CLOSED_SQL],
   setup(app) {
     const { store } = app;
     const L = BUDGET.friends;
@@ -120,6 +123,7 @@ export default defineFeature({
       async (id) => {
         await store.guard(`friends:${id}`);
         await store.run(`DELETE FROM friendships WHERE ${MINE}`, id, id);
+        await store.run('DELETE FROM friends_closed WHERE player = ?', id);
       },
       {
         drain: async (id) => {
@@ -198,6 +202,34 @@ export default defineFeature({
       const tie = tieOf(r, me);
       return tie === 'none' ? { id, name, tie } : { id, name, tie, at: r!.at };
     };
+    /** Those of `ids` who take no friend requests. */
+    const closed = async (ids: string[]) =>
+      new Set(
+        ids.length
+          ? (
+              await store.all<{ player: string }>(
+                'SELECT player FROM friends_closed WHERE player IN (?)',
+                ids,
+              )
+            ).map((r) => r.player)
+          : [],
+      );
+    const isClosed = async (id: string) => (await closed([id])).has(id);
+    /** One player the viewer looked up. */
+    const looked = async (id: string, name: string, me: string): Promise<Friend> => {
+      const f = shown(id, name, await get(me, id), me);
+      return f.tie === 'none' && (await isClosed(id)) ? { ...f, closed: true } : f;
+    };
+    /** Only so many declines are remembered. */
+    const trim = (me: string) =>
+      store.run(
+        `DELETE FROM friendships WHERE pair IN (SELECT pair FROM friendships
+         WHERE recipient = ? AND state IN ('declined', 'withdrawn')
+         ORDER BY at DESC, pair LIMIT ? OFFSET ?)`,
+        me,
+        L.declined,
+        L.declined,
+      );
 
     app.services.provide(FRIENDS, {
       offered: () => flags.anyone(FRIENDS_FLAG),
@@ -315,7 +347,45 @@ export default defineFeature({
         );
         const ids = (await matches.partners(me)).filter((id) => !known.has(id));
         const names = await reachable(me, ids);
-        return [...names].slice(0, L.recent).map(([id, name]) => shown(id, name, undefined, me));
+        const shut = await closed([...names.keys()]);
+        return [...names]
+          .filter(([id]) => !shut.has(id))
+          .slice(0, L.recent)
+          .map(([id, name]) => shown(id, name, undefined, me));
+      },
+      reads,
+    );
+
+    app.route(
+      'GET /api/friends/settings',
+      async ({ actor }): Promise<FriendSettings> => ({ requests: !(await isClosed(actor.id!)) }),
+      reads,
+    );
+    app.route(
+      'POST /api/friends/settings',
+      async (ctx): Promise<FriendSettings> => {
+        const me = ctx.actor.id!;
+        pace(me);
+        const { requests } = body<FriendSettings>(await ctx.body());
+        if (typeof requests !== 'boolean') throw new HttpError(400, 'Choose on or off');
+        await store.tx(async () => {
+          await store.guard(`friends:${me}`);
+          if (!(await people.get(me))) throw new HttpError(401, 'Sign in first');
+          if (requests) {
+            await store.run('DELETE FROM friends_closed WHERE player = ?', me);
+            return;
+          }
+          await store.run(
+            'INSERT INTO friends_closed (player) VALUES (?) ON CONFLICT DO NOTHING',
+            me,
+          );
+          await store.run(
+            "UPDATE friendships SET state = 'declined' WHERE recipient = ? AND state = 'asked'",
+            me,
+          );
+          await trim(me);
+        });
+        return { requests };
       },
       reads,
     );
@@ -338,7 +408,7 @@ export default defineFeature({
         const name = isId(id) ? (await reachable(me, [id])).get(id) : undefined;
         if (!id || name === undefined)
           throw new HttpError(404, 'No player found. Check the spelling, or ask for their link.');
-        return shown(id, name, await get(me, id), me);
+        return looked(id, name, me);
       },
       reads,
     );
@@ -353,7 +423,7 @@ export default defineFeature({
             ? (await reachable(me, [id])).get(id)
             : undefined;
         if (name === undefined) throw unreachable();
-        return shown(id, name, await get(me, id), me);
+        return looked(id, name, me);
       },
       reads,
     );
@@ -373,6 +443,8 @@ export default defineFeature({
           if (tie === 'asking') return befriend(r!, me);
           // Whoever declined may change their mind while the sender still waits.
           if (r?.recipient === me && r.state === 'declined') return befriend(r, me);
+          if (await isClosed(them))
+            throw new HttpError(403, "That player isn't accepting friend requests");
           await room(me);
           spend(me);
           if (r?.sender === me) {
@@ -436,15 +508,7 @@ export default defineFeature({
             await ended.tell(me, them);
           } else if (tie === 'asking') {
             await mark(r, 'declined');
-            // Only so many declines are remembered.
-            await store.run(
-              `DELETE FROM friendships WHERE pair IN (SELECT pair FROM friendships
-               WHERE recipient = ? AND state IN ('declined', 'withdrawn')
-               ORDER BY at DESC, pair LIMIT ? OFFSET ?)`,
-              me,
-              L.declined,
-              L.declined,
-            );
+            await trim(me);
           } else if (tie === 'asked') {
             if (r.state === 'declined') await mark(r, 'withdrawn');
             else await drop(me, them);
