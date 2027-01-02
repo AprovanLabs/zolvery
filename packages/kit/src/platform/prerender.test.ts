@@ -97,3 +97,36 @@ it('fits together parts that depend on different things', () => {
     }
   expect(prerenderedPage(built, '/', reader({ voice: 'unknown' }), String)).toBeNull();
 });
+
+const all = (names: string[]) => Object.fromEntries(names.map((n) => [n, true]));
+const many = Array.from({ length: 16 }, (_, i) => `fact${i}`);
+const told = (r: PageReader) =>
+  many.filter((name) => (r.privacy as unknown as Record<string, unknown>)[name]);
+
+it('keeps neighboring sections apart, however many there are', () => {
+  const show = (r: PageReader) =>
+    `<h2>Policy</h2>${told(r)
+      .map((name) => `<h3>${name}</h3><ul><li>About ${name}</li></ul>`)
+      .join('')}<p>End</p>`;
+  let renders = 0;
+  const built = prerenderPages(['/'], (_, r) => {
+    renders++;
+    return show(r);
+  });
+  // Every combination of these alone would be 65,536.
+  expect(renders).toBeLessThan(5000);
+  expect(built.pieces.join('').length).toBeLessThan(2 * show(reader(all(many))).length);
+  for (let n = 0; n < 50; n++) {
+    const r = reader(all(many.filter((_, i) => (i * 7 + n * 13 + ((i * n) % 5)) % 3 === 0)));
+    expect(prerenderedPage(built, '/', r, String)).toBe(show(r));
+  }
+  for (const r of [reader({}), reader(all(many))])
+    expect(prerenderedPage(built, '/', r, String)).toBe(show(r));
+});
+
+it('refuses one part that depends on too many things at once', () => {
+  const show = (r: PageReader) => `<p>${told(r).join(' ')}</p>`;
+  expect(() => prerenderPages(['/policy'], (_, r) => show(r))).toThrow(
+    /\/policy would need 65536 prerendered versions.*fact0, fact1/,
+  );
+});

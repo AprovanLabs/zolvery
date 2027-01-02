@@ -131,6 +131,10 @@ const keyOf = (r: PageReader, uses: string[]) => uses.map((n) => varies(n).of(r)
 const IGNORED = new Set(['toJSON', 'then', 'constructor']);
 /** How many mixed combinations check that the stretches fit together. */
 const SAMPLES = 200;
+/** Most versions one stretch may have. Past it the build fails and names what it depends on. */
+const MAX_VERSIONS = 256;
+/** Most characters the server may hold in memory for all prerendered pages. */
+const MAX_SIZE = 1024 * 1024;
 
 /** For each token of `a`, the index of the token of `b` it stays as, or -1. */
 function kept(a: string[], b: string[]): number[] {
@@ -144,11 +148,13 @@ function kept(a: string[], b: string[]): number[] {
   let m = b.length;
   while (n > lo && m > lo && a[n - 1] === b[m - 1]) out[--n] = --m;
   const w = m - lo + 1;
+  // Longer tokens count for more, so a bare `<ul>` doesn't pull its neighbors out of line.
+  const weight = a.map((t) => Math.min(t.length, 200) + 1);
   const len = new Uint32Array((n - lo + 1) * w);
   for (let i = n - 1; i >= lo; i--)
     for (let j = m - 1; j >= lo; j--) {
       const at = (i - lo) * w + (j - lo);
-      len[at] = a[i] === b[j] ? len[at + w + 1] + 1 : Math.max(len[at + w], len[at + 1]);
+      len[at] = a[i] === b[j] ? len[at + w + 1] + weight[i] : Math.max(len[at + w], len[at + 1]);
     }
   for (let i = lo, j = lo; i < n && j < m; ) {
     const at = (i - lo) * w + (j - lo);
@@ -160,81 +166,83 @@ function kept(a: string[], b: string[]): number[] {
 }
 
 /**
- * Lays a version over the first one. Odd cells hold the first version's tokens and even
- * cells the gaps between them. A change fills the first cell it covers.
+ * One list of tokens that holds every version in order, so each version is that list with
+ * some tokens left out. Sections that sit side by side each get a place of their own.
  */
-function align(a: string[], b: string[]) {
-  const cells: string[] = Array(2 * a.length + 1).fill('');
-  const changes: [number, number][] = [];
-  const match = [...kept(a, b), b.length];
-  let i = 0;
-  let j = 0;
-  match.forEach((k, at) => {
-    if (k < 0) return;
-    if (at > i || k > j) {
-      changes.push([2 * i, 2 * at]);
-      cells[2 * i] = b.slice(j, k).join('');
-    }
-    if (at < a.length) cells[2 * at + 1] = a[at];
-    i = at + 1;
-    j = k + 1;
-  });
-  return { cells, changes };
+function outline(versions: string[][]): string[] {
+  let all: string[] = [];
+  for (const v of [...versions].sort((x, y) => y.length - x.length)) {
+    const match = [...kept(all, v), v.length];
+    const next: string[] = [];
+    let j = 0;
+    match.forEach((k, i) => {
+      if (k >= 0) {
+        for (; j < k; j++) next.push(v[j]);
+        j = k + 1;
+      }
+      if (i < all.length) next.push(all[i]);
+    });
+    all = next;
+  }
+  return all;
 }
 
 /** One value, by index, for each varying thing. */
 type Pick = number[];
-interface Range {
-  from: number;
-  to: number;
-  uses: Set<number>;
-}
 
+const set = (p: Pick, a: number, v: number) => p.map((x, i) => (i === a ? v : x));
 const product = (sizes: number[], axes: number[], base: Pick): Pick[] =>
   axes.reduce<Pick[]>(
-    (all, a) =>
-      all.flatMap((p) =>
-        Array.from({ length: sizes[a] }, (_, v) => p.map((x, i) => (i === a ? v : x))),
-      ),
+    (all, a) => all.flatMap((p) => Array.from({ length: sizes[a] }, (_, v) => set(p, a, v))),
     [base],
   );
 
+type Part = number | Stretch;
+
 /** Splits a page into stretches, each varying with only the things that change it. */
-function split(names: string[], render: (r: PageReader) => string, piece: (s: string) => number) {
+function split(
+  path: string,
+  names: string[],
+  render: (r: PageReader) => string,
+  piece: (s: string) => number,
+  learned: () => boolean,
+): Part[] {
   const first: PageReader = { actor: GUEST, signIn: false, privacy: { contact: null } };
   const axes = names.map((n) => Object.entries(varies(n).values));
   const sizes = axes.map((a) => a.length);
   const every = axes.map((_, a) => a);
   const zero = every.map(() => 0);
   const last = sizes.map((s) => s - 1);
-  const set = (p: Pick, a: number, v: number) => p.map((x, i) => (i === a ? v : x));
-  const tokens = (p: Pick) =>
-    render(p.reduce((r, v, a) => axes[a][v][1](r), first)).split(
-      /(?=<(?:h[1-6]|p|li|ul|a|footer)[\s>])/,
-    );
-  const base = tokens(zero);
-  const seen = new Map<string, ReturnType<typeof align> & { p: Pick }>();
+  const distinct = new Map<string, string[]>();
+  const seen = new Map<string, { p: Pick; tokens: string[] }>();
   const get = (p: Pick) => {
     const k = p.join();
     let got = seen.get(k);
     if (!got) {
-      got = { p, ...align(base, tokens(p)) };
+      const html = render(p.reduce((r, v, a) => axes[a][v][1](r), first));
+      let tokens = distinct.get(html);
+      if (!tokens) {
+        tokens = html.split(/(?=<(?:h[1-6]|p|li|ul|a|footer)[\s>])/);
+        distinct.set(html, tokens);
+      }
+      got = { p, tokens };
       seen.set(k, got);
     }
-    return got;
+    return got.tokens;
   };
-  get(zero);
+  const key = (p: Pick, uses: number[]) => uses.map((a) => axes[a][p[a]][0]).join(',');
 
   // Pairs of versions that differ in one thing: alone, with all else on, and with one other on.
-  const steps: [Pick, Pick, number][] = [];
+  const steps: { p: Pick; q: Pick; a: number }[] = [];
   const vary = (p: Pick, a: number) => {
     for (let v = 0; v < sizes[a]; v++) {
       if (v === p[a]) continue;
       const q = set(p, a, v);
       get(q);
-      steps.push([p, q, a]);
+      steps.push({ p, q, a });
     }
   };
+  get(zero);
   get(last);
   for (const a of every) {
     vary(zero, a);
@@ -249,66 +257,108 @@ function split(names: string[], render: (r: PageReader) => string, piece: (s: st
         return seed % s;
       }),
     );
+  if (learned()) return [];
 
-  const text = (p: Pick, r: Range) =>
-    get(p)
-      .cells.slice(r.from, r.to + 1)
-      .join('');
-  const key = (p: Pick, uses: number[]) => uses.map((a) => axes[a][p[a]][0]).join(',');
-  const extra = new Map<number, Set<number>>();
+  const extra = new Map<string, Set<number>>();
 
   for (;;) {
-    const ranges: Range[] = [];
-    const changes = [...seen.values()].flatMap((s) => s.changes).sort((x, y) => x[0] - y[0]);
-    for (const [from, to] of changes) {
+    const all = outline([...distinct.values()]);
+    const laid = new Map<string[], Uint8Array>();
+    let grew = false;
+    const has = (p: Pick) => {
+      const t = get(p);
+      let row = laid.get(t);
+      if (!row) {
+        row = new Uint8Array(all.length);
+        let found = 0;
+        kept(all, t).forEach((k, i) => {
+          if (k < 0) return;
+          row![i] = 1;
+          found++;
+        });
+        if (found < t.length) grew = true;
+        laid.set(t, row);
+      }
+      return row;
+    };
+    const rows = [...seen.values()].map(({ p }) => has(p));
+    const moved = steps.map((s) => ({ a: s.a, p: has(s.p), q: has(s.q) }));
+
+    // Neighboring tokens that vary with the same things share a stretch.
+    const ranges: { from: number; to: number; uses: number[] }[] = [];
+    for (let i = 0; i < all.length; i++) {
+      if (rows.every((r) => r[i] === rows[0][i])) continue;
+      const found = new Set(extra.get(all[i]));
+      for (const s of moved) if (s.p[i] !== s.q[i]) found.add(s.a);
+      const uses = [...found].sort((x, y) => x - y);
       const prev = ranges.at(-1);
-      if (prev && from <= prev.to) prev.to = Math.max(prev.to, to);
-      else ranges.push({ from, to, uses: new Set() });
+      if (prev && prev.to === i && prev.uses.join() === uses.join()) prev.to = i + 1;
+      else ranges.push({ from: i, to: i + 1, uses });
     }
-    let again = false;
+
     const filled = ranges.map((r) => {
-      for (let c = r.from; c <= r.to; c++) for (const a of extra.get(c) ?? []) r.uses.add(a);
-      for (const [p, q, a] of steps) if (!r.uses.has(a) && text(p, r) !== text(q, r)) r.uses.add(a);
-      const uses = [...r.uses].sort((x, y) => x - y);
+      const text = (p: Pick) => {
+        const row = has(p);
+        let s = '';
+        for (let i = r.from; i < r.to; i++) if (row[i]) s += all[i];
+        return s;
+      };
+      const count = r.uses.reduce((n, a) => n * sizes[a], 1);
       const versions = new Map<string, string>();
-      for (const p of product(sizes, uses, zero)) versions.set(key(p, uses), text(p, r));
-      return { r, uses, versions };
+      if (count <= MAX_VERSIONS)
+        for (const p of product(sizes, r.uses, zero)) versions.set(key(p, r.uses), text(p));
+      return { ...r, text, count, versions };
     });
-    // A new version may join two ranges.
-    for (const s of seen.values())
-      for (const [from, to] of s.changes)
-        if (!ranges.some((r) => r.from <= from && to <= r.to)) again = true;
-    if (again) continue;
-    for (const { r, uses, versions } of filled)
+    // A new version may hold a token the outline lacks, or leave out one all others had.
+    if (grew) continue;
+    const covered = new Set(
+      ranges.flatMap((r) => all.slice(r.from, r.to).map((_, i) => r.from + i)),
+    );
+    const fresh = [...laid.values()];
+    if (all.some((_, i) => !covered.has(i) && fresh.some((r) => r[i] !== rows[0][i]))) continue;
+
+    let again = false;
+    for (const { from, to, uses, count, versions, text } of filled) {
+      if (count > MAX_VERSIONS) continue;
       for (const { p } of [...seen.values()]) {
-        if (versions.get(key(p, uses)) === text(p, r)) continue;
-        const others = every.filter((a) => !r.uses.has(a) && p[a] !== 0);
-        if (!others.length) throw new Error('A prerendered page changed between renders');
-        const culprits = others.filter((a) => text(set(p, a, 0), r) !== text(p, r));
-        const add = extra.get(r.from) ?? new Set<number>();
-        for (const a of culprits.length ? culprits : others) add.add(a);
-        extra.set(r.from, add);
+        const want = text(p);
+        if (versions.get(key(p, uses)) === want) continue;
+        const others = every.filter((a) => !uses.includes(a) && p[a] !== 0);
+        if (!others.length) throw new Error(`${path} changed between renders`);
+        const culprits = others.filter((a) => text(set(p, a, 0)) !== want);
+        for (let i = from; i < to; i++) {
+          const add = extra.get(all[i]) ?? new Set<number>();
+          for (const a of culprits.length ? culprits : others) add.add(a);
+          extra.set(all[i], add);
+        }
         again = true;
         break;
       }
-    if (again) continue;
+    }
+    if (again || grew) continue;
 
-    const out: (number | Stretch)[] = [];
-    const cells = get(zero).cells;
+    const out: Part[] = [];
     let at = 0;
     const fixed = (to: number) => {
-      const s = cells.slice(at, to).join('');
+      const s = all.slice(at, to).join('');
       if (s) out.push(piece(s));
     };
-    for (const { r, uses, versions } of filled) {
-      fixed(r.from);
+    for (const { from, to, uses, count, versions } of filled) {
+      fixed(from);
+      at = to;
+      const used = uses.map((a) => names[a]);
+      if (count > MAX_VERSIONS) {
+        if (learned()) return [];
+        throw new Error(
+          `A part of ${path} would need ${count} prerendered versions, more than ${MAX_VERSIONS}, because it depends on ${used.join(', ')}. Give each its own element. It starts: ${all[from].slice(0, 80)}`,
+        );
+      }
       out.push({
-        uses: uses.map((a) => names[a]),
+        uses: used,
         versions: Object.fromEntries([...versions].map(([k, s]) => [k, piece(s)])),
       });
-      at = r.to + 1;
     }
-    fixed(cells.length);
+    fixed(all.length);
     return out;
   }
 }
@@ -338,13 +388,19 @@ export function prerenderPages(
     do {
       count = all.size;
       out[path] = split(
+        path,
         [...all],
         (r) => render(path, { ...r, privacy: watched(r.privacy) }),
         piece,
+        () => all.size > count,
       );
     } while (all.size > count);
   }
-  return { pieces: [...pieces.keys()], pages: out };
+  const built = { pieces: [...pieces.keys()], pages: out };
+  const size = JSON.stringify(built).length;
+  if (size > MAX_SIZE)
+    throw new Error(`Prerendered pages take ${size} characters, more than ${MAX_SIZE}`);
+  return built;
 }
 
 /** The markup of a prerendered page for this reader, or null when there is none. */
