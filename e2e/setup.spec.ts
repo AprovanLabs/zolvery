@@ -10,7 +10,8 @@ test.afterAll(() => s?.close());
 
 const cell = (page: Page, r = 1, c = 1) =>
   page.frameLocator('iframe').getByRole('button', { name: new RegExp(`Row ${r}, column ${c}`) });
-const resume = (page: Page) => page.getByRole('button', { name: 'Continue', exact: true });
+const resume = (page: Page) =>
+  page.getByRole('link', { name: /^Continue (ranked |casual )?game$/ });
 
 test('sets up, leaves, and continues a local game @phone', async ({ page }) => {
   await page.goto('/play/tic-tac-toe');
@@ -28,8 +29,11 @@ test('sets up, leaves, and continues a local game @phone', async ({ page }) => {
 
   // The browser's back button returns to setup.
   await page.goBack();
-  await expect(page.getByText('Pass and play · The match ends')).toBeVisible();
-  await expect(resume(page)).toHaveClass(/btn-primary/);
+  await expect(resume(page)).toHaveAccessibleDescription(
+    'Pass and play, the match ends Last played just now',
+  );
+  await expect(resume(page)).toHaveAttribute('data-primary', 'true');
+  expect(await fits(page)).toBe(true);
   await resume(page).click();
   await expect(cell(page)).toHaveAccessibleName(/X$/);
   await page.reload();
@@ -85,8 +89,27 @@ test('continues a ranked game and offers another attempt @phone', async ({ page 
   await game.getByRole('button', { name: /^Bank/ }).click();
   await expect(game.getByText('Round 2 of 3')).toBeVisible();
   await toSetup(page);
+  await expect(resume(page)).toHaveAccessibleName('Continue ranked game');
   await resume(page).click();
   await expect(game.getByText('Round 2 of 3')).toBeVisible();
+
+  // A second unfinished game joins the list, and the latest one leads.
+  await toSetup(page);
+  await page.getByRole('switch', { name: 'Ranked' }).uncheck();
+  await expect(resume(page)).not.toHaveAttribute('data-primary');
+  await startGame(page);
+  await expect(page).toHaveURL(/mode=local/);
+  await game.getByRole('button', { name: /^Bank/ }).click();
+  await game.getByRole('button', { name: /^Bank/ }).click();
+  await expect(game.getByText('Round 3 of 3')).toBeVisible();
+  await toSetup(page);
+  await expect(resume(page)).toHaveCount(2);
+  await expect(resume(page).first()).toHaveAccessibleName('Continue casual game');
+  await expect(resume(page).first()).toHaveAttribute('data-primary', 'true');
+  await expect(resume(page).last()).not.toHaveAttribute('data-primary');
+  expect(await fits(page)).toBe(true);
+  await resume(page).first().click();
+  await expect(game.getByText('Round 3 of 3')).toBeVisible();
 
   const dash = s.add('dash');
   await page.goto(`${s.url}/play/${dash}`);

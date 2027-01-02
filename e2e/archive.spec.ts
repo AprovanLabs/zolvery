@@ -36,7 +36,9 @@ test('replays a past day and leaves its leaderboard alone @phone', async ({ page
 
   await page.goto(`${s.url}/play/${slug}`);
   await expect(page.getByRole('button', { name: "Play today's game" })).toBeVisible();
-  await page.getByRole('link', { name: /Game from .* Continue/ }).click();
+  const again = page.getByRole('link', { name: 'Continue replay' });
+  await expect(again).toHaveAccessibleDescription(/^Game from /);
+  await again.click();
   await bank(2);
   await bank(3);
   await expect(page.getByText(/^Banked/)).toBeVisible();

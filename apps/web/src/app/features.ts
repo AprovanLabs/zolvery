@@ -103,7 +103,7 @@ export interface Slots {
   'game.staff': GameSlot;
   /** `ChipLinks` under a game's name on its setup screen. */
   'setup.tags': GameSlot;
-  /** A `Section` at the top of a game's setup screen, for games waiting for the player. */
+  /** A `Section` or `ResumeList` at the top of a game's setup screen, for games waiting for the player. */
   'setup.waiting': GameSlot;
   /** A `Section` below the choices on a game's setup screen, such as past days. */
   'setup.more': GameSlot;

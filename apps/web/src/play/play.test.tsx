@@ -55,7 +55,7 @@ describe('setup', () => {
   it('offers only even teams', () => {
     const m = manifest({ seats: { min: 2, max: 6 }, teams: ['Blue', 'Orange'] });
     expect(countsFor(m)).toEqual([2, 4, 6]);
-    expect(summarize(m, choicesFor(m, { count: 4 }))).toMatch(/^2 v 2/);
+    expect(summarize(m, choicesFor(m, { count: 4 }))[0]).toBe('2 v 2');
     const live = { ...m, realtime: { rate: 60, maxSteps: 600 } };
     expect(countsFor(live)).toEqual([2]);
     expect(countsFor(live, false, true)).toEqual([2, 4, 6]);
@@ -75,7 +75,7 @@ describe('setup', () => {
     const setup = setupFor({ ...first, group: chosen });
     expect(setup.seats).toHaveLength(1);
     expect(choicesOf(m, setup).group).toEqual(chosen);
-    expect(summarize(m, choicesOf(m, setup))).toBe('6 players · 3 teams');
+    expect(summarize(m, choicesOf(m, setup))).toEqual(['6 players in 3 teams']);
     const stale = choicesFor(m, { group: { ...chosen, teams: ['a'], split: [] } });
     expect(stale.group).toMatchObject({ scoring: 'teams', teams: ['Blue', 'Orange'] });
   });
@@ -107,11 +107,37 @@ describe('setup', () => {
       const c = { count: 3, opponent, settings: { length: 'b' } };
       expect(choicesOf(m, setupFor(c))).toEqual(c);
     }
-    expect(summarize(m, { count: 3, opponent: 'hard', settings: { length: 'b' } })).toBe(
-      '3 players · Hard computer · Long',
-    );
+    expect(summarize(m, { count: 3, opponent: 'hard', settings: { length: 'b' } })).toEqual([
+      '3 players',
+      'hard computer',
+      'long',
+    ]);
     expect(playPath('a', 'daily')).toBe('/play/a?mode=daily');
     expect(playPath('a', 'x', { day: '2026-01-02' })).toBe('/play/a?mode=x&day=2026-01-02');
+  });
+
+  it('names the first setting and any other that was changed', () => {
+    const choice = (label: string, ...all: string[]) => ({
+      type: 'choice',
+      label,
+      options: all.map((l) => ({ value: l, label: l })),
+      default: all[0],
+    });
+    const m = manifest({
+      seats: { min: 1, max: 1 },
+      settings: {
+        level: choice('Difficulty', 'Easy', 'Hard'),
+        rounds: choice('Rounds', '3', '5'),
+        region: choice('Region', 'Mixed', 'South America'),
+      },
+    });
+    const said = (settings: Record<string, string>) => summarize(m, choicesFor(m, { settings }));
+    expect(said({})).toEqual(['Easy']);
+    expect(said({ rounds: '5', region: 'South America' })).toEqual([
+      'Easy',
+      'rounds: 5',
+      'South America',
+    ]);
   });
 
   it('explains games one device cannot run', () => {

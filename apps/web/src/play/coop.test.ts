@@ -42,7 +42,10 @@ describe('cooperative games', () => {
       others: 'Opponent',
       level: 'Difficulty',
     });
-    expect(summarize(m, choicesFor(m, { count: 3 }))).toBe('3 players · Medium computer teammates');
+    expect(summarize(m, choicesFor(m, { count: 3 }))).toEqual([
+      '3 players',
+      'medium computer teammates',
+    ]);
   });
 
   it('end with one outcome for everyone', () => {
