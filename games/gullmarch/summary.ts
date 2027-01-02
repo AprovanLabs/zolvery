@@ -1,5 +1,5 @@
 import { defineSummary, type SketchCell } from 'zolvery';
-import { ROUNDS, type State, scores } from './rules';
+import { ROUNDS, type State, scores, wins } from './rules';
 
 export default defineSummary<State>((s, { result }) => {
   const { width, height, territories } = s.map;
@@ -17,8 +17,8 @@ export default defineSummary<State>((s, { result }) => {
         : { tint: o, piece: { seat: o }, ...(!result && i === last ? { last: true } : {}) };
   });
   return {
-    scores: scores(s),
-    unit: 'territories',
+    scores: s.pair && s.over ? wins(s) : scores(s),
+    unit: s.pair && s.over ? 'wins' : 'territories',
     note: result
       ? undefined
       : `${s.pair ? `Game ${s.pair.first ? 2 : 1} of 2, round` : 'Round'} ${s.round + 1} of ${ROUNDS}`,

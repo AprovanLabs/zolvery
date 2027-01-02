@@ -38,6 +38,7 @@ import {
   scores,
   start,
   targets,
+  verdict,
   waysOf,
   wins,
 } from './rules';
@@ -76,8 +77,8 @@ export const game = defineGame({
   },
   setup: ({ seats, random, settings }) =>
     start(seats, random, settings.land, {
-      symmetric: settings.symmetric,
-      both: settings.both,
+      symmetric: settings.symmetric !== false,
+      both: settings.both === true,
     }),
   turn: (s) => s.turn,
   moves: {
@@ -102,37 +103,35 @@ export const game = defineGame({
 const troops = (n: number) => `${n} ${n === 1 ? 'troop' : 'troops'}`;
 const left = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'} left.`;
 
-const TIEBREAK = 'A 1–1 split goes to the faster win, then land margin, then troops.';
+const TIEBREAK = 'Game 1 of 2. A 1–1 split goes to the faster win, then land, then troops.';
 const SWAP = 'Swap sides and play';
 
 type Table = ReturnType<typeof useTable>;
 
 /** How one game of a pair went. */
-function told(table: Table, l: Leg, what = '') {
-  if (l.winner < 0) return what ? `${what[0].toUpperCase()}${what.slice(1)} was tied` : 'Tied';
-  const who = table.say(l.winner, 'won', 'won') + (what ? ` ${what}` : '');
+function told(table: Table, l: Leg) {
+  if (l.winner < 0) return 'tied';
+  const who = table.say(l.winner, 'won', 'won');
   return l.early ? `${who} in round ${l.round}` : `${who} after ${ROUNDS} rounds`;
 }
 
 /** What the second game of a pair has to bring. */
 function stakes(table: Table, first: Leg, round: number) {
   const race = chase(first);
-  if (!race)
-    return 'Game 2 of 2: a win takes the match, and another tie goes to land, then troops.';
-  const who = table.say(race.seat, 'take', 'takes');
+  if (!race) return 'Game 2 of 2: win it, or take a wider margin if it ties again.';
+  const who = table.say(race.seat, 'need', 'needs');
   const r = race.before;
-  if (round > r)
-    return `Game 2 of 2: too late for ${table.them(race.seat)} to beat a round ${r} win.`;
-  const more = race.by ? `by more than ${race.by}` : 'with more land';
+  if (round > r) return `Game 2 of 2: too late to beat the win in round ${r}.`;
+  const more = `by ${race.by + 1}+ land`;
   const when =
     r > ROUNDS
-      ? `with an early win or a win ${more}`
+      ? `an early win or a win ${more}`
       : r === ROUNDS
-        ? `with a win before round ${r}, or an early one ${more} in round ${r}`
+        ? `a win before round ${r} or an early one ${more}`
         : r === 1
-          ? `with a win ${more} in round 1`
-          : `with a win before round ${r}, or ${more} in round ${r}`;
-  return `Game 2 of 2: ${who} the match ${when}.`;
+          ? `a win ${more} in round 1`
+          : `a win before round ${r} or ${more} in round ${r}`;
+  return `Game 2 of 2: ${who} ${when}.`;
 }
 
 export default function View({ state: live, me, move, result, seq }: ViewProps<typeof game>) {
@@ -300,9 +299,12 @@ export default function View({ state: live, me, move, result, seq }: ViewProps<t
   const round = final ? 'Final round.' : `Round ${s.round + 1} of ${ROUNDS}.`;
   let hint = '';
   let news = false;
-  if (result) hint = '';
+  if (result) hint = first && live.over ? `${verdict(first, legOf(live)).why}.` : '';
   else if (past && first) {
-    hint = `${told(table, first, 'game 1')}.`;
+    hint =
+      first.winner < 0
+        ? 'Game 1 was tied.'
+        : `${table.say(first.winner, 'won', 'won')} game 1 ${first.early ? `in round ${first.round}` : `after ${ROUNDS} rounds`}.`;
     news = !table.shared && first.winner === table.bottom && me !== null;
   } else if (!active)
     hint = me !== null && !s.owner.includes(me) ? 'You are out of land.' : table.waiting;
@@ -327,7 +329,7 @@ export default function View({ state: live, me, move, result, seq }: ViewProps<t
   const rule = !live.pair
     ? ''
     : !first
-      ? `Game 1 of 2, then swap sides. ${TIEBREAK}`
+      ? TIEBREAK
       : live.over
         ? `Game 1: ${told(table, first)}. Game 2: ${told(table, legOf(live))}.`
         : stakes(table, first, live.round + 1);
@@ -342,7 +344,7 @@ export default function View({ state: live, me, move, result, seq }: ViewProps<t
         turn={past && first ? (first.winner < 0 ? [] : [first.winner]) : undefined}
       />
       {rule && (
-        <Text look="quiet" lines={3}>
+        <Text look="quiet" lines={2} className="gm-rule">
           {rule}
         </Text>
       )}

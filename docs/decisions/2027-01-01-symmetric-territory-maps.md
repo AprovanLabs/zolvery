@@ -21,7 +21,7 @@ Two-player Gullmarch uses these maps by default, with four harbors, or two on is
 
 **Win from both sides**, off by default, plays a duel's map twice in one match. The second game swaps sides and turn order, so each side keeps its extra troops and its place in the order. More games won takes the match. A 1–1 split goes to the faster win, then the wider margin in territories, then the wider margin in troops. Speed counts rounds, and an early win in the eighth round beats a win after all eight. Only a match level on all three is a draw.
 
-Both games live in one match's state. The second begins in the move that ends the first, and each player's view holds the finished board until they move on.
+Both games live in one match's state. The second begins in the move that ends the first, and each player's view holds the finished board until they move on. The result carries no label, so the host names the winner, and the view says what decided it.
 
 Mountain sites now draw their chance before sorting.
 

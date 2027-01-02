@@ -372,7 +372,8 @@ const lands = (n: number) => `${n} ${n === 1 ? 'territory' : 'territories'}`;
 
 export function outcome(s: State): Result | null {
   if (!s.over) return null;
-  return s.pair?.first ? verdict(s.pair.first, legOf(s)) : single(s);
+  // The host names the winner of a pair, who may have lost the game on the board.
+  return s.pair?.first ? { winners: verdict(s.pair.first, legOf(s)).winners } : single(s);
 }
 
 export function legOf(s: State): Leg {
@@ -408,39 +409,36 @@ export function wins(s: State): number[] {
 }
 
 /** More games won, then the faster win, the wider margin in land, and the wider margin in troops. */
-export function verdict(a: Leg, b: Leg): Result {
+export function verdict(a: Leg, b: Leg): { winners: Seat[]; why: string } {
   const won = [0, 1].map((i) => +(a.winner === i) + +(b.winner === i));
-  const tally = `${Math.max(...won)}–${Math.min(...won)}`;
   if (won[0] !== won[1])
     return {
       winners: [won[0] > won[1] ? 0 : 1],
-      label: won[0] + won[1] === 2 ? 'Won from both sides, 2–0' : `Won ${tally} over both sides`,
+      why: won[0] + won[1] === 2 ? 'Won from both sides, 2–0' : 'Won 1–0 after a tied game',
     };
   const split = a.winner >= 0 ? 'Split 1–1' : 'Tied both games';
   if (a.winner >= 0 && pace(a) !== pace(b)) {
     const [quick, slow] = pace(a) < pace(b) ? [a, b] : [b, a];
     return {
       winners: [quick.winner],
-      label: slow.early
-        ? `${split}. Won faster, in round ${quick.round} against ${slow.round}`
-        : `${split}. Won faster, in round ${quick.round}`,
+      why: `${split}, decided by the faster win: round ${quick.round} against ${slow.early ? slow.round : 'the full 8'}`,
     };
   }
   const land = lead(a.lands, 0) + lead(b.lands, 0);
   if (land)
     return {
       winners: [land > 0 ? 0 : 1],
-      label: `${split}. Won by ${Math.abs(land)} more ${Math.abs(land) === 1 ? 'territory' : 'territories'}`,
+      why: `${split}, decided by a margin of ${lands(Math.abs(land))}`,
     };
   const force = lead(a.troops, 0) + lead(b.troops, 0);
   if (force) {
     const n = Math.abs(force);
     return {
       winners: [force > 0 ? 0 : 1],
-      label: `${split}. Won by ${n} more ${n === 1 ? 'troop' : 'troops'}`,
+      why: `${split}, decided by a margin of ${n} ${n === 1 ? 'troop' : 'troops'}`,
     };
   }
-  return { winners: [], label: `${split}, level on land and troops` };
+  return { winners: [], why: `${split}, level on land and troops` };
 }
 
 /**

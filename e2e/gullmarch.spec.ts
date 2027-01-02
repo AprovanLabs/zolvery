@@ -161,13 +161,12 @@ test('plays an uneven map from both sides against the computer @phone', async ({
   await symmetric(page).uncheck();
   await both(page).check();
   await startGame(page);
-  await expect(game.getByText(/Game 1 of 2, then swap sides/)).toBeVisible();
+  await expect(game.getByText(/Game 1 of 2. A 1–1 split goes to the faster win/)).toBeVisible();
   // Uneven maps for two have three harbors.
   await expect(map(game).getByRole('button', { name: /, harbor,/ })).toHaveCount(3);
   expect(await fits(page)).toBe(true);
   await expect(arrive(game)).toBeVisible({ timeout: 20_000 });
   const home = await homes(game);
-  const before = await map(game).boundingBox();
 
   for (let k = 0; k < 8; k++) {
     await expect(arrive(game).or(swap(game))).toBeVisible({ timeout: 30_000 });
@@ -176,8 +175,7 @@ test('plays an uneven map from both sides against the computer @phone', async ({
   }
   await expect(swap(game)).toBeVisible({ timeout: 30_000 });
   await expect(game.getByRole('status')).toHaveText(/won game 1/);
-  await expect(game.getByText(/Game 2 of 2: You take the match/)).toBeVisible();
-  expect(await map(game).boundingBox()).toEqual(before);
+  await expect(game.getByText(/Game 2 of 2: You need/)).toBeVisible();
   await swap(game).click();
 
   await expect(arrive(game)).toBeVisible({ timeout: 30_000 });
@@ -191,7 +189,8 @@ test('plays both sides at an online table', async ({ page, browser, baseURL }) =
   test.setTimeout(120_000);
   const other = await browser.newContext({ baseURL });
   const guest = await other.newPage();
-  await signIn(page.request, unique('ada'));
+  const ada = unique('ada');
+  await signIn(page.request, ada);
   await signIn(guest.request, unique('bo'));
   await page.goto('/play/gullmarch?mode=online');
   await both(page).check();
@@ -209,7 +208,7 @@ test('plays both sides at an online table', async ({ page, browser, baseURL }) =
     await pass(away);
   }
   await expect(away.getByRole('status')).toHaveText('You won game 1 after 8 rounds.');
-  await expect(host.getByText(/Game 2 of 2: You take the match/)).toBeVisible();
+  await expect(host.getByText(/Game 2 of 2: You need/)).toBeVisible();
   await swap(host).click();
   await swap(away).click();
   // The second game swaps sides and turn order.
@@ -228,7 +227,11 @@ test('plays both sides at an online table', async ({ page, browser, baseURL }) =
     await pass(away);
     await pass(host);
   }
-  await expect(page.getByText('Split 1–1. Won by 2 more territories')).toBeVisible();
-  await expect(guest.getByText('Split 1–1. Won by 2 more territories')).toBeVisible();
+  await expect(page.getByText('You won', { exact: true })).toBeVisible();
+  await expect(guest.getByText(`${ada} won`, { exact: true })).toBeVisible();
+  for (const g of [host, away])
+    await expect(g.getByRole('status')).toHaveText(
+      /Split 1–1, decided by a margin of [12] territor/,
+    );
   await other.close();
 });

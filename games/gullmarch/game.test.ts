@@ -119,7 +119,7 @@ describe('gullmarch', () => {
     for (let k = 2; k < ROUNDS * 2; k++)
       await m.move(['order', { place: m.state.owner.indexOf(m.state.turn), end: true }]);
     // The same side won both games by the same margin.
-    expect(m.result).toEqual({ winners: [], label: 'Split 1–1, level on land and troops' });
+    expect(m.result).toEqual({ winners: [] });
     expect(wins(m.state)).toEqual([1, 1]);
 
     const three = await play(game, { seats: 3, settings: { both: true } });
@@ -135,32 +135,33 @@ describe('gullmarch', () => {
     expect(m.state.pair?.ended?.owner).toEqual([0, 0, -1, -1, -1, 1]);
     await m.move(['order', { place: 0, end: true }]);
     await m.move(['order', { place: 5, from: 5, to: 4 }]);
-    expect(m.result).toEqual({ winners: [0], label: 'Won from both sides, 2–0' });
+    expect(m.result).toEqual({ winners: [0] });
   });
 
   it('breaks a split by speed, then land, then troops', () => {
     const a = leg(0, 5, [11, 4], [12, 10]);
     expect(verdict(a, leg(1, 4, [5, 11]))).toEqual({
       winners: [1],
-      label: 'Split 1–1. Won faster, in round 4 against 5',
+      why: 'Split 1–1, decided by the faster win: round 4 against 5',
     });
     expect(verdict(leg(0, 8, [11, 5]), leg(1, 9, [3, 10]))).toEqual({
       winners: [0],
-      label: 'Split 1–1. Won faster, in round 8',
+      why: 'Split 1–1, decided by the faster win: round 8 against the full 8',
     });
     expect(verdict(a, leg(1, 5, [3, 11], [10, 30]))).toEqual({
       winners: [1],
-      label: 'Split 1–1. Won by 1 more territory',
+      why: 'Split 1–1, decided by a margin of 1 territory',
     });
     expect(verdict(a, leg(1, 5, [4, 11], [10, 15]))).toEqual({
       winners: [1],
-      label: 'Split 1–1. Won by 3 more troops',
+      why: 'Split 1–1, decided by a margin of 3 troops',
     });
     expect(verdict(leg(-1, 9, [8, 8]), a)).toEqual({
       winners: [0],
-      label: 'Won 1–0 over both sides',
+      why: 'Won 1–0 after a tied game',
     });
     expect(verdict(leg(-1, 9, [8, 8]), leg(-1, 9, [8, 8])).winners).toEqual([]);
+    expect(verdict(a, leg(0, 6, [11, 5])).why).toBe('Won from both sides, 2–0');
     expect(chase(a)).toEqual({ seat: 1, before: 5, by: 7 });
     expect(chase(leg(-1, 9, [8, 8]))).toBeNull();
   });
