@@ -1,0 +1,7 @@
+{
+  "category": "sports",
+  "tags": ["aiming", "race", "classic", "strategy"],
+  "length": "quick",
+  "aliases": ["lawn croquet", "garden croquet", "wickets", "mallet and ball", "roquet"],
+  "app": { "chat": { "players": 2, "sizes": [2, 3, 4] } }
+}
