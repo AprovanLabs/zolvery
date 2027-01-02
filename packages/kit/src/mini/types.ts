@@ -757,7 +757,8 @@ export interface MiniView extends MiniDescribed {
    * What a move that led here did, such as "Found OTTER", when its label can't
    * say. Voice control tells the player the `says` of the move just played in
    * place of its label. Give an empty list before there is any, so that voice
-   * control knows to look.
+   * control knows to look. `MINI_INPUT` in place of the argument stands for
+   * any argument, as after a free answer.
    */
   news?: { move: Move; says: string }[];
   /** Data for the parts of voice control that read particular kinds of play. */

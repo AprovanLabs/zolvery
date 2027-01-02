@@ -80,6 +80,7 @@ export function minis(app: Pick<App, 'catalog' | 'services'>, matches: Matches) 
     if (program && (hasMini(program) || hasWidget(program))) {
       try {
         l = await miniListing(await matches.rules(version), m);
+        if (l.voiceOnly) l = null;
       } catch (e) {
         if (passing(e)) throw e;
         console.error(`No mini view for ${m.name}: ${JSON.stringify(String(e))}`);
@@ -99,7 +100,7 @@ export function minis(app: Pick<App, 'catalog' | 'services'>, matches: Matches) 
     /** Where a version stands in lists, or null without a mini view or widget. */
     async listing(version: string, m: Manifest): Promise<MiniListing | null> {
       const built = app.catalog.mini?.(version);
-      if (built) return built;
+      if (built) return built.voiceOnly ? null : built;
       if (found.has(version)) return found.get(version)!;
       let job = finding.get(version);
       if (!job) {

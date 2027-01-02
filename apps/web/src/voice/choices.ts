@@ -25,6 +25,7 @@ import {
   VOICE_LIMITS,
   type VoiceIcon,
 } from 'zolvery/voice';
+import { areaChoices, areaShortlist } from './answers';
 import type { AreaStep } from './areas/types';
 import { inLine, rangeLabel, statusLine, thingName } from './wording';
 
@@ -230,10 +231,21 @@ function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[]
   const text = describeChoice(t);
   switch (a.kind) {
     case 'open':
-    case 'answer':
       return [];
+    case 'answer':
+      return [{ ...base, label: a.label, text, next: { ask: a } }];
     case 'move':
-      return [{ ...base, label, text, move: a.move, caution: a.caution, ...gridOf(t) }];
+      return [
+        {
+          ...base,
+          label,
+          text,
+          move: a.move,
+          caution: a.caution,
+          ...(a.quick ? { quick: true } : {}),
+          ...gridOf(t),
+        },
+      ];
     case 'enter':
       return [{ ...base, label: a.label, text, next: { ask: a } }];
     case 'range': {
@@ -356,7 +368,7 @@ export function choicesOf(m: Moment): Choice[] {
       long && count.get(label)! > 1 ? long : label,
     );
   });
-  return apart(out);
+  return apart(areaChoices(m, out));
 }
 
 /** The one choice named exactly, or null. */
@@ -386,6 +398,8 @@ function sizeOf(m?: Moment) {
  * with fewer facts. Otherwise, past the limit, those sharing words go first.
  */
 export function within(list: readonly Choice[], heard: string, m?: Moment): Choice[] {
+  const cut = m && areaShortlist(list, heard, m);
+  if (cut) return cut.slice(0, VOICE_LIMITS.choices);
   if (list.length > LARGE_GRID && list.some((c) => c.grid)) {
     const short = shortlist(
       list.map((c) => c.grid ?? { label: '', facts: [] }),

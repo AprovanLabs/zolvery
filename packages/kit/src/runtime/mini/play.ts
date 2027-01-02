@@ -11,7 +11,15 @@ import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
 import { coopVerdict, victors } from '../teams';
 import { WIDGET_SEAT } from '../widget';
-import { isDrafting, MINI_LIMITS, type MiniSetup, type MiniShown, miniOfWidget } from './check';
+import { voiceDraft } from './answer';
+import {
+  isDrafting,
+  MINI_LIMITS,
+  type MiniSetup,
+  type MiniShown,
+  miniOfWidget,
+  VOICE_ONLY_LIMITS,
+} from './check';
 import type { MiniFrame } from './layout';
 import {
   draftIn,
@@ -55,7 +63,14 @@ export async function showMini(
   m: Manifest,
   match: Match,
   me: Seat,
-  o: { room?: MiniRoom; setup?: boolean; watching?: boolean; view?: Seen; draft?: Draft } = {},
+  o: {
+    room?: MiniRoom;
+    setup?: boolean;
+    watching?: boolean;
+    view?: Seen;
+    draft?: Draft;
+    voice?: boolean;
+  } = {},
 ): Promise<MiniShown> {
   if (!hasMiniView(rules)) throw new RulesError('This game has no mini mode');
   const watching = !!o.watching;
@@ -68,6 +83,8 @@ export async function showMini(
         ? o.view
         : await stateSeen(rules, match, watching ? null : me, m.hasView);
   const { draft } = o;
+  if (o.voice && rules.mini && !watching)
+    return rules.mini(match, await seen(), me, room, !!o.setup, false, voiceDraft(draft));
   // Views with a draft belong to one player, so only those without are remembered.
   const drafted = async (shown: MiniShown, view?: Json) =>
     draft && rules.mini && shown.draft?.name === draft.name && shown.draft.key === draft.key
@@ -218,6 +235,7 @@ export async function startMini(
   }: { seed: Seed; day: string; strength?: Strength; room?: MiniRoom; setup?: MiniSetup },
 ): Promise<MiniPlayed & { setup: MiniSetup }> {
   const known = setup ?? (await miniSetup(rules, m, { seed, day }));
+  if (known.voiceOnly) throw new RulesError('This mini view is for voice control only');
   const start = { ...config(m, seed, day, known.players ?? 2, strength), settings: known.settings };
   const ready = await ahead(rules, m, { start });
   const match = await settle(ready, await ready.call('start', start));
@@ -306,6 +324,8 @@ export interface MiniSeatLook {
   view?: Seen;
   /** True right after this seat moved, when an automatic move may follow at once. */
   follow?: boolean;
+  /** Whether voice control reads the view. */
+  voice?: boolean;
 }
 
 export interface SeatMini {
@@ -327,16 +347,16 @@ export async function seatMini(
   m: Manifest,
   match: Match,
   me: Seat,
-  { held, cell, room, setup, watching, view, follow }: MiniSeatLook,
+  { held, cell, room, setup, watching, view, follow, voice }: MiniSeatLook,
 ): Promise<SeatMini> {
   if (!isInt(me, 0, match.seats.length - 1)) throw new RulesError('No such seat in this match');
-  const draft = watching ? undefined : draftIn(held);
-  const raw = await showMini(rules, m, match, me, { room, setup, watching, view, draft });
+  const draft = watching ? undefined : draftIn(held, voice ? VOICE_ONLY_LIMITS.draft : undefined);
+  const raw = await showMini(rules, m, match, me, { room, setup, watching, view, draft, voice });
   const { s, held: was } = settleMini(offered(raw), held);
   const t = follow && raw.auto ? { held: was, move: raw.auto } : tapMini(s, was, cell);
   if (t.move && isDrafting(t.move)) {
     const next = moved(s, was, t.move);
-    const again = await showMini(rules, m, match, me, { room, view, draft: next.draft });
+    const again = await showMini(rules, m, match, me, { room, view, draft: next.draft, voice });
     const now = settleMini(offered(again), next);
     const frame = miniFrame(m, match, me, now.s, now.held);
     const out: SeatMini = { frame, held: now.held, move: null, feel: 'select', stuck: frame.stuck };

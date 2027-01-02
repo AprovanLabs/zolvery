@@ -4,6 +4,7 @@
 import type { MiniDescription } from '../runtime/mini/describe';
 import type { MiniFrame } from '../runtime/mini/layout';
 import { placesIn } from '../voice/places';
+import { areasOf, safely } from './areas/use';
 import { pairUp } from './index';
 import type { Target, TargetPart } from './targets';
 import { type Beside, LOCATE_LIMITS, type Sighting, type Spot } from './wire';
@@ -660,6 +661,10 @@ function placePoints(sc: Scene, key: string, noun: string, list: Point[]): boole
 
 /** Whether a moment could have coordinates at all, before asking the frame. */
 export function mayHaveCoords(desc: MiniDescription): boolean {
+  for (const [area, cues] of areasOf(desc.cues)) {
+    const said = safely(() => area.labels?.(cues, desc), undefined);
+    if (said !== undefined) return said;
+  }
   return desc.groups.some((g) => {
     if (!['grid', 'track', 'scene', 'groups', 'table'].includes(g.kind)) return false;
     let n = 0;
@@ -712,10 +717,21 @@ export function coordsOf(
     x: Math.round(c.x * 10) / 10,
     y: Math.round(c.y * 10) / 10,
   }));
-  return {
+  let out: Coords = {
     labels,
     need: sc.need,
     anchors: [...sc.anchors].slice(0, LOCATE_LIMITS.held),
     light: around?.light ?? 1,
   };
+  for (const { area, scene } of P.areas) {
+    const more = safely(() => area.coords?.(scene, out, memory) ?? null, null);
+    if (!more) continue;
+    out = Array.isArray(more) ? { ...out, labels: [...out.labels, ...more] } : more;
+    if (!out.anchors.length) {
+      const held = new Set(P.maps.flatMap((m) => [...m.values()]));
+      if (!held.size && seen.spots.length) held.add(0);
+      out = { ...out, anchors: [...held].slice(0, LOCATE_LIMITS.held) };
+    }
+  }
+  return out;
 }
