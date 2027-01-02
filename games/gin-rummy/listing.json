@@ -3,5 +3,6 @@
   "tags": ["sets-and-runs", "classic", "strategy"],
   "length": "quick",
   "aliases": ["gin", "rummy", "knock rummy", "melds"],
+  "playerContent": "none",
   "app": true
 }

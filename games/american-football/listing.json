@@ -3,5 +3,6 @@
   "tags": ["ball-sports", "teams", "classic", "strategy"],
   "length": "quick",
   "aliases": ["football", "gridiron", "touchdown", "quarterback", "arcade football"],
+  "playerContent": "none",
   "app": true
 }

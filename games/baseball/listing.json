@@ -3,5 +3,6 @@
   "tags": ["ball-sports", "teams", "classic"],
   "length": "quick",
   "aliases": ["softball", "hardball", "home run", "batting", "pitching"],
+  "playerContent": "none",
   "app": true
 }

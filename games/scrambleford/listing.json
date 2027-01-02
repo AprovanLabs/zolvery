@@ -3,5 +3,6 @@
   "tags": ["territory", "capture", "planning", "strategy", "original"],
   "length": "medium",
   "aliases": ["4x", "empire building", "turn-based strategy", "conquest", "fog of war"],
+  "playerContent": "none",
   "app": true
 }

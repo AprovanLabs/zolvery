@@ -3,5 +3,6 @@
   "tags": ["push-your-luck", "numbers", "classic"],
   "length": "medium",
   "aliases": ["30 ab", "30 runter", "dreissig ab", "over thirty", "six dice"],
+  "playerContent": "none",
   "app": { "chat": { "players": 2, "sizes": [2, 3, 4, 5] } }
 }

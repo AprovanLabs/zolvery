@@ -3,5 +3,6 @@
   "tags": ["push-your-luck", "sets-and-runs", "classic"],
   "length": "medium",
   "aliases": ["421", "quatre vingt et un", "zanzibar", "french dice", "three dice"],
+  "playerContent": "none",
   "app": { "chat": { "players": 2, "sizes": [2, 3, 4, 5] } }
 }

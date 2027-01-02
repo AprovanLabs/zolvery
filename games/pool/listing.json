@@ -3,5 +3,6 @@
   "tags": ["aiming", "classic"],
   "length": "medium",
   "aliases": ["8 ball", "eight ball", "9 ball", "billiards", "snooker"],
+  "playerContent": "none",
   "app": { "chat": { "order": 4 } }
 }

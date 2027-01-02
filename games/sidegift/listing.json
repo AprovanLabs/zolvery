@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["drafting", "original", "strategy"],
   "length": "quick",
+  "playerContent": "none",
   "app": { "chat": { "order": 15 } }
 }

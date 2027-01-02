@@ -3,5 +3,6 @@
   "tags": ["ball-sports", "teams", "classic"],
   "length": "quick",
   "aliases": ["football", "futsal", "five a side", "indoor soccer", "arcade"],
+  "playerContent": "none",
   "app": true
 }

@@ -3,5 +3,6 @@
   "tags": ["social-deduction", "original"],
   "length": "medium",
   "aliases": ["social deduction", "hidden roles", "traitor", "persuasion", "convoy"],
+  "playerContent": "none",
   "app": true
 }

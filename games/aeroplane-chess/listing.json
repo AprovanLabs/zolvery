@@ -3,5 +3,6 @@
   "tags": ["race", "capture", "classic"],
   "length": "medium",
   "aliases": ["aeroplane chess", "airplane chess", "flying chess", "feixingqi", "aviation game"],
+  "playerContent": "none",
   "app": true
 }

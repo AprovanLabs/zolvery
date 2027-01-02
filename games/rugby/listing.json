@@ -3,5 +3,6 @@
   "tags": ["ball-sports", "teams", "classic"],
   "length": "quick",
   "aliases": ["touch rugby", "rugby sevens", "rugby union", "tag rugby", "try"],
+  "playerContent": "none",
   "app": true
 }

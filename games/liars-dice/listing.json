@@ -3,5 +3,6 @@
   "tags": ["bluffing", "classic"],
   "length": "medium",
   "aliases": ["liars dice", "bluffing dice", "common hand", "bid dice"],
+  "playerContent": "none",
   "app": true
 }

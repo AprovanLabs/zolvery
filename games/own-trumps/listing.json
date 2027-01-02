@@ -3,5 +3,6 @@
   "tags": ["shedding", "classic", "strategy"],
   "length": "medium",
   "aliases": ["svoi kozyri", "vsyak svoi kozyri", "own trump", "my trumps"],
+  "playerContent": "none",
   "app": { "chat": { "sizes": [2, 3, 4] } }
 }

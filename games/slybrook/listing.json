@@ -3,5 +3,6 @@
   "tags": ["paths", "planning", "original", "strategy"],
   "length": "medium",
   "aliases": ["river", "irrigation", "water gates", "stream", "farming"],
+  "playerContent": "none",
   "app": { "chat": { "players": 2, "sizes": [2, 3, 4] } }
 }

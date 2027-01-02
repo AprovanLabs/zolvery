@@ -3,5 +3,6 @@
   "tags": ["capture", "historical", "strategy"],
   "length": "long",
   "aliases": ["hnefatafl", "tafl"],
+  "playerContent": "none",
   "app": true
 }

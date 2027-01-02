@@ -3,5 +3,6 @@
   "tags": ["social-deduction", "classic"],
   "length": "long",
   "aliases": ["werewolf", "social deduction"],
+  "playerContent": "none",
   "app": true
 }

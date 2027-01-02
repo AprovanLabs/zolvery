@@ -3,5 +3,6 @@
   "tags": ["trick-taking", "classic"],
   "length": "long",
   "aliases": ["dirty clubs", "cutthroat euchre"],
+  "playerContent": "none",
   "app": true
 }

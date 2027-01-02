@@ -3,5 +3,6 @@
   "tags": ["in-a-row", "classic"],
   "length": "quick",
   "aliases": ["noughts and crosses", "tic-tac-toe", "x and o"],
+  "playerContent": "none",
   "app": true
 }

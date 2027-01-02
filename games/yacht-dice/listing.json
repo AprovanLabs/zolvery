@@ -3,5 +3,6 @@
   "tags": ["classic"],
   "length": "medium",
   "aliases": ["generala"],
+  "playerContent": "none",
   "app": { "chat": { "sizes": [2, 3, 4], "order": 18 } }
 }

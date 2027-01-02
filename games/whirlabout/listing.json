@@ -3,5 +3,6 @@
   "tags": ["arcade", "aiming", "original"],
   "length": "quick",
   "aliases": ["boomerang", "free for all", "arena brawl", "last one standing", "battle royale"],
+  "playerContent": "none",
   "app": true
 }

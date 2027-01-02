@@ -3,5 +3,6 @@
   "tags": ["capture", "historical", "strategy"],
   "length": "medium",
   "aliases": ["konane", "hawaiian checkers", "papamu"],
+  "playerContent": "none",
   "app": { "chat": { "order": 21 } }
 }

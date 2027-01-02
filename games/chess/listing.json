@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["capture", "classic", "strategy", "historical"],
   "length": "long",
+  "playerContent": "none",
   "app": { "chat": { "settings": { "color": "random" }, "order": 27 } }
 }

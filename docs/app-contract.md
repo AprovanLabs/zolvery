@@ -11,7 +11,7 @@ A first-party game appears in the phone apps only when its `listing.json` has an
 { "app": { "chat": { "players": 2, "sizes": [2, 3, 4], "settings": { "size": "4" }, "order": 3 } } }
 ```
 
-- `"app": true` admits the game. Leave it out for games with simulated gambling and for games where players send each other free text or freehand drawings.
+- `"app": true` admits the game. Leave it out for games with simulated gambling and for games where players send each other free text or freehand drawings. The build refuses it when such a game's [`playerContent`](game-tags.md#player-content) is `free`.
 - `chat` also offers the game inside a chat. It is `true` or a preset. `players` defaults to the fewest the game takes, `sizes` lists every number offered, `settings` fixes the game's settings, and a lower `order` starts higher in the list, before popularity moves it. The build refuses a preset the game can't play.
 - A chat game suits turns taken hours apart: a whole turn finishes in one sitting, a match takes about 20 exchanges or fewer per player, and the board fits a phone held upright.
 

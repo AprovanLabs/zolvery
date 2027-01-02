@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["push-your-luck", "classic"],
   "length": "quick",
-  "aliases": ["twenty-one", "21"]
+  "aliases": ["twenty-one", "21"],
+  "playerContent": "none"
 }
