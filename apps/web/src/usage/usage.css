@@ -1,12 +1,12 @@
+/* Every step takes the same room, so answering or skipping moves nothing. */
 .rate {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 32px 40px;
   gap: 10px;
   width: 100%;
   max-width: 440px;
   margin: 0 auto;
-  padding: 6px 6px 6px 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
   text-align: left;
   animation: var(--appear);
 }
@@ -14,13 +14,107 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 .rate-line p {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rate-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  animation: rate-pop var(--speed-sheet) var(--ease);
+}
+@keyframes rate-pop {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+.rate-choices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  animation: var(--fade);
+}
+.rate-pick {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
   font-weight: 550;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--shift);
+}
+.rate-pick:hover {
+  border-color: var(--muted);
+  background: var(--soft);
+}
+.rate-pick:active {
+  scale: calc(1 - var(--press));
+}
+.rate-pick .icon {
+  transition: var(--shift);
+}
+.rate-pick:hover .icon {
+  scale: 1.12;
+}
+.rate-pick[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.rate-note {
+  flex: 1;
+  color: var(--muted);
+  text-align: center;
+}
+.rate .chips {
+  flex: 1;
+  flex-wrap: nowrap;
+  align-items: center;
+  height: 40px;
+  padding: 0 24px 0 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+.rate .chips::-webkit-scrollbar {
+  display: none;
+}
+.rate .chips button {
+  flex: none;
+  white-space: nowrap;
+}
+.rate[data-step="closed"] {
+  grid-template-rows: 1fr;
+}
+.rate[data-step="closed"] p {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: center;
+  white-space: normal;
 }
 .thumbs {
   display: inline-flex;
@@ -31,8 +125,8 @@
 .rate-close {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
@@ -53,20 +147,14 @@
 }
 .rate-close {
   flex: none;
-  width: 32px;
+  margin-right: -6px;
   border-color: transparent;
+  background: none;
   color: var(--muted);
-}
-.kv .thumbs button {
-  width: 32px;
-  height: 32px;
 }
 .kv .thumbs .icon {
   width: 15px;
   height: 15px;
-}
-.rate .chips {
-  padding: 0 10px 8px 0;
 }
 .kv + .chips {
   padding: 8px 0 4px;

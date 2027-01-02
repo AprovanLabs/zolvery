@@ -632,7 +632,11 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
                 <Face group={g} size={48} />
                 <span>
                   <b>{CATEGORIES[g.category]}</b>
-                  <small>{plural(g.count, 'game')}</small>
+                  {g.trending ? (
+                    <small className="rising">Trending</small>
+                  ) : (
+                    <small>{plural(g.count, 'game')}</small>
+                  )}
                 </span>
               </Link>
             ))}
@@ -1014,6 +1018,7 @@ function GroupsPage() {
                         <Face group={g} size={32} />
                         <h3>{CATEGORIES[g.category]}</h3>
                         <span>
+                          {g.trending && <em className="rising">Trending ·</em>}
                           {plural(g.count, 'game')}
                           <Icon name="next" size={14} />
                         </span>
@@ -1110,6 +1115,15 @@ function TopicGames({ all, page, b }: { all: GameSummary[]; page: Topic; b: Brow
           >
             <Featured game={o.lead} />
           </Section>
+          {o.trending.length > 0 && (
+            <Section
+              title="Trending"
+              replay="show"
+              aside={<SeeAll to={pagePath(page, { sort: 'trending' })} of="Trending" />}
+            >
+              {rows(o.trending)}
+            </Section>
+          )}
           {o.shelves.map((x) => (
             <Section
               key={x.tag}

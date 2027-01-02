@@ -1,5 +1,19 @@
-import type { GameRatings } from 'zolvery/platform';
+import type {
+  GamePopularity,
+  GameRatings,
+  PopularityDay,
+  PopularityReport,
+  Rating,
+} from 'zolvery/platform';
 import { serviceKey } from '../core/app';
+
+/** A rating saved for a public game, without who gave it. */
+export interface RatingEvent extends Rating {
+  slug: string;
+  /** Whether it replaced an earlier rating. */
+  changed: boolean;
+  at: number;
+}
 
 /** Callers authorize with `can()` themselves. */
 export interface Usage {
@@ -21,5 +35,15 @@ export interface Usage {
    * first. Only pairs at least `least` accounts share are included.
    */
   together(least: number, each: number): Promise<Map<string, string[]>>;
+  /** How every public game and category is doing, as of the last `recompute`. Names no player. */
+  popularity(): Promise<PopularityReport>;
+  /** One public game from `popularity`, or null. */
+  popularityOf(slug: string): Promise<GamePopularity | null>;
+  /** Daily totals for one game, oldest first, for up to `USAGE_DAYS` days. */
+  history(slug: string, days?: number): Promise<PopularityDay[]>;
+  /** Hears each new report. Returns a function that stops listening. */
+  onPopularity(fn: (report: PopularityReport) => unknown): () => void;
+  /** Hears each rating saved for a public game. */
+  onRating(fn: (e: RatingEvent) => unknown): () => void;
 }
 export const USAGE = serviceKey<Usage>('usage');

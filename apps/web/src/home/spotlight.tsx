@@ -151,6 +151,7 @@ export function Spotlight({ spots, across = 1 }: { spots: Spot[]; across?: numbe
               </span>
               <span className="spot-foot">
                 <span>
+                  {spot.trending && <em className="rising">Trending · </em>}
                   {plural(spot.count, 'game')} · {playerCount(spot.players.min, spot.players.max)}
                 </span>
                 <b>

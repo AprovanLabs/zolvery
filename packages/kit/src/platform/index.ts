@@ -80,6 +80,10 @@ export interface GameSummary {
   parent?: Credit;
   /** Whole percent of players who liked it, once enough have rated it. */
   liked?: number;
+  /** Place among the games gaining players fastest, from 1. */
+  trending?: number;
+  /** Place among the best rated games, from 1. */
+  topRated?: number;
   /** Confirmed category, tags, and length. */
   meta?: GameMeta;
   /** When the game joined the catalog, in ms. Absent for games there from the start. */

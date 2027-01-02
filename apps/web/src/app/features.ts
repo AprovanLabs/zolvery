@@ -455,9 +455,9 @@ export interface Feature {
   unlisted?: (player: string) => Promise<GameSummary[]>;
   /**
    * Called for each match a game page opens. `mode` is `local` for play on this device.
-   * `actor` is given for matches on the game page itself.
+   * `actor` is given for matches on the game page itself, and `seated` at tables.
    */
-  watch?: (game: GameDetail, mode: string, actor?: Actor) => MatchWatch | null;
+  watch?: (game: GameDetail, mode: string, actor?: Actor, seated?: Actor) => MatchWatch | null;
 }
 
 export const defineFeature = (f: Feature) => f;

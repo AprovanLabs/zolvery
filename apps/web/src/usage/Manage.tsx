@@ -178,7 +178,9 @@ export function Review() {
         )}
         {r.excluded.length > 0 && (
           <div>
-            <p className="hint">These accounts don't count toward ranking or ratings.</p>
+            <p className="hint">
+              These accounts don't count toward ranking, ratings, or favorites.
+            </p>
             <Rows>
               {r.excluded.map((p) => (
                 <Row
@@ -211,7 +213,7 @@ export function Exclude({ id }: { id: string }) {
     <Section title="Moderation">
       <SwitchRow
         label="Count toward game ranking"
-        hint="Turn off to ignore this account's play and ratings."
+        hint="Turn off to ignore this account's play, ratings, and favorites."
         on={!(now ?? loaded.data.excluded)}
         onChange={(on) =>
           run(async () =>

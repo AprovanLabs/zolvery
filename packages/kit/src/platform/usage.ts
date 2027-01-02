@@ -1,4 +1,5 @@
 // Ratings players give games, and what moderators see of the catalog's order.
+import type { Category } from './tags';
 
 /** Ratings a game needs before everyone sees how many liked it. */
 export const PUBLIC_RATINGS = 20;
@@ -29,6 +30,11 @@ export interface MyRating {
   /** Whether the player finished this game and may rate it. */
   can: boolean;
   rating: Rating | null;
+  /**
+   * Present when the player will be asked for a rating after finishing a
+   * match of this game that lasts at least `ask` ms.
+   */
+  ask?: number;
 }
 
 /** `POST /api/games/:slug/rating/ask` */
@@ -67,4 +73,116 @@ export interface UsageReview {
     sample: { id: string; name: string }[];
   }[];
   excluded: { id: string; name: string }[];
+}
+
+/** How one public game is doing. Rates run from 0 to 1 and are null with nothing to divide by. */
+export interface GamePopularity {
+  slug: string;
+  name: string;
+  category: Category | null;
+  /** Place in the catalog, from 1. */
+  rank: number;
+  /** What orders the catalog. Zero or more. */
+  score: number;
+  /** Whether a sudden rise holds the score. */
+  held: boolean;
+
+  /** Accounts that finished it in the window. */
+  players: number;
+  /** Days of play by those accounts, added up. */
+  playerDays: number;
+  /** Accounts in the last `trendDays`, and in as many days before. */
+  recent: number;
+  previous: number;
+  /** Accounts that played on more than one day. */
+  returning: number;
+  /** `returning` of `players`. */
+  returnRate: number | null;
+
+  /** Every counted rating. */
+  likes: number;
+  dislikes: number;
+  ratings: number;
+  likeRate: number | null;
+  dislikeRate: number | null;
+  reasons: Partial<Record<Dislike, number>>;
+  /** Share of likes with abuse weighed down, drawn toward the catalog's average while few. */
+  quality: number;
+
+  /** Accounts keeping it as a favorite. */
+  favorites: number;
+  /** How many of `players` keep it. */
+  favorited: number;
+  /** `favorited` of `players`. */
+  favoriteRate: number | null;
+
+  /** Prompts shown and waved away. */
+  asked: number;
+  dismissed: number;
+  /** Share of those asked who rated. */
+  responseRate: number | null;
+
+  /**
+   * Matches in the window. Practice on devices is counted for maker games
+   * only, so first-party games show matches the server ran.
+   */
+  plays: number;
+  finished: number;
+  completionRate: number | null;
+
+  /** Above zero while play rises faster than across the catalog. */
+  trend: number;
+  /** Whether players see it as trending or top rated. */
+  trending: boolean;
+  topRated: boolean;
+}
+
+export interface CategoryPopularity {
+  category: Category;
+  games: number;
+  playerDays: number;
+  /** Days of play in the last `trendDays`, and in as many days before. */
+  recent: number;
+  previous: number;
+  likes: number;
+  dislikes: number;
+  likeRate: number | null;
+  favorites: number;
+  trend: number;
+  trending: boolean;
+}
+
+/** `GET /api/usage/popularity`, for moderators. Names no player. */
+export interface PopularityReport {
+  /** When this was worked out. */
+  at: number;
+  windowDays: number;
+  trendDays: number;
+  /** Accounts that played in the window. */
+  players: number;
+  /** Too little play to call anything trending. */
+  sparse: boolean;
+  /** In the catalog's order. */
+  games: GamePopularity[];
+  /** Most trending first. */
+  categories: CategoryPopularity[];
+}
+
+export interface PopularityDay {
+  day: string;
+  players: number;
+  /** Ratings last given that day. */
+  likes: number;
+  dislikes: number;
+  asked: number;
+  dismissed: number;
+  plays: number;
+  finished: number;
+}
+
+/** `GET /api/usage/popularity/:slug?days=28`, for moderators. */
+export interface PopularityHistory {
+  game: GamePopularity;
+  /** Oldest first. */
+  days: PopularityDay[];
 }

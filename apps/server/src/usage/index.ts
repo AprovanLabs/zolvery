@@ -9,37 +9,48 @@ import {
   isDislike,
   likedShare,
   type MyRating,
+  type PopularityDay,
+  type PopularityHistory,
+  type PopularityReport,
   type Rating,
   type RatingAsk,
   type RatingTotals,
   USAGE_DAYS,
   type UsageReview,
 } from 'zolvery/platform';
-import { addDays, platformDay, playsLocally } from 'zolvery/runtime';
+import { addDays, daysBetween, periodEnd, platformDay, playsLocally } from 'zolvery/runtime';
 import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
-import { body, gameFor, namer, serializer } from '../core/shared';
+import { body, gameFor, listeners, namer, serializer } from '../core/shared';
 import { inBatches, insertRows, type Param } from '../core/store';
+import { FAVORITES } from '../favorites/service';
 import { MATCHES, type MatchRecord } from '../matches/service';
 import { memo, parts } from '../publish/memo';
 import { PUBLISHING } from '../publish/service';
 import { STATS } from '../stats/service';
 import { isPrivate, isPublic, listing } from './listing';
+import { type Asked, type Measured, measure, report } from './popularity';
 import { PRIOR } from './prior';
 import {
   arrange,
   type Candidate,
   isSpike,
   type Likes,
+  makersOf,
   type Played,
   playedTogether,
+  type Rated,
   SCORE,
   scoreGames,
+  topRated,
+  trends,
+  usualLike,
+  weighRatings,
 } from './score';
-import { USAGE } from './service';
+import { type RatingEvent, USAGE } from './service';
 
 const SQL = `
 CREATE TABLE usage_days (
@@ -70,11 +81,15 @@ const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 /** Matches shorter than this don't count. */
 export const SHORTEST_MS = 5000;
-/** Quiet after a player waves a prompt away. */
-export const QUIET_MS = 30 * DAY;
+/** Prompts waved away in a row before asking rests, and for how long. */
+export const SKIPS = 3;
+export const QUIET_MS = 7 * DAY;
 /** How long after finishing a game the prompt may appear. */
 const ASK_WITHIN_MS = HOUR;
 const SAMPLE = 8;
+
+/** When the last `days` platform days began, today included. */
+const startOf = (days: number, now: number) => periodEnd('day', now)! - days * DAY;
 
 /** Tables that grow with play, and their keys. */
 const KEYS = {
@@ -122,10 +137,16 @@ export const usageFeature = ({
       const listed = listing(app);
       const base = app.catalog;
       const pace = limiter(L.ratingsPerMinute, 60_000);
+      const recounts = limiter(L.recountsPerMinute, 60_000);
 
       let order = new Map<string, number>();
       let measured = { scores: new Map<string, number>(), players: 0 };
       let liked = new Map<string, number>();
+      let marks = new Map<string, Pick<GameSummary, 'trending' | 'topRated'>>();
+      let snapshot = { at: 0, players: 0, sparse: true, games: [] as Measured[] };
+      const stats = app.services.get(STATS);
+      const reports = listeners<[PopularityReport]>();
+      const rated = listeners<[RatingEvent]>();
 
       // ---- Counting
 
@@ -230,7 +251,7 @@ export const usageFeature = ({
 
       // When each account began its latest match of a game on its device.
       const timing = new Map<string, number>();
-      app.services.get(STATS).onActivity(async (actor, game, kind) => {
+      stats.onActivity(async (actor, game, kind) => {
         if (!can(actor, 'game.count', game)) return;
         if (game.manifest.onlineOnly || !playsLocally(game.manifest)) return;
         const key = `${actor.id} ${game.slug}`;
@@ -315,10 +336,11 @@ export const usageFeature = ({
       /** Reads up to `L.rows` rows a page at a time, each page after the last row before it. */
       const pages = async <R>(
         read: (after: R | undefined, limit: number) => Promise<R[]>,
+        most: number = L.rows,
       ): Promise<R[]> => {
         const out: R[] = [];
-        while (out.length < L.rows) {
-          const limit = Math.min(page, L.rows - out.length);
+        while (out.length < most) {
+          const limit = Math.min(page, most - out.length);
           const got = await read(out.at(-1), limit);
           out.push(...got);
           if (got.length < limit) break;
@@ -364,17 +386,55 @@ export const usageFeature = ({
             limit,
           ),
         );
-        const joined = await joinedOf(rows);
-        const likes = new Map(
-          (
-            await store.all<Likes & { game: string }>(
-              `SELECT game, sum(up) AS up, count(*) - sum(up) AS down ${COUNTED}
-               AND testing = 0 GROUP BY game`,
-            )
-          ).map((r) => [r.game, r]),
-        );
+        const likes = new Map<string, RatingTotals>();
+        for (const r of await store.all<{
+          game: string;
+          up: number;
+          reason: Dislike | null;
+          n: number;
+        }>(`SELECT game, up, reason, count(*) AS n ${COUNTED} AND testing = 0
+             GROUP BY game, up, reason`)) {
+          const t = likes.get(r.game) ?? { up: 0, down: 0, reasons: {} };
+          if (r.up) t.up += r.n;
+          else {
+            t.down += r.n;
+            if (r.reason) t.reasons[r.reason] = r.n;
+          }
+          likes.set(r.game, t);
+        }
         liked = new Map();
         for (const [game, l] of likes) showLikes(game, l);
+
+        const votes = await pages<Rated>(
+          (after, limit) =>
+            store.all<Rated>(
+              `SELECT game, player, up, at ${COUNTED} AND testing = 0
+               ${after ? 'AND (at, game, player) < (?, ?, ?)' : ''}
+               ORDER BY at DESC, game DESC, player DESC LIMIT ?`,
+              ...(after ? [after.at, after.game, after.player] : []),
+              limit,
+            ),
+          L.weighed,
+        );
+        const off = new Set(
+          (await store.all<{ player: string }>('SELECT player FROM usage_excluded')).map(
+            (r) => r.player,
+          ),
+        );
+        const owners = new Map(games.map((g) => [g.slug, g.ownerId]));
+        const fans = ((await app.services.find(FAVORITES)?.all(L.weighed)) ?? []).filter(
+          (f) => owners.has(f.game) && owners.get(f.game) !== f.player && !off.has(f.player),
+        );
+        const joined = await joinedOf([...rows, ...votes, ...fans]);
+        const players = new Set(rows.filter((r) => joined.has(r.player)).map((r) => r.player)).size;
+        const kept = new Map<string, Set<string>>();
+        for (const f of fans) {
+          if (!joined.has(f.player)) continue;
+          const set = kept.get(f.game) ?? new Set<string>();
+          set.add(f.player);
+          kept.set(f.game, set);
+        }
+        const weighed = weighRatings(candidates, votes, joined, makersOf(candidates, rows), now);
 
         const perDay = new Map<string, Map<string, number>>();
         for (const r of rows) {
@@ -386,18 +446,22 @@ export const usageFeature = ({
           }
           d.set(r.day, (d.get(r.day) ?? 0) + 1);
         }
-        const scored = scoreGames(candidates, rows, joined, likes, today, now);
+        const scored = scoreGames(candidates, rows, joined, weighed, today, now, kept);
         const scores = new Map<string, number>();
+        const frozen = new Set<string>();
         for (const part of parts(slugs, BUDGET.db.batchRows))
           await store.tx(async () => {
+            for (const slug of part) frozen.delete(slug);
             const held = await rowsOf(part);
             for (const slug of part) {
               const row = held.get(slug);
               // Retired meanwhile.
               if (!row) continue;
               let score = scored.get(slug)!.score;
-              if (row.held) score = row.score;
-              else {
+              if (row.held) {
+                score = row.score;
+                frozen.add(slug);
+              } else {
                 const d = perDay.get(slug);
                 const spike = [today, addDays(today, -1)].flatMap((day) => {
                   if (!d || (row.cleared && day <= row.cleared)) return [];
@@ -419,25 +483,149 @@ export const usageFeature = ({
                     slug,
                   );
                   score = row.score;
+                  frozen.add(slug);
                 } else if (score !== row.score)
                   await store.run('UPDATE usage_games SET score = ? WHERE game = ?', score, slug);
               }
               scores.set(slug, score);
             }
           });
-        order = new Map(arrange(candidates, scores, PRIOR, joined.size, now).map((s, i) => [s, i]));
-        measured = { scores, players: joined.size };
+        const arranged = arrange(candidates, scores, PRIOR, players, now);
+        order = new Map(arranged.map((s, i) => [s, i]));
+        measured = { scores, players };
+
+        // A cut-off record misses the earlier days trends compare with.
+        const cut =
+          rows.length >= L.rows && daysBetween(rows.at(-1)!.day, today) < 2 * SCORE.trendDays - 1;
+        const trend = trends(
+          candidates,
+          scored,
+          frozen,
+          cut ? 0 : players,
+          usualLike(weighed.values()),
+        );
+        const best = new Set(topRated(candidates, likes, weighed));
+        const next = new Map<string, Pick<GameSummary, 'trending' | 'topRated'>>();
+        for (const [i, slug] of trend.top.entries()) next.set(slug, { trending: i + 1 });
+        for (const [i, slug] of [...best].entries())
+          next.set(slug, { ...next.get(slug), topRated: i + 1 });
+        marks = next;
+
+        const asked = new Map(
+          (
+            await store.all<Asked & { game: string }>(
+              `SELECT a.game, count(*) AS asked, count(a.dismissed) AS dismissed,
+                 count(r.player) AS answered
+               FROM usage_asked a LEFT JOIN usage_ratings r
+                 ON r.game = a.game AND r.player = a.player AND r.testing = 0
+               WHERE a.testing = 0 GROUP BY a.game`,
+            )
+          ).map((r) => [r.game, r]),
+        );
+        const played = await stats.counts(slugs, startOf(SCORE.window, now));
+        const bySlug = new Map(games.map((g) => [g.slug, g]));
+        snapshot = {
+          at: now,
+          players,
+          sparse: trend.sparse,
+          games: arranged.flatMap((slug, i) => {
+            const score = scores.get(slug);
+            if (score === undefined) return [];
+            return measure(bySlug.get(slug)!, {
+              rank: i + 1,
+              score,
+              held: frozen.has(slug),
+              s: scored.get(slug)!,
+              ratings: likes.get(slug),
+              favorites: kept.get(slug)?.size ?? 0,
+              asked: asked.get(slug),
+              played: played.get(slug),
+              trend: trend.of.get(slug) ?? 0,
+              place: next.get(slug)?.trending,
+              topRated: best.has(slug),
+            });
+          }),
+        };
       }
 
       // One run at a time, so an older one can't replace a newer one's order.
       const turn = serializer();
-      const recompute = () => turn('', recount);
+      const recompute = async () => {
+        await turn('', recount);
+        if (reports.size) await reports.tell(await popularity());
+      };
+      const popularity = async (): Promise<PopularityReport> => {
+        if (!snapshot.at) await turn('', recount);
+        const { at, players, sparse, games } = snapshot;
+        return report(at, players, sparse, games, (await app.catalog.list()).filter(isPublic));
+      };
+      const popularityOf = async (slug: string) =>
+        (await popularity()).games.find((g) => g.slug === slug) ?? null;
+
+      const history = async (slug: string, days: number = SCORE.window) => {
+        const n = Math.max(1, Math.min(USAGE_DAYS, Math.floor(days) || SCORE.window));
+        const now = Date.now();
+        const from = startOf(n, now);
+        const first = platformDay(from);
+        const out = new Map<string, PopularityDay>();
+        for (let i = 0; i < n; i++) {
+          const day = addDays(first, i);
+          out.set(day, {
+            day,
+            players: 0,
+            likes: 0,
+            dislikes: 0,
+            asked: 0,
+            dismissed: 0,
+            plays: 0,
+            finished: 0,
+          });
+        }
+        const on = (at: number) => out.get(platformDay(at));
+        for (const r of await store.all<{ day: string; n: number }>(
+          `SELECT day, count(*) AS n FROM usage_days WHERE game = ? AND testing = 0 AND day >= ?
+           AND player NOT IN (SELECT player FROM usage_excluded) GROUP BY day`,
+          slug,
+          first,
+        )) {
+          const d = out.get(r.day);
+          if (d) d.players = r.n;
+        }
+        for (const r of await store.all<{ up: number; at: number }>(
+          `SELECT up, at ${COUNTED} AND game = ? AND testing = 0 AND at >= ?
+           ORDER BY at DESC LIMIT ?`,
+          slug,
+          from,
+          L.rows,
+        )) {
+          const d = on(r.at);
+          if (d && r.up) d.likes++;
+          else if (d) d.dislikes++;
+        }
+        for (const r of await store.all<{ at: number; dismissed: number | null }>(
+          `SELECT at, dismissed FROM usage_asked WHERE game = ? AND testing = 0 AND at >= ?
+           ORDER BY at DESC LIMIT ?`,
+          slug,
+          from,
+          L.rows,
+        )) {
+          const d = on(r.at);
+          if (!d) continue;
+          d.asked++;
+          if (r.dismissed !== null) d.dismissed++;
+        }
+        for (const [day, c] of await stats.daily(slug, first)) Object.assign(out.get(day) ?? {}, c);
+        return [...out.values()];
+      };
       app.onClose(() => turn('', async () => {}));
 
       let catching: Promise<void> | null = null;
       const dress = <T extends GameSummary>(g: T): T => {
-        const share = isPublic(g) ? liked.get(g.slug) : undefined;
-        return share === undefined ? g : { ...g, liked: share };
+        if (!isPublic(g)) return g;
+        const share = liked.get(g.slug);
+        const mark = marks.get(g.slug);
+        if (share === undefined && !mark) return g;
+        return { ...g, ...(share === undefined ? {} : { liked: share }), ...mark };
       };
       app.catalog = {
         ...base,
@@ -491,6 +679,11 @@ export const usageFeature = ({
         },
         since: async (slug) => (await sinceAll([slug])).get(slug) ?? null,
         sinceAll,
+        popularity,
+        popularityOf,
+        history,
+        onPopularity: reports.add,
+        onRating: rated.add,
       });
 
       const later = () => void recompute().catch((e) => console.error(e));
@@ -546,6 +739,7 @@ export const usageFeature = ({
           order.delete(slug);
           measured.scores.delete(slug);
           liked.delete(slug);
+          marks.delete(slug);
         });
       });
 
@@ -576,10 +770,37 @@ export const usageFeature = ({
           : null;
         return { testing, rating, last };
       };
+      /** Whether to ask about a game the player hasn't rated: once, and not after several skips. */
+      const due = async (game: string, player: string, testing: number) => {
+        const same = await store.get(
+          'SELECT 1 FROM usage_asked WHERE player = ? AND game = ? AND testing = ?',
+          player,
+          game,
+          testing,
+        );
+        if (same) return false;
+        const lately = await store.all<{ dismissed: number | null }>(
+          'SELECT dismissed FROM usage_asked WHERE player = ? ORDER BY at DESC LIMIT ?',
+          player,
+          SKIPS,
+        );
+        return !(
+          lately.length === SKIPS &&
+          lately.every((a) => a.dismissed !== null) &&
+          Date.now() - lately[0].dismissed! < QUIET_MS
+        );
+      };
       const view = async (game: GameDetail, player: string): Promise<MyRating> => {
         await current(game);
-        const { rating, last } = await mine(game, player);
-        return { can: !!rating || last !== null, rating };
+        const { testing, rating, last } = await mine(game, player);
+        const out: MyRating = { can: !!rating || last !== null, rating };
+        if (rating || !(await due(game.slug, player, testing))) return out;
+        const today = await store.get<{ n: number }>(
+          'SELECT count(*) AS n FROM usage_days WHERE player = ? AND day = ?',
+          player,
+          platformDay(),
+        );
+        return today!.n < L.gamesPerDay ? { ...out, ask: least } : out;
       };
       const rateable = async (actor: Actor, slug: string) => {
         await Promise.all(pending);
@@ -603,19 +824,7 @@ export const usageFeature = ({
             const { testing, rating, last } = await mine(game, me);
             const now = Date.now();
             if (rating || last === null || now - last > ASK_WITHIN_MS) return { ask: false };
-            const asked = (await store.get<{ same: number; at: number | null; off: number | null }>(
-              `SELECT coalesce(sum(CASE WHEN game = ? AND testing = ? THEN 1 ELSE 0 END), 0) AS same, max(at) AS at,
-                 max(dismissed) AS off FROM usage_asked WHERE player = ?`,
-              game.slug,
-              testing,
-              me,
-            ))!;
-            if (
-              asked.same ||
-              (asked.at !== null && now - asked.at < DAY) ||
-              (asked.off !== null && now - asked.off < QUIET_MS)
-            )
-              return { ask: false };
+            if (!(await due(game.slug, me, testing))) return { ask: false };
             await store.run(
               'INSERT INTO usage_asked (player, game, testing, at) VALUES (?, ?, ?, ?)',
               me,
@@ -657,7 +866,8 @@ export const usageFeature = ({
           if (reason != null && (up || !isDislike(reason)))
             throw new HttpError(400, 'Choose one of the reasons');
           await current(game);
-          const testing = await store.tx(async () => {
+          const at = Date.now();
+          const { testing, changed } = await store.tx(async () => {
             const { testing, rating, last } = await mine(game, me);
             if (!rating && last === null) throw new HttpError(403, 'Finish a game to rate it');
             // The account may have gone while the body arrived.
@@ -671,11 +881,20 @@ export const usageFeature = ({
               testing,
               +up,
               reason ?? null,
-              Date.now(),
+              at,
             );
-            return testing;
+            return { testing, changed: !!rating };
           });
-          if (!testing) showLikes(game.slug, await totals(game.slug, false));
+          if (!testing) {
+            showLikes(game.slug, await totals(game.slug, false));
+            await rated.tell({
+              slug: game.slug,
+              up,
+              ...(reason ? { reason } : {}),
+              changed,
+              at,
+            });
+          }
           return view(game, me);
         },
         small,
@@ -738,6 +957,26 @@ export const usageFeature = ({
         };
       };
       app.route('GET /api/usage/review', review, mod);
+      app.route('GET /api/usage/popularity', popularity, mod);
+      app.route(
+        'POST /api/usage/popularity',
+        async ({ actor }) => {
+          recounts(actor.id!);
+          await recompute();
+          return popularity();
+        },
+        mod,
+      );
+      app.route(
+        'GET /api/usage/popularity/:slug',
+        async ({ params, url }): Promise<PopularityHistory> => {
+          const game = await popularityOf(params.slug);
+          if (!game) throw new HttpError(404, "That game isn't in the catalog");
+          const days = Number(url.searchParams.get('days')) || SCORE.window;
+          return { game, days: await history(game.slug, days) };
+        },
+        mod,
+      );
       app.route(
         'POST /api/usage/release/:slug',
         async ({ params }) => {

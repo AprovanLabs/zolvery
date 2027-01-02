@@ -3,17 +3,20 @@ import {
   can,
   type GameError,
   type MakerGame,
+  type PlayCount,
   type StatsDay,
   type StatsDetail,
   type StatsSummary,
 } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
+import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body, gameFor } from '../core/shared';
 import { MATCHES } from '../matches/service';
+import { parts } from '../publish/memo';
 import { PUBLISHING } from '../publish/service';
 import { STATS, type Stats } from './service';
 
@@ -102,7 +105,42 @@ export default defineFeature({
     };
 
     const heard: Parameters<Stats['onActivity']>[0][] = [];
-    app.services.provide(STATS, { onActivity: (fn) => void heard.push(fn) });
+    const tally = () => {
+      const out = new Map<string, PlayCount>();
+      const add = (k: string, plays: number, finished: number) => {
+        const c = out.get(k) ?? { plays: 0, finished: 0 };
+        out.set(k, { plays: c.plays + plays, finished: c.finished + Math.min(finished, plays) });
+      };
+      return { out, add };
+    };
+    app.services.provide(STATS, {
+      onActivity: (fn) => void heard.push(fn),
+      async counts(slugs, since) {
+        const { out, add } = tally();
+        for (const part of parts(slugs, BUDGET.db.batchRows)) {
+          for (const m of await matches.counts(part, since)) add(m.game, m.started, m.finished);
+          for (const d of await store.all<PlayCount & { game: string }>(
+            `SELECT game, sum(plays) AS plays, sum(finished) AS finished
+             FROM stats_days WHERE game IN (?) AND day >= ? GROUP BY game`,
+            part,
+            platformDay(since),
+          ))
+            add(d.game, d.plays, d.finished);
+        }
+        return out;
+      },
+      async daily(slug, day) {
+        const { out, add } = tally();
+        for (const m of await matches.daily(slug, day)) add(m.day, m.started, m.finished);
+        for (const d of await store.all<PlayCount & { day: string }>(
+          'SELECT day, plays, finished FROM stats_days WHERE game = ? AND day >= ?',
+          slug,
+          day,
+        ))
+          add(d.day, d.plays, d.finished);
+        return out;
+      },
+    });
 
     matches.onError(async (e) => fault(e.game, e.version, 'rules', e.message));
     publishing.onRetire(async (slug) => {

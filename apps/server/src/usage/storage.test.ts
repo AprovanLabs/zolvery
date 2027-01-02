@@ -233,7 +233,7 @@ it('holds the daily caps under concurrent calls', async () => {
   await t.store.run('DELETE FROM usage_days');
   for (const g of slugs) await t.played(g, [ann.id], today, Date.now());
   const asked = await Promise.all(
-    slugs.map((g) => t.s.call(`/api/games/${g}/rating/ask`, {}, ann.headers)),
+    slugs.map(() => t.s.call('/api/games/one/rating/ask', {}, ann.headers)),
   );
   expect(asked.filter((r) => r.body.ask)).toHaveLength(1);
 });

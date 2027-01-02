@@ -25,6 +25,8 @@ What the catalog shows is kept in memory and changes only after the transaction 
 
 `zolvery/browse` (`packages/kit/src/browse`) filters, sorts, searches, and shelves the catalog. `filters.ts` describes what the Filter control offers. The website runs this in the browser, and `GET /api/app/browse` in `../mobile/browse.ts` runs it for native apps, so a filter added there reaches both.
 
+`standing.ts` reads `trending` and `topRated`, which [usage](../usage/README.md) adds once enough people play and rate. They bring Trending and Top rated shelves, sorts, and a filter, lift trending categories and tags, and break ties in search and suggestions. Searches such as "best card games" or "trending" order their results. Without those marks everything falls back to the usual order.
+
 `apps/web/src/home` draws it and keeps filters in the address. `/?all=1` lists every game with search and filters. `/browse` lists every category, and each category and tag has a page at `/browse/<id>`. `apps/web/src/discovery` links a game's tags, suggests similar games and picks games from the player's [favorites](../favorites/README.md) and those played on the device. Dismissed picks stay on the device. Both offer only games for which `isPublic` holds.
 
 Screens that lead from one game to others use `apps/web/src/discovery/related.tsx`: `useRelated(game, { most, fresh })` for the data, or `TagLinks` and `SimilarGames` to draw it.
