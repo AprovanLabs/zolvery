@@ -66,6 +66,8 @@ export interface StartMatch {
  * outside the daily one was set up. Null when there is none.
  */
 export interface Unfinished {
+  /** The match's id. `POST /api/matches/:id/close` ends it without a result. */
+  id: string;
   seats: number;
   bot: Strength | null;
   settings: Settings;

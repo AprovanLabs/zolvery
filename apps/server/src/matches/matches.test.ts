@@ -303,6 +303,7 @@ describe('daily matches', () => {
     expect(await find()).toBeNull();
     await ann(`/matches/${m.id}/moves`, { move: ['add', 1], seq: 0 });
     expect(await find()).toEqual({
+      id: m.id,
       seats: 2,
       bot: 'hard',
       settings: { hard: true },
@@ -313,6 +314,36 @@ describe('daily matches', () => {
     expect((await ann('/matches', setup)).body.id).toBe(m.id);
     await ann(`/matches/${m.id}/moves`, { move: ['stop'], seq: 1 });
     expect(await find()).toBeNull();
+  });
+
+  it('discards an unfinished ranked match without a result', async () => {
+    const ann = a.as('ann');
+    const setup = { game: 'both', daily: false, seats: 2, bot: 'hard', settings: { hard: true } };
+    const { body: m } = await ann('/matches', setup);
+    await ann(`/matches/${m.id}/moves`, { move: ['add', 1], seq: 0 });
+    expect((await a.as('bob')(`/matches/${m.id}/close`, {})).status).toBe(404);
+    expect((await a.as(null)(`/matches/${m.id}/close`, {})).status).toBe(401);
+    expect((await ann('/games/both/unfinished')).body.id).toBe(m.id);
+
+    expect((await ann(`/matches/${m.id}/close`, {})).status).toBe(200);
+    expect((await ann(`/matches/${m.id}/close`, {})).status).toBe(200);
+    expect((await ann('/games/both/unfinished')).body).toBeNull();
+    expect(await matches().get(m.id)).toMatchObject({ status: 'closed', result: null });
+    const { body: next } = await ann('/matches', setup);
+    expect(next.id).not.toBe(m.id);
+
+    // Daily matches and matches shared with others stay open.
+    const { body: today } = await ann('/matches', { game: 'daily' });
+    expect((await ann(`/matches/${today.id}/close`, {})).status).toBe(409);
+    const shared = await matches().create({
+      game: await game('both'),
+      seats: [
+        { player: a.ids.ann, name: 'Ann' },
+        { player: a.ids.bob, name: 'Bob' },
+      ],
+    });
+    expect((await ann(`/matches/${shared.id}/close`, {})).status).toBe(409);
+    expect((await matches().get(shared.id))?.status).toBe('open');
   });
 
   it('summarizes today across games', async () => {

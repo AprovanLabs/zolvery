@@ -273,12 +273,23 @@ export default defineFeature({
       };
     });
 
+    // Ends a solo match as starting another would. Daily matches keep their
+    // spent attempt, and matches at tables end through the table.
+    app.route('POST /api/matches/:id/close', async (ctx) => {
+      const { r, game, player, actor } = await mine(ctx);
+      requireCan(actor, 'game.play', game);
+      if (!r.solo || r.daily) throw new HttpError(409, "This game can't be discarded");
+      await serial(`${player}\n${game.slug}`, () => matches.close(r.id));
+      return { ok: true };
+    });
+
     app.route('GET /api/games/:slug/unfinished', async ({ actor, params }) => {
       const game = await gameFor(app, actor, params.slug);
       const r = actor.id ? await matches.current(game.slug, actor.id, false) : null;
       // Only matches `start` would resume, and only once someone has moved.
       if (!r?.ranked || !r.match?.seq || r.mode === 'replay' || (await gone(r, game))) return null;
       const found: Unfinished = {
+        id: r.id,
         seats: r.seats.length,
         bot: r.seats.find((s) => s.bot)?.bot ?? null,
         settings: r.match.settings,

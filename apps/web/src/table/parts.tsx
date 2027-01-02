@@ -30,7 +30,7 @@ import {
   tableMinimum,
 } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
-import { api, useApi, useLoad, useSession } from '../app/api';
+import { ApiFailure, api, useApi, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { names } from '../app/format';
 import { host } from '../app/host';
@@ -58,8 +58,11 @@ import {
   WayOut,
 } from '../app/ui';
 import { GuestJoin } from '../guest';
+import { type Ending, EndMenu } from '../play/ending';
 import { BACK } from '../play/layout';
 import { canPractice, playPath, SETUP } from '../play/model';
+import { path } from './connection';
+import { exitOf } from './exit';
 import { Invitations, inviteTo, loadInbox, useInbox, useInvitee } from './invites';
 import { polled } from './polled';
 
@@ -156,6 +159,9 @@ function TableRows({
   /** True on the game's own page. */
   here?: boolean;
 }) {
+  const { actor } = useSession();
+  // Inside a chat, the table's page tells the chat how a game ended.
+  const ends = !host.talk && can(actor, 'table.leave', { casual: true });
   return (
     <Rows>
       {tables.map((t) => {
@@ -172,6 +178,17 @@ function TableRows({
             detail={here ? undefined : who}
             status={t.myTurn ? 'Your turn' : t.status === 'waiting' ? 'Waiting' : waiting}
             strong={t.myTurn}
+            actions={
+              ends && (
+                <EndMenu
+                  of={`${g.manifest.name} table`}
+                  title={g.manifest.name}
+                  to={tablePath(t.id)}
+                  open={t.status === 'waiting' ? 'Open table' : 'Continue'}
+                  end={() => tableEnding(t.id, g.manifest, actor.id)}
+                />
+              )
+            }
           />
         );
       })}
@@ -181,6 +198,40 @@ function TableRows({
 
 /** The signed-in player's waiting and playing tables. */
 export const myTables = polled<TableSummary>('/tables');
+
+/** Takes a table off that list at once. */
+export function forgetTable(id: string) {
+  const { who, list } = myTables.get();
+  myTables.publish(
+    who,
+    list.filter((t) => t.id !== id),
+  );
+}
+
+const stale = (e: unknown) => e instanceof ApiFailure && [403, 404, 409, 410].includes(e.status);
+
+/** How to walk away from a listed table, as its page would offer now. */
+async function tableEnding(id: string, m: Manifest, me: string | null): Promise<Ending | null> {
+  const fresh = (e: unknown) => {
+    if (stale(e)) myTables.refresh();
+    throw e;
+  };
+  const exit = exitOf(await api<Table>(path(id)).catch(fresh), m, me);
+  if (!exit) {
+    myTables.refresh();
+    return null;
+  }
+  const { label, icon, ask, action, body = {} } = exit;
+  return {
+    label,
+    icon,
+    ask,
+    async run() {
+      await api(`${path(id)}/${action}`, body).catch(fresh);
+      forgetTable(id);
+    },
+  };
+}
 
 function Mine({
   games,
