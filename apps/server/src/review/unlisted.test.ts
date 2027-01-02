@@ -7,7 +7,14 @@ import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildKit } from 'zolvery/compile';
 import { createGuest, defineGame } from 'zolvery/guest';
-import { type Actor, CHECKLIST, can, TERMS_VERSION } from 'zolvery/platform';
+import {
+  type Actor,
+  CHECKLIST,
+  can,
+  entryPath,
+  type PlayerContent,
+  TERMS_VERSION,
+} from 'zolvery/platform';
 import { directRules, type Game } from 'zolvery/runtime';
 import { auth, cookieFrom, signIn } from '../auth/testing';
 import boards from '../boards';
@@ -18,8 +25,10 @@ import favorites from '../favorites';
 import matches from '../matches';
 import moderation from '../moderation';
 import previews from '../previews';
-import publish from '../publish';
+import publish, { publicContentLimit } from '../publish';
 import { LISTINGS } from '../publish/service';
+import showcase from '../showcase';
+import { creative } from '../showcase/testing';
 import stats from '../stats';
 import tables from '../tables';
 import { rally } from '../tables/testing';
@@ -58,7 +67,10 @@ let bob: Who;
 let ada: Who;
 let mod: Who;
 
-async function build(rename: Record<string, string> = {}) {
+async function build(
+  rename: Record<string, string> = {},
+  content: Record<string, PlayerContent> = {},
+) {
   const index: BuiltGame[] = [];
   for (const [slug, game] of Object.entries(GAMES)) {
     const version = versionOf(slug);
@@ -73,6 +85,7 @@ async function build(rename: Record<string, string> = {}) {
     index.push({
       slug: rename[slug] ?? slug,
       ...(rename[slug] ? { formerly: [slug] } : {}),
+      ...(content[slug] ? { playerContent: content[slug] } : {}),
       version,
       author: 'Zolvery',
       ownerId: null,
@@ -89,7 +102,7 @@ async function build(rename: Record<string, string> = {}) {
   await writeFile(join(dir, 'games', 'index.json'), JSON.stringify(index));
 }
 
-async function boot(executor?: Executor) {
+async function boot(executor?: Executor, env?: NodeJS.ProcessEnv) {
   const guests = new Map(Object.entries(GAMES).map(([k, g]) => [versionOf(k), createGuest(g)]));
   s = await testServer(
     [
@@ -105,8 +118,10 @@ async function boot(executor?: Executor) {
       stats,
       usageFeature({ shortest: 0 }),
       discovery,
+      showcase,
     ],
     {
+      env,
       dataDir: dir,
       catalog: await builtCatalog(join(dir, 'games'), null),
       executor: executor ?? {
@@ -336,6 +351,82 @@ describe('unlisting a first-party game', () => {
     expect(await s.app.store.all('SELECT slug, at FROM unlisted_games')).toEqual([
       { slug: 'taps', at: 2 },
     ]);
+  });
+});
+
+describe('games that show the public player content', () => {
+  const free: PlayerContent = { words: 'free' };
+  const hold = (most: string) => boot(undefined, { ZOLVERY_PUBLIC_CONTENT: most });
+  const again = async (most: string) => {
+    await s.close();
+    await hold(most);
+  };
+  beforeEach(async () => {
+    GAMES.poem = creative({ votes: { style: 'rate', entrantsOnly: false } });
+    await build({}, { poem: free, rally: free });
+  });
+  afterEach(() => {
+    delete GAMES.poem;
+  });
+
+  it('are held outside development unless the setting says otherwise', () => {
+    expect(publicContentLimit({}, false)).toBe('limited');
+    expect(publicContentLimit({}, true)).toBe('free');
+    expect(publicContentLimit({ ZOLVERY_PUBLIC_CONTENT: ' free ' }, false)).toBe('free');
+    expect(publicContentLimit({ ZOLVERY_PUBLIC_CONTENT: 'none' }, true)).toBe('none');
+    expect(() => publicContentLimit({ ZOLVERY_PUBLIC_CONTENT: 'off' }, false)).toThrow(
+      /ZOLVERY_PUBLIC_CONTENT/,
+    );
+  });
+
+  it('stay unlisted with their entries until the limit is lifted', async () => {
+    await boot();
+    const m = await ok(ann, '/matches', { game: 'poem' });
+    await ok(ann, `/matches/${m.id}/moves`, { move: ['enter', 'Hello there'], seq: 0 });
+    const { ownLink } = await ok(ann, '/games/poem/boards/today/entries');
+    const kind = (await preview(entryPath(ownLink))).kind;
+    expect(kind).not.toBe('site');
+    await ok(undefined, `/entries/${ownLink}`);
+    await unlist('tap');
+
+    await again('limited');
+    for (const who of [undefined, ann]) {
+      expect((await slugs(who)).sort()).toEqual(['daily', 'rally']);
+      for (const path of ['/games/poem', '/games/poem/boards/today', `/entries/${ownLink}`])
+        expect(await status(who, path), path).toBe(404);
+      expect((await preview(entryPath(ownLink), who)).kind).toBe('site');
+    }
+    expect((await raw(`/f/${versionOf('poem')}`)).status).toBe(404);
+    expect(await ok(mod, '/unlisted')).toMatchObject([
+      { slug: 'tap' },
+      { slug: 'poem', private: true, unlisted: true, heldForContent: true },
+    ]);
+    expect((await ok(mod, '/games/tap')).heldForContent).toBeUndefined();
+    const listings = s.app.services.get(LISTINGS);
+    expect(await s.app.store.tx(() => listings.withheld('poem'))).toMatchObject({
+      unlisted: true,
+    });
+    await unlist('poem');
+    expect(await status(mod, '/games/poem/unlisted', { on: false })).toBe(409);
+    expect(await s.app.store.all('SELECT slug FROM unlisted_games')).toEqual([{ slug: 'tap' }]);
+
+    await again('free');
+    expect((await slugs(undefined)).sort()).toEqual(['daily', 'poem', 'rally']);
+    await ok(undefined, `/entries/${ownLink}`);
+    expect((await preview(entryPath(ownLink))).kind).toBe(kind);
+  });
+
+  it('follow the limit and leave a moderator’s choice in place', async () => {
+    await build({}, { poem: { images: 'limited' } });
+    await hold('limited');
+    expect(await slugs(undefined)).toContain('poem');
+    await unlist('poem');
+    await again('none');
+    expect(await ok(mod, '/unlisted')).toMatchObject([{ slug: 'poem', heldForContent: true }]);
+    await again('limited');
+    expect(await slugs(mod, '/unlisted')).toEqual(['poem']);
+    await unlist('poem', false);
+    expect(await slugs(undefined)).toContain('poem');
   });
 });
 

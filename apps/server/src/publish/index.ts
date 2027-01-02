@@ -25,11 +25,14 @@ import {
   formerSlugs,
   guessName,
   iconOf,
+  isPlayerContentLimit,
   type MadeLive,
   type MakerGame,
+  type PlayerContentLimit,
   type PreviewResult,
   type PublishRequest,
   type PublishResult,
+  publicContentExceeds,
   type RemixInfo,
   restartedBoards,
   type SaveDraft,
@@ -121,6 +124,17 @@ export const slugify = (name: string) =>
     .slice(0, 40)
     .replace(/-+$/, '') || 'game';
 
+/**
+ * The freest player content a listed first-party game may show the public.
+ * Development servers list every game unless told otherwise.
+ */
+export function publicContentLimit(env: NodeJS.ProcessEnv, dev: boolean): PlayerContentLimit {
+  const most = env.ZOLVERY_PUBLIC_CONTENT?.trim() || (dev ? 'free' : 'limited');
+  if (!isPlayerContentLimit(most))
+    throw new Error('ZOLVERY_PUBLIC_CONTENT is none, limited, or free');
+  return most;
+}
+
 export default defineFeature({
   name: 'publish',
   after: ['auth', 'boards', 'matches'],
@@ -202,7 +216,11 @@ export default defineFeature({
     });
     // Bounded by `BUDGET.review.unlisted`.
     let away = new Set(await db.unlisted());
-    const isAway = (slug: string) => gated && away.has(slug);
+    // Worked out from the build, so lifting the limit brings these games back
+    // and leaves moderators' own choices alone. Bounded by the built games.
+    const most = publicContentLimit(config.env, config.dev);
+    const held = new Set(built.filter((g) => publicContentExceeds(g, most)).map((g) => g.slug));
+    const isAway = (slug: string) => gated && (away.has(slug) || held.has(slug));
     /** Call in a transaction that changed `unlisted_games`. */
     const moved = async () => {
       const next = new Set(await db.unlisted());
@@ -221,6 +239,7 @@ export default defineFeature({
       () => gated,
       built,
       isAway,
+      (slug) => held.has(slug),
     );
     app.catalog = catalog;
     const mine = (g: GameRow): MakerGame => {
@@ -752,7 +771,7 @@ export default defineFeature({
     const awayNames = async () => {
       const made = [...away].filter((slug) => !house.has(slug));
       const rows = new Map((made.length ? await db.bySlugs(made) : []).map((g) => [g.slug!, g]));
-      return [...away].flatMap((slug) => {
+      return [...new Set([...away, ...held])].flatMap((slug) => {
         const b = built.find((g) => g.slug === slug);
         if (b) return [{ slug, manifest: b.manifest }];
         const m = rows.get(slug)?.live_manifest;
@@ -883,7 +902,7 @@ export default defineFeature({
       },
       async withheld(slug) {
         const off =
-          gated && inTransaction(store)
+          gated && inTransaction(store) && !held.has(slug)
             ? !!(await store.get('SELECT 1 FROM unlisted_games WHERE slug = ?', slug))
             : isAway(slug);
         if (!off) return null;
@@ -895,9 +914,16 @@ export default defineFeature({
           unlisted: true,
         };
       },
-      unlisted: async () => (gated ? await db.unlisted() : []),
+      unlisted: async () => (gated ? [...new Set([...(await db.unlisted()), ...held])] : []),
       async setUnlisted(slug, on) {
         if (!gated) throw new HttpError(409, "Games can't be unlisted here");
+        if (held.has(slug)) {
+          if (on) return;
+          throw new HttpError(
+            409,
+            "This game stays unlisted while players' entries can't be shown publicly",
+          );
+        }
         await store.tx(async () => {
           await store.guard('unlisted_games');
           const now = new Set(await db.unlisted());
