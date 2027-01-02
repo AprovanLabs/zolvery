@@ -4,6 +4,7 @@ import { afterEach, expect, it } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import {
   type Actor,
+  CLIENT_HEADER,
   can,
   FEEDBACK,
   type FeedbackList,
@@ -112,6 +113,31 @@ it('stores feedback for moderators alone', async () => {
   expect((await s.as('mod')(`/feedback/${items[1].id}/delete`, {})).status).toBe(200);
   expect((await list()).total).toBe(1);
   expect(files()).toHaveLength(0);
+});
+
+it('keeps where feedback was sent from', async () => {
+  const { own, send, list } = await start();
+  s.headers[CLIENT_HEADER] = 'ios/1.2';
+  s.headers['user-agent'] =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ZolveryApp/2';
+  expect((await send('ann', { commit: '0123456789ab', meta: { os: 'Mine' } })).status).toBe(200);
+  expect((await send('ann', { commit: 'not a commit' })).status).toBe(200);
+  const [second, first] = (await list()).items;
+  expect(first.meta).toEqual({
+    platform: 'ios',
+    os: 'iOS 18.6',
+    browser: 'WebKit',
+    appVersion: '1.2',
+    commit: '0123456789ab',
+    gameVersion: own.version,
+  });
+  expect(second.meta?.commit).toBeNull();
+  const row = await s.app.store.get<{ meta: string }>('SELECT meta FROM feedback LIMIT 1');
+  expect(row!.meta).not.toMatch(/Mozilla|Mine/);
+
+  // Feedback from before this was kept.
+  await s.app.store.run('UPDATE feedback SET meta = NULL WHERE id = ?', first.id);
+  expect((await list()).items[1].meta).toBeNull();
 });
 
 it('refuses bad and oversized feedback', async () => {

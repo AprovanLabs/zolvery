@@ -70,6 +70,7 @@ import {
 import { BATCHES_DIR, batchFiles, readBatch } from '../apps/server/src/supply';
 import { buildPrerendered } from '../apps/web/prerender/build';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
+import { commitAt } from './commit';
 import { type Checker, checkers, checkRules, wasm } from './game-checks';
 import { buildMakers } from './makers';
 
@@ -499,7 +500,7 @@ export async function buildAll({ web = true, check = true } = {}) {
   if (web) {
     const built = await viteBuild({ root: resolve('apps/web'), logLevel: 'warn' });
     const output = [built].flat().flatMap((o) => ('output' in o ? o.output : []));
-    await buildPwa(join(dist, 'web'), lazyFiles(output));
+    await buildPwa(join(dist, 'web'), lazyFiles(output), commitAt(resolve('.')));
     await buildPrerendered(join(dist, PRERENDERED_FILE));
   }
 }

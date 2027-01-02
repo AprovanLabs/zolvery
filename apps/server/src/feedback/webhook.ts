@@ -1,6 +1,6 @@
 // Sends each new piece of feedback to a receiver the operator runs. See README.md.
 import { createHmac, hkdfSync } from 'node:crypto';
-import type { Viewport } from 'zolvery/platform';
+import type { FeedbackMeta, Viewport } from 'zolvery/platform';
 import { same } from '../auth/flow';
 import { serviceKey } from '../core/app';
 import { BUDGET, type Config, isLoopback } from '../core/config';
@@ -21,6 +21,8 @@ export interface FeedbackEvent {
   version: string;
   text: string;
   viewport: Viewport;
+  /** Where and on what it was sent. */
+  meta: FeedbackMeta | null;
   /** ISO 8601, in UTC. */
   createdAt: string;
   /** A signed address of the screenshot on this server, or null. */

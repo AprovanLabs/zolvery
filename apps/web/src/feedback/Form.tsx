@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { base64Of, FEEDBACK, type NewFeedback } from 'zolvery/platform';
+import { COMMIT } from '../../pwa/client';
 import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
 import { Button, Dialog, Problem, Spinner, TextButton } from '../app/ui';
@@ -73,6 +74,7 @@ export function FeedbackForm({
         text,
         version: moment.version,
         viewport: moment.viewport,
+        ...(COMMIT ? { commit: COMMIT } : {}),
         ...(moment.mistake ? { mistake: moment.mistake } : {}),
         ...(picture ? { shot: base64Of(picture) } : {}),
       };
@@ -166,8 +168,8 @@ export function FeedbackForm({
             'Moderators and an automated, secure internal service that helps us sort feedback see this. '}
           {feedbackSent === false && 'Only moderators see this. '}We include{' '}
           {moment.mistake?.match ? 'the day of this puzzle, ' : ''}
-          the game's version and your screen size
-          {actor.id ? ', along with your name.' : '.'}{' '}
+          your screen size, your device's system and browser, and the versions of the game and
+          Zolvery{actor.id ? ', along with your name.' : '.'}{' '}
           <a className="text-link" href="/privacy" target="_blank" rel="noreferrer">
             Privacy
           </a>

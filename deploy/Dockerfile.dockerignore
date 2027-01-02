@@ -1,4 +1,8 @@
+# Only what names the commit being built (scripts/commit.ts). Never .git/config.
 .git
+!.git/HEAD
+!.git/packed-refs
+!.git/refs/heads
 .github
 .data
 **/node_modules

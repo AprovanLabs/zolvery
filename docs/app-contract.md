@@ -37,7 +37,7 @@ A code works once, for two minutes, and only with the session cookie the web vie
 
 Native calls send the session cookie (`__Host-zolvery_session` on https, `zolvery_session` on http) in a `Cookie` header. POSTs send `Content-Type: application/json` and a JSON body, `{}` when empty, and no `Origin`. Errors are `{ "error": "text", "code"?: "terms" | "plan" | "limit" }`.
 
-[Release flags](../apps/server/src/flags/README.md#platforms) limited to some platforms read the caller's client. The web app sends `x-zolvery-client`, such as `ios/1.2` with the release from the bridge's `build`. The server knows native iOS calls by the user agent `Zolvery/<release> ZolveryApp/<bridge>`. Other native calls can send the same header.
+[Release flags](../apps/server/src/flags/README.md#platforms) limited to some platforms read the caller's client. The web app sends `x-zolvery-client`, such as `ios/1.2` with the release from the bridge's `build`. The server knows native iOS calls by the user agent `Zolvery/<release> ZolveryApp/<bridge>`. Other native calls can send the same header. [Feedback](../apps/server/src/feedback/README.md#metadata) keeps the same client and release.
 
 ## Catalog
 

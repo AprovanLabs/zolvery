@@ -168,7 +168,9 @@ describe('from the server', () => {
     const { s, own, send, stored } = await start(r.env, [privacy]);
     expect((await s.call('/api/privacy')).body).toEqual({ contact: null, feedbackSent: true });
     expect(await send('ann', { text: '' })).toBe(400);
-    expect(await send('ann', { shot })).toBe(200);
+    s.headers['user-agent'] =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+    expect(await send('ann', { shot, commit: '0123456789ab' })).toBe(200);
     await expect.poll(() => r.got.length).toBe(1);
     expect(await send(null, { text: 'Second' })).toBe(200);
     await expect.poll(() => r.got.length).toBe(2);
@@ -181,6 +183,14 @@ describe('from the server', () => {
         version: own.version,
         text: 'The board is cut off — “again”',
         viewport: { width: 390, height: 844, scale: 3 },
+        meta: {
+          platform: 'web',
+          os: 'iOS 17.5',
+          browser: 'Safari 17.5',
+          appVersion: null,
+          commit: '0123456789ab',
+          gameVersion: own.version,
+        },
         createdAt: new Date(first.at).toISOString(),
         screenshotUrl: expect.stringContaining(`/api/feedback/${first.id}/shot/signed?exp=`),
       },
@@ -282,6 +292,7 @@ describe('delivery', () => {
     version: 'v',
     text: 'x',
     viewport: { width: 1, height: 1, scale: 1 },
+    meta: null,
     createdAt: new Date(0).toISOString(),
     screenshotUrl: null,
   });

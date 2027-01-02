@@ -15,10 +15,13 @@ import {
   type StoreFrame,
 } from './shared';
 
-const BUILD =
+const stamped = (name: string) =>
   typeof document === 'undefined'
     ? null
-    : (document.querySelector<HTMLMetaElement>('meta[name="zolvery-build"]')?.content ?? null);
+    : (document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? null);
+const BUILD = stamped('zolvery-build');
+/** The commit this page was built from, when the build knew it. */
+export const COMMIT = stamped('zolvery-commit');
 const CHECK_MS = 30 * 60_000;
 
 interface InstallPrompt extends Event {

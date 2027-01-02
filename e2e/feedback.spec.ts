@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import type { FeedbackList, NewFeedback } from 'zolvery/platform';
+import { ANDROID_SHELL, type FeedbackList, type NewFeedback, SHELL_PARAM } from 'zolvery/platform';
 import {
   cleanUp,
   fits,
@@ -70,6 +70,9 @@ test('sends feedback with a screenshot to moderators @phone', async ({ page }) =
   expect(body.version).toBe(game.version);
   expect(body.viewport).toMatchObject(page.viewportSize()!);
   expect(body.shot).toBeTruthy();
+  const commit = await page.locator('meta[name="zolvery-commit"]').getAttribute('content');
+  expect(commit).toMatch(/^[0-9a-f]{12}$/);
+  expect(body.commit).toBe(commit);
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
 
   await signIn(page.request, 'e2e-mod');
@@ -77,6 +80,9 @@ test('sends feedback with a screenshot to moderators @phone', async ({ page }) =
   const item = page.getByRole('listitem').filter({ hasText: text });
   await expect(item).toContainText(game.version.slice(0, 8));
   await expect(item).toContainText(`${body.viewport.width} × ${body.viewport.height}`);
+  await expect(item).toContainText('Website');
+  await expect(item).toContainText(/Chrome \d+/);
+  await expect(item).toContainText(`Build ${commit}`);
   const shot = item.getByRole('img');
   await shot.scrollIntoViewIfNeeded();
   await expect
@@ -114,8 +120,26 @@ test('sends feedback without the screenshot, and keeps the text after a failure'
   const mine = items.find((f) => f.text === text)!;
   expect(mine.shot).toBeNull();
   expect(mine.by).not.toBeNull();
+  expect(mine.meta).toMatchObject({ platform: 'web', appVersion: null });
   await mod.post(`/api/feedback/${mine.id}/delete`, { data: {} });
   await mod.dispose();
+});
+
+test('tells moderators which app feedback came from', async ({ page }) => {
+  await page.goto(`/play/chess?mode=local&${SHELL_PARAM}=${ANDROID_SHELL}`);
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  await (await gameAction(page, 'Feedback')).click();
+  const text = `From the app ${unique('fb')}`;
+  await page.getByLabel('Your feedback').fill(text);
+  await sent(page);
+
+  await signIn(page.request, 'e2e-mod');
+  await page.goto('/moderation/feedback');
+  const item = page.getByRole('listitem').filter({ hasText: text });
+  await expect(item).toContainText('Android app');
+  await item.getByRole('button', { name: 'Delete' }).click();
+  await item.getByRole('button', { name: 'Confirm delete' }).click();
+  await expect(item).toHaveCount(0);
 });
 
 test('offers feedback at tables', async ({ page, browser, baseURL }) => {
@@ -156,4 +180,5 @@ test('says when an automated service reads feedback', async ({ page }) => {
   await expect(page.getByRole('main')).toContainText(
     'an automated, secure internal service that helps us sort',
   );
+  await expect(page.getByRole('main')).toContainText('those technical details');
 });

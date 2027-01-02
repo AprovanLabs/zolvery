@@ -59,7 +59,8 @@ export function lazyFiles(output: (Rollup.OutputChunk | Rollup.OutputAsset)[]): 
   );
 }
 
-export async function buildPwa(out: string, lazy: Set<string>) {
+/** `commit` names the source in the page. It stays out of the id, so equal output is one build. */
+export async function buildPwa(out: string, lazy: Set<string>, commit: string | null = null) {
   mkdirSync(join(out, 'pwa'), { recursive: true });
   for (const f of readdirSync(join(here(), 'public')))
     copyFileSync(join(here(), 'public', f), join(out, f.endsWith('.webmanifest') ? f : `pwa/${f}`));
@@ -88,7 +89,7 @@ export async function buildPwa(out: string, lazy: Set<string>) {
         '</head>',
         `  <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="${APP_ICONS.touch}" />
-    <meta name="zolvery-build" content="${id}" />\n  </head>`,
+    <meta name="zolvery-build" content="${id}" />${commit ? `\n    <meta name="zolvery-commit" content="${commit}" />` : ''}\n  </head>`,
       ),
   );
   const b = { id, precache: all.filter((f) => !lazy.has(f)), lazy: all.filter((f) => lazy.has(f)) };
