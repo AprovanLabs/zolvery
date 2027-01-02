@@ -15,11 +15,12 @@ import {
   Tile,
   ToolButton,
   turnOfDay,
+  useDraft,
   useEdits,
   useKeys,
   type ViewProps,
 } from 'zolvery';
-import { Face, Land, seatsFor } from './art';
+import { Face, Land } from './art';
 import {
   ANIMALS,
   balance,
@@ -37,6 +38,7 @@ import {
   value,
   worth,
 } from './island';
+import { seatsFor } from './look';
 import { IslandMap, type Spot } from './map';
 import bank from './puzzles.txt';
 import './style.css';
@@ -147,7 +149,9 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
   const edits = useEdits<Seen, Edit>(apply, (list) => move('give', list));
   const s = edits.state;
   const live = myTurn && !result && !s.best;
-  const [who, setWho] = useState(0);
+  // Shared with mini.ts, so choosing an animal by voice shows here.
+  const [kept, setWho] = useDraft(0, 'island', 'who');
+  const who = kept === 1 || kept === 2 ? kept : 0;
   const [look, setLook] = useState<'mine' | 'best'>('mine');
   const [note, setNote] = useState('');
 

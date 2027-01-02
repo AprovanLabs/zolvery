@@ -1,6 +1,7 @@
 // The drawings `Figure` knows, which mini mode draws too.
+import type { AnimalName } from './animals';
 
-/** The drawings `Figure` knows. */
+/** The drawings `Figure` knows. Animal names draw what `Animal` draws. */
 export type FigureName =
   | 'disc'
   | 'square'
@@ -57,6 +58,8 @@ export type FigureName =
   | 'mouse'
   | 'owl'
   | 'rabbit'
+  | 'duck'
+  | 'goat'
   | 'dog'
   | 'cow'
   | 'pig'
@@ -97,9 +100,12 @@ export type FigureName =
   | 'balloon'
   | 'target';
 
+/** The figures drawn here. The rest are in `animals.ts`. */
+export type LayeredFigure = Exclude<FigureName, AnimalName>;
+
 // Layers on a 48 by 48 canvas, drawn in order. The first letter picks the paint:
 // b body, p paper, l leaf, g gold, w wood, k ink, s line, f faint line.
-export const FIGURES: Record<FigureName, string[]> = {
+export const FIGURES: Record<LayeredFigure, string[]> = {
   disc: ['bM24 6a18 18 0 1 0 .01 0z', 'fM14 24a10 10 0 1 0 20 0a10 10 0 1 0-20 0'],
   square: ['bM12 7h24a5 5 0 0 1 5 5v24a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5z'],
   triangle: ['bM24 7l18 32H6z'],
@@ -221,42 +227,6 @@ export const FIGURES: Record<FigureName, string[]> = {
   clock: ['bM24 6a18 18 0 1 0 .01 0z', 'sM24 14v10l7 5'],
   arrow: ['bM6 19h20V9l16 15-16 15V29H6z'],
   question: ['sM16 17a8 8 0 1 1 12 7c-3 2-4 3-4 7', 'kM24 36a2.6 2.6 0 1 0 .01 0z'],
-  bear: [
-    'bM5.5 14a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0zM29.5 14a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0z',
-    'bM7 27a17 15.5 0 1 0 34 0a17 15.5 0 1 0 -34 0z',
-    'pM16 33a8 6.5 0 1 0 16 0a8 6.5 0 1 0 -16 0z',
-    'kM14.2 24a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0zM30.2 24a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z',
-    'kM21.2 31a2.8 1.8 0 1 0 5.6 0a2.8 1.8 0 1 0 -5.6 0z',
-    'sM24 33v3',
-  ],
-  fox: [
-    'bM8 24L9 5l13 10zM40 24l-1-19-13 10z',
-    'bM6 26c0-9 8-13 18-13s18 4 18 13c0 8-10 16-18 16S6 34 6 26z',
-    'pM7.5 30c7-1 12 2 16.5 6 4.5-4 9.5-7 16.5-6-3 6-10 12-16.5 12S10.5 36 7.5 30z',
-    'kM14.7 26a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0zM29.7 26a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z',
-    'kM21.6 36a2.4 1.8 0 1 0 4.8 0a2.4 1.8 0 1 0 -4.8 0z',
-  ],
-  mouse: [
-    'bM3 15a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM29 15a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z',
-    'bM9 29a15 13.5 0 1 0 30 0a15 13.5 0 1 0 -30 0z',
-    'kM15.7 27a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0zM28.7 27a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z',
-    'kM21.8 33.5a2.2 1.7 0 1 0 4.4 0a2.2 1.7 0 1 0 -4.4 0z',
-    'fM4 30l8 2M5 37l7-2M44 30l-8 2M43 37l-7-2',
-  ],
-  owl: [
-    'bM9 22L7 7l14 7zM39 22l2-15-14 7z',
-    'bM8 24c0-8 7-12 16-12s16 4 16 12v6c0 8-7 13-16 13S8 38 8 30z',
-    'pM10.5 25a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0zM24.5 25a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0z',
-    'kM15 25a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM29 25a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z',
-    'gM21 32h6l-3 5z',
-  ],
-  rabbit: [
-    'bM13 22C9 10 11 3 15 3s6 7 6 17zM35 22c4-12 2-19-2-19s-6 7-6 17z',
-    'bM8 31a16 12.5 0 1 0 32 0a16 12.5 0 1 0 -32 0z',
-    'kM15.7 29a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0zM28.7 29a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z',
-    'kM22.4 34a1.6 1.1 0 1 0 3.2 0a1.6 1.1 0 1 0 -3.2 0z',
-    'sM24 35v2.5M21 38.5q3 1.5 3-1 0 2.5 3 1',
-  ],
   dog: [
     'pM13 20c0-8 5-11 11-11s11 3 11 11v10c0 8-5 12-11 12s-11-4-11-12z',
     'bM15 11C8 11 4 20 5 29c1 4 7 3 8-2zM33 11c7 0 11 9 10 18-1 4-7 3-8-2z',
@@ -304,14 +274,6 @@ export const FIGURES: Record<FigureName, string[]> = {
     'pM24 14c-3-5-9-2-8 4 0 3 1 5 0 8-2 6-1 13 8 13s10-7 8-13c-1-3 0-5 0-8 1-6-5-9-8-4z',
     'kM20 16.2a1.3 1.3 0 1 0 .01 0zM28 16.2a1.3 1.3 0 1 0 .01 0z',
     'bM20.5 21h7L24 26z',
-  ],
-  turtle: [
-    'pM12 32v7h7v-7zM27 32v7h7v-7z',
-    'sM7 31H3',
-    'pM34 30c0-8 3-12 7-12 3 0 5 3 5 6 0 4-4 7-10 8z',
-    'kM41 21.5a1.5 1.5 0 1 0 .01 0z',
-    'bM6 32c0-12 7-19 15-19s15 7 15 19z',
-    'sM16 32l2-9h6l2 9M18 23l-5-5M24 23l5-5',
   ],
   whale: [
     'sM18 13V7M18 9c-1-3-4-4-6-3M18 9c1-3 4-4 6-3',
@@ -493,6 +455,7 @@ export const FIGURE_PAINTS = {
   bad: '#ff7b72',
   'seat-0': '#7aa2ff',
   'seat-1': '#ff9a62',
+  'seat-4': '#ff9ec4',
   'seat-5': '#6fd3e0',
   stone: '#c9cfdc',
   soot: '#6b6b6b',
@@ -500,7 +463,7 @@ export const FIGURE_PAINTS = {
 export type FigurePaint = keyof typeof FIGURE_PAINTS;
 
 /** Colors of things that have one of their own. */
-export const NATURAL: Partial<Record<FigureName, FigurePaint>> = {
+export const NATURAL: Partial<Record<LayeredFigure, FigurePaint>> = {
   star: 'gold',
   coin: 'gold',
   crown: 'gold',
@@ -534,18 +497,12 @@ export const NATURAL: Partial<Record<FigureName, FigurePaint>> = {
   mountain: 'stone',
   sword: 'stone',
   bomb: 'soot',
-  bear: 'wood',
-  fox: 'seat-1',
-  mouse: 'stone',
-  owl: 'wood',
-  rabbit: 'paper',
   dog: 'wood',
   cow: 'soot',
   pig: 'bad',
   sheep: 'stone',
   hen: 'bad',
   penguin: 'soot',
-  turtle: 'leaf',
   whale: 'seat-0',
   octopus: 'bad',
   crab: 'bad',
@@ -580,10 +537,10 @@ export const LAYER_PAINTS: Record<string, FigurePaint> = {
   k: 'ink',
 };
 
-export const isFigure = (name: string): name is FigureName => Object.hasOwn(FIGURES, name);
+export const isFigure = (name: string): name is LayeredFigure => Object.hasOwn(FIGURES, name);
 
 /** One figure as an SVG document, whose body is `currentColor`. */
-export function figureSvg(name: FigureName): string {
+export function figureSvg(name: LayeredFigure): string {
   const paths = FIGURES[name].map((layer) => {
     const k = layer[0];
     const fill = k === 'b' ? 'currentColor' : (FIGURE_PAINTS[LAYER_PAINTS[k]] ?? 'none');
