@@ -55,7 +55,7 @@ export interface Choice {
   /** Plays at once, without a countdown, as a step toward a move. */
   quick?: boolean;
   /** Words to understand in the moment after this move plays. */
-  then?: string;
+  afterward?: string;
   /** What `text` was written from, for moves that name a place on a grid. */
   grid?: GridFacts;
 }
