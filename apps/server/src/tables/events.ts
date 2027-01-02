@@ -6,8 +6,10 @@ import type {
   OpenTable,
   Table,
   TableBrief,
+  TablePace,
   TableSummary,
 } from 'zolvery/platform';
+import type { Settings } from 'zolvery/runtime';
 import { serviceKey } from '../core/app';
 import type { MatchRecord } from '../matches/service';
 
@@ -43,6 +45,16 @@ export interface RecentTable {
   rematch: boolean;
 }
 
+/** Players to seat together at a new table. */
+export interface Gathering {
+  game: string;
+  /** Account ids, in seating order. */
+  players: string[];
+  settings: Settings;
+  pace: TablePace;
+  ranked: boolean;
+}
+
 /** Tables, for other features. Every check the HTTP API makes applies here too. */
 export interface Tables {
   /** Where a table stands, as `actor` may see it. Null when it is gone or closed to them. */
@@ -64,6 +76,13 @@ export interface Tables {
   /** The player's waiting and playing tables. */
   list(actor: Actor): Promise<TableSummary[]>;
   open(actor: Actor, o: Partial<OpenTable>): Promise<Table>;
+  /**
+   * Seats players at a new table nobody else can join and starts its first match on
+   * the server. Returns the table's id. Throws, leaving nothing behind, when it can't.
+   */
+  gather(g: Gathering): Promise<string>;
+  /** Why `player` can't be seated at another table of this pace now, or null. */
+  refusal(player: string, pace: TablePace): Promise<string | null>;
   /**
    * Unhurried tables where `actor` sits and plays in a match the server runs:
    * those going on and those that ended since `endedSince`. Newest

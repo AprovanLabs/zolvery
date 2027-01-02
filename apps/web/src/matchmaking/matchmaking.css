@@ -1,0 +1,552 @@
+.seek {
+  max-width: 520px;
+  padding-bottom: 0;
+  animation: var(--fade);
+}
+.seek:not(:has(> .seek-dock)) {
+  padding-bottom: 56px;
+}
+.page:has(> .seek) .topbar-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.seek > .section > .section-title {
+  margin-bottom: 10px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.seek > .section + .section {
+  margin-top: 20px;
+  padding-top: 20px;
+}
+
+.seek-head {
+  margin-bottom: 24px;
+}
+.seek-head h2,
+.seek-wait h2,
+.seek-offer h2 {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.seek-head p,
+.seek-wait > p:not(.hint),
+.seek-offer header p {
+  margin-top: 6px;
+  color: var(--muted-strong);
+  text-wrap: balance;
+}
+.seek > .strip + .strip {
+  margin-top: -16px;
+}
+
+/* Choosing games. */
+.seek-any {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--shift);
+}
+.seek-any:is(:hover, :active) {
+  background: #f7f7f8;
+}
+.seek-stack {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.seek-stack:empty {
+  display: none;
+}
+.seek-any-text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.seek-any-text b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.seek-any-text small {
+  color: var(--muted-strong);
+  font-size: 13px;
+}
+.seek-choose {
+  flex: none;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.seek-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seek-picked > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  height: 38px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  --away-scale: 0.94;
+  --away: 0 0;
+  animation: var(--appear);
+}
+.seek-picked > li:not(:has(> .seek-add)) {
+  padding: 0 6px;
+  background: var(--soft);
+}
+.seek-picked > li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seek-picked > li:not(:has(> .seek-add)) > .game-icon {
+  margin-left: 4px;
+}
+.seek-picked button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: var(--shift);
+}
+.seek-picked button:not(.seek-add) {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--muted-strong);
+}
+.seek-picked button:not(.seek-add):is(:hover, :active) {
+  background: var(--line-strong);
+  color: var(--ink);
+}
+.seek-picked .seek-add {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px dashed #c4c4cc;
+  color: var(--muted-strong);
+}
+.seek-picked .seek-add:has(> .game-icon) {
+  padding-left: 8px;
+  border-style: solid;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.seek-picked .seek-add:is(:hover, :active) {
+  background: var(--soft);
+  color: var(--ink);
+}
+.seek-hint {
+  margin-top: 10px;
+}
+.seek-wanted {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.dialog:has(.seek-picker) {
+  height: min(720px, calc(100dvh - 48px));
+}
+/* The search stays in reach down a long list. */
+.seek-picker .finder {
+  position: sticky;
+  z-index: 2;
+  top: -20px;
+  margin: -20px calc(-1 * var(--pad)) 0;
+  padding: 16px var(--pad) 12px;
+  background: var(--paper);
+}
+.seek-picker .row {
+  scroll-margin-top: 80px;
+}
+.seek-count {
+  flex: 1;
+}
+
+.seek-safe {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 36px;
+  text-wrap: pretty;
+}
+.seek-safe .icon {
+  flex: none;
+  margin-top: 2px;
+}
+.seek-dock > .hint {
+  text-align: center;
+  text-wrap: balance;
+}
+.seek-dock > .btn-quiet {
+  height: 36px;
+}
+
+/* Waiting. */
+.seek-wait {
+  display: grid;
+  justify-items: center;
+  padding: 12px 0 8px;
+  text-align: center;
+}
+.seek-orbit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 84px;
+  margin-bottom: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seek-orbit .game-icon {
+    animation: seek-hop 2.4s var(--ease) infinite;
+  }
+  .seek-orbit .game-icon:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .seek-orbit .game-icon:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .seek-orbit .game-icon:nth-child(4) {
+    animation-delay: 0.45s;
+  }
+  .seek-orbit .game-icon:nth-child(5) {
+    animation-delay: 0.6s;
+  }
+}
+@keyframes seek-hop {
+  0%,
+  30%,
+  100% {
+    translate: 0 0;
+  }
+  12% {
+    translate: 0 -8px;
+  }
+}
+.seek-wait > p {
+  max-width: 380px;
+}
+.seek-clock {
+  display: grid;
+  gap: 2px;
+  margin: 20px 0 12px;
+}
+.seek-clock b {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.seek-clock small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.seek-wait > .hint {
+  text-wrap: balance;
+}
+.seek-wait > .actions {
+  justify-content: center;
+  margin-top: 20px;
+}
+.seek-wait > .problem {
+  margin-top: 12px;
+}
+.seek > .alerts-offer,
+.seek-more {
+  margin-top: 16px;
+}
+.seek > :is(.seek-wait, .alerts-offer, .seek-more) + .section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.seek-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--muted-strong);
+  font-size: 13.5px;
+  animation: var(--appear);
+}
+.seek-more p {
+  flex: 1 1 200px;
+}
+
+/* A match found. */
+.seek-middle {
+  display: grid;
+  align-content: center;
+  min-height: min(70vh, 640px);
+}
+.seek-offer {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  text-align: center;
+}
+.seek-offer header {
+  display: grid;
+  justify-items: center;
+}
+.seek-offer header .game-icon {
+  margin-bottom: 16px;
+  --away-scale: 0.8;
+  animation: var(--appear);
+}
+.seek-offer header p {
+  margin-top: 4px;
+}
+.seek-seats {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.seek-seats li {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px dashed #c4c4cc;
+  border-radius: 50%;
+  color: #a1a1aa;
+  transition: var(--shift);
+}
+.seek-seats li[data-ready] {
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.seek-seats li[data-ready] .icon {
+  stroke-width: 3;
+}
+.seek-ready {
+  margin-top: -6px;
+  color: var(--muted-strong);
+  font-weight: 500;
+}
+.seek-timer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.seek-timer .meter {
+  flex: 1;
+}
+.seek-timer .meter > span {
+  transition: width 250ms linear;
+}
+.seek-timer > span[aria-hidden]:not(.meter) {
+  min-width: 30px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.seek-offer > .problem {
+  width: 100%;
+}
+.seek-answer {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.seek-answer .btn-primary {
+  --give: 0.5;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.seek-answer .btn-primary:disabled {
+  background: var(--soft);
+  color: var(--ink);
+  opacity: 1;
+}
+
+/* A reminder elsewhere in the app. */
+.seek-pill {
+  position: fixed;
+  z-index: 19;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  max-width: calc(100vw - 32px);
+  height: 40px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  font-size: 13.5px;
+  font-weight: 550;
+  --away: 0 12px;
+  animation: var(--appear);
+}
+.seek-pill > a,
+.seek-pill[data-strong] > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 10px;
+  color: inherit;
+}
+.seek-pill[data-strong] > button {
+  padding: 0 10px;
+}
+.seek-pill span:not(.table-stir) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seek-pill .table-stir {
+  flex: none;
+  margin: 0;
+}
+.seek-pill .table-stir i {
+  width: 4px;
+  height: 4px;
+  background: var(--paper);
+}
+.seek-pill time {
+  color: #c4c4cc;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.seek-pill button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #c4c4cc;
+  font: inherit;
+  cursor: pointer;
+  transition: var(--shift);
+}
+.seek-pill button:not(:only-child):is(:hover, :active) {
+  background: var(--ink-hover);
+  color: var(--paper);
+}
+body:has(.table-toast, .toast) .seek-pill {
+  bottom: calc(92px + env(safe-area-inset-bottom));
+}
+body:has(.table-dock:not(:empty)) .seek-pill {
+  bottom: calc(92px + env(safe-area-inset-bottom));
+}
+body:has(.voice-dock[data-beside]) .seek-pill {
+  right: auto;
+  left: 16px;
+}
+/* Where a game leaves no room beside it, the reminder gets a strip of its own. */
+@media (max-width: 1199px) {
+  [data-seeking] .play:not([data-setup], [data-sideways]) > .play-main {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  [data-seeking] .page > :is(.column, .play[data-setup]) {
+    margin-bottom: 56px;
+  }
+  body:has(.play:not([data-setup], [data-sideways])) .seek-pill {
+    right: 0;
+    left: 0;
+    width: fit-content;
+    margin: 0 auto;
+  }
+}
+@media (max-width: 600px) {
+  .seek-head h2,
+  .seek-wait h2 {
+    font-size: 22px;
+  }
+  .seek-head {
+    margin-bottom: 20px;
+  }
+  .seek-stack .game-icon:nth-child(3) {
+    display: none;
+  }
+  .seek-orbit {
+    gap: 8px;
+  }
+  .seek-orbit .game-icon:not(:only-child) {
+    width: 44px;
+    height: 44px;
+  }
+  .dialog:has(.seek-picker) {
+    height: calc(100dvh - 40px);
+  }
+  .dialog:has(.seek-picker) .dialog-foot {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .dialog:has(.seek-picker) .dialog-foot > .btn {
+    flex: none;
+    min-width: 88px;
+  }
+  .seek-pill {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  body:has(.nav) .seek-pill {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  body:has(.table-toast) .seek-pill {
+    bottom: calc(156px + env(safe-area-inset-bottom));
+  }
+  body:has(.nav):has(.toast) .seek-pill {
+    bottom: calc(140px + env(safe-area-inset-bottom));
+  }
+}

@@ -22,6 +22,7 @@ function Privacy() {
     plans: paid,
     widgets,
     friends,
+    matchmaking,
     watch,
     firebase,
     emailStays,
@@ -414,7 +415,8 @@ function Privacy() {
           an app, a push token for that device and whether it belongs to a test version of the app.
           We link them to your sign-in there and to when you turned them on. We use them only to
           tell you about invitations{friends && ', friend requests,'} and about what happens at
-          turn-based tables, such as when it's your turn.
+          turn-based tables, such as when it's your turn
+          {matchmaking && ', and when we find players for you'}.
         </p>
         <p>
           A notification can include the game's name, players' names, the result, a link to the
@@ -621,6 +623,7 @@ function Privacy() {
             friends,
             voice,
             voiceTotals,
+            matchmaking,
             analytics,
           }}
         />

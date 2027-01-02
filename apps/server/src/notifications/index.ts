@@ -326,7 +326,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
       }
 
       /** Who may hear `n` now, and on which devices. */
-      async function audience(n: Pick<News, 'to' | 'by'> & { kind: string }) {
+      async function audience(n: { to: string; by?: string | null; kind: string }) {
         const actor = await players.get(n.to);
         if (!actor || !can(actor, 'account.notify')) return null;
         if (n.by && (await app.services.find(BLOCKS)?.apart(n.to, n.by))) return null;
@@ -350,7 +350,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
           url: origin + w.path,
           tag: w.tag,
           badge: await badge(heard.actor),
-          ttl: DAY_S,
+          ttl: w.ttl ?? DAY_S,
         };
         if (closed) return;
         await Promise.all(heard.to.map((r) => deliver(r, alert)));
