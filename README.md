@@ -222,10 +222,10 @@ Build the container image from `deploy/Dockerfile` and run it with Docker Compos
 
 Accounts need an [Amazon Cognito user pool](apps/server/src/auth/README.md). Without one, visitors play as guests: they can play locally, try daily puzzles, and host turn-based games, but hosting live tables, joining leaderboards, and using the editor need an account.
 
-## Support Aprovan
+## Support
 
-Aprovan makes Zolvery, which is free and has no ads. If you enjoy it, you can [support Aprovan on Buy Me a Coffee](https://buymeacoffee.com/aprovan).
+<a href="https://buymeacoffee.com/aprovan"><img src="docs/media/buy-me-a-coffee.svg" alt="Buy me a coffee" width="178" height="50"></a>
 
 ## License
 
-Zolvery is released under the [MIT license](LICENSE). Some games include word lists or other data under their own terms, listed in a `LICENSE.md` in the game's folder. The dictionary that games made on Zolvery share comes from ESDB under [its own license](docs/words-LICENSE.md). Fonts use the [SIL Open Font License](docs/fonts-OFL.txt), and sounds are CC0 recordings [listed by source](apps/web/src/app/sounds/sources.json).
+Zolvery is released under the [MIT license](LICENSE). Some games include word lists or other data under their own terms, listed in a `LICENSE.md` in the game's folder. The dictionary that games made on Zolvery share comes from ESDB under [its own license](docs/words-LICENSE.md). Fonts use the [SIL Open Font License](docs/fonts-OFL.txt), and sounds are CC0 recordings [listed by source](apps/web/src/app/sounds/sources.json). The Buy Me a Coffee logo and button belong to Buy Me a Coffee.

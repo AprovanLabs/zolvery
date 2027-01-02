@@ -5,14 +5,14 @@ import { CALLS, nativeApp } from './native-app';
 import { fits } from './people';
 
 const { host, origin } = new URL(TIP_URL);
-const tips = (page: Page) => page.locator(`a[href*="${host}"]`);
+const tips = (page: Page) => page.locator(`a[href*="${host}"], img[src*="coffee"]`);
 const footer = (page: Page) => page.locator('footer.foot');
 
 /** Waits for the home page's footer, then checks that it asks for no tip. */
 async function none(page: Page) {
   await expect(footer(page).getByRole('link', { name: 'Terms' })).toBeVisible();
   await expect(tips(page)).toHaveCount(0);
-  await expect(footer(page)).not.toContainText(/Aprovan/i);
+  await expect(footer(page)).not.toContainText(/coffee/i);
 }
 
 test('the footer links to the tip page @phone', async ({ page, context }) => {
@@ -22,10 +22,15 @@ test('the footer links to the tip page @phone', async ({ page, context }) => {
     return r.fulfill({ contentType: 'text/html', body: '<h1>Tips</h1>' });
   });
   await page.goto('/');
-  const link = footer(page).getByRole('link', { name: 'Buy Aprovan a coffee' });
+  const link = footer(page).getByRole('link', { name: 'Buy me a coffee', exact: true });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', TIP_URL);
-  await expect(tips(page)).toHaveCount(1);
+  await expect(tips(page)).toHaveCount(2);
+  const logo = link.locator('img');
+  await expect(logo).toBeVisible();
+  await expect
+    .poll(() => logo.evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(0);
   expect(await fits(page)).toBe(true);
   expect(asked).toEqual([]);
 
@@ -48,6 +53,7 @@ test('prerendered HTML has no tip link', async ({ request }) => {
   const home = await (await request.get('/')).text();
   expect(home).toContain('href="/privacy"');
   expect(home).not.toContain(host);
+  expect(home).not.toContain('Buy me a coffee');
 });
 
 test('the Android app asks for no tip @phone', async ({ page, context }) => {
