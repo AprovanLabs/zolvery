@@ -19,6 +19,8 @@ export function usePrivacy(): {
   firebase?: boolean;
   /** Undefined until the server has answered. */
   feedbackSent?: boolean;
+  /** Whether feedback sent from here goes on. Undefined until the server has answered. */
+  feedbackSentHere?: boolean;
   emailStays: boolean;
   voice?: PrivacyContact['voice'];
   voiceTotals?: boolean;
@@ -46,6 +48,7 @@ export function usePrivacy(): {
       watch: !!loaded.data.watch,
       firebase: !!loaded.data.firebase,
       feedbackSent: !!loaded.data.feedbackSent,
+      feedbackSentHere: !!loaded.data.feedbackSent && !loaded.data.feedbackKept,
       emailStays: !!loaded.data.emailStays,
       voice: loaded.data.voice,
       voiceTotals: !!loaded.data.voiceTotals,

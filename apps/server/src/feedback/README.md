@@ -9,7 +9,7 @@ Players send feedback about first-party games, with an optional screenshot, and 
 
 ## Webhook
 
-The server can post each new piece of feedback to one receiver the operator runs. It is off by default. See the [decision](../../../../docs/decisions/2027-01-02-feedback-webhook.md).
+The server can post new feedback to one receiver the operator runs. It is off by default. See the [decision](../../../../docs/decisions/2027-01-02-feedback-webhook.md).
 
 | Variable                  | Meaning                                                                                                          |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -17,6 +17,12 @@ The server can post each new piece of feedback to one receiver the operator runs
 | `FEEDBACK_WEBHOOK_SECRET` | Shared secret that signs each delivery, such as the output of `openssl rand -hex 32`. Required with the address. |
 
 With only one of the two, or an unusable address, the webhook stays off and the server logs a warning. Restart the server after changing them.
+
+### What is sent
+
+Only feedback from the website and the Android app goes to the webhook. Feedback from the iOS app, in any build and on any surface such as iMessage, stays with moderators. See the [decision](../../../../docs/decisions/2027-01-02-ios-feedback-stays.md).
+
+`forwardable()` in `webhook.ts` decides from `clientOf()` in `core/http.ts`. It accepts `web` and `android` and nothing else, so a request that names no client or names `other` is kept back too. So is any request whose user agent mentions Zolvery, as every build of the iOS app does, or Apple's CFNetwork or Darwin. The same answer decides what the form tells the player: `GET /api/privacy` adds `feedbackKept` for a client whose feedback stays, and the form then says only moderators see it.
 
 ### Request
 
@@ -48,7 +54,7 @@ X-Hub-Signature-256: sha256=<hex>
 | `createdAt`     | When it was stored, in ISO 8601 UTC.                                                                       |
 | `screenshotUrl` | A [signed link](#screenshot-links) to the JPEG screenshot, good for one hour. `null` without a screenshot. |
 
-Reported mistakes arrive the same way. The body doesn't mark them or carry the puzzle's day.
+Reported mistakes arrive the same way and follow the same rule. The body doesn't mark them or carry the puzzle's day.
 
 ### Checking the signature
 
@@ -87,7 +93,7 @@ function genuine(rawBody, header, secret) {
 
 - The body holds no player id, name, email, or IP address. The text and the screenshot can still show names or other personal details.
 - Anyone holding a `screenshotUrl` can fetch that image until it expires. Keep it out of logs. Whoever knows `FEEDBACK_WEBHOOK_SECRET` can make links to any stored screenshot, so share it only with the receiver. Changing it ends every link.
-- While the webhook is on, the feedback form and the privacy page tell players that "an automated, secure internal service" receives feedback.
+- While the webhook is on, the privacy page and the form shown to players whose feedback is forwarded say that "an automated, secure internal service" receives feedback. The privacy page says everywhere that feedback from the iOS app stays with moderators.
 - Deleting feedback here doesn't reach copies the receiver kept.
 - Anyone can write feedback. Treat `text` and screenshots as untrusted input.
 - Server logs name only the feedback id and the outcome.

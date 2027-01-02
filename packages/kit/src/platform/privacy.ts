@@ -33,6 +33,8 @@ export interface PrivacyContact {
   analytics?: AnalyticsConsent;
   /** True while new feedback goes to an automated service the operator connected. */
   feedbackSent?: true;
+  /** True with `feedbackSent` when feedback from this client stays with moderators. */
+  feedbackKept?: true;
   /** True while the server sends totals of its work over OTLP. */
   telemetry?: true;
   /** True with `analytics` when browsers that take part also send such totals. */

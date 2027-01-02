@@ -548,7 +548,7 @@ export const BUDGET = {
     /** Pieces of feedback in one answer to moderators. */
     page: 20,
   },
-  /** The webhook that sends each new piece of feedback to the operator's receiver. */
+  /** The webhook that sends new feedback to the operator's receiver. */
   feedbackWebhook: {
     /** Pieces waiting to be sent, and being sent at once. */
     waiting: 100,
