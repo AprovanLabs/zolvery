@@ -1,15 +1,17 @@
 import { type CastVote, can } from 'zolvery/platform';
 import { isDay } from 'zolvery/runtime';
 import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
+import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, gameFor, intParam } from '../core/shared';
+import { offerTotals } from '../core/totals';
 import { JUDGED_SQL } from './judged';
 import { POINTS_SQL, points } from './points';
 import { REACTIONS_SQL } from './reactions';
 import { SCREENED_SQL } from './screened';
 import { BOARDS, createBoards, EPOCHS_SQL } from './service';
-import { HIDDEN_SQL, rankSql } from './standings';
+import { HIDDEN_SQL, rankSql, SHOWN } from './standings';
 import { VOTES_SQL, votes } from './votes';
 
 const dayOf = (v: unknown) => {
@@ -42,6 +44,38 @@ export default defineFeature({
       ?.onMerge((guest, account) => boards.sharing.merge(guest, account));
     players.onHide(async (id, hidden) => boards.hidePlayer(id, hidden));
     app.every(3600_000, () => boards.sweep());
+    offerTotals(app, async ({ from, to }) => {
+      const shown = `e.hidden = 0 AND e.house = 0 AND e.${SHOWN}`;
+      const read = (sql: string) =>
+        app.store.all<{ game: string; n: number; players: number }>(
+          `${sql} GROUP BY e.game ORDER BY e.game LIMIT ${BUDGET.insights.totals}`,
+          from,
+          to,
+        );
+      const kinds: [string, string][] = [
+        [
+          'entries',
+          `SELECT e.game, count(*) AS n, count(DISTINCT e.player) AS players FROM board_entries e
+           WHERE ${shown} AND e.at >= ? AND e.at < ?`,
+        ],
+        [
+          'judgments',
+          `SELECT e.game, count(*) AS n, count(DISTINCT v.voter) AS players FROM board_votes v
+           JOIN board_entries e ON e.id = v.entry WHERE ${shown} AND v.at >= ? AND v.at < ?`,
+        ],
+        ...(['like', 'answer'] as const).map((k): [string, string] => [
+          k === 'like' ? 'entry_likes' : 'entry_answers',
+          `SELECT e.game, count(*) AS n, count(DISTINCT r.who) AS players FROM board_reactions r
+           JOIN board_entries e ON e.id = r.entry
+           WHERE ${shown} AND r.kind = '${k}' AND r.at >= ? AND r.at < ?`,
+        ]),
+      ];
+      const out = [];
+      for (const [what, sql] of kinds)
+        for (const r of await read(sql))
+          out.push({ what, game: r.game, players: r.players, figures: { count: r.n } });
+      return out;
+    });
     const limit = limiter(60, 60_000);
 
     const find = async ({ actor, params }: Ctx) => {

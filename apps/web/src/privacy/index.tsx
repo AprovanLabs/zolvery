@@ -37,6 +37,9 @@ function Privacy() {
     analytics,
     telemetry,
     webTelemetry,
+    insights,
+    insightsPlatforms,
+    insightsPlans,
     screening,
   } = usePrivacy();
   const { actor } = useSession();
@@ -116,8 +119,9 @@ function Privacy() {
           You can play without an account. Apart from daily games and home screen widgets, games you
           play on your own run on your device, and we don't keep your moves or scores, except for
           any feedback you choose to send
-          {analytics && ' and, while website analytics is on, which games you start and finish'}. To
-          limit abuse, our server holds your IP address in memory, usually for up to a day, and
+          {analytics &&
+            ' and, while website analytics is on, which games you play and how they went'}
+          . To limit abuse, our server holds your IP address in memory, usually for up to a day, and
           doesn't store it or use it to work out where you are. Our hosting provider may keep
           ordinary server logs, such as IP addresses.
           {analytics && ' Website analytics, described below, handles IP addresses separately.'}
@@ -703,6 +707,9 @@ function Privacy() {
             analytics,
             telemetry,
             webTelemetry,
+            insights,
+            insightsPlatforms,
+            insightsPlans,
           }}
         />
 

@@ -28,6 +28,7 @@ export * from './flags';
 export * from './friends';
 export * from './generate';
 export * from './guests';
+export * from './insights';
 export * from './judging';
 export * from './matches';
 export * from './matchmaking';

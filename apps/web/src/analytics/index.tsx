@@ -1,6 +1,6 @@
 // Website analytics through PostHog. See apps/server/src/analytics/README.md.
 import { useEffect } from 'react';
-import { hasAccount, isPublic } from 'zolvery/platform';
+import { isPublic } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { followPlay, noise } from '../app/progress';
@@ -19,10 +19,9 @@ function Overlay() {
   const { analytics, actor, offline } = useSession();
   const path = usePath();
   const now = useStanding();
-  const signedIn = hasAccount(actor);
   useEffect(() => {
-    if (analytics && !offline) begin(analytics, actor.id, signedIn);
-  }, [analytics, offline, actor.id, signedIn]);
+    if (analytics && !offline) begin(analytics, actor);
+  }, [analytics, offline, actor]);
   if (!now?.prompt) return null;
   const ask = now.prompt === 'ask';
   if (ask ? !ASKS.test(path) : QUIET.test(path)) return null;
@@ -83,10 +82,26 @@ function Privacy({ analytics, webTelemetry }: Slots['privacy.section']) {
           in the link that says which post or ad brought you here, such as utm_source.
         </li>
         <li>
-          Which public games you start and finish, how you played, such as on your own or the daily
-          game, and whether a game failed. When we ask whether you liked a game, whether you
-          answered or skipped, and whether you liked or disliked a game you rated. Your moves and
-          scores aren't included.
+          When a visit begins and ends, how many visits this browser has made, how many days passed
+          since the last one, and how many pages and games you opened.
+        </li>
+        <li>
+          Which public games you start, finish, or leave early, how you played, such as on your own
+          or the daily game, and whether a game failed. This includes the kind of game, such as its
+          category and whether it has a leaderboard, who you played against in general terms, such
+          as computer players or other people, whether an online game was live or turn-based, how
+          long you played, how many moves you made, how quickly the game responded, and whether you
+          won, lost, or drew. Your moves, scores, and the names of other players aren't included.
+        </li>
+        <li>
+          When we ask whether you liked a game, whether you answered or skipped, and whether you
+          liked or disliked a game you rated.
+        </li>
+        <li>
+          Some things you do, such as opening or joining a table, looking for players, sending a
+          friend request, sharing or copying a link, starting to make a game, or opening checkout.
+          We also note which categories and filters you browse and whether you searched, but never
+          what you typed, and when a request to our server failed.
         </li>
         <li>
           Where you click on public pages, such as the home page and game pages, including whether
@@ -106,8 +121,9 @@ function Privacy({ analytics, webTelemetry }: Slots['privacy.section']) {
           </li>
         )}
         <li>
-          Your browser, operating system, type of device, screen size, language, and time zone, and
-          whether you're signed in.
+          Your browser, operating system, type of device, screen size, language, time zone, and
+          rough connection speed, whether Zolvery is installed as an app from your browser, whether
+          you're signed in or playing as a guest, and which plan you have, such as Free or Pro.
         </li>
       </ul>
       <p>
@@ -120,17 +136,19 @@ function Privacy({ analytics, webTelemetry }: Slots['privacy.section']) {
         your account, sign-in, profiles, tables, invitations, or the pages where you make games.
       </p>
       <p>
-        Your browser keeps a random code for this, so visits from the same browser go together. We
-        don't give PostHog your name, email, or account identifier, and PostHog builds no profile of
-        you. Signing out replaces the code. PostHog receives your IP address when your browser
-        connects to it and may store it with what it receives. We ask PostHog not to work out your
-        location from it. We use all of this only to understand and improve Zolvery.
+        Your browser keeps a random code for this, so visits from the same browser go together,
+        along with when it first and last visited and how often. We don't give PostHog your name,
+        email, or account identifier, and PostHog builds no profile of you. Signing out replaces the
+        code. PostHog receives your IP address when your browser connects to it and may store it
+        with what it receives. We ask PostHog not to work out your location from it. We use all of
+        this only to understand and improve Zolvery.
       </p>
       <p>
         PostHog keeps recordings for up to 30 days and the rest for up to a year. Because none of it
         is tied to your account, deleting your account doesn't remove it sooner. You can turn this
         off at any time with the switch on this page or on your account page. That stops your
-        browser from sending more and deletes the code it kept. Your browser remembers your choice.
+        browser from sending more and deletes what it kept for this. Your browser remembers your
+        choice.
       </p>
     </>
   );
@@ -139,9 +157,10 @@ function Privacy({ analytics, webTelemetry }: Slots['privacy.section']) {
 export default defineFeature({
   ...(offered
     ? {
-        watch(game, mode, actor) {
+        watch(game, mode, actor, seated) {
+          const table = seated?.table;
           learn(`/games/${game.slug}`, game);
-          if (!actor || !isPublic(game)) return null;
+          if (!(actor || table) || !isPublic(game)) return null;
           const about = { game: game.slug, mode };
           let failed = false;
           let since: number | undefined;
@@ -150,21 +169,14 @@ export default defineFeature({
               since = performance.now();
             },
             open(host) {
-              tell((c) => c.play({ mode, open: true, since }));
-              const off = followPlay(host, (kind) =>
-                tell((c) => {
-                  c.track(
-                    { start: 'game started', resume: 'game resumed', finish: 'game finished' }[
-                      kind
-                    ],
-                    about,
-                  );
-                  c.play({ mode, event: kind });
-                }),
-              );
+              tell((c) => c.play({ kind: 'open', game, mode, host, since, table }));
+              const off = followPlay(host, (kind) => {
+                const seen = host.get();
+                tell((c) => c.play({ kind, host, seen }));
+              });
               return () => {
                 off?.();
-                tell((c) => c.play({ mode, closed: true }));
+                tell((c) => c.play({ kind: 'closed', host }));
               };
             },
             fail(source, error) {

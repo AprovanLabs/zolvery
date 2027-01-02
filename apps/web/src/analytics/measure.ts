@@ -1,6 +1,6 @@
 // Measurements of how the website feels, summed in the browser and sent over OTLP.
 // Loaded with the analytics client, so only for visitors who take part.
-import type { WebAnalytics, WebTelemetry } from 'zolvery/platform';
+import { PLAY_MODES, type WebAnalytics, type WebTelemetry } from 'zolvery/platform';
 import {
   counter,
   createTelemetry,
@@ -14,7 +14,7 @@ import { type Known, PAGES, pageOf, UNSEEN } from './scrub';
 
 export const EVERY_MS = 60_000;
 /** Longer waits than this are a tab left in the background. */
-const LONGEST = 60_000;
+export const LONGEST = 60_000;
 const WAITS = [100, 250, 500, 750, 1000, 1500, 2000, 3000, 5000, 8000, 15000];
 
 /** Parts of the API told apart. The rest are `other`. */
@@ -39,9 +39,8 @@ export const AREAS = [
   'billing',
 ] as const;
 /** Left out, as on the server: widget games and the counts browsers already report. */
-const UNMEASURED = /^\/(widget|stats|games\/[^/]+\/activity)/;
+export const UNMEASURED = /^\/(widget|stats|games\/[^/]+\/activity)/;
 
-export const MODES = ['local', 'daily', 'ranked', 'archive', 'challenge', 'online'] as const;
 const ROUTES = Object.keys(PAGES);
 const OUTCOMES = ['ok', 'refused', 'failed', 'unreachable'] as const;
 export const SOURCES = ['script', 'page', 'rules', 'view'] as const;
@@ -51,16 +50,16 @@ export const W = {
   visits: counter('zolvery.web.visits'),
   pages: counter('zolvery.web.pages', { route: ROUTES }),
   actions: counter('zolvery.web.actions', { area: AREAS }),
-  plays: counter('zolvery.web.plays', { mode: MODES, event: ['start', 'resume', 'finish'] }),
+  plays: counter('zolvery.web.plays', { mode: PLAY_MODES, event: ['start', 'resume', 'finish'] }),
   load: duration('zolvery.web.load.duration', { route: ROUTES }, WAITS),
   request: duration('zolvery.web.request.duration', { area: AREAS }),
-  open: duration('zolvery.web.game.open', { mode: MODES }, WAITS),
-  move: duration('zolvery.web.move.duration', { mode: MODES }),
+  open: duration('zolvery.web.game.open', { mode: PLAY_MODES }, WAITS),
+  move: duration('zolvery.web.move.duration', { mode: PLAY_MODES }),
   failed: counter('zolvery.web.request.failures', { area: AREAS, outcome: OUTCOMES }),
   errors: counter('zolvery.web.errors', { source: SOURCES }),
 };
 
-const outcomeOf = (status: number) =>
+export const outcomeOf = (status: number) =>
   status === 0 ? 'unreachable' : status >= 500 ? 'failed' : status >= 400 ? 'refused' : 'ok';
 
 /** What happens in the match on screen. */
@@ -117,7 +116,7 @@ export function measure(
   let playing: { mode: string; since?: number } | null = null;
   const seen = () => t.on && !UNSEEN.test(here());
   const wait = (ms: number) => ms >= 0 && ms <= LONGEST;
-  const mode = (m: string) => m as (typeof MODES)[number];
+  const mode = (m: string) => m as (typeof PLAY_MODES)[number];
 
   const pace: Pace = {
     request(path, method, status, ms) {
@@ -141,11 +140,13 @@ export function measure(
   };
 
   let timer: ReturnType<typeof setInterval> | undefined;
+  let unpace = () => {};
   const hidden = () => {
     if (document.visibilityState === 'hidden') void t.flush();
   };
   const listen = (on: boolean) => {
-    onPace(on ? pace : null);
+    unpace();
+    if (on) unpace = onPace(pace);
     clearInterval(timer);
     if (typeof document === 'undefined') return;
     if (on) {

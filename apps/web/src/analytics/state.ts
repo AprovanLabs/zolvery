@@ -1,17 +1,19 @@
 // Starts and stops analytics as the visitor chooses.
 import { useSyncExternalStore } from 'react';
-import { type GameSummary, isPublic, type WebAnalytics } from 'zolvery/platform';
+import { type Actor, type GameSummary, GUEST, isPublic, type WebAnalytics } from 'zolvery/platform';
 import { onRead } from '../app/api';
 import { onCrash } from '../app/crash';
 import type { Client } from './client';
 import { type Choice, choose, erase, type Standing, standing, visitor } from './consent';
+import type { EventName, EventProps } from './events';
 
-/** Whether each game seen is in the public catalog. */
-const games = new Map<string, boolean>();
+/** Each game seen, or false for one outside the public catalog. */
+const games = new Map<string, GameSummary | false>();
 export function learn(path: string, data: unknown) {
+  if (/^\/tables\/[^/?]+$/.test(path)) return tell((c) => c.table(data));
   if (!/^\/games(\/[^/?]+)?$/.test(path) || !data) return;
   for (const g of (Array.isArray(data) ? data : [data]) as GameSummary[])
-    if (typeof g?.slug === 'string') games.set(g.slug, isPublic(g));
+    if (typeof g?.slug === 'string') games.set(g.slug, isPublic(g) ? g : false);
 }
 
 let config: WebAnalytics | undefined;
@@ -20,7 +22,7 @@ let client: Client | undefined;
 let loading = false;
 /** True when this visitor had agreed before the page loaded. */
 let returning = false;
-let who: { id: string | null; signedIn: boolean } = { id: null, signedIn: false };
+let who: Actor = GUEST;
 let waiting: ((c: Client) => void)[] = [];
 const listeners = new Set<() => void>();
 
@@ -32,7 +34,7 @@ export function tell(fn: (c: Client) => void) {
 }
 
 /** Counts something a visitor did with a public game, if they take part. */
-export function track(event: string, game: GameSummary, props: Record<string, string> = {}) {
+export function track<E extends EventName>(event: E, game: GameSummary, props: EventProps<E> = {}) {
   if (isPublic(game)) tell((c) => c.track(event, { ...props, game: game.slug }));
 }
 
@@ -52,7 +54,7 @@ function apply() {
     if (client) client.stop();
     erase();
   } else if (client) {
-    client.visitor(who.signedIn, false);
+    client.visitor(who, false);
     client.resume();
   } else if (!loading) {
     loading = true;
@@ -62,7 +64,7 @@ function apply() {
           loading = false;
           if (!now?.on) return;
           client = m.start(c, games, learn, returning);
-          client.visitor(who.signedIn, false);
+          client.visitor(who, false);
           for (const fn of waiting) fn(client);
           waiting = [];
         })
@@ -86,10 +88,10 @@ export function listen() {
   });
 }
 
-export function begin(c: WebAnalytics, id: string | null, signedIn: boolean) {
-  const left = !!who.id && who.id !== id;
-  who = { id, signedIn };
-  if (config) client?.visitor(signedIn, left);
+export function begin(c: WebAnalytics, actor: Actor) {
+  const left = !!who.id && who.id !== actor.id;
+  who = actor;
+  if (config) client?.visitor(actor, left);
   else {
     config = c;
     returning = standing(c.consent, visitor()).on;

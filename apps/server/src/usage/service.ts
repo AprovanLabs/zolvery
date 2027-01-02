@@ -6,6 +6,7 @@ import type {
   Rating,
 } from 'zolvery/platform';
 import { serviceKey } from '../core/app';
+import type { Played } from './score';
 
 /** A rating saved for a public game, without who gave it. */
 export interface RatingEvent extends Rating {
@@ -35,6 +36,11 @@ export interface Usage {
    * first. Only pairs at least `least` accounts share are included.
    */
   together(least: number, each: number): Promise<Map<string, string[]>>;
+  /**
+   * Days of play of public games from `from` through `to`, newest first, by accounts in
+   * good standing. Holds player ids, so only totals of it may leave the server.
+   */
+  played(from: string, to: string): Promise<Played[]>;
   /** How every public game and category is doing, as of the last `recompute`. Names no player. */
   popularity(): Promise<PopularityReport>;
   /** One public game from `popularity`, or null. */

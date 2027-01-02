@@ -106,6 +106,27 @@ export interface Stored {
   stamp: number;
 }
 
+export interface OutlineRow {
+  id: string;
+  game: string;
+  mode: string;
+  status: MatchStatus;
+  ranked: number;
+  solo: number;
+  daily: number;
+  casual: number;
+  direct: number;
+  guest: number | null;
+  matched: number | null;
+  series: string | null;
+  seq: number;
+  result: string | null;
+  started: number;
+  touched: number;
+  ended: number | null;
+  expires: number;
+}
+
 export type NewRow = Omit<
   Stored,
   | 'of'
@@ -1010,6 +1031,34 @@ export function matchDb(store: Store) {
          FROM matches m WHERE game = ? AND day >= ? AND guest IS NULL AND NOT ${ARCHIVED} GROUP BY day ORDER BY day`,
         game,
         day,
+      ),
+
+    /** How matches of these games started in `[from, to)` went, without state. */
+    outlines: (games: readonly string[], from: number, to: number, limit: number) =>
+      store.all<OutlineRow>(
+        `SELECT id, game, mode, status, ranked, solo, daily, casual, direct, guest, matched,
+           series, seq, result, started, touched, ended, expires
+         FROM matches WHERE game IN (?) AND started >= ? AND started < ?
+         ORDER BY started DESC, id LIMIT ?`,
+        [...games],
+        from,
+        to,
+        limit,
+      ),
+    /** Who sat in these matches. */
+    outlineSeats: (ids: readonly string[]) =>
+      store.all<Omit<SeatRow, 'name'> & { match: string; seat: number }>(
+        'SELECT match, seat, player, bot FROM match_seats WHERE match IN (?) ORDER BY match, seat',
+        [...ids],
+      ),
+    /** When people made the first `each` moves of these matches. */
+    moveTimes: (ids: readonly string[], each: number) =>
+      store.all<{ match: string; seat: number; at: number }>(
+        `SELECT l.match, l.seat, l.at FROM match_moves l
+         JOIN match_seats s ON s.match = l.match AND s.seat = l.seat
+         WHERE l.match IN (?) AND l.seq < ? AND s.bot IS NULL ORDER BY l.match, l.seq`,
+        [...ids],
+        each,
       ),
 
     // Retention.

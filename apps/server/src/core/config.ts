@@ -227,6 +227,35 @@ export const BUDGET = {
     /** What one interval may hold. See `Limits` in `zolvery/telemetry`. */
     limits: { series: 100, total: 400, spans: 30, failures: 10, perTrace: 10, logs: 10 },
   },
+  insights: {
+    /** How often counts are sent and a new day's report is looked for. */
+    everyMs: 3600_000,
+    /** Smallest number of players or ratings a figure about one game or plan is given for. */
+    least: 5,
+    /** Most games, and most groups of matches, in one day's report. */
+    games: 300,
+    /** Most groups of players, and most totals of single games, in one day's report. */
+    splits: 150,
+    /** Most matches read for one day's report. They are held in memory while it is made. */
+    matches: 8000,
+    /** Most players whose plan is read for one day's report. */
+    plans: 2000,
+    /** Most matches read from the six days before a report's day. */
+    week: 8000,
+    /** Most matches whose move times are read for one day's report, and moves read of each. */
+    timed: 1000,
+    timedMoves: 100,
+    /** Most accounts that joined lately read for one day's report. */
+    joined: 5000,
+    /** Most totals one feature offers for one day's report. */
+    totals: 1000,
+    /** Most groups of counts held between sends. */
+    groups: 200,
+    /** Tables opened from chat remembered. */
+    chats: 2000,
+    /** Events in one request. */
+    batch: 100,
+  },
   flags: {
     /** How often rules are read from where flags are managed. */
     pollMs: 60_000,

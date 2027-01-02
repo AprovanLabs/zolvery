@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { collector } from 'zolvery/telemetry/testing';
 import { api } from '../app/api';
-import { onPace, pacing, timedMoves } from '../app/progress';
+import { pacing, timedMoves } from '../app/progress';
 import { measure, W } from './measure';
 
 const config = {
@@ -13,13 +13,15 @@ const config = {
 };
 const known = { origin: 'https://z.test', game: () => true, topic: () => true };
 
+const made: { stop(): void }[] = [];
 function make(path = { now: '/' }, take = () => true) {
   const to = collector();
   const m = measure(config, known, 'b1', { to, take, random: () => 0.1, path: () => path.now })!;
+  made.push(m);
   return { m, to, path };
 }
 afterEach(() => {
-  onPace(null);
+  for (const m of made.splice(0)) m.stop();
   vi.unstubAllGlobals();
 });
 

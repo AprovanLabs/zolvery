@@ -324,6 +324,11 @@ export interface Slots {
     telemetry?: boolean;
     /** True when browsers taking part in website analytics send such totals too. */
     webTelemetry?: boolean;
+    /** True while the server sends PostHog totals of how games are played. */
+    insights?: boolean;
+    /** True when those totals tell platforms apart, or paid plans. */
+    insightsPlatforms?: boolean;
+    insightsPlans?: boolean;
   };
   /** Controls at the top of the Profile section on the account page. */
   'account.profile': Record<string, never>;
@@ -478,9 +483,15 @@ export interface Feature {
   unlisted?: (player: string) => Promise<GameSummary[]>;
   /**
    * Called for each match a game page opens. `mode` is `local` for play on this device.
-   * `actor` is given for matches on the game page itself, and `seated` at tables.
+   * `actor` is given for matches on the game page itself. `seated` is given for those at an
+   * online table: who sits there and how the table stood when the match opened.
    */
-  watch?: (game: GameDetail, mode: string, actor?: Actor, seated?: Actor) => MatchWatch | null;
+  watch?: (
+    game: GameDetail,
+    mode: string,
+    actor?: Actor,
+    seated?: { actor: Actor; table: Table },
+  ) => MatchWatch | null;
   /**
    * Asked before a game page opens a match on this device while online. Null lets it
    * open at once. A promise that rejects with `Unavailable` keeps it closed.

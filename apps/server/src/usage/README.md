@@ -8,7 +8,7 @@ One row per account, game, and platform day, kept 90 days. A row comes from a fi
 
 ## Order
 
-`score.ts` holds the arithmetic and its constants. `prior.ts` is the hand-set order blended in while traffic is small; games it omits start in the middle. The order is recomputed hourly and when a new game is listed. Scores leave the server only for moderators. The share of a game's players who keep it as a favorite, read through `FAVORITES.all`, adjusts its score modestly.
+`score.ts` holds the arithmetic and its constants. `prior.ts` is the hand-set order blended in while traffic is small; games it omits start in the middle. The order is recomputed hourly and when a new game is listed. Scores leave the server only for moderators. [Insights](../insights/README.md#popularity) sends some of the figures on as totals. The share of a game's players who keep it as a favorite, read through `FAVORITES.all`, adjusts its score modestly.
 
 A sudden rise holds a game's score until a moderator releases it. Moderators can exclude accounts from ranking and ratings.
 

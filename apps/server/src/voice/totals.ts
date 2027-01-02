@@ -1,8 +1,7 @@
 // Totals of voice use sent to PostHog. They count commands across every player
 // and carry nothing that names one.
 import { MICROS } from '../assist/provider';
-import { BUDGET } from '../core/config';
-import { posthogHost, posthogToken } from '../flags/posthog';
+import { posthogEvents, posthogHost, posthogToken } from '../flags/posthog';
 
 export const TOTALS_EVENT = 'zolvery voice usage';
 
@@ -66,22 +65,8 @@ export function posthogTotals({
   host?: string;
   fetcher?: typeof fetch;
 }): Reporter {
-  return async (r) => {
-    const res = await fetcher(`${host}/i/v0/e/`, {
-      method: 'POST',
-      redirect: 'error',
-      signal: AbortSignal.timeout(BUDGET.flags.callMs),
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        api_key: token,
-        event: TOTALS_EVENT,
-        distinct_id: 'zolvery-server',
-        properties: { ...propertiesOf(r), $process_person_profile: false, $geoip_disable: true },
-      }),
-    });
-    await res.body?.cancel();
-    if (!res.ok) throw new Error(`PostHog answered ${res.status}`);
-  };
+  const send = posthogEvents({ token, host, fetcher });
+  return (r) => send([{ event: TOTALS_EVENT, properties: propertiesOf(r) }]);
 }
 
 /** Reads `POSTHOG_PROJECT_TOKEN`. Development never contacts PostHog. */

@@ -218,6 +218,51 @@ export type Delegate = (
   seq: number,
 ) => Promise<Moved | null>;
 
+/** How one match went, without its moves or state. Holds player ids, so only totals may leave. */
+export interface MatchOutline
+  extends Pick<
+    MatchRecord,
+    | 'id'
+    | 'game'
+    | 'mode'
+    | 'status'
+    | 'ranked'
+    | 'guest'
+    | 'solo'
+    | 'daily'
+    | 'casual'
+    | 'archived'
+    | 'device'
+    | 'result'
+    | 'startedAt'
+    | 'touchedAt'
+    | 'endedAt'
+  > {
+  matched: boolean;
+  /** The series of the entry played, if any. */
+  series: string | null;
+  moves: number;
+  seats: number;
+  bots: number;
+  /** Seats nobody took. */
+  vacant: number;
+  strength: MatchSeat['bot'];
+  /** The first seat a person holds. */
+  person: Seat | null;
+  players: string[];
+}
+
+/** When people moved in one match. */
+export interface MoveTimes {
+  /** Milliseconds from the start to the first move. */
+  first: number;
+  /** Milliseconds between later moves, summed, and how many gaps that covers. */
+  waited: number;
+  gaps: number;
+  /** People who moved. */
+  movers: number;
+}
+
 export interface GameStats {
   started: number;
   finished: number;
@@ -401,6 +446,15 @@ export interface Matches {
   ): Promise<{ game: string; started: number; finished: number }[]>;
   /** The same counts for each day from `day` on. */
   daily(game: string, day: string): Promise<{ day: string; started: number; finished: number }[]>;
+  /** At most `limit` matches of these games started in `[from, to)`, newest first, of every kind. */
+  outlines(
+    games: readonly string[],
+    from: number,
+    to: number,
+    limit: number,
+  ): Promise<MatchOutline[]>;
+  /** When people moved in the first `each` moves of these matches. */
+  moveTimes(of: readonly MatchOutline[], each: number): Promise<Map<string, MoveTimes>>;
   content: Content;
   /** What each series entry, today's daily match included, is made of. */
   series: Entries;
@@ -1851,6 +1905,87 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     counts: db.perGame,
 
     daily: db.perDay,
+
+    async outlines(games, from, to, limit) {
+      const out: MatchOutline[] = [];
+      const t = now();
+      let newest: Awaited<ReturnType<typeof db.outlines>> = [];
+      for (let i = 0; i < games.length; i += 100) {
+        newest = newest.concat(await db.outlines(games.slice(i, i + 100), from, to, limit));
+        newest.sort((a, b) => b.started - a.started);
+        if (newest.length > limit) newest.length = limit;
+      }
+      for (let i = 0; i < newest.length; i += 1000) {
+        const rows = newest.slice(i, i + 1000);
+        const seats = await db.outlineSeats(rows.map((r) => r.id));
+        const held = new Map<string, typeof seats>();
+        for (const s of seats) {
+          const list = held.get(s.match);
+          if (list) list.push(s);
+          else held.set(s.match, [s]);
+        }
+        for (const r of rows) {
+          const casual = !!r.casual;
+          const at = held.get(r.id) ?? [];
+          const bots = at.filter((s) => s.bot);
+          out.push({
+            id: r.id,
+            game: r.game,
+            mode: r.mode === 'replay' ? 'replay' : 'live',
+            status: r.status === 'open' && r.expires <= t ? 'closed' : r.status,
+            ranked: !!r.ranked,
+            guest: !!r.guest,
+            solo: !!r.solo,
+            daily: !!r.daily,
+            casual,
+            archived: casual && !!r.daily,
+            device: casual && r.direct === DEVICE,
+            matched: !!r.matched,
+            series: r.series,
+            result: parse(r.result),
+            startedAt: r.started,
+            touchedAt: r.touched,
+            endedAt: r.ended,
+            moves: r.seq,
+            seats: at.length,
+            bots: bots.length,
+            vacant: casual && !r.solo ? at.filter((s) => !s.player && !s.bot).length : 0,
+            strength: bots[0]?.bot ?? null,
+            person: at.find((s) => !s.bot)?.seat ?? null,
+            players: at.flatMap((s) => s.player ?? []),
+          });
+        }
+      }
+      return out;
+    },
+
+    async moveTimes(of, each) {
+      const out = new Map<string, MoveTimes>();
+      const timed = of.filter((m) => m.mode === 'live' && !m.device && m.moves > 0);
+      for (let i = 0; i < timed.length; i += 100) {
+        const part = new Map(timed.slice(i, i + 100).map((m) => [m.id, m.startedAt]));
+        const last = new Map<string, { at: number; who: Set<number> }>();
+        for (const { match, seat, at } of await db.moveTimes([...part.keys()], each)) {
+          const was = last.get(match);
+          if (!was) {
+            last.set(match, { at, who: new Set([seat]) });
+            out.set(match, {
+              first: Math.max(0, at - part.get(match)!),
+              waited: 0,
+              gaps: 0,
+              movers: 1,
+            });
+            continue;
+          }
+          const m = out.get(match)!;
+          m.waited += Math.max(0, at - was.at);
+          m.gaps++;
+          m.movers = was.who.add(seat).size;
+          was.at = at;
+        }
+      }
+      return out;
+    },
 
     content,
     series,

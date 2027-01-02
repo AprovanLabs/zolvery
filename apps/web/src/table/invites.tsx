@@ -21,6 +21,7 @@ import { ago } from '../app/format';
 import { host } from '../app/host';
 import { recall, remember } from '../app/memory';
 import { leaves } from '../app/motion';
+import { toldShared } from '../app/progress';
 import { Slot } from '../app/registry';
 import { navigate, usePath, useSearch } from '../app/router';
 import { PLATFORM } from '../app/shell';
@@ -338,10 +339,18 @@ function InMessages({
   game: GameDetail;
   onSent: () => void;
 }) {
-  const to = host.sheet() ? null : host.message?.(invitation(table, game, location.origin));
+  const link = invitation(table, game, location.origin);
+  const to = host.sheet() ? null : host.message?.(link);
   if (!to) return null;
   return (
-    <a className="btn btn-secondary" href={to} onClick={onSent}>
+    <a
+      className="btn btn-secondary"
+      href={to}
+      onClick={() => {
+        toldShared(link, 'messages');
+        onSent();
+      }}
+    >
       <Icon name="chat" />
       Messages
     </a>

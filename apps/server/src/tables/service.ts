@@ -73,6 +73,7 @@ import {
   type Happening,
   type RecentTable,
   type TableEvent,
+  type TableSetup,
   type Tables,
   upNow,
 } from './events';
@@ -867,12 +868,12 @@ export async function createTables(app: App, now = () => Date.now()) {
     };
   }
 
-  const heard = listeners<[TableEvent]>();
+  const heard = listeners<[TableEvent, TableSetup]>();
   let telling = true;
   let told: Promise<unknown> = Promise.resolve();
   /** The player acting at each table now. */
   const acting = new Map<string, string>();
-  async function happened(id: string, what: Happening) {
+  async function happened(id: string, what: Happening, before: number | null = null) {
     if (!telling || !heard.size) return;
     // Read now, so the event shows the table as it stood, and tell in the order asked.
     const read = get(id);
@@ -882,7 +883,11 @@ export async function createTables(app: App, now = () => Date.now()) {
         const t = await read;
         const game = t && (await app.catalog.get(t.game));
         if (!t || !game || !telling) return;
-        await heard.tell({ ...what, table: await brief(t, game) } as TableEvent);
+        await heard.tell({ ...what, table: await brief(t, game) } as TableEvent, {
+          ranked: !t.casual,
+          startedAt: t.record?.startedAt ?? null,
+          before,
+        });
       } catch (e) {
         console.error(e);
       }
@@ -896,11 +901,15 @@ export async function createTables(app: App, now = () => Date.now()) {
     if (!id) return;
     if (after.result) {
       const seat = after.result.forfeit ?? (await matches.mover(after.id));
-      return happened(id, { kind: 'over', by: seat === null ? null : after.seats[seat].player });
+      return happened(
+        id,
+        { kind: 'over', by: seat === null ? null : after.seats[seat].player },
+        before.touchedAt,
+      );
     }
     const was = upNow(before);
     const players = upNow(after).filter((p) => !was.includes(p));
-    if (players.length) await happened(id, { kind: 'turn', players });
+    if (players.length) await happened(id, { kind: 'turn', players }, before.touchedAt);
   });
 
   /** Throws when a guest has played enough for now. True for a guest. */

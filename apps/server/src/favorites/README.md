@@ -22,7 +22,7 @@ Types are in `packages/kit/src/platform/favorites.ts`. Every answer is `Favorite
 - `POST /api/favorites` with `AdoptFavorites`
 - `POST /api/favorites/:slug` with `SetFavorite`
 
-Other features read an actor's favorites through `FAVORITES` in `service.ts`. `FAVORITES.all` serves [usage](../usage/README.md), which counts them toward popularity and shows moderators totals only.
+Other features read an actor's favorites through `FAVORITES` in `service.ts`. `FAVORITES.all` serves [usage](../usage/README.md), which counts them toward popularity and shows moderators totals only. [Insights](../insights/README.md#popularity) may send those totals on.
 
 ## Web
 

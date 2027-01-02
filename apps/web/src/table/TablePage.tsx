@@ -1103,7 +1103,7 @@ function Room({
     wire?.direct ?? (() => 'server'),
   );
   const seen = useMemo(
-    () => (host ? watchers.flatMap((w) => w(game, ONLINE, undefined, actor) ?? []) : []),
+    () => (host ? watchers.flatMap((w) => w(game, ONLINE, undefined, { actor, table }) ?? []) : []),
     [host, game],
   );
   useEffect(() => {

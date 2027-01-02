@@ -26,6 +26,7 @@ import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body, gameFor, listeners, namer, serializer } from '../core/shared';
 import { inBatches, insertRows, type Param } from '../core/store';
+import { offerTotals } from '../core/totals';
 import { FAVORITES } from '../favorites/service';
 import { MATCHES, type MatchRecord } from '../matches/service';
 import { memo, parts } from '../publish/memo';
@@ -348,6 +349,22 @@ export const usageFeature = ({
         return out;
       };
 
+      /** Days of public play from `from` through `to`, newest first. */
+      const daysOfPlay = (from: string, to: string) =>
+        pages<Played>((after, limit) =>
+          store.all<Played>(
+            `SELECT game, player, day, served FROM usage_days
+             WHERE testing = 0 AND day >= ? AND day <= ?
+             AND player NOT IN (SELECT player FROM usage_excluded)
+             ${after ? 'AND (day, game, player) < (?, ?, ?)' : ''}
+             ORDER BY day DESC, game DESC, player DESC LIMIT ?`,
+            from,
+            to,
+            ...(after ? [after.day, after.game, after.player] : []),
+            limit,
+          ),
+        );
+
       async function recount() {
         const games = (await base.list()).filter(isPublic);
         const slugs = games.map((g) => g.slug);
@@ -375,17 +392,7 @@ export const usageFeature = ({
           ownerId: g.ownerId,
           since: listedAt.get(g.slug) ?? known.get(g.slug)?.since ?? Date.now(),
         }));
-        const rows = await pages<Played>((after, limit) =>
-          store.all<Played>(
-            `SELECT game, player, day, served FROM usage_days
-             WHERE testing = 0 AND day > ? AND player NOT IN (SELECT player FROM usage_excluded)
-             ${after ? 'AND (day, game, player) < (?, ?, ?)' : ''}
-             ORDER BY day DESC, game DESC, player DESC LIMIT ?`,
-            addDays(today, -SCORE.window),
-            ...(after ? [after.day, after.game, after.player] : []),
-            limit,
-          ),
-        );
+        const rows = await daysOfPlay(addDays(today, 1 - SCORE.window), today);
         const likes = new Map<string, RatingTotals>();
         for (const r of await store.all<{
           game: string;
@@ -647,6 +654,41 @@ export const usageFeature = ({
         },
       };
 
+      offerTotals(app, async ({ from, to }) => {
+        const given = await store.all<{ game: string; up: number; n: number }>(
+          `SELECT game, up, count(*) AS n ${COUNTED} AND testing = 0 AND at >= ? AND at < ?
+           GROUP BY game, up LIMIT ?`,
+          from,
+          to,
+          BUDGET.insights.totals,
+        );
+        const asked = await store.all<{ game: string; n: number; off: number }>(
+          `SELECT game, count(*) AS n, count(dismissed) AS off FROM usage_asked
+           WHERE testing = 0 AND at >= ? AND at < ?
+           AND player NOT IN (SELECT player FROM usage_excluded) GROUP BY game LIMIT ?`,
+          from,
+          to,
+          BUDGET.insights.totals,
+        );
+        const out = new Map<string, Record<string, number>>();
+        const of = (game: string) => {
+          let f = out.get(game);
+          if (!f) {
+            f = { likes: 0, dislikes: 0, asked: 0, dismissed: 0 };
+            out.set(game, f);
+          }
+          return f;
+        };
+        for (const r of given) of(r.game)[r.up ? 'likes' : 'dislikes'] += r.n;
+        for (const r of asked) Object.assign(of(r.game), { asked: r.n, dismissed: r.off });
+        return [...out].map(([game, figures]) => ({
+          what: 'ratings',
+          game,
+          players: Math.max(figures.likes + figures.dislikes, figures.asked),
+          figures,
+        }));
+      });
+
       app.services.provide(USAGE, {
         ratings,
         recompute,
@@ -679,6 +721,11 @@ export const usageFeature = ({
         },
         since: async (slug) => (await sinceAll([slug])).get(slug) ?? null,
         sinceAll,
+        async played(from, to) {
+          const rows = await daysOfPlay(from, to);
+          const joined = await joinedOf(rows);
+          return rows.filter((r) => joined.has(r.player));
+        },
         popularity,
         popularityOf,
         history,

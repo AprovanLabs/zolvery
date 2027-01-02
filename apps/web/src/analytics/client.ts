@@ -10,21 +10,32 @@ import {
 } from 'posthog-js/dist/extension-bundles';
 import posthog from 'posthog-js/dist/module.slim.no-external';
 import { topicOf } from 'zolvery/browse';
-import { isSlug, type WebAnalytics } from 'zolvery/platform';
+import {
+  type Actor,
+  type GameSummary,
+  hasAccount,
+  isSlug,
+  type WebAnalytics,
+} from 'zolvery/platform';
 import { onMove } from '../app/router';
+import { installed } from '../app/shell';
 import { erase } from './consent';
+import type { EventName, EventProps } from './events';
 import { gate } from './gate';
 import { BLOCKED, maskAttribute, maskText, stars } from './mask';
-import { measure, type Play, type Source } from './measure';
+import { measure, type Source } from './measure';
+import { type Moment, product } from './product';
 import { cleanUrl, type Known, pageOf } from './scrub';
 
 export interface Client {
-  track(event: string, props: Record<string, unknown>): void;
+  track<E extends EventName>(event: E, props: EventProps<E>): void;
   fail(error: unknown, props?: Record<string, unknown>): void;
-  /** Measures a part of one match, in visits chosen for telemetry. */
-  play(p: Play): void;
-  /** Says whether the visitor is signed in. Signing out starts a new anonymous visitor. */
-  visitor(signedIn: boolean, left: boolean): void;
+  /** Hears what happens in the match on screen. */
+  play(m: Moment): void;
+  /** Remembers which game a table plays. */
+  table(t: unknown): void;
+  /** Says who the visitor is. Signing out starts a new anonymous visitor. */
+  visitor(actor: Actor, left: boolean): void;
   stop(): void;
   resume(): void;
 }
@@ -38,7 +49,7 @@ let made: Client | undefined;
 
 export function start(
   config: WebAnalytics,
-  games: Map<string, boolean>,
+  games: Map<string, GameSummary | false>,
   learn: (path: string, data: unknown) => void,
   returning = false,
 ): Client {
@@ -48,19 +59,31 @@ export function start(
   }
   let live = true;
   let signedIn = false;
+  let mode = '';
   let recording = false;
   let at = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   const known: Known = {
     origin: location.origin,
-    game: (slug) => games.get(slug) === true,
+    game: (slug) => !!games.get(slug),
     topic: (id) => !!topicOf(id),
+    traits(slug) {
+      const g = games.get(slug);
+      return g ? events.traits(g) : undefined;
+    },
   };
   const build = document.querySelector('meta[name="zolvery-build"]')?.getAttribute('content');
 
   const measured = config.telemetry
     ? measure({ ...config, telemetry: config.telemetry }, known, build, { returning })
     : null;
+
+  const events = product(
+    (event, props, now) =>
+      void posthog.capture(event, props, now ? { transport: 'sendBeacon' } : undefined),
+    known,
+    { returning, installed: installed() },
+  );
 
   posthog.init(config.token, {
     api_host: config.host,
@@ -136,6 +159,7 @@ export function start(
       const out = gate(e, known, {
         app: 'zolvery-web',
         signed_in: signedIn,
+        ...events.context(),
         ...(build ? { build } : {}),
       });
       if (out?.event === '$exception' && !out.properties.source) measured?.fail('script');
@@ -154,6 +178,7 @@ export function start(
 
   const arrive = (path: string) => {
     if (!live || at !== path) return;
+    events.page();
     posthog.capture('$pageview');
     measured?.page(path);
     // After the page has drawn, so the first picture is of this page.
@@ -162,6 +187,7 @@ export function start(
 
   const moved = () => {
     const path = location.pathname;
+    if (live) events.moved();
     if (!live || path === at) return;
     at = path;
     clearTimeout(timer);
@@ -197,13 +223,24 @@ export function start(
       posthog.captureException(error, props);
       measured?.fail((props?.source as Source) ?? 'script');
     },
-    play: (p) => measured?.play(p),
-    visitor(now, left) {
-      signedIn = now;
+    play(m) {
+      events.play(m);
+      if (!measured) return;
+      if (m.kind === 'open') {
+        mode = m.mode;
+        measured.play({ mode, open: true, since: m.since });
+      } else if (m.kind === 'closed') measured.play({ mode, closed: true });
+      else measured.play({ mode, event: m.kind });
+    },
+    table: events.learnTable,
+    visitor(actor, left) {
+      signedIn = hasAccount(actor);
       if (left && live) posthog.reset(true);
+      events.visitor(actor, left);
     },
     stop() {
       live = false;
+      events.stop();
       measured?.stop();
       at = '';
       clearTimeout(timer);
@@ -219,6 +256,7 @@ export function start(
       posthog.reset(true);
       posthog.opt_in_capturing({ captureEventName: false });
       live = true;
+      events.resume();
       measured?.resume();
       moved();
     },

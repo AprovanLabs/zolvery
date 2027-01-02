@@ -247,7 +247,7 @@ function ExcludeAction({ profile }: Slots['profile.section']) {
 }
 
 export default defineFeature({
-  watch: (game, _, actor, seated) => watchRating(game, actor ?? seated),
+  watch: (game, _, actor, seated) => watchRating(game, actor ?? seated?.actor),
   moderation: [
     {
       area: 'catalog',

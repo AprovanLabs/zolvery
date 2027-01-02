@@ -1,6 +1,6 @@
 // Whether this visitor takes part in website analytics.
 import type { AnalyticsConsent } from 'zolvery/platform';
-import { recall, remember } from '../app/memory';
+import { forget, recall, remember } from '../app/memory';
 
 export type Choice = 'on' | 'off';
 export const CHOICE_KEY = 'analytics';
@@ -65,8 +65,9 @@ export function visitor(): Visitor {
 
 export const choose = (c: Choice) => remember(CHOICE_KEY, c);
 
-/** Removes everything PostHog kept in this browser. */
+/** Removes everything analytics kept in this browser about the visitor. */
 export function erase() {
+  forget('analytics.visits');
   for (const get of [() => localStorage, () => sessionStorage]) {
     try {
       const s = get();
