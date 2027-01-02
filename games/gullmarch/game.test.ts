@@ -48,6 +48,18 @@ describe('gullmarch', () => {
     expect(isles.state.map.shape).toBe('islands');
   });
 
+  it('gives two players matching halves of the map', async () => {
+    const { state: s } = await play(game, { seats: 2, seed: 'twins' });
+    const twins = s.map.twins!;
+    s.owner.forEach((o, i) => {
+      expect(s.owner[twins[i]]).toBe(o < 0 ? -1 : 1 - o);
+      if (o === 0) expect(s.troops[twins[i]] - s.troops[i]).toBeGreaterThanOrEqual(0);
+    });
+    expect(income(s, 0)).toBe(income(s, 1));
+    expect(army(s, 1) - army(s, 0)).toBe(2);
+    expect((await play(game, { seats: 3, seed: 'twins' })).state.map.twins).toBeUndefined();
+  });
+
   it('refuses bad orders', async () => {
     const m = await line();
     expect(await m.refused(['order', null])).toMatch(/Choose/);

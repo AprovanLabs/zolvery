@@ -21,3 +21,4 @@ Be the first to hold the number of territories shown beside your score, or hold 
 - **Move troops** spends a move to send troops anywhere through your own land.
 - Tap land you can't take to learn about it.
 - On a tie, more troops wins.
+- With two players, both halves of the map match and the second player starts with 2 more troops.

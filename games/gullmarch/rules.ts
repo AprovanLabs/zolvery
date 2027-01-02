@@ -81,24 +81,44 @@ export interface State {
 
 export function start(seats: number, random: Random, shape?: unknown): State {
   const size = forTable(SIZES, seats);
+  const duel = seats === 2;
+  let land = SHAPES.includes(shape as LandShape) ? (shape as LandShape) : undefined;
+  if (duel) land ??= random.pick(SHAPES);
   const map = territoryMap(random, {
     count: size.count,
     regions: size.regions,
-    shape: SHAPES.includes(shape as LandShape) ? (shape as LandShape) : undefined,
+    shape: land,
     rivers: Math.round(size.count / 7),
     crossings: seats > 3 ? 3 : 2,
-    harbors: Math.max(3, seats),
+    // Duels pair their harbors. Four on islands would favor the second player.
+    harbors: duel ? (land === 'islands' ? 2 : 4) : Math.max(3, seats),
+    symmetry: duel ? 'half-turn' : undefined,
   });
   const owner = dealTerritories(map, seats, random, { each: START });
   const troops = owner.map((o) => (o < 0 ? 1 : 2));
   const given = new Array<number>(seats).fill(0);
-  owner.forEach((o, i) => {
+  const give = (i: number) => {
+    const o = owner[i];
     if (o < 0) return;
     const extra = size.extra[o] ?? 0;
     if (given[o] === 0) troops[i] += 1;
     troops[i] += Math.floor(extra / START) + (given[o] < extra % START ? 1 : 0);
     given[o]++;
-  });
+  };
+  const { twins, half } = map;
+  if (twins && half) {
+    // Spare troops go to the front first, alike on both sides.
+    const home = half.filter((i) => owner[i] >= 0);
+    const { steps } = routes(
+      territoryGraph(map),
+      home.map((i) => twins[i]),
+    );
+    home.sort((a, b) => steps[a] - steps[b] || a - b);
+    for (const i of home) {
+      give(i);
+      give(twins[i]);
+    }
+  } else for (let i = 0; i < owner.length; i++) give(i);
   const s: State = {
     map,
     seats,

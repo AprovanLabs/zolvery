@@ -94,3 +94,118 @@ describe('dealTerritories', () => {
     expect(mixed.filter((o) => o === 4)).toHaveLength(4);
   });
 });
+
+describe('symmetric territory maps', () => {
+  const make = (k: number, o: Parameters<typeof territoryMap>[1] = {}) =>
+    territoryMap(seed(k), { count: 16, regions: 4, ...o, symmetry: 'half-turn' });
+
+  it('repeats one half in the other for every shape and size', () => {
+    for (const shape of SHAPES)
+      for (const count of [6, 11, 16, 30, 48])
+        for (let k = 1; k <= 2; k++) {
+          const map = make(k * 50 + count, { count, shape, regions: undefined });
+          const g = territoryGraph(map);
+          const s = g.symmetry!;
+          const n = Math.ceil(count / 2) * 2;
+          expect(map.shape).toBe(shape);
+          expect(g.size).toBe(n);
+          expect(flood(g, 0, () => true)).toHaveLength(n - 1);
+          expect(s.half).toHaveLength(n / 2);
+          expect(s.axis).toEqual([]);
+          const half = new Set(s.half);
+          const ts = map.territories;
+          for (const i of g.cells) {
+            const j = s.twin(i);
+            expect(s.twin(j)).toBe(i);
+            expect(half.has(i)).not.toBe(half.has(j));
+            const look = (c: number) => [ts[c].terrain, ts[c].pass, ts[c].harbor, ts[c].coast];
+            expect(look(j)).toEqual(look(i));
+            expect(g.at(...ts[i].at)).toBe(i);
+          }
+          for (const { a, b, kind } of map.borders)
+            expect(g.border(s.twin(a), s.twin(b))).toBe(kind);
+          for (const r of map.regions) {
+            const other = map.regions[ts[s.twin(r.territories[0])].region].territories;
+            expect(r.territories.map(s.twin).sort((a, b) => a - b)).toEqual(other);
+          }
+          expect(new Set(ts.map((t) => t.name)).size).toBe(n);
+          for (let c = 0; c < map.corners.length; c += 2) {
+            expect(map.corners[c]).toBeGreaterThanOrEqual(0);
+            expect(map.corners[c]).toBeLessThanOrEqual(map.width);
+            expect(map.corners[c + 1]).toBeGreaterThanOrEqual(0);
+            expect(map.corners[c + 1]).toBeLessThanOrEqual(map.height);
+          }
+        }
+  });
+
+  it('offers the same symmetry helpers as grids', () => {
+    const map = make(3);
+    const s = territoryGraph(map).symmetry!;
+    const [a, b] = s.half;
+    expect(s.both([a, b, s.twin(a)])).toEqual([a, s.twin(a), b, s.twin(b)]);
+    expect(s.twin(99)).toBe(-1);
+    const values = map.territories.map((_, i) => i);
+    const copied = s.copy(values);
+    expect(copied[s.twin(a)]).toBe(a);
+    expect(values[s.twin(a)]).toBe(s.twin(a));
+    expect(make(3)).toEqual(map);
+    expect(territoryGraph(territoryMap(seed(3))).symmetry).toBeNull();
+  });
+
+  it('keeps the asked number of borders between the halves', () => {
+    for (const shape of SHAPES)
+      for (let k = 1; k <= 3; k++) {
+        const map = make(k, { shape, front: 4 });
+        const half = new Set(map.half);
+        expect(
+          map.borders.filter(({ a, b }) => half.has(a) !== half.has(b)).length,
+        ).toBeGreaterThanOrEqual(4);
+      }
+  });
+
+  it('leaves out passes when asked', () => {
+    for (let k = 1; k <= 4; k++) {
+      expect(make(k, { shape: 'isthmus', passes: false }).territories.some((t) => t.pass)).toBe(
+        false,
+      );
+      const plain = territoryMap(seed(k), { count: 24, shape: 'isthmus', passes: false });
+      expect(plain.territories.some((t) => t.pass)).toBe(false);
+    }
+    expect(make(2, { shape: 'isthmus' }).territories.filter((t) => t.pass)).toHaveLength(2);
+  });
+
+  it('deals two seats matching starts', () => {
+    for (const shape of SHAPES) {
+      const map = make(7, { shape });
+      const g = territoryGraph(map);
+      const s = g.symmetry!;
+      for (const o of [{ each: 3 }, { each: 4, together: false }, {}]) {
+        const owner = dealTerritories(map, 2, seed(2), o);
+        expect(owner.filter((w) => w === 0)).toHaveLength(o.each ?? 8);
+        for (const i of g.cells) expect(owner[s.twin(i)]).toBe(owner[i] < 0 ? -1 : 1 - owner[i]);
+      }
+      const owner = dealTerritories(map, 2, seed(2), { each: 3 });
+      expect(flood(g, owner.indexOf(0), (i) => owner[i] === 0)).toHaveLength(2);
+    }
+  });
+});
+
+it('draws the same map however an engine sorts', () => {
+  const usual = territoryMap(seed(11), { count: 24 });
+  const sort = Array.prototype.sort;
+  // An insertion sort compares in another order than the engine's own.
+  Array.prototype.sort = function <T>(this: T[], by?: (a: T, b: T) => number) {
+    if (!by) return sort.call(this);
+    for (let i = 1; i < this.length; i++)
+      for (let j = i; j > 0 && by(this[j - 1], this[j]) > 0; j--)
+        [this[j - 1], this[j]] = [this[j], this[j - 1]];
+    return this;
+  };
+  let other: typeof usual;
+  try {
+    other = territoryMap(seed(11), { count: 24 });
+  } finally {
+    Array.prototype.sort = sort;
+  }
+  expect(other).toEqual(usual);
+});

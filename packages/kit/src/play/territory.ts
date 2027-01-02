@@ -4,6 +4,7 @@
 import type { Random } from '../api';
 import { type FloodBoard, flood, routes } from './flood';
 import { distanceToPath, generate, randomLoop, scatter } from './generate';
+import type { Symmetry } from './landforms';
 import { inPolygon, type Point } from './physics';
 import { namer } from './placenames';
 
@@ -62,6 +63,13 @@ export interface TerritoryMap {
   regions: TerritoryRegion[];
   /** Corners that territories share, x and y in turn. */
   corners: number[];
+  /**
+   * On a symmetric map, the territory that matches each one in the other half.
+   * `territoryGraph(map).symmetry` reads it.
+   */
+  twins?: number[];
+  /** On a symmetric map, the territories of its lower half. */
+  half?: number[];
 }
 
 /** What kind of map `territoryMap` makes. */
@@ -84,6 +92,19 @@ export interface TerritoryOptions {
   harbors?: number;
   /** Names for the regions, used in order. Invented names fill in. */
   names?: readonly string[];
+  /** Whether to mark narrow passes. Defaults to true. */
+  passes?: boolean;
+  /**
+   * Makes two matching halves for a fair duel, one the other after half a
+   * turn. Terrain, rivers, passes, harbors, crossings, and regions come in
+   * pairs. Counts are for the whole map, and an odd `count` rounds up.
+   */
+  symmetry?: 'half-turn';
+  /**
+   * With `symmetry`, the fewest borders between the two halves, by land or
+   * sea. At most one for every two territories. Defaults to 1.
+   */
+  front?: number;
 }
 
 const SHAPES: LandShape[] = ['mainland', 'isthmus', 'islands', 'ring'];
@@ -525,6 +546,8 @@ interface Want {
   crossings: number;
   harbors: number;
   names: readonly string[];
+  passes: boolean;
+  front: number;
 }
 
 const board = (near: number[][]): FloodBoard => ({ size: near.length, neighbors: (i) => near[i] });
@@ -590,6 +613,17 @@ function crosses(a: Point, b: Point, c: Point, e: Point) {
   const side = (p: Point, q: Point, r: Point) =>
     (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
   return side(a, b, c) * side(a, b, e) < 0 && side(c, e, a) * side(c, e, b) < 0;
+}
+
+/**
+ * Orders places for mountains, inland ones mostly first. Each draws once
+ * before sorting, because engines compare in different orders while sorting.
+ */
+function inlandFirst(list: number[], land: number[][], d: Dice) {
+  return list
+    .map((i) => ({ i, v: land[i].length + (land[i].length < 6 ? 0 : 2) + d() * 2.5 }))
+    .sort((a, b) => b.v - a.v)
+    .map((x) => x.i);
 }
 
 function build(w: Want, random: Random, d: Dice, strict: boolean): Made | null {
@@ -674,7 +708,7 @@ function build(w: Want, random: Random, d: Dice, strict: boolean): Made | null {
     if (sizes[1] >= least) cuts.push([i, sizes[1]]);
   }
   cuts.sort((a, b) => land[a[0]].length - land[b[0]].length || b[1] - a[1]);
-  const mostPasses = Math.max(1, Math.round(n / 10));
+  const mostPasses = w.passes ? Math.max(1, Math.round(n / 10)) : 0;
   let passes = 0;
   for (const [i] of cuts) {
     if (passes >= mostPasses) break;
@@ -790,7 +824,7 @@ function build(w: Want, random: Random, d: Dice, strict: boolean): Made | null {
   }
 
   // Without a true pass, the busiest narrow way between regions serves.
-  if (!passes && n >= 8) {
+  if (w.passes && !passes && n >= 8) {
     let best = -1;
     let top = 0;
     for (const i of all) {
@@ -809,13 +843,16 @@ function build(w: Want, random: Random, d: Dice, strict: boolean): Made | null {
   // Mountains run in ridges, mostly inland.
   const high = all.map(() => false);
   let peaks = Math.round(n * w.mountains);
-  const inland = (i: number) => land[i].length + (coast[i] ? 0 : 2) + d() * 2.5;
-  const starts = scatter(random, Math.ceil(peaks / 3) + 2, {
-    from: all,
-    gap: 2.6,
-    apart: (a, b) => gap(mid[a], mid[b]),
-    fits: (i) => !pass[i] && land[i].length >= (n < 12 ? 2 : 3),
-  }).sort((a, b) => inland(b) - inland(a));
+  const starts = inlandFirst(
+    scatter(random, Math.ceil(peaks / 3) + 2, {
+      from: all,
+      gap: 2.6,
+      apart: (a, b) => gap(mid[a], mid[b]),
+      fits: (i) => !pass[i] && land[i].length >= (n < 12 ? 2 : 3),
+    }),
+    land,
+    d,
+  );
   for (const s of starts.concat(all.filter((i) => !pass[i] && !starts.includes(i)))) {
     if (peaks <= 0) break;
     let i = s;
@@ -1016,7 +1053,7 @@ function build(w: Want, random: Random, d: Dice, strict: boolean): Made | null {
     spread * 0.6 -
     Math.abs(groups.length - w.regions) * 2 -
     (w.rivers - rivers) * 1.5 -
-    (passes ? 0 : 1.5) -
+    (passes || !w.passes ? 0 : 1.5) -
     peaks;
   return {
     map: {
@@ -1027,6 +1064,1254 @@ function build(w: Want, random: Random, d: Dice, strict: boolean): Made | null {
       borders,
       regions,
       corners,
+    },
+    score,
+  };
+}
+
+// Symmetric maps: one half grows and the other repeats it after half a turn.
+
+/** A mesh around the origin in which cell `i` and cell `size - 1 - i` face each other. */
+function twinMesh(cols: number, rows: number, d: Dice, rough: number): Mesh {
+  const m = mesh(cols, rows, d, 0);
+  const { size, at } = m;
+  const reach = Math.min(cols, rows) * 0.25;
+  const swells = [0, 1].map(() => [
+    (1.5 + d() * reach) * (d() < 0.5 ? -1 : 1),
+    (d() - 0.5) * reach * 2,
+    (d() < 0.5 ? -1 : 1) * (0.3 + d() * 0.3) * rough,
+    1.5 + d() * 1.5,
+  ]);
+  const cx = (cols - 0.5) / 2;
+  const cy = ((rows - 1) * ROW) / 2;
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      const odd = r & 1;
+      if (i < size / 2) {
+        const x = c + odd * 0.5 - cx;
+        const y = r * ROW - cy;
+        let mx = 0;
+        let my = 0;
+        for (const [sx, sy, k, rad] of swells)
+          for (const s of [1, -1]) {
+            const dx = x - sx * s;
+            const dy = y - sy * s;
+            const f = (k * 0.5) / (1 + (dx * dx + dy * dy) / (rad * rad));
+            mx += dx * f;
+            my += dy * f;
+          }
+        const px = x + mx + (d() - 0.5) * 0.5 * rough;
+        const py = y + my + (d() - 0.5) * 0.5 * rough;
+        at[i] = [px, py];
+        at[size - 1 - i] = [-px, -py];
+      }
+    }
+  return m;
+}
+
+interface HalfLobe {
+  /** The line the lobe grows along, or one point. */
+  spine: Point[];
+  want: number;
+  group: number;
+  /**
+   * Starts this lobe one empty step from the land of this group, or from the
+   * middle when -1, in the direction of the first point of `spine`.
+   */
+  off?: number;
+}
+
+interface HalfPlan {
+  lobes: HalfLobe[];
+  /** Groups that meet their own twin across the middle. */
+  meets: number[];
+  /** Pairs of groups joined by a neck. A group paired with itself meets its twin by a neck. */
+  necks: [number, number][];
+  /** Which side of the middle a point lies on. Must change sign with the point. */
+  side: (p: Point) => number;
+  wet?: (p: Point) => boolean;
+  /** Lets islands of one half lie anywhere, so long as water parts the halves. */
+  roam?: boolean;
+  /** Whether the lobes curve around an inner sea. */
+  ring?: boolean;
+}
+
+/** A unit vector turned a little from east. */
+function lean(d: Dice, most: number): Point {
+  const t = (d() * 2 - 1) * most;
+  const l = len(1, t);
+  return [1 / l, t / l];
+}
+const turnBy = (p: Point, u: Point): Point => [
+  p[0] * u[0] - p[1] * u[1],
+  p[0] * u[1] + p[1] * u[0],
+];
+
+function halfPlan(shape: LandShape, h: number, d: Dice, loose: boolean): HalfPlan {
+  const j = (k: number) => (d() - 0.5) * 2 * k;
+  const u = (a: number, b: number) => a + d() * (b - a);
+  const sign = () => (d() < 0.5 ? -1 : 1);
+  const slant = j(0.45);
+  const curl = j(1.4);
+  // The seam between the halves bends like an S.
+  const side = (p: Point) =>
+    -(p[0] + slant * p[1] + (curl * p[1] * Math.abs(p[1])) / (2 + p[1] * p[1]));
+  const straight = (p: Point) => -(p[0] + slant * 0.5 * p[1]);
+  const lobe = (want: number, group: number, ...spine: Point[]): HalfLobe => ({
+    spine,
+    want,
+    group,
+  });
+  const off = (from: number, l: HalfLobe): HalfLobe => ({ ...l, off: from });
+  const r = radius(h);
+
+  if (loose)
+    return {
+      lobes: [lobe(h, 0, [-0.5, 0], [-r * 1.2, 0])],
+      meets: [0],
+      necks: [],
+      side: (p) => -p[0] || -p[1],
+    };
+
+  if (shape === 'mainland') {
+    const kind = h < 6 ? 2 : roll(d, 4);
+    if (kind === 0) {
+      // A cape off each side, joined by a neck.
+      const tip = Math.max(2, Math.round(h * u(0.25, 0.35)));
+      const body = h - tip - 1;
+      const b = radius(body);
+      const [p, q] = shares(body, [1.2, 0.9]);
+      const s = sign();
+      return {
+        lobes: [
+          lobe(p, 0, [-0.5, 0], [-b * 0.8, -s * b * 0.3]),
+          lobe(q, 0, [-b * 0.6, -s * b * 0.3], [-b * u(0.3, 1), -s * b * 1.1]),
+          off(0, lobe(tip, 1, [-8, s * u(1, 9)])),
+        ],
+        meets: [0],
+        necks: [[0, 1]],
+        side,
+      };
+    }
+    if (kind === 1) {
+      // Each side hooks around a bay.
+      const [p, q] = shares(h, [1.2, 1]);
+      const reach = r * u(1.1, 1.5);
+      const drop = r * u(1.2, 1.6);
+      const back = u(0.5, 1.1) * r;
+      const bay: Point = [-reach + r * 0.8, drop * 0.75];
+      const bite = r * u(0.42, 0.55);
+      return {
+        lobes: [
+          lobe(p, 0, [-0.4, -0.2], [-reach, -drop * u(0.1, 0.4)]),
+          lobe(q, 0, [-reach, 0], [-reach, drop * 0.7], [-reach + back, drop * 1.05]),
+        ],
+        meets: [0],
+        necks: [],
+        side,
+        wet: (pt) => gap(pt, bay) < bite,
+      };
+    }
+    if (kind === 2) {
+      // A broad body with a bite out of each coast.
+      const [p, q] = shares(h, [1.2, 1]);
+      const lift = u(0.2, 0.9) * r;
+      const bay: Point = [-r * u(0.5, 1.2), r * u(1.05, 1.3)];
+      const bite = r * u(0.45, 0.6);
+      return {
+        lobes: [
+          lobe(p, 0, [-0.5, 0], [-r * 0.9, -lift * 0.5]),
+          lobe(q, 0, [-r * 0.8, -lift * 0.4], [-r * u(1.1, 1.7), -lift - r * u(0.2, 0.8)]),
+        ],
+        meets: [0],
+        necks: [],
+        side,
+        wet: (pt) => gap(pt, bay) < bite,
+      };
+    }
+    // Two arms that close around a lake in the middle.
+    const [p, q] = shares(h, [1.3, 1]);
+    const wide = r * u(1.2, 1.5);
+    const tall = r * u(0.95, 1.15);
+    const lake = r * u(0.62, 0.72);
+    return {
+      lobes: [
+        lobe(p, 0, [-0.3, -tall], [-wide, -tall * 0.6], [-wide * 1.1, tall * 0.3]),
+        lobe(q, 0, [-wide, tall * 0.3], [-wide * 0.5, tall], [-0.3, tall]),
+      ],
+      meets: [0],
+      necks: [],
+      side: straight,
+      wet: (pt) => len(pt[0] / 1.3, pt[1]) < lake,
+    };
+  }
+
+  if (shape === 'isthmus') {
+    const kind = h < 7 ? 1 : roll(d, 4);
+    if (kind === 1) {
+      // Two lands and one neck through the middle.
+      const body = h - 1;
+      const b = radius(body);
+      const [p, q] = shares(body, [1.1, 1]);
+      return {
+        lobes: [
+          off(-1, lobe(p, 0, [-6, 2], [-6 - b * 0.4, 2 + b * u(0, 0.6)])),
+          lobe(q, 0, [-b - 1.2, 0.5], [-b * 0.7 - 1.2, 0.5 + sign() * b * 1.1]),
+        ],
+        meets: [],
+        necks: [[0, 0]],
+        side: straight,
+      };
+    }
+    // A shared middle and a land folded off each side, so the whole stays compact.
+    const mid = Math.max(2, Math.round(h * u(0.25, 0.38)));
+    const outer = h - mid - 1;
+    const a = radius(mid * 2);
+    const b = radius(outer);
+    const far: Point = kind === 0 ? [-9, u(2, 6)] : [-u(3, 6), 9];
+    const bend: Point = kind === 0 ? [-b * 0.2, b * u(0.4, 0.9)] : [-b * u(0.5, 1), b * 0.2];
+    return {
+      lobes: [
+        lobe(mid, 0, [-0.4, 0], [-a * 0.5, -j(a * 0.4)]),
+        off(0, lobe(outer, 1, far, [far[0] + bend[0], far[1] + bend[1]])),
+      ],
+      meets: [0],
+      necks: [[0, 1]],
+      side: (p) => -(p[0] - 0.3 * p[1]),
+    };
+  }
+
+  if (shape === 'islands') {
+    const k = h < 7 ? 1 : h < 15 ? 2 : 3;
+    const parts = shares(
+      h,
+      Array.from({ length: k }, () => (h < 12 ? 1 : u(0.9, 1.1))),
+    );
+    const rs = parts.map(radius);
+    const sep = u(1.1, 1.4);
+    const spots: Point[] = [];
+    const kind = roll(d, 3);
+    if (k === 1) spots.push([-(rs[0] + 1), j(1)]);
+    else {
+      const s = rs[0] + rs[1] + sep;
+      if (kind === 0) {
+        // Around open water.
+        spots.push([-(rs[0] + 0.7) - u(0, 0.6), -s / 2], [-(rs[1] + 0.7) - u(0, 0.6), s / 2]);
+      } else if (kind === 1) {
+        // A zigzag.
+        spots.push([-(rs[0] + 0.7), u(0.6, 1.3)]);
+        spots.push([spots[0][0] - s * u(0.55, 0.8), spots[0][1] - s * 0.75]);
+      } else {
+        // Staggered across the middle.
+        spots.push([-u(0.2, 1), -(rs[0] + 0.7)]);
+        spots.push([spots[0][0] - s * 0.85, spots[0][1] + s * 0.55]);
+      }
+      if (k === 3) {
+        const t = rs[1] + rs[2] + sep;
+        const [x, y] = spots[1];
+        if (kind === 0) spots.push([x - t * 0.85, 0]);
+        else if (kind === 1) spots.push([x - t * 0.6, y + t * 0.8]);
+        else spots.push([x + t * 0.1, y + t]);
+      }
+    }
+    return {
+      lobes: parts.map((want, i) => {
+        const p = spots[i];
+        const e = lean(d, 2);
+        const l = rs[i] * u(0.1, 0.5);
+        return lobe(
+          want,
+          i,
+          [p[0] - e[0] * l, p[1] - e[1] * l],
+          [p[0] + e[0] * l, p[1] + e[1] * l],
+        );
+      }),
+      meets: [],
+      necks: [],
+      side: (p) => -p[0] || -p[1],
+      roam: true,
+    };
+  }
+
+  // Ring: each half is an arc around an inner sea.
+  const R = Math.max(1.6, (h * 2) / (h > 12 ? 11 : 8.6) + u(0, 0.4));
+  const sx = u(1.1, 1.5);
+  const sy = u(0.85, 1);
+  const from = roll(d, 12);
+  const arc = (k: number, f = 1): Point => {
+    const [ux, uy] = DIRS[(from + k) % 12];
+    return [ux * R * sx * f, uy * R * sy * f];
+  };
+  // The seam runs between the ends of the arc.
+  const cut = turnBy(DIRS[from], [0.966, -0.259]);
+  const across = (p: Point) => cut[0] * (p[1] / sy) - cut[1] * (p[0] / sx);
+  const lake = R * u(0.5, 0.62);
+  const wet = (p: Point) => len(p[0] / sx, p[1] / sy) < lake;
+  const kind = h < 7 ? 1 : [0, 0, 1, 2][roll(d, 4)];
+  const plan = { side: across, ring: true, wet };
+  if (kind === 0) {
+    // Two arcs a side with a neck between, closed all round.
+    const [p, q] = shares(h - 1, [u(0.9, 1.3), u(0.8, 1.1)]);
+    return {
+      ...plan,
+      lobes: [
+        lobe(p, 0, arc(0), arc(1, u(1.1, 1.45)), arc(2)),
+        lobe(q, 1, arc(5), arc(4, u(1, 1.2)), arc(3)),
+      ],
+      meets: [0, 1],
+      necks: [[0, 1]],
+    };
+  }
+  if (kind === 1)
+    // One long arc a side, open to the sea at both ends.
+    return {
+      ...plan,
+      lobes: [
+        lobe(h, 0, arc(0, 1.1), arc(1, 1.25), arc(2, 1.3), arc(3, 1.25), arc(4, 1.2), arc(5, 1.1)),
+      ],
+      meets: [],
+      necks: [],
+    };
+  // A closed ring that swells on each side.
+  const swell = 1 + roll(d, 3);
+  return {
+    ...plan,
+    lobes: [
+      lobe(
+        h,
+        0,
+        ...[0, 1, 2, 3, 4, 5].map((k) => arc(k, k === swell ? 1.5 : k === swell + 1 ? 1.2 : 1)),
+      ),
+    ],
+    meets: [0],
+    necks: [],
+  };
+}
+
+/** Grows one half of a plan into exactly `h` cells. Their twins hold the other half. */
+function growHalf(
+  m: Mesh,
+  plan: HalfPlan,
+  h: number,
+  d: Dice,
+  strict: boolean,
+  front: number,
+): number[] | null {
+  const twin = (i: number) => m.size - 1 - i;
+  const { roam } = plan;
+  const mine = m.at.map((_, i) => {
+    if (roam) return true;
+    const a = Math.min(i, twin(i));
+    return plan.side(m.at[a]) >= 0 === (i === a);
+  });
+  const lobes = plan.lobes.map((l) => ({ ...l }));
+  const meets = new Set(plan.meets);
+  const of = new Array<number>(m.size).fill(-1);
+  const noise = m.at.map(() => d());
+  const have = lobes.map(() => 0);
+  let cells: number[] = [];
+  const own = new Uint8Array(m.size);
+  const take = (i: number, g: number) => {
+    of[i] = g;
+    of[twin(i)] = g;
+    own[i] = 1;
+    cells.push(i);
+  };
+  const drop = (i: number) => {
+    of[i] = of[twin(i)] = -1;
+    own[i] = 0;
+  };
+  const dry = (i: number) => mine[i] && m.inner[i] && of[i] < 0;
+  const free = (i: number, g: number) => {
+    if (!dry(i) || (strict && plan.wet?.(m.at[i]))) return false;
+    for (const k of m.near[i]) {
+      if (own[k]) {
+        if (of[k] !== g) return false;
+      } else if (of[k] >= 0) {
+        if (!meets.has(g) || !meets.has(of[k])) return false;
+      } else if (k === twin(i) && !meets.has(g)) return false;
+    }
+    return true;
+  };
+  const seam = (i: number) => m.near[i].some((k) => !mine[k]);
+  const extend = (l: number) => {
+    const g = lobes[l].group;
+    let best = -1;
+    let low = Infinity;
+    for (const i of cells) {
+      if (of[i] !== g) continue;
+      for (const k of m.near[i]) {
+        if (!free(k, g)) continue;
+        let touch = 0;
+        for (const x of m.near[k]) if (of[x] >= 0 || x === twin(k)) touch++;
+        const s =
+          distanceToPath(m.at[k], lobes[l].spine, false) +
+          noise[k] * (lobes[l].off === undefined ? 1.1 : 0.8) -
+          touch * (plan.ring ? 0.45 : 0.85);
+        if (s < low) {
+          low = s;
+          best = k;
+        }
+      }
+    }
+    if (best < 0) return false;
+    take(best, g);
+    have[l]++;
+    return true;
+  };
+  const fill = (which: number[]) => {
+    const stuck = lobes.map(() => false);
+    for (let going = true; going; ) {
+      going = false;
+      for (const l of which) {
+        if (stuck[l] || have[l] >= lobes[l].want) continue;
+        if (extend(l)) going = true;
+        else stuck[l] = true;
+      }
+    }
+    return !stuck.some(Boolean);
+  };
+
+  // A closed ring starts from both ends of one crossing, so its arc is sure to close.
+  let gate = -1;
+  if (plan.ring && meets.size) {
+    const last = lobes[lobes.length - 1];
+    const p = lobes[0].spine[0];
+    const q = last === lobes[0] ? last.spine[last.spine.length - 1] : last.spine[0];
+    let low = Infinity;
+    let head = -1;
+    for (let i = 0; i < m.size; i++) {
+      if (!free(i, lobes[0].group)) continue;
+      for (const k of m.near[i]) {
+        if (mine[k] || k === twin(i) || !free(twin(k), last.group)) continue;
+        const s = gap(m.at[i], p) + gap(m.at[twin(k)], q);
+        if (s < low) {
+          low = s;
+          head = i;
+          gate = twin(k);
+        }
+      }
+    }
+    if (head < 0) return null;
+    take(head, lobes[0].group);
+    take(gate, last.group);
+    have[0]++;
+    have[lobes.length - 1]++;
+    const way = routes(m.board, head, {
+      open: (i) => i === gate || (dry(i) && !plan.wet?.(m.at[i])),
+    });
+    const path = way.path(gate)?.slice(1, -1).reverse();
+    if (!path || path.length > h - 2) return null;
+    if (lobes.length === 1) {
+      for (const i of path) take(i, lobes[0].group);
+      have[0] += path.length;
+    } else {
+      const cut = Math.floor(path.length * (lobes[0].want / h));
+      path.forEach((i, k) => {
+        if (k === cut) return;
+        const l = k < cut ? 0 : 1;
+        take(i, lobes[l].group);
+        have[l]++;
+      });
+      if (have[0] + have[1] >= h) return null;
+    }
+  }
+
+  let open: number[] = [];
+  for (let l = 0; l < lobes.length; l++) {
+    const { group: g, spine, off } = lobes[l];
+    const joins = cells.some((c) => of[c] === g);
+    let steps: readonly number[] | null = null;
+    let source = (i: number) => i;
+    const hub: Point = [0, 0];
+    if (off !== undefined) {
+      if (!fill(open) && strict) return null;
+      open = [];
+      const from =
+        off < 0
+          ? m.at.flatMap((_, i) => (mine[i] && m.near[i].includes(twin(i)) ? [i] : []))
+          : cells.filter((i) => of[i] === off);
+      for (const i of from) {
+        hub[0] += m.at[i][0] / from.length;
+        hub[1] += m.at[i][1] / from.length;
+      }
+      const way = routes(m.board, from, { open: (i) => dry(i), most: 2 });
+      steps = way.steps;
+      source = (i) => way.path(i)!.pop()!;
+    }
+    let best = -1;
+    let low = Infinity;
+    for (let i = 0; i < m.size; i++) {
+      if (joins) {
+        if (!own[i] || of[i] !== g) continue;
+      } else if (!free(i, g)) continue;
+      let s = gap(m.at[i], spine[0]);
+      if (steps) {
+        if (steps[i] !== (off! < 0 ? 1 : 2)) continue;
+        // Heads the asked way without seeking out the farthest tip.
+        const [ox, oy] = [m.at[i][0] - hub[0], m.at[i][1] - hub[1]];
+        const [tx, ty] = [spine[0][0] - hub[0], spine[0][1] - hub[1]];
+        s = 4 - (4 * (ox * tx + oy * ty)) / (len(ox, oy) * len(tx, ty) || 1) + noise[i];
+      } else if (meets.has(g) && !joins) {
+        // Land that meets its twin starts on the seam.
+        if (!seam(i)) continue;
+        if (!m.near[i].includes(twin(i))) s += 3;
+      }
+      if (s < low) {
+        low = s;
+        best = i;
+      }
+    }
+    if (best < 0) return null;
+    if (steps) {
+      const [dx, dy] = [m.at[best][0] - spine[0][0], m.at[best][1] - spine[0][1]];
+      // Centers the lobe a little beyond where it starts, so it grows round.
+      const src = m.at[source(best)];
+      const [ox, oy] = [m.at[best][0] - src[0], m.at[best][1] - src[1]];
+      const k = (radius(lobes[l].want) * 0.5) / (len(ox, oy) || 1);
+      lobes[l].spine = spine.map((p): Point => [p[0] + dx + ox * k, p[1] + dy + oy * k]);
+    }
+    if (!joins) {
+      take(best, g);
+      have[l]++;
+    }
+    open.push(l);
+  }
+  if (!fill(open) && strict) return null;
+
+  const inside = (i: number) => mine[i] && m.inner[i];
+  for (const [a, b] of plan.necks) {
+    const from = cells.filter((i) => of[i] === a);
+    const way = routes(m.board, from, {
+      open: (i) => inside(i) && (of[i] < 0 || (a !== b && own[i] === 1 && of[i] === b)),
+    });
+    let path: number[] | null = null;
+    let low = Infinity;
+    for (const i of a === b ? way.reached : cells) {
+      if (a === b ? !m.near[i].includes(twin(i)) : of[i] !== b || way.steps[i] < 0) continue;
+      const s = way.steps[i] + noise[i] * 0.9;
+      if (s < low) {
+        low = s;
+        path = a === b ? way.path(i)!.slice(0, -1) : way.path(i)!.slice(1, -1);
+      }
+    }
+    if (!path) return null;
+    if (strict && (path.length > (plan.ring ? 2 : 1) || path.length < 1)) return null;
+    for (const i of path) take(i, NECK);
+  }
+
+  const land = (i: number) => of[i] >= 0;
+  const closed = meets.size > 0 || plan.necks.some(([a, b]) => a === b);
+  // Carries land that should meet its twin over to it.
+  if (closed && !flood(m.board, cells[0], land).includes(twin(cells[0]))) {
+    const way = routes(m.board, cells, { open: (i) => inside(i) && of[i] < 0, most: 3 });
+    let end = -1;
+    for (const i of [...cells, ...way.reached])
+      if (m.near[i].some((k) => !mine[k] && (of[k] >= 0 || k === twin(i)))) {
+        if (end < 0 || way.steps[i] < way.steps[end]) end = i;
+      }
+    if (end < 0) return null;
+    const path = way.path(end)!;
+    const g = of[path.pop()!];
+    for (const i of path) take(i, g);
+  }
+
+  for (let l = 0, miss = 0; cells.length < h && miss < lobes.length; l = (l + 1) % lobes.length)
+    miss = extend(l) ? 0 : miss + 1;
+  if (cells.length < h) return null;
+
+  const trim = (most: number) => {
+    let cut = -1;
+    let fewest = most;
+    for (const i of cells) {
+      if (of[i] === NECK) continue;
+      let n = 0;
+      let arcs = 0;
+      let held = false;
+      for (let k = 0; k < 6; k++) {
+        const x = m.near[i][k];
+        if (of[x] >= 0 && !own[x]) held = true;
+        if (of[x] === NECK && !m.near[x].some((y) => y !== i && own[y] && of[y] === of[i]))
+          held = true;
+        if (of[x] >= 0) {
+          n++;
+          if (of[m.near[i][(k + 5) % 6]] < 0) arcs++;
+        }
+      }
+      if (!held && arcs === 1 && n < fewest) {
+        fewest = n;
+        cut = i;
+      }
+    }
+    if (cut < 0) return false;
+    drop(cut);
+    cells = cells.filter((i) => i !== cut);
+    return true;
+  };
+  while (cells.length > h) if (!trim(7)) return null;
+
+  // Puddles of a cell or two fill in.
+  const sea = new Set([0, ...flood(m.board, 0, (x) => !land(x))]);
+  for (const i of cells.slice())
+    for (const k of m.near[i]) {
+      if (land(k) || sea.has(k) || !land(i) || !mine[k]) continue;
+      const pool = [k, ...flood(m.board, k, (x) => !land(x))];
+      for (const x of pool) sea.add(x);
+      if (pool.length > 2) continue;
+      if (of[i] === NECK) {
+        if (strict) return null;
+        continue;
+      }
+      for (const x of pool) {
+        if (land(x) || !mine[x]) continue;
+        const g = of[i];
+        take(x, g);
+        if (!trim(4)) return null;
+      }
+    }
+  if (cells.length !== h) return null;
+
+  // Widens the land between the halves when more borders are asked for.
+  if (meets.size && front > 1) {
+    const across = (i: number) => {
+      let k = 0;
+      for (const x of m.near[i])
+        if (x === twin(i)) k++;
+        else if (of[x] >= 0 && !own[x]) k += own[i] ? 1 : 2;
+      return k;
+    };
+    const total = () => cells.reduce((s, i) => s + across(i), 0);
+    for (let k = 0; k < h && total() < front; k++) {
+      let best = -1;
+      let group = -1;
+      let top = 0;
+      for (const i of cells) {
+        if (!meets.has(of[i])) continue;
+        for (const x of m.near[i]) {
+          if (!free(x, of[i])) continue;
+          const gain = across(x);
+          if (gain && gain + noise[x] > top) {
+            top = gain + noise[x];
+            best = x;
+            group = of[i];
+          }
+        }
+      }
+      if (best < 0) break;
+      take(best, group);
+      if (!trim(7)) {
+        drop(best);
+        cells.pop();
+        break;
+      }
+    }
+  }
+
+  // Land that should meet its twin does, and each half of it hangs together.
+  const done = new Set<number>();
+  let pieces = 0;
+  for (const i of cells) {
+    if (done.has(i)) continue;
+    pieces++;
+    const piece = [i, ...flood(m.board, i, land)];
+    for (const x of piece) done.add(x);
+    if (piece.includes(twin(i)) !== closed) return null;
+    const mineHere = piece.filter((x) => own[x]);
+    if (flood(m.board, i, (x) => own[x] === 1).length + 1 < mineHere.length) return null;
+  }
+  if (closed && pieces > 1) return null;
+  return cells;
+}
+
+/** How many of `n` things each half gets. */
+const perHalf = (n: number) => (n <= 0 ? 0 : Math.max(1, Math.round(n / 2)));
+
+function buildTwins(w: Want, random: Random, d: Dice, strict: boolean): Made | null {
+  const { count: n, shape } = w;
+  const h = n / 2;
+  const side = Math.ceil(Math.sqrt(n) * 2.6) + 8;
+  const cols = Math.round(side * 1.3);
+  const rows = 2 * Math.round((side * 1.05) / 2);
+  const m = twinMesh(cols, rows, d, strict ? 1 : 0.6);
+  const plan = halfPlan(shape, h, d, !strict);
+  const grown = growHalf(m, plan, h, d, strict, w.front);
+  if (!grown) return null;
+
+  // While building, the twins of 0..h-1 are h..n-1.
+  const own = grown.slice().sort((a, b) => a - b);
+  const cells = [...own, ...own.map((c) => m.size - 1 - c)];
+  const twin = (i: number) => (i < h ? i + h : i - h);
+  const index = new Map<number, number>();
+  cells.forEach((c, i) => {
+    index.set(c, i);
+  });
+  const all = cells.map((_, i) => i);
+  const half = all.slice(0, h);
+  const land = all.map((i) =>
+    i < h ? m.near[cells[i]].filter((j) => index.has(j)).map((j) => index.get(j)!) : [],
+  );
+  for (const i of half) land[i + h] = land[i].map(twin);
+  const coast = land.map((l) => l.length < 6);
+  const ground = board(land);
+
+  const cornerOf = new Map<number, number>();
+  const pts: Point[] = [];
+  const keyOf = (a: number, b: number, c: number) => {
+    const lo = Math.min(a, b, c);
+    const hi = Math.max(a, b, c);
+    return (lo * m.size + (a + b + c - lo - hi)) * m.size + hi;
+  };
+  const corner = (a: number, b: number, c: number) => {
+    const key = keyOf(a, b, c);
+    let k = cornerOf.get(key);
+    if (k === undefined) {
+      k = pts.length;
+      const [p, q, r] = [m.at[a], m.at[b], m.at[c]];
+      const u = 0.7 + d() * 0.6;
+      const v = 0.7 + d() * 0.6;
+      const t = 0.7 + d() * 0.6;
+      const s = u + v + t;
+      const x = (p[0] * u + q[0] * v + r[0] * t) / s;
+      const y = (p[1] * u + q[1] * v + r[1] * t) / s;
+      cornerOf.set(key, k);
+      cornerOf.set(keyOf(m.size - 1 - a, m.size - 1 - b, m.size - 1 - c), k + 1);
+      pts.push([x, y], [-x, -y]);
+    }
+    return k;
+  };
+  const outline = cells.map((c) => m.near[c].map((j, k) => corner(c, j, m.near[c][(k + 1) % 6])));
+  const mid = outline.map((o): Point => {
+    let x = 0;
+    let y = 0;
+    for (const k of o) {
+      x += pts[k][0];
+      y += pts[k][1];
+    }
+    return [x / 6, y / 6];
+  });
+
+  // Landmasses of one half.
+  const mass = new Array<number>(n).fill(-1);
+  const masses: number[][] = [];
+  for (const i of half) {
+    if (mass[i] >= 0) continue;
+    const group = [i, ...flood(ground, i, (x) => x < h)];
+    for (const j of group) mass[j] = mass[j + h] = masses.length;
+    masses.push(group);
+  }
+
+  // Passes: losing one and its twin cuts the land apart.
+  const pass = all.map(() => false);
+  const least = n >= 16 ? 3 : 2;
+  const cuts: [number, number][] = [];
+  for (const i of w.passes ? half : []) {
+    if (land[i].length < 2 || land[i].length > 4) continue;
+    const open = (x: number) => x !== i && x !== i + h;
+    const sizes: number[] = [];
+    const seen = new Set<number>();
+    for (const j of land[i]) {
+      if (seen.has(j) || !open(j)) continue;
+      const part = [j, ...flood(ground, j, open)];
+      for (const x of part) seen.add(x);
+      sizes.push(part.length);
+    }
+    sizes.sort((a, b) => b - a);
+    if (sizes[1] >= least) cuts.push([i, sizes[1]]);
+  }
+  const touchesTwin = (i: number) => land[i].some((j) => j >= h);
+  cuts.sort(
+    (a, b) =>
+      +touchesTwin(a[0]) - +touchesTwin(b[0]) ||
+      land[a[0]].length - land[b[0]].length ||
+      b[1] - a[1],
+  );
+  const mostPasses = Math.max(1, Math.round(h / 10));
+  let passes = 0;
+  for (const [i] of cuts) {
+    if (passes >= mostPasses) break;
+    if (routes(ground, i, { most: 2 }).reached.some((j) => pass[j])) continue;
+    pass[i] = pass[i + h] = true;
+    passes++;
+  }
+
+  // Regions stay within a half.
+  const wanted = Math.max(1, Math.min(Math.round(w.regions / 2), Math.floor(h / 2)));
+  const big = masses.filter((g) => g.length >= 3);
+  const homes = big.length ? big : masses;
+  const per = shares(
+    Math.max(homes.length, wanted),
+    homes.map((g) => g.length),
+  );
+  const groups: number[][] = [];
+  homes.forEach((g, k) => {
+    const parts = Math.min(per[k], Math.max(1, Math.floor(g.length / 2)));
+    let best = divide(g, parts, land, mid, d);
+    const uneven = (list: number[][]) => {
+      const sizes = list.map((l) => l.length);
+      return Math.max(...sizes) - Math.min(...sizes) + Math.abs(list.length - parts) * 5;
+    };
+    for (let t = 0; t < 6 && uneven(best) > 1; t++) {
+      const other = divide(g, parts, land, mid, d);
+      if (uneven(other) < uneven(best)) best = other;
+    }
+    for (const part of best) groups.push(part);
+  });
+  const R = groups.length;
+  const region = new Array<number>(n).fill(-1);
+  groups.forEach((g, r) => {
+    for (const i of g) {
+      region[i] = r;
+      region[i + h] = r + R;
+    }
+  });
+
+  // Crossings over the sea, in pairs.
+  const near = land.map((l) => l.slice());
+  const joined = board(near);
+  const sea: [number, number][] = [];
+  const clear = (a: number, b: number) => {
+    const line = [mid[a], mid[b]];
+    for (const i of all)
+      if (i !== a && i !== b && distanceToPath(mid[i], line, false) < 0.75) return false;
+    for (const [c, e] of sea)
+      if (c !== a && c !== b && e !== a && e !== b && crosses(mid[a], mid[b], mid[c], mid[e]))
+        return false;
+    if (b !== a + h && b >= h && crosses(mid[a], mid[b], mid[a + h], mid[twin(b)])) return false;
+    return true;
+  };
+  const pairs: [number, number, number][] = [];
+  for (const a of half) {
+    if (!coast[a]) continue;
+    for (const b of all) {
+      if (!coast[b] || land[a].includes(b)) continue;
+      // One of each mirrored pair.
+      if (b < h ? b < a : b - h < a) continue;
+      const g = gap(mid[a], mid[b]);
+      if (g < 6.5) pairs.push([a, b, g]);
+    }
+  }
+  pairs.sort((p, q) => p[2] - q[2]);
+  const link = (a: number, b: number) => {
+    const one = (x: number, y: number) => {
+      sea.push([x, y]);
+      near[x].push(y);
+      near[y].push(x);
+    };
+    one(a, b);
+    if (b !== a + h) one(a + h, twin(b));
+  };
+  const reach = () => 1 + flood(joined, 0, () => true).length;
+  for (const [a, b] of pairs) {
+    if (reach() === n) break;
+    if (!clear(a, b) || routes(joined, a).steps[b] >= 0) continue;
+    link(a, b);
+  }
+  if (reach() < n) {
+    if (strict) return null;
+    while (reach() < n) {
+      const steps = routes(joined, 0).steps;
+      let best: [number, number, number] = [0, 0, Infinity];
+      for (const i of all)
+        for (const j of all) {
+          if (steps[i] < 0 || steps[j] >= 0) continue;
+          const g = gap(mid[i], mid[j]);
+          if (g < best[2]) best = [i, j, g];
+        }
+      if (best[0] < h) link(best[0], best[1]);
+      else link(best[0] - h, twin(best[1]));
+    }
+  }
+  const ports = new Set(sea.flat());
+  let extra = 0;
+  for (const [a, b, g] of pairs) {
+    if (extra >= w.crossings || g > 3.6) break;
+    if (b === a + h || (shape === 'ring' && plan.meets.length)) continue;
+    // Crossings side by side between the halves look like rails.
+    const beside = ([c, e]: [number, number]) =>
+      Math.min(
+        gap(mid[c], mid[a]) + gap(mid[e], mid[b]),
+        gap(mid[c], mid[b]) + gap(mid[e], mid[a]),
+      ) < 3;
+    if (b >= h && sea.some(beside)) continue;
+    if (ports.has(a) || ports.has(b)) continue;
+    if (near[a].some((j) => ports.has(j)) && near[b].some((j) => ports.has(j))) continue;
+    const steps = routes(joined, a, { most: 6 }).steps[b];
+    if (steps >= 0 && steps < 5) continue;
+    if (!clear(a, b)) continue;
+    link(a, b);
+    for (const x of [a, b, a + h, twin(b)]) ports.add(x);
+    extra += 2;
+  }
+  // Adds crossings until the halves share as many borders as asked.
+  const between = () => half.reduce((s, i) => s + near[i].filter((j) => j >= h).length, 0);
+  for (const loose of strict ? [false] : [false, true]) {
+    const list = loose
+      ? half
+          .flatMap((a) =>
+            all.slice(a + h).map((b): [number, number, number] => [a, b, gap(mid[a], mid[b])]),
+          )
+          .sort((p, q) => p[2] - q[2])
+      : pairs;
+    for (const [a, b] of list) {
+      if (between() >= w.front) break;
+      if (b < h || near[a].includes(b)) continue;
+      if (!loose && (!clear(a, b) || ports.has(a) || ports.has(b))) continue;
+      link(a, b);
+      for (const x of [a, b, a + h, twin(b)]) ports.add(x);
+    }
+  }
+  if (between() < w.front) return null;
+
+  for (const g of masses) {
+    if (region[g[0]] >= 0) continue;
+    const to = routes(joined, g).reached.find((i) => region[i] >= 0)!;
+    const r = region[to] % R;
+    for (const i of g) {
+      region[i] = r;
+      region[i + h] = r + R;
+      groups[r].push(i);
+    }
+  }
+
+  if (w.passes && !passes && n >= 8) {
+    let best = -1;
+    let top = -Infinity;
+    for (const i of half) {
+      if (!coast[i] || land[i].length < 2 || land[i].length > 3) continue;
+      const out = land[i].filter((j) => region[j] !== region[i]).length;
+      if (!out || out === land[i].length) continue;
+      const s = 4 - land[i].length + out + d() - (touchesTwin(i) ? 2 : 0);
+      if (s > top) {
+        top = s;
+        best = i;
+      }
+    }
+    // Islands of one region each keep theirs at a landing.
+    if (best < 0 && masses.length > 1)
+      for (const i of half) {
+        if (land[i].length < 2 || !near[i].some((j) => region[j] !== region[i])) continue;
+        const s = d() - (near[i].some((j) => j >= h) ? 1 : 0);
+        if (s > top) {
+          top = s;
+          best = i;
+        }
+      }
+    if (best >= 0) pass[best] = pass[best + h] = true;
+  }
+
+  // Mountains.
+  const high = all.map(() => false);
+  let peaks = Math.min(perHalf(Math.round(n * w.mountains)), Math.floor(h / 2));
+  const raise = (i: number) => {
+    high[i] = high[i + h] = true;
+    peaks--;
+  };
+  const starts = inlandFirst(
+    scatter(random, Math.ceil(peaks / 3) + 2, {
+      from: half,
+      gap: 2.6,
+      apart: (a, b) => gap(mid[a], mid[b]),
+      fits: (i) => !pass[i] && land[i].length >= (n < 20 ? 2 : 3),
+    }),
+    land,
+    d,
+  );
+  for (const s of starts.concat(
+    random.shuffle(half).filter((i) => !pass[i] && !starts.includes(i)),
+  )) {
+    if (peaks <= 0) break;
+    let i = s;
+    let dx = 0;
+    let dy = 0;
+    for (let k = Math.min(peaks, 2 + roll(d, 2)); k > 0 && i >= 0; k--) {
+      if (high[i]) break;
+      raise(i);
+      let next = -1;
+      let top = -Infinity;
+      for (const j of land[i]) {
+        if (j >= h || high[j] || pass[j]) continue;
+        if (land[j].some((x) => x !== i && high[x] && !land[i].includes(x))) continue;
+        const ex = mid[j][0] - mid[i][0];
+        const ey = mid[j][1] - mid[i][1];
+        const v = ex * dx + ey * dy + land[j].length * 0.3 + d() * 0.8;
+        if (v > top) {
+          top = v;
+          next = j;
+        }
+      }
+      if (next >= 0) {
+        dx = mid[next][0] - mid[i][0];
+        dy = mid[next][1] - mid[i][1];
+      }
+      i = next;
+    }
+  }
+
+  // Rivers run inside each half.
+  const edgeKey = (a: number, b: number) => (a < b ? a * n + b : b * n + a);
+  type Link = { c: number; a: number; b: number };
+  const links: Link[][] = pts.map(() => []);
+  const wetCorner = pts.map(() => false);
+  const highCorner = pts.map(() => false);
+  cells.forEach((c, i) => {
+    for (let k = 0; k < 6; k++) {
+      const p = outline[i][(k + 5) % 6];
+      const q = outline[i][k];
+      if (high[i]) highCorner[q] = true;
+      const j = index.get(m.near[c][k]);
+      if (j === undefined) {
+        wetCorner[p] = wetCorner[q] = true;
+        continue;
+      }
+      if (j < i || j >= h) continue;
+      links[p].push({ c: q, a: i, b: j });
+      links[q].push({ c: p, a: j, b: i });
+    }
+  });
+  const down = pts.map((_, c): number => (wetCorner[c] ? 0 : -1));
+  const queue = pts.flatMap((_, c) => (wetCorner[c] ? [c] : []));
+  for (let k = 0; k < queue.length; k++)
+    for (const l of links[queue[k]])
+      if (down[l.c] < 0) {
+        down[l.c] = down[queue[k]] + 1;
+        queue.push(l.c);
+      }
+  const river = new Set<number>();
+  const flow = (l: Link) => {
+    river.add(edgeKey(l.a, l.b));
+    river.add(edgeKey(l.a + h, l.b + h));
+  };
+  const used = new Set<number>();
+  const sources = pts
+    .map((_, c) => c)
+    .filter((c) => down[c] > 0)
+    .map((c) => ({ c, v: down[c] * 2 + (highCorner[c] ? 2.5 : 0) + d() * 1.5 }))
+    .sort((a, b) => b.v - a.v);
+  const mouths: Point[] = [];
+  const streams = perHalf(w.rivers);
+  let rivers = 0;
+  for (const { c } of sources) {
+    if (rivers >= streams) break;
+    if (used.has(c) || mouths.some((p) => gap(p, pts[c]) < 2.2)) continue;
+    const run: Link[] = [];
+    const seen = new Set<number>([c]);
+    let here = c;
+    while (down[here] > 0 && run.length < 6) {
+      let pick: Link | null = null;
+      let top = -Infinity;
+      for (const l of links[here]) {
+        if (seen.has(l.c) || used.has(l.c)) continue;
+        const drop = down[here] - down[l.c];
+        if (drop < 0 || (drop === 0 && run.length > 2)) continue;
+        const hugs = (i: number) => run.filter((q) => q.a === i || q.b === i).length;
+        if (hugs(l.a) > 1 || hugs(l.b) > 1) continue;
+        const v =
+          d() * 1.5 +
+          (region[l.a] !== region[l.b] ? 1.2 : 0) +
+          (down[l.c] === 0 && run.length < 1 ? -1.6 : 0) +
+          (drop === 0 ? -0.6 : 0);
+        if (v > top) {
+          top = v;
+          pick = l;
+        }
+      }
+      if (!pick) break;
+      run.push(pick);
+      seen.add(pick.c);
+      here = pick.c;
+    }
+    if (down[here] !== 0 || run.length < (n < 24 ? 1 : 2)) continue;
+    for (const l of run) flow(l);
+    for (const x of seen) {
+      used.add(x);
+      for (const l of links[x]) used.add(l.c);
+    }
+    mouths.push(pts[c]);
+    rivers++;
+  }
+  if (rivers < streams) {
+    const across = links
+      .flatMap((ls, c) => (wetCorner[c] ? ls.filter((l) => l.c > c && wetCorner[l.c]) : []))
+      .map((l) => ({ l, v: d() + (region[l.a] !== region[l.b] ? 1 : 0) }))
+      .sort((a, b) => b.v - a.v);
+    for (const { l } of across) {
+      if (rivers >= streams) break;
+      if (pass[l.a] || pass[l.b] || mouths.some((p) => gap(p, mid[l.a]) < 2.2)) continue;
+      flow(l);
+      mouths.push(mid[l.a]);
+      rivers++;
+    }
+  }
+
+  // Harbors.
+  const harbor = all.map(() => false);
+  const docks: number[] = [];
+  const berths = perHalf(w.harbors);
+  const apart = (a: number, b: number) => Math.min(gap(mid[a], mid[b]), gap(mid[a], mid[b + h]));
+  for (const want of [3, 2.2, 1.5, 0]) {
+    const open = half.filter(
+      (i) => coast[i] && !pass[i] && !docks.includes(i) && (want === 0 || !high[i]),
+    );
+    for (const i of scatter(random, berths - docks.length, {
+      from: open,
+      gap: want,
+      apart,
+      taken: docks,
+      fits: (i, got) =>
+        gap(mid[i], mid[i + h]) >= want &&
+        (want < 3 || ![...docks, ...got].some((j) => region[j] === region[i])),
+    })) {
+      docks.push(i);
+      harbor[i] = harbor[i + h] = true;
+    }
+  }
+
+  // Turns and flips the whole map, laying its long way across.
+  const flip = d() < 0.5 ? -1 : 1;
+  const box = (u: Point) => {
+    let x1 = 0;
+    let y1 = 0;
+    for (const p of pts) {
+      const [x, y] = turnBy(p, u);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+    return [x1, y1];
+  };
+  let spin: Point = [1, 0];
+  let fit = -Infinity;
+  for (let k = 0; k < 6; k++) {
+    const u = DIRS[k];
+    const [bx, by] = box(u);
+    // Land that fills its frame draws larger.
+    const v = -Math.abs(bx / by - w.aspect) - (bx * by) / n + d() * 0.15;
+    if (v > fit) {
+      fit = v;
+      spin = u;
+    }
+  }
+  // A gentle uneven warp keeps the two halves from looking stamped.
+  const [ex, ey] = box(spin);
+  const bow = (d() < 0.5 ? -1 : 1) * (0.06 + d() * 0.08) * Math.min(ey, 3);
+  const taper = (d() - 0.5) * 0.3;
+  const placed = pts.map((p): Point => {
+    const [x0, y0] = turnBy(p, spin);
+    const v = x0 / ex;
+    return [x0 * flip, y0 * (1 + taper * v) + bow * (v * v * 2 - 0.7) * 2];
+  });
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of placed) {
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+  }
+  const pad = w.harbors ? 0.48 : 0.3;
+  const lw = x1 - x0 + 2 * pad;
+  const lh = y1 - y0 + 2 * pad;
+  const ratio = lw / lh;
+  const stretch = clamp(Math.sqrt(w.aspect / ratio), 0.92, 1.1);
+  const kx = SPAN * stretch;
+  const ky = SPAN / stretch;
+  const corners: number[] = [];
+  for (const [x, y] of placed)
+    corners.push(Math.round((x - x0 + pad) * kx), Math.round((y - y0 + pad) * ky));
+  const at = outline.map((o): Point => {
+    let x = 0;
+    let y = 0;
+    for (const k of o) {
+      x += corners[2 * k];
+      y += corners[2 * k + 1];
+    }
+    return [Math.round(x / 6), Math.round(y / 6)];
+  });
+
+  // Numbered from the top left, as other maps are.
+  const order = all.slice().sort((a, b) => at[a][1] - at[b][1] || at[a][0] - at[b][0] || a - b);
+  const id = new Array<number>(n);
+  order.forEach((i, k) => {
+    id[i] = k;
+  });
+  const both = [...groups, ...groups.map((g) => g.map(twin))].map((g) =>
+    g.map((i) => id[i]).sort((a, b) => a - b),
+  );
+  const rank = both.map((_, r) => r).sort((a, b) => both[a][0] - both[b][0]);
+  const name = namer(d);
+  const regions: TerritoryRegion[] = rank.map((r, k) => ({
+    name: w.names[k] ?? name('region'),
+    territories: both[r],
+  }));
+  const regionOf = new Array<number>(n);
+  regions.forEach((r, k) => {
+    for (const i of r.territories) regionOf[i] = k;
+  });
+  const territories = order.map(
+    (i, k): Territory => ({
+      name: name(pass[i] ? 'pass' : high[i] ? 'mountain' : harbor[i] ? 'coast' : 'plain'),
+      at: at[i],
+      region: regionOf[k],
+      terrain: high[i] ? 'mountain' : 'plain',
+      coast: coast[i],
+      pass: pass[i],
+      harbor: harbor[i],
+      outline: outline[i],
+    }),
+  );
+  // The lower half, or the left one when both lie level.
+  let tilt = 0;
+  for (const i of half) tilt += at[i][1] - at[i + h][1] + (at[i + h][0] - at[i][0]) * 0.25;
+  const lower = half.map((i) => id[tilt >= 0 ? i : i + h]).sort((a, b) => a - b);
+  const borders: TerritoryBorder[] = [];
+  for (const a of all)
+    for (const b of land[a])
+      if (b > a)
+        borders.push({
+          a: Math.min(id[a], id[b]),
+          b: Math.max(id[a], id[b]),
+          kind: river.has(edgeKey(a, b)) ? 'river' : 'open',
+        });
+  for (const [a, b] of sea)
+    borders.push({ a: Math.min(id[a], id[b]), b: Math.max(id[a], id[b]), kind: 'sea' });
+  borders.sort((p, q) => p.a - q.a || p.b - q.b);
+
+  const sizes = groups.map((g) => g.length);
+  const spread = Math.max(...sizes) - Math.min(...sizes);
+  const off = Math.abs(ratio - w.aspect) / w.aspect;
+  // Long thin chains leave little choice of where to go.
+  let edges = 0;
+  let tips = 0;
+  for (const i of half) {
+    edges += land[i].length;
+    if (near[i].length < 2) tips++;
+  }
+  const thin =
+    shape === 'ring'
+      ? 0
+      : Math.max(0, (shape === 'islands' ? 2.4 : shape === 'isthmus' ? 2.9 : 3.1) - edges / h);
+  const score =
+    10 -
+    off * 10 -
+    spread * 0.8 -
+    Math.abs(R - wanted) * 2 -
+    (streams - rivers) * 1.5 -
+    (passes || !w.passes || shape === 'islands' ? 0 : 1.5) -
+    (pass.some(Boolean) || !w.passes || n < 8 ? 0 : 2) -
+    thin * 6 -
+    sea.reduce((s, [a, b]) => s + Math.max(0, gap(mid[a], mid[b]) - 2.8), 0) * 1.5 -
+    tips -
+    peaks;
+  return {
+    map: {
+      shape,
+      width: Math.round(lw * kx),
+      height: Math.round(lh * ky),
+      territories,
+      borders,
+      regions,
+      corners,
+      twins: order.map((i) => id[twin(i)]),
+      half: lower,
     },
     score,
   };
@@ -1054,8 +2339,26 @@ export function territoryMap(random: Random, o: TerritoryOptions = {}): Territor
     crossings: whole(o.crossings, 2, 0, 8),
     harbors: whole(o.harbors, Math.max(2, Math.round(count / 6)), 0, count),
     names: o.names ?? [],
+    passes: o.passes !== false,
+    front: whole(o.front, 1, 1, Math.floor(count / 2)),
   };
   const d = dice(random.int(1, 2147483646));
+  if (o.symmetry === 'half-turn') {
+    w.count = Math.ceil(count / 2) * 2;
+    return generate<Made>(random, {
+      tries: 8,
+      make: (r) => buildTwins(w, r, d, true),
+      score: (m) => m.score,
+      enough: 7.5,
+      fallback: () => {
+        for (let k = 1; k < 40; k++) {
+          const m = buildTwins(w, random, k < 8 ? d : dice(k * 7919), false);
+          if (m) return m;
+        }
+        return buildTwins({ ...w, front: 1 }, random, dice(1), false)!;
+      },
+    }).map;
+  }
   return generate<Made>(random, {
     tries: 3,
     make: (r) => build(w, r, d, true),
@@ -1084,6 +2387,32 @@ export interface TerritoryGraph extends FloodBoard {
   holder<T>(region: number, owner: (i: number) => T | null | undefined): T | null;
   /** The territory at a point of the map, or -1. */
   at(x: number, y: number): number;
+  /** Pairs the territories of a symmetric map as `symmetry()` pairs a grid's. Null on other maps. */
+  readonly symmetry: Symmetry | null;
+}
+
+function twinsOf(twin: readonly number[], half: readonly number[]): Symmetry {
+  return {
+    twin: (i) => twin[i] ?? -1,
+    half,
+    axis: [],
+    both(cells) {
+      const seen = new Uint8Array(twin.length);
+      const out: number[] = [];
+      for (const i of cells)
+        for (const j of [i, twin[i] ?? -1])
+          if (j >= 0 && j < twin.length && !seen[j]) {
+            seen[j] = 1;
+            out.push(j);
+          }
+      return out;
+    },
+    copy(values) {
+      const out = values.slice();
+      for (const i of half) out[twin[i]] = values[i];
+      return out;
+    },
+  };
 }
 
 const graphs = new WeakMap<TerritoryMap, TerritoryGraph>();
@@ -1114,6 +2443,9 @@ export function territoryGraph(map: TerritoryMap): TerritoryGraph {
     size,
     cells,
     isCell,
+    symmetry: map.twins
+      ? twinsOf(map.twins, map.half ?? cells.filter((i) => i < map.twins![i]))
+      : null,
     neighbors: (i) => near[i] ?? [],
     byLand: (i) => dry[i] ?? [],
     border: (a, b) => (isCell(a) && isCell(b) ? (kinds.get(a * size + b) ?? null) : null),
@@ -1147,9 +2479,95 @@ export interface DealTerritoriesOptions {
   together?: boolean;
 }
 
+/** Deals two seats matching shares of a symmetric map. */
+function dealTwins(
+  map: TerritoryMap,
+  sym: Symmetry,
+  share: number,
+  together: boolean,
+  random: Random,
+) {
+  const g = territoryGraph(map);
+  const ts = map.territories;
+  const owner = g.cells.map(() => -1);
+  const flip = random.next() < 0.5;
+  const give = (list: readonly number[]) => {
+    for (const i of list) {
+      owner[i] = flip ? 1 : 0;
+      owner[sym.twin(i)] = flip ? 0 : 1;
+    }
+    return owner;
+  };
+  const half = sym.half.slice();
+  if (!together) return give(random.shuffle(half).slice(0, share));
+  const all = share >= half.length;
+  const far = g.cells.map((i) => routes(g, i).steps);
+  const grow = (s: number) => {
+    const mine = [s];
+    const taken = new Set([s]);
+    while (mine.length < share) {
+      let best = -1;
+      let top = -Infinity;
+      for (const i of half) {
+        if (taken.has(i)) continue;
+        let touch = 0;
+        for (const j of g.neighbors(i))
+          if (taken.has(j)) touch += g.border(i, j) === 'sea' ? 0.5 : 1;
+        const v =
+          (touch ? 100 + touch * 2 : 0) -
+          far[s][i] * 2 +
+          Math.min(9, far[sym.twin(s)][i]) +
+          (ts[i].region === ts[s].region ? 3 : 0) -
+          (all ? 0 : ts[i].pass ? 6 : ts[i].harbor ? 1.5 : 0) +
+          random.next();
+        if (v > top) {
+          top = v;
+          best = i;
+        }
+      }
+      if (best < 0) break;
+      mine.push(best);
+      taken.add(best);
+    }
+    return mine;
+  };
+  const judge = (mine: number[]) => {
+    const taken = new Set(mine);
+    const steps = routes(g, mine).steps;
+    let apart = 99;
+    for (const i of mine) apart = Math.min(apart, steps[sym.twin(i)]);
+    if (all) return apart;
+    let v = Math.min(apart, 5) * 8 - Math.max(0, apart - 6) * 4;
+    // Passes, harbors, and whole regions are prizes to take, and one way out is too few.
+    for (const i of mine) v -= ts[i].pass ? 20 : ts[i].harbor ? 6 : 0;
+    for (const i of half) if (ts[i].pass && steps[i] === 1) v -= 10;
+    for (const r of map.regions) {
+      const got = r.territories.filter((i) => taken.has(i)).length;
+      if (got === r.territories.length) v -= 20;
+      else if (got) v += got * 2;
+    }
+    const ways = g.cells.filter((i) => steps[i] === 1).length;
+    v -= ways < 2 ? 12 : ways < 3 ? 4 : 0;
+    return v;
+  };
+  let chosen = grow(half[0]);
+  let top = -Infinity;
+  const seeds = random.shuffle(half).slice(0, 16);
+  for (const s of seeds) {
+    const mine = grow(s);
+    const v = judge(mine) + random.next() * 4;
+    if (v > top) {
+      top = v;
+      chosen = mine;
+    }
+  }
+  return give(chosen);
+}
+
 /**
  * Deals territories to seats fairly, returning the seat of each or -1. Seats
- * start far apart, and with `together` each holds one joined area.
+ * start far apart, and with `together` each holds one joined area. Two seats
+ * on a symmetric map get matching territories.
  */
 export function dealTerritories(
   map: TerritoryMap,
@@ -1161,6 +2579,7 @@ export function dealTerritories(
   const share = Math.max(1, Math.min(each ?? g.size, Math.floor(g.size / Math.max(1, seats))));
   const owner = g.cells.map(() => -1);
   if (seats < 1) return owner;
+  if (seats === 2 && g.symmetry) return dealTwins(map, g.symmetry, share, together, random);
   if (!together) {
     random.shuffle(g.cells).forEach((i, k) => {
       if (k < share * seats) owner[i] = k % seats;
