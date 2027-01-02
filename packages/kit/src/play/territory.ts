@@ -1256,7 +1256,7 @@ function halfPlan(shape: LandShape, h: number, d: Dice, loose: boolean): HalfPla
       const [p, q] = shares(body, [1.1, 1]);
       return {
         lobes: [
-          off(-1, lobe(p, 0, [-6, 2], [-6 - b * 0.4, 2 + b * u(0, 0.6)])),
+          off(-1, lobe(p, 0, [-6, u(-1, 5)], [-6 - b * 0.4, 2 + b * u(-0.4, 0.6)])),
           lobe(q, 0, [-b - 1.2, 0.5], [-b * 0.7 - 1.2, 0.5 + sign() * b * 1.1]),
         ],
         meets: [],
@@ -2299,6 +2299,10 @@ function buildTwins(w: Want, random: Random, d: Dice, strict: boolean): Made | n
     (pass.some(Boolean) || !w.passes || n < 8 ? 0 : 2) -
     thin * 6 -
     sea.reduce((s, [a, b]) => s + Math.max(0, gap(mid[a], mid[b]) - 2.8), 0) * 1.5 -
+    // Sprawling maps draw small.
+    (shape === 'islands' || shape === 'isthmus'
+      ? Math.max(0, ((x1 - x0) * (y1 - y0)) / n - (shape === 'islands' ? 3.2 : 2.1)) * 3
+      : 0) -
     tips -
     peaks;
   return {

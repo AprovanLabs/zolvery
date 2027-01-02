@@ -91,6 +91,22 @@ test('plays Gullmarch by keyboard', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('gives two players matching halves of the map', async ({ page }) => {
+  const { game, errors } = await open(page);
+  await toSetup(page);
+  await choose(page, 'Map', 'isthmus');
+  await startGame(page);
+  const cells = map(game).getByRole('button');
+  await expect(cells).toHaveCount(16);
+  await expect(map(game).getByRole('button', { name: /, pass,/ })).toHaveCount(2);
+  await expect(map(game).getByRole('button', { name: /, harbor,/ })).toHaveCount(4);
+  await expect(map(game).getByRole('button', { name: /, mountains,/ })).toHaveCount(4);
+  await muster(game);
+  await press(targets(game).first());
+  await expect(mine(game)).toHaveCount(4);
+  expect(errors).toEqual([]);
+});
+
 test('fills a map of islands for four players', async ({ page }) => {
   const { game, errors } = await open(page);
   await toSetup(page);
