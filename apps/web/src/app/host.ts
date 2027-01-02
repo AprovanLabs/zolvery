@@ -85,6 +85,12 @@ export interface Ear {
   on(fn: (heard: BridgeEvents['heard']) => void): () => void;
 }
 
+/** What a native app asks of the catalog at the root of one of its tabs. */
+export interface RootHost {
+  /** `fn` opens search and says whether it could. */
+  onSearch(fn: () => boolean): () => void;
+}
+
 export interface Host {
   /** Whether `share` opens something of the host's own. Otherwise it copies. */
   sheet(): boolean;
@@ -101,6 +107,11 @@ export interface Host {
   talk?: ChatHost;
   /** Present inside a native app that draws its own navigation. */
   surface?: BridgeSurface;
+  /**
+   * Present where this page is the root of a native app's tab of games. It
+   * draws its own navigation there, and other pages open outside it.
+   */
+  root?: RootHost;
   /** Asks the app to explain why something can't be shown. False leaves it to the page. */
   unavailable?(reason: GoneReason, message: string): Promise<boolean>;
   /** Leaves this page for the app's own screens. */
@@ -227,8 +238,13 @@ function native(b: Bridge): Host {
           },
         }
       : undefined,
-    unavailable: async (reason, message) => !!(await b.call('unavailable', { reason, message })),
-    leave: () => void b.call('close', {}),
+    ...(b.root
+      ? { root: { onSearch: (fn: () => boolean) => b.on('search', () => fn()) } }
+      : {
+          unavailable: async (reason: GoneReason, message: string) =>
+            !!(await b.call('unavailable', { reason, message })),
+          leave: () => void b.call('close', {}),
+        }),
     onWake(fn) {
       const offs = [b.on('bubble', (d) => void fn(d.table)), b.on('resume', () => void fn())];
       return () => {
@@ -301,6 +317,9 @@ export const host: Host = {
   },
   get surface() {
     return current.surface;
+  },
+  get root() {
+    return current.root;
   },
   unavailable: async (reason, message) => (await current.unavailable?.(reason, message)) ?? false,
   get leave() {

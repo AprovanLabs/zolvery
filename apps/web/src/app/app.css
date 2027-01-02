@@ -2242,3 +2242,18 @@ a.row[aria-current]:hover {
 [data-surface="chat"] .page > .topbar .topbar-title {
   flex: 1;
 }
+
+/* At the root of a native app's tab, where the page draws its own navigation. */
+[data-root] .page[data-narrow] > .topbar {
+  height: 56px;
+  padding: 0 20px;
+}
+[data-root] .topbar .brand {
+  padding-left: 0;
+}
+[data-root] .topbar .back {
+  margin-left: -12px;
+}
+[data-root] .topbar-end {
+  margin-right: -12px;
+}

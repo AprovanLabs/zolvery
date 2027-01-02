@@ -29,6 +29,7 @@ export async function nativeApp(
   origin: string,
   surface: 'app' | 'chat' = 'chat',
   calls = CALLS,
+  root = false,
 ) {
   const heard: Call[] = [];
   const says = { turnDone: 'sent', share: 'sent', push: 'off', enable: 'on', transaction: '' };
@@ -48,7 +49,7 @@ export async function nativeApp(
   });
   await page.addInitScript(
     `if (window === window.top) {
-      window.__zolveryHost = ${JSON.stringify({ v: 2, origin, surface, build: 'test' })};
+      window.__zolveryHost = ${JSON.stringify({ v: 2, origin, surface, build: 'test', ...(root ? { root } : {}) })};
       window.webkit = { messageHandlers: { zolveryBridge: { postMessage: (s) => window.__answer(s) } } };
     }`,
   );

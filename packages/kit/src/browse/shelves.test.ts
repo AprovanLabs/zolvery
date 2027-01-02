@@ -245,6 +245,9 @@ it('opens a large category with a game to start with and shelves by tag', () => 
   ]);
   const every = slugs([o.lead, ...o.shelves.flatMap((x) => x.games), ...o.rest]);
   expect(new Set(every).size).toBe(20);
+  expect(overview(list, { category: 'cards' }, 2)!.shelves.map((x) => x.games.length)).toEqual([
+    4, 4,
+  ]);
   expect(overview(list.slice(0, 12), { category: 'cards' })).toBeNull();
   expect(overview(list, { tag: 'solitaire' })).toBeNull();
 });
@@ -459,4 +462,20 @@ it('browses by group size and likeness', () => {
   expect(slugs(browse(list, { players: '5' }).games)).toEqual(['g1', 'g2']);
   expect(slugs(browse(list, { like: 'g1' }).games)).toEqual(['g2']);
   expect(browse(list, { like: 'gone' }).games).toEqual([]);
+});
+
+it('fills whole rows of shelves drawn in several columns', () => {
+  const list = catalog(60, (i) => (i < 12 ? game(i, 1, 1, { attempts: 1 }) : game(i)));
+  const favorites = slugs(list.slice(40, 52));
+  const recent = slugs(list.slice(30, 38));
+  for (const columns of [2, 3]) {
+    const s = arrange(list, '2027-01-01', recent, false, { favorites, columns });
+    for (const shelf of [s.favorites!.games, s.today, s.again, ...s.shelves.map((x) => x.games)]) {
+      expect(shelf.length).toBeGreaterThan(0);
+      expect(shelf.length % columns).toBe(0);
+    }
+  }
+  const one = arrange(list, '2027-01-01', recent, false, { favorites, columns: 1 });
+  expect(one).toEqual(arrange(list, '2027-01-01', recent, false, { favorites }));
+  expect(one.today).toHaveLength(3);
 });
