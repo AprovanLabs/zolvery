@@ -41,7 +41,7 @@ export interface FieldPick {
 
 /** A finger or mouse over a `Playfield`, as `grab` hears it. */
 export interface FieldTouch {
-  /** Tells pointers apart. */
+  /** Tells pointers apart. Never negative, though browsers on iPhones give negative ones. */
   id: number;
   /** The place on the field under the pointer, even when dragged past its edge. */
   at: Point;
@@ -72,7 +72,12 @@ export interface FieldGrab {
   move?(p: FieldTouch): void;
   /** Hears a pointer lift. `cancelled` is true when the browser took it away. */
   up?(p: FieldTouch, cancelled: boolean): void;
-  /** Hears that a held pointer got away. Defaults to a cancelled `up`. */
+  /**
+   * Hears that a held pointer got away, as when the match is held or `grab`
+   * is turned off mid-press. `run.input` takes nothing while a match across
+   * devices is held, so send what this changes once play goes on. Defaults
+   * to a cancelled `up`.
+   */
   lost?(p: FieldTouch): void;
 }
 
@@ -174,6 +179,14 @@ const SWAPS = ['q', 'c', 'l'];
 const TAP_MS = 300;
 const TAP_DRIFT = 10;
 const FINGERTIP = 22;
+
+/**
+ * WebKit on iPhone and iPad numbers touches from a random 32-bit start, so
+ * about half of all sessions get negative ids. Games often keep -1 for none.
+ */
+export const fieldId = (id: number) => (id < 0 ? id + 2 ** 32 : id);
+
+const lose = (grab: FieldGrab, p: FieldTouch) => (grab.lost ? grab.lost(p) : grab.up?.(p, true));
 
 function list(names: string[]) {
   return names.length < 2
@@ -298,11 +311,14 @@ export function Playfield({
     keys: new Set<string>(),
     acts: new Set<string | number>(),
     alts: new Set<string | number>(),
-    finger: -1,
+    finger: null as number | null,
     ox: 0,
     oy: 0,
     heard: [[0], [0], [0]],
     out: null as PadSender | null,
+    /** Pointers pressed on the `grab` surface, and the controls that heard them. */
+    grabs: new Map<number, FieldTouch>(),
+    grabber: null as FieldGrab | null,
   }).current;
   const two = !!altButton || typeof swapButton === 'string';
   const three = !!swapButton || !!picks;
@@ -384,7 +400,7 @@ export function Playfield({
     c.swaps.clear();
     c.tap = null;
     setSwapDown(false);
-    c.finger = -1;
+    c.finger = null;
     if (!c.pointing) c.x = c.y = 0;
     setDown(false);
     setStick(null);
@@ -398,6 +414,16 @@ export function Playfield({
       if (c.keys.size || c.acts.size || c.pointing) send(true);
     } else if (!latest.current.hold) letGo();
   }, [live]);
+
+  const grabbing = !!grab && !hold;
+  if (grab && !hold) c.grabber = grab;
+  useEffect(() => {
+    if (grabbing) return;
+    // The surface is gone, so it won't hear these pointers lift.
+    const gone = [...c.grabs.values()];
+    c.grabs.clear();
+    for (const p of gone) if (c.grabber) lose(c.grabber, p);
+  }, [grabbing]);
 
   useEffect(() => {
     const name = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
@@ -513,14 +539,14 @@ export function Playfield({
       if (mouse) return swap(e.pointerId, true, id);
       // A finger may mean to drag, so a tap counts once it lifts.
       c.tap = { finger: e.pointerId, id, x: e.clientX, y: e.clientY, at: performance.now() };
-      if (c.finger !== -1) return;
+      if (c.finger !== null) return;
     }
     if (second) {
       if (!sticks(e) && controls !== 'hold') aim(e);
       return alt(e.pointerId, true);
     }
     if (controls === 'hold') return act(e.pointerId, true);
-    if (c.finger !== -1) {
+    if (c.finger !== null) {
       // A second finger acts.
       return act(e.pointerId, true);
     }
@@ -565,7 +591,7 @@ export function Playfield({
       }
     }
     if (c.finger === e.pointerId) {
-      c.finger = -1;
+      c.finger = null;
       if (sticks(e)) {
         c.x = c.y = 0;
         setStick(null);
@@ -582,7 +608,7 @@ export function Playfield({
     const r = el.getBoundingClientRect();
     const [x, y] = lens(r, vw, vh).at(e.clientX, e.clientY);
     return {
-      id: e.pointerId,
+      id: fieldId(e.pointerId),
       at: spin(f.toTable([x - margin, y - margin])),
       x: e.clientX,
       y: e.clientY,
@@ -692,14 +718,30 @@ export function Playfield({
             aria-label={grab.label}
             onPointerDown={(e) => {
               e.preventDefault();
-              grab.down?.(hear(e));
+              const p = hear(e);
+              c.grabs.set(p.id, p);
+              grab.down?.(p);
             }}
-            onPointerMove={(e) => grab.move?.(hear(e))}
-            onPointerUp={(e) => grab.up?.(hear(e), false)}
-            onPointerCancel={(e) => grab.up?.(hear(e), true)}
-            onLostPointerCapture={(e) =>
-              grab.lost ? grab.lost(hear(e)) : grab.up?.(hear(e), true)
-            }
+            onPointerMove={(e) => {
+              const p = hear(e);
+              if (c.grabs.has(p.id)) c.grabs.set(p.id, p);
+              grab.move?.(p);
+            }}
+            onPointerUp={(e) => {
+              const p = hear(e);
+              c.grabs.delete(p.id);
+              grab.up?.(p, false);
+            }}
+            onPointerCancel={(e) => {
+              const p = hear(e);
+              c.grabs.delete(p.id);
+              grab.up?.(p, true);
+            }}
+            onLostPointerCapture={(e) => {
+              const p = hear(e);
+              c.grabs.delete(p.id);
+              lose(grab, p);
+            }}
             onContextMenu={(e) => e.preventDefault()}
           />
         )}
