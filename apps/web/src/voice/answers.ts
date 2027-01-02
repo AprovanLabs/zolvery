@@ -196,6 +196,28 @@ export function openGuesses(m: Moment, heard: string): Guess[] {
   return out;
 }
 
+/** A choice named after a lead-in, as in "I think it's B" or "option two", in voice-only views. */
+export function ledChoice(m: Moment, list: readonly Choice[], heard: string): Choice | null {
+  if (!m.frame.shown.voiceOnly) return null;
+  const said = plainWords(spokenText(heard));
+  const h = said
+    .replace(/^(?:(?:choose|pick|select|take|option|answer|choice|letter|number|the) )+(?=\S)/, '')
+    .replace(/ (?:one|option|answer|choice)$/, '');
+  if (!h) return null;
+  // "B: Roasted chestnuts" answers to its words alone.
+  const body = (c: Choice) => plainWords(c.label.replace(/^[A-Z0-9]{1,2}[:.)] /, ''));
+  const bare = (t: string) => t.replace(/^(?:the|an?) /, '');
+  const hits = list.filter(
+    (c) =>
+      c.move &&
+      (c.names.includes(h) ||
+        c.names.includes(said) ||
+        bare(plainWords(c.label)) === bare(said) ||
+        bare(body(c)) === bare(said)),
+  );
+  return hits.length === 1 ? hits[0] : null;
+}
+
 /** Whether an answer said outright deserves a second look. */
 export const doubtful = (g: Guess, heard: string) =>
   !g.meant && g.a.answer!.kind === 'text' && !g.a.answer!.known && TALK.has(plainWords(heard));

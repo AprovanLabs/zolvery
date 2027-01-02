@@ -28,6 +28,7 @@ import {
   askedGuess,
   doubtful,
   type Guess,
+  ledChoice,
   openAnswer,
   openGuesses,
 } from './answers';
@@ -1047,6 +1048,8 @@ export function createControl(s: Setup) {
     if (!cmd && !step) {
       const r = localChoice(m, list, heard);
       if (r) return act(r, at, heard);
+      const led = ledChoice(m, list, heard);
+      if (led) return propose(led, at, heard);
     }
     if (cmd === 'confirm' && step && 'pick' in step.at && list[0].move)
       return propose(list[0], at, heard);

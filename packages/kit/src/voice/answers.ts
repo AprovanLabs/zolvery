@@ -296,7 +296,7 @@ about around roughly approximately approx circa like say somewhere anything anyw
 i'll i'd we let's think thinking guess guessing reckon believe suppose bet estimate estimating
 go going gonna with for want wanna would like to try enter type put make choose pick bid stake
 wager my the a an is it it's be was that's that this must could might should can number answer
-final year in at of there are were have has had will take give me something close nearly
+final year in at of there anywhere either i've we'd could are were have has had will take give me something close nearly
 almost nearly exactly precisely over under from between range span estimate's figure value
 `);
 const AFTER_AMOUNT =
