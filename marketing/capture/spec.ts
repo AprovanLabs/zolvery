@@ -57,6 +57,11 @@ export type Part = {
   crop?: [number, number, number, number] | string;
   /** Forces the board's shape (width / height). Footage fills it and `cam` pans across. */
   aspect?: number;
+  /**
+   * Sweeps the color out of the board while this part plays, to show that its pieces read by
+   * shape alone. `true` holds that until the part ends. [from, to] are moments in the take.
+   */
+  gray?: true | [At, At?];
   /** Extra catalog sounds, [at, name, force]. */
   sfx?: [At, string, number?][];
 };

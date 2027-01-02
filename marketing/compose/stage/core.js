@@ -63,9 +63,12 @@ function edgeColor(img, c, box) {
   box.style.background = `rgb(${r},${gg},${b})`;
 }
 
+/** Seconds a sweep of color across a board takes. */
+const SWEEP = 0.8;
 /**
  * Shows a clip or still in a card of w×h at (x, y). Footage fills the card.
  * c.fx/c.fy anchor it (0-1), c.focus centers a point, c.cam moves a camera, c.ring outlines a region.
+ * c.gray ({ t, end } in seconds) sweeps the color out of it and, from `end`, sweeps it back in.
  */
 function board(parent, c, { x = 0, y = 0, w, h, e = 0, radius = 24, shadow }) {
   const [cx, cy, cw, ch] = c.crop || [0, 0, 1, 1];
@@ -78,6 +81,9 @@ function board(parent, c, { x = 0, y = 0, w, h, e = 0, radius = 24, shadow }) {
   const cam = el('div', 'cam', '', { width: iw, height: ih });
   const img = el('img', '', null, { width: iw / cw, height: ih / ch, left: -(cx / cw) * iw, top: -(cy / ch) * ih });
   cam.append(img); view.append(cam); card.append(view); parent.append(card);
+  // A gray copy of the same footage, seen through a moving mask.
+  const gray = c.gray ? view.appendChild(el('div', 'view gray', '', { left: 0, top: 0, width: vw, height: vh, display: 'none' })) : null;
+  const gcam = gray?.appendChild(el('div', 'cam', '', { width: iw, height: ih })), gimg = gcam?.appendChild(img.cloneNode());
   const X = (u) => ((u - cx) / cw) * iw, Y = (v) => ((v - cy) / ch) * ih;
   const keep = (v, lo) => Math.min(0, Math.max(lo, v));
   let ox = (vw - iw) * (c.fx ?? .5), oy = (vh - ih) * (c.fy ?? .5);
@@ -93,6 +99,7 @@ function board(parent, c, { x = 0, y = 0, w, h, e = 0, radius = 24, shadow }) {
   const show = (src) => {
     const first = cur < 0;
     img.src = src;
+    if (gimg) { gimg.src = src; pending.push(gimg.decode().catch(() => {})); }
     pending.push(img.decode().then(() => { if (first && c.inset) edgeColor(img, c, card); }).catch(() => console.error('missing frame ' + src)));
   };
   if (c.src) show(c.src);
@@ -104,6 +111,16 @@ function board(parent, c, { x = 0, y = 0, w, h, e = 0, radius = 24, shadow }) {
     if (c.cam?.length) {
       const k = camAt(c.cam, t); z = k.z;
       cam.style.transform = `translate(${keep(vw / 2 - X(k.x) * z, vw - iw * z)}px,${keep(vh / 2 - Y(k.y) * z, vh - ih * z)}px) scale(${z})`;
+    }
+    if (gray) {
+      const a = io((t - c.gray.t) / SWEEP), b = io((t - c.gray.end) / SWEEP), on = a > 0 && b < 1;
+      gray.style.display = on ? 'block' : 'none';
+      if (on) {
+        gcam.style.transform = cam.style.transform;
+        const edge = (u) => lerp(-20, 120, u);
+        const [u, from, to] = b > 0 ? [b, 'transparent', '#000'] : [a, '#000', 'transparent'];
+        gray.style.maskImage = a >= 1 && b <= 0 ? 'none' : `linear-gradient(110deg,${from} ${edge(u) - 20}%,${to} ${edge(u) + 20}%)`;
+      }
     }
     for (const { t: t0, d } of taps) {
       const a = (t - t0) / 0.43;
