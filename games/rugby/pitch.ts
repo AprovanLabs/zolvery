@@ -19,7 +19,7 @@ import {
 } from 'zolvery';
 
 export const W = 1080;
-export const H = 640;
+export const H = 580;
 export const CX = W / 2;
 export const MID = H / 2;
 /** Depth of each scoring area behind a try line. */
@@ -43,6 +43,8 @@ export const DIVE = 95;
 /** Steps before the next sidestep. */
 export const REST = 180;
 export const GOAL = 3;
+/** Runners on each side. */
+export const SIDE = 3;
 const TOUCH = SIZE * 2 + 7;
 const LUNGE = SIZE * 2 + 18;
 const EDGE = 45;
@@ -74,7 +76,7 @@ export interface State extends PlayState {
 
 export const sport = sportPlay<State>({
   court: { width: W, height: H, line: LINE },
-  size: 4,
+  size: SIDE,
   rate: RATE,
   radius: SIZE,
   speed: RUN,
@@ -94,16 +96,14 @@ export const sport = sportPlay<State>({
   lineup: (_, att) =>
     att
       ? [
-          [430, -75],
-          [390, 75],
-          [360, 220],
-          [390, -220],
+          [430, 0],
+          [395, 160],
+          [375, -160],
         ]
       : [
-          [CX - 70, 75],
-          [CX - 70, -75],
-          [CX - 70, -220],
-          [CX - 70, 220],
+          [CX - 70, 0],
+          [CX - 70, -160],
+          [CX - 70, 160],
         ],
 });
 export const { way, at, depth } = sport.court;
@@ -401,9 +401,10 @@ export function support(s: State, i: number): Point {
     .sort(byY(s));
   const k = others.indexOf(i);
   // Split the width on both sides of the carrier among the others.
-  const above = clampTo(Math.round(((lead.y - EDGE) / (H - 2 * EDGE)) * 3), 0, 3);
+  const mates = others.length;
+  const above = clampTo(Math.round(((lead.y - EDGE) / (H - 2 * EDGE)) * mates), 0, mates);
   const up = k < above;
-  const n = up ? above : 3 - above;
+  const n = up ? above : mates - above;
   const slot = up ? above - k : k - above + 1;
   const span = up ? lead.y - EDGE : H - EDGE - lead.y;
   const off = Math.min(165, Math.max(70, span / n)) * slot;

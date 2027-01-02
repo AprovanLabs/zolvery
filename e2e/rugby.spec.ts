@@ -53,6 +53,7 @@ test('passes and dodges in Rugby @phone', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
   await page.goto('/play/rugby?mode=local');
   await expect(tackles(page)).toHaveAttribute('data-tackles', '4');
+  await expect(frameOf(page).locator('[data-player]')).toHaveCount(6);
   await expect(frameOf(page).locator('[data-drive]')).toHaveText('25s');
   const bar = (await frameOf(page).locator('[data-drive] .z-track').boundingBox())!;
   expect(bar.width).toBeGreaterThan(40);
@@ -103,7 +104,7 @@ test('runs and picks a teammate in Rugby @phone', async ({ page, isMobile }) => 
 test('keeps one player beside permanent teammates in Rugby', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/play/rugby');
-  await expect(page.getByText('You and 3 computer teammates')).toBeVisible();
+  await expect(page.getByText('You and 2 computer teammates')).toBeVisible();
   const mates = page.getByRole('group', { name: 'Computer teammates' });
   await mates.getByRole('button', { name: /Keep permanent/ }).click();
   await page.getByRole('button', { name: 'Start game' }).click();
@@ -118,17 +119,24 @@ test('keeps one player beside permanent teammates in Rugby', async ({ page }) =>
 });
 
 test('plays Rugby with the mouse', async ({ page }) => {
-  await page.goto('/play/rugby?mode=local');
-  await expect(ball(page)).toBeAttached();
-  await watch(page);
-  await begin(page);
-  await expect(ball(page)).toHaveAttribute('data-phase', 'play');
+  const kickoff = async () => {
+    await page.goto('/play/rugby?mode=local');
+    await expect(ball(page)).toBeAttached();
+    await watch(page);
+    await begin(page);
+    await expect(ball(page)).toHaveAttribute('data-phase', 'play');
+  };
+  await kickoff();
   const before = await middle(mine(page));
-  await page.mouse.move(before.x - 80, before.y, { steps: 3 });
-  await expect.poll(async () => (await middle(mine(page))).x).toBeLessThan(before.x - 15);
+  await page.mouse.move(before.x - 160, before.y, { steps: 3 });
+  await expect
+    .poll(async () => (await middle(mine(page))).x, { intervals: [50] })
+    .toBeLessThan(before.x - 15);
   await page.mouse.down();
   await page.mouse.up();
   await expect.poll(() => seen(page)).toContain('dash');
+  // A fresh start, with both teammates behind the ball and time to pass.
+  await kickoff();
   const mate = await middle(frameOf(page).locator('[data-player="2"]'));
   await page.mouse.click(mate.x, mate.y, { button: 'right' });
   await expect.poll(() => seen(page)).toContain('pass');
