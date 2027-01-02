@@ -3,5 +3,6 @@
   "tags": ["paths", "planning", "original", "strategy"],
   "length": "quick",
   "aliases": ["route building", "network building", "secret destinations", "connection game"],
+  "playerContent": "none",
   "app": true
 }

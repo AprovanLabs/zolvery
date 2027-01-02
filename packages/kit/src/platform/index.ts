@@ -3,6 +3,7 @@ import type { Manifest } from '../runtime/protocol';
 import type { SignInProvider } from './accounts';
 import type { WebAnalytics } from './analytics';
 import type { Actor } from './can';
+import type { PlayerContent } from './content';
 import type { AppListing, GameMeta } from './discovery';
 import type { Credit } from './editor';
 
@@ -16,6 +17,7 @@ export * from './bridge';
 export * from './browse';
 export * from './can';
 export * from './consent';
+export * from './content';
 export * from './discovery';
 export * from './editor';
 export * from './favorites';
@@ -26,6 +28,7 @@ export * from './generate';
 export * from './guests';
 export * from './judging';
 export * from './matches';
+export * from './matchmaking';
 export * from './moderation';
 export * from './notifications';
 export * from './peers';
@@ -58,8 +61,13 @@ export interface GameSummary {
   private?: true;
   /** Set when the viewer was invited to this private game. */
   invited?: true;
-  /** Set with `private` while a moderator keeps the game out of the catalog. */
+  /** Set with `private` while a moderator or the server keeps the game out of the catalog. */
   unlisted?: true;
+  /**
+   * Set with `unlisted` while the server keeps the game out because it shows
+   * the public freer player content than the server allows.
+   */
+  heldForContent?: true;
   icon: string | null;
   manifest: Manifest;
   /** The game this one was remixed from. */
@@ -80,6 +88,8 @@ export interface GameSummary {
   formerly?: string[];
   /** Present when the phone apps offer this first-party game. */
   app?: AppListing;
+  /** What players make in this first-party game that others see. Read it with `playerContentOf()`. */
+  playerContent?: PlayerContent;
   /** Games that many of the same players play. */
   also?: string[];
 }

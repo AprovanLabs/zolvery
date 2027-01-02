@@ -17,6 +17,7 @@ import { type App, SESSIONS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError, requireCan } from '../core/http';
 import { body, serializer } from '../core/shared';
+import { inBatches, insertRows, type Store } from '../core/store';
 import type { Refusal } from './outcomes';
 import type { Device, Transport } from './service';
 
@@ -66,11 +67,80 @@ export function briefly<T>(max: number, lasts = 0) {
 }
 
 /** The challenge a linked device was approved for rides behind its keys. */
-const challengeOf = (d: Device) => d.keys.split('.')[2] ?? '';
+const challengeOf = (d: Pick<Device, 'keys'>) => d.keys.split('.')[2] ?? '';
 const bound = (d: Device, challenge: string): Device => ({
   endpoint: d.endpoint,
   keys: `${d.keys}.${challenge}`,
 });
+
+/**
+ * Linked apps whose device went away without their player turning notifications off, as
+ * on signing out. Any other app without a device is told its link ended, so that holds
+ * however long the app takes to ask and across restarts.
+ */
+export function lapses(store: Store) {
+  const L = BUDGET.notifications;
+  const since = () => Date.now() - L.lapsedMs;
+  const drop = async (challenge: string) => {
+    await store.run('DELETE FROM push_lapsed WHERE challenge = ?', challenge);
+  };
+  return {
+    has: async (challenge: string) =>
+      !!(await store.get(
+        'SELECT 1 FROM push_lapsed WHERE challenge = ? AND at > ?',
+        challenge,
+        since(),
+      )),
+    drop,
+    /** Call inside the transaction that linked `d`. */
+    forget: (d: Device) => drop(challengeOf(d)),
+    /** Call inside the transaction that removed these devices. */
+    async keep(gone: { player: string; keys: string }[]) {
+      const at = Date.now();
+      const rows = new Map<string, { challenge: string; player: string; at: number }>();
+      for (const g of gone) {
+        const challenge = challengeOf(g);
+        if (challenge) rows.set(challenge, { challenge, player: g.player, at });
+      }
+      if (!rows.size) return;
+      await store.run('DELETE FROM push_lapsed WHERE challenge IN (?)', [...rows.keys()]);
+      await insertRows(store, 'push_lapsed', [...rows.values()]);
+      await store.run(
+        `DELETE FROM push_lapsed WHERE challenge IN (SELECT challenge FROM
+           (SELECT challenge, row_number() OVER (PARTITION BY player ORDER BY at DESC, challenge) AS n
+            FROM push_lapsed WHERE player IN (?)) AS ranked WHERE n > ?)`,
+        [...new Set([...rows.values()].map((r) => r.player))],
+        L.perPlayer,
+      );
+    },
+    async forgetAll(player: string) {
+      await store.run('DELETE FROM push_lapsed WHERE player = ?', player);
+    },
+    async sweep() {
+      await inBatches(
+        store,
+        async (limit) =>
+          (
+            await store.run(
+              'DELETE FROM push_lapsed WHERE challenge IN (SELECT challenge FROM push_lapsed WHERE at <= ? LIMIT ?)',
+              since(),
+              limit,
+            )
+          ).changes,
+      );
+      const { n } = (await store.get<{ n: number }>('SELECT count(*) AS n FROM push_lapsed'))!;
+      for (let over = n - L.total; over > 0; ) {
+        const { changes } = await store.run(
+          'DELETE FROM push_lapsed WHERE challenge IN (SELECT challenge FROM push_lapsed ORDER BY at, challenge LIMIT ?)',
+          Math.min(BUDGET.db.batchRows, over),
+        );
+        if (!changes) break;
+        over -= changes;
+      }
+    },
+  };
+}
+export type Lapses = ReturnType<typeof lapses>;
 
 export function linking(
   app: App,
@@ -78,6 +148,7 @@ export function linking(
     name: string;
     via: Transport;
     client: FcmClient;
+    lapsed: Lapses;
     mine(ctx: Ctx): Promise<string>;
     /** Counts a change by this player. */
     changes(player: string): void;
@@ -100,7 +171,6 @@ export function linking(
   /** Approvals made without asking, and devices ready for one, by challenge. */
   const quiet = briefly<Approval>(L.links, L.quietMs);
   const ready = briefly<{ d: Device; owner: string }>(L.links, L.quietMs);
-  const ended = briefly<true>(L.links, L.quietMs);
   const claims = app.clientLimit(L.claimsPerHour, 3600_000);
   const alone = serializer();
   const options = { bodyBytes: 2048 };
@@ -108,10 +178,12 @@ export function linking(
   const linked = (d: Held | undefined, challenge: string) =>
     !!d && d.transport === o.name && same(challengeOf(d), challenge);
 
+  /** Whether the approval's session has web push to move over from. */
+  const moving = async (a: Approval) => (await o.of(a.session))?.transport === 'web';
   /** Whether an approval made without asking may link this device. */
   const welcome = async (a: Approval, owner: unknown) => {
     if (isSecret(owner) && same(owner, ownerOf(a.challenge, a.player))) return true;
-    return (await o.of(a.session))?.transport === 'web';
+    return moving(a);
   };
 
   const join = async (req: IncomingMessage, a: Approval, d: Device, step: Step) => {
@@ -122,7 +194,6 @@ export function linking(
     await o.add(req, s.actor, a.session, bound(d, a.challenge), step);
     quiet.drop(a.challenge);
     ready.drop(a.challenge);
-    ended.drop(a.challenge);
   };
 
   app.route(
@@ -150,15 +221,17 @@ export function linking(
         const now = await o.of(session);
         if (linked(now, challenge)) return { outcome: 'on' };
         const r = ready.get(challenge);
-        if (r && (await welcome(a, r.owner))) {
+        if (
+          r &&
+          (await welcome(a, r.owner)) &&
+          ((await o.lapsed.has(challenge)) || (await moving(a)))
+        ) {
           await o.counted((step) => join(ctx.req, a, r.d, step));
           return { outcome: 'on' };
         }
-        const moving = now?.transport === 'web';
-        if (moving) ended.drop(challenge);
         quiet.set(challenge, a);
         // Without web push to move from, only the app can say whether it served this player.
-        return { outcome: moving ? 'waiting' : 'failed' };
+        return { outcome: now?.transport === 'web' ? 'waiting' : 'failed' };
       });
     },
     options,
@@ -194,7 +267,9 @@ export function linking(
 
   async function sync(ctx: Ctx, c: Partial<ClaimPush>, challenge: string, d?: Device) {
     const before = typeof c.was === 'string' ? c.was : d?.endpoint;
-    const held = before === undefined ? undefined : await o.at(before);
+    let held = before === undefined ? undefined : await o.at(before);
+    // The answer to a move may have been lost.
+    if (!linked(held, challenge) && d && before !== d.endpoint) held = await o.at(d.endpoint);
     if (held && linked(held, challenge)) {
       if (c.off === true) {
         await o.drop(held);
@@ -206,10 +281,14 @@ export function linking(
     }
     if (c.off === true) {
       ready.drop(challenge);
+      await o.lapsed.drop(challenge);
       return answer({ on: false });
     }
-    if (ended.get(challenge)) return answer({ on: false, ended: true });
     const a = quiet.get(challenge);
+    if (!(await o.lapsed.has(challenge)) && !(a && (await moving(a)))) {
+      ready.drop(challenge);
+      return answer({ on: false, ended: true });
+    }
     if (a && (await welcome(a, c.owner))) {
       if (!d) return answer({ on: false, wanted: true });
       quiet.drop(challenge);
@@ -241,10 +320,9 @@ export function linking(
   );
 
   return {
-    /** The player turned notifications off in `session`, which had `held`. */
-    off(session: string, held: Held | undefined) {
+    /** The player turned notifications off in `session`. */
+    off(session: string) {
       quiet.dropWhere((a) => a.session === session);
-      if (held?.transport === o.name) ended.set(challengeOf(held), true);
     },
   };
 }

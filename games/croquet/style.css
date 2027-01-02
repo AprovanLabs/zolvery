@@ -1,0 +1,85 @@
+.croq-tag {
+  fill: var(--z-ink);
+  font: 800 24px / 1 var(--z-display);
+}
+.croq-call {
+  fill: var(--z-ink);
+  stroke: var(--z-paper);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 800 44px / 1 var(--z-display);
+}
+.z-shots[data-turned] .croq-up {
+  transform: rotate(90deg);
+}
+.croq-left {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 196px;
+  height: 40px;
+  padding: 0 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.croq-left b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--z-ink);
+}
+.croq-left i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--z-ink);
+}
+.croq-left i:last-of-type {
+  margin-right: 3px;
+}
+.croq .z-shots-tools .z-choice {
+  flex: none;
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  width: 196px;
+  height: 40px;
+}
+.croq .z-shots-tools .z-choice button {
+  min-height: 0;
+  padding: 0 8px;
+  font-size: 14px;
+}
+.z-shots[data-beside] .croq-left {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  white-space: normal;
+  text-align: center;
+  width: auto;
+  padding-block: 8px;
+}
+.z-shots[data-beside] .z-shots-tools .z-choice {
+  flex-direction: column;
+  width: auto;
+  padding: 0;
+}
+.z-shots[data-beside] .z-shots-tools .z-choice button {
+  height: 42px;
+  padding: 0;
+}
+.z-shots[data-beside] .z-shots-tools .z-choice button + button {
+  border-top: var(--z-line-thin) solid var(--z-ink);
+  border-left: 0;
+}
+.z-shots[data-beside] .croq-left i {
+  display: none;
+}

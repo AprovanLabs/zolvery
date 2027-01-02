@@ -27,6 +27,8 @@ final class WatchModel: ObservableObject {
   @Published private(set) var going: Set<String> = []
   /// The game open over the list.
   @Published var path: [String] = []
+  /// Names a match already open that a notification has news of.
+  let stirred = PassthroughSubject<String, Never>()
 
   let table: WidgetTable
   private let shelf: WidgetShelf
@@ -164,26 +166,20 @@ final class WatchModel: ObservableObject {
       games = WatchFit.offer(all, chosen: shelf.chosen)
       trouble = games.isEmpty ? .empty : nil
       listed = Date()
-      await table.prune(placed: games.map(\.slug) + path)
+      let id = news.flatMap { WatchFit.entry(for: $0, in: all, keyed: held != nil) }
+      news = nil
+      await table.prune(placed: games.map(\.slug) + path + [id])
       count()
-      if let news {
-        self.news = nil
-        if let id = WatchFit.entry(for: news, in: all) {
-          // The news is newer than anything kept.
-          if var k = shelf.read(id) {
-            k.got = nil
-            shelf.write(id, k)
-          }
-          path = [id]
-        }
-      }
+      if let id { show(id) }
     } catch {
       noticed()
       if games.isEmpty { trouble = WidgetTrouble(error) }
       if let news, !games.isEmpty {
         self.news = nil
-        if let id = WatchFit.entry(for: news, in: shelf.owner == held?.mark ? shelf.games : games) {
-          path = [id]
+        if let id = WatchFit.entry(
+          for: news, in: shelf.owner == held?.mark ? shelf.games : games, keyed: held != nil)
+        {
+          show(id)
         }
       }
     }
@@ -212,6 +208,16 @@ final class WatchModel: ObservableObject {
     // The match may be new, so the list comes first.
     if listing != nil { again = true }
     if gate == .open { Task { await refresh() } }
+  }
+
+  private func show(_ id: String) {
+    // The news is newer than anything kept.
+    if var k = shelf.read(id) {
+      k.got = nil
+      shelf.write(id, k)
+    }
+    // A match already on screen has to be told.
+    if path == [id] { stirred.send(id) } else { path = [id] }
   }
 
   /// Leaves a page waiting in the iPhone app.

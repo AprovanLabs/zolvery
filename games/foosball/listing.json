@@ -3,5 +3,6 @@
   "tags": ["ball-sports", "arcade", "classic"],
   "length": "quick",
   "aliases": ["table football", "table soccer", "fussball", "kicker", "foozball"],
+  "playerContent": "none",
   "app": true
 }

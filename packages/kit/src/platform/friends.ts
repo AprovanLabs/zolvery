@@ -28,6 +28,16 @@ export interface Friend extends Person {
   tie: FriendTie;
   /** When the request was sent or accepted. Absent with `none`. */
   at?: number;
+  /** True with `none` when this player takes no friend requests. */
+  closed?: true;
+}
+
+/**
+ * `GET /api/friends/settings` and `POST /api/friends/settings`. Turning `requests` off
+ * declines the requests waiting and refuses new ones.
+ */
+export interface FriendSettings {
+  requests: boolean;
 }
 
 /** `POST /api/friends/find` answers with a `Friend`. `who` is an exact display name or a link. */

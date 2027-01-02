@@ -52,6 +52,8 @@ export interface ApnsMessage {
     table?: string;
     /** Path on this site opened on a tap. */
     path: string;
+    /** The widget entry a watch opens on a tap, for news of a match. */
+    widget?: string;
     /** Absolute address of the table's preview picture. */
     image?: string;
   };
@@ -147,7 +149,10 @@ export interface PushClaim {
   /** An approval waits for this device's `endpoint` and `keys`. */
   wanted?: true;
   owner?: string;
-  /** The player turned notifications off, so the app forgets `owner`. */
+  /**
+   * The app forgets `owner`: the player turned notifications off, or the link lapsed too
+   * long ago to come back.
+   */
   ended?: true;
 }
 
@@ -189,6 +194,8 @@ export interface PushMessage {
   web_push: 8030;
   /** Turns waiting on the player. Older Safari reads it inside `notification`. */
   app_badge: number;
+  /** True when the page it opens is offered only on the website, so no app should claim it. */
+  web_only?: true;
   notification: {
     title: string;
     body: string;

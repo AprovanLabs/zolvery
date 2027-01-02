@@ -118,6 +118,12 @@ it('writes declarative messages', () => {
   });
 });
 
+it('leaves the mark apps claim off pages only the website offers', () => {
+  const m = message({ ...alert, webOnly: true }, 'https://z.test');
+  expect(m.web_only).toBe(true);
+  expect(m.notification.navigate).toBe(alert.url);
+});
+
 it('checks keys and reads answers', async () => {
   const s = signer(newSigner(), 'https://z.test');
   const calls: RequestInit[] = [];

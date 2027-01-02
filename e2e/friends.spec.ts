@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 import { FRIENDS_FLAG, type Table } from 'zolvery/platform';
 import { billingServer } from './billing-server';
-import { fits, idOf, signIn, signInOnPage, unique } from './people';
+import { fits, idOf, ON_WEB, signIn, signInOnPage, unique } from './people';
 
 let s: Awaited<ReturnType<typeof billingServer>>;
 const cleanup: (() => unknown)[] = [];
@@ -21,7 +21,7 @@ test.afterEach(async () => {
 });
 
 async function post(api: APIRequestContext, path: string, data: object = {}) {
-  const r = await api.post(`/api${path}`, { data });
+  const r = await api.post(`/api${path}`, { data, headers: ON_WEB });
   expect(r.ok(), await r.text()).toBe(true);
   return r.json();
 }
@@ -68,7 +68,7 @@ test('stays hidden while the flag is off', async ({ page }) => {
   await expect(page.getByRole('link', { name: /^Friends/ })).toHaveCount(0);
   await page.goto('/friends');
   await expect(page.getByRole('heading', { name: 'Nothing here' })).toBeVisible();
-  expect((await page.request.get('/api/friends')).status()).toBe(404);
+  expect((await page.request.get('/api/friends', { headers: ON_WEB })).status()).toBe(404);
 });
 
 test('adds a friend by name, invites them, and removes them @phone', async ({ browser }, info) => {
@@ -180,7 +180,7 @@ test('adds someone from a table and ends it by blocking', async ({ browser }, in
   await expect(d).toContainText('This also ends your friendship');
   await d.getByRole('button', { name: 'Block', exact: true }).click();
   await expect(ada.page.getByRole('link', { name: `Invite ${cy.who} to a game` })).toHaveCount(0);
-  expect(await (await cy.api.get('/api/friends')).json()).toEqual([]);
+  expect(await (await cy.api.get('/api/friends', { headers: ON_WEB })).json()).toEqual([]);
 });
 
 test('invites a friend again after they declined', async ({ browser }, info) => {
@@ -202,4 +202,42 @@ test('invites a friend again after they declined', async ({ browser }, info) => 
   await invite();
   await bo.page.reload();
   await expect(decline).toBeVisible();
+});
+
+test('turns friend requests off and on again @phone', async ({ browser }, info) => {
+  const ada = await player(browser, info, 'ada');
+  const bo = await player(browser, info, 'bo');
+  await post(bo.api, `/friends/${ada.id}/ask`);
+  await ada.page.goto('/friends');
+  const toggle = ada.page.getByRole('switch', { name: 'Allow friend requests' });
+  await expect(toggle).toBeChecked();
+  await expect(ada.page.getByRole('heading', { name: 'Requests' })).toBeVisible();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(ada.page.getByRole('heading', { name: 'Requests' })).toHaveCount(0);
+  await expect(ada.page.getByLabel('Your friend link')).toHaveCount(0);
+  expect(await fits(ada.page)).toBe(true);
+  await ada.page.reload();
+  await expect(toggle).not.toBeChecked();
+
+  await post(bo.api, `/friends/${ada.id}/remove`);
+  await bo.page.goto(`/friends/add/${ada.id}`);
+  await expect(bo.page.getByText(`${ada.who} isn't accepting friend requests.`)).toBeVisible();
+  await expect(button(bo.page, `Add ${ada.who} as a friend`)).toHaveCount(0);
+  expect(await fits(bo.page)).toBe(true);
+  await bo.page.goto('/friends');
+  const field = bo.page.getByRole('searchbox', { name: 'Name or friend link' });
+  await field.fill(ada.who);
+  await field.press('Enter');
+  await expect(bo.page.getByText("Isn't accepting friend requests")).toBeVisible();
+  const asked = bo.page.waitForResponse((r) => r.url().endsWith(`/api/friends/${ada.id}`));
+  await bo.page.goto(`/players/${ada.id}`);
+  await asked;
+  await expect(button(bo.page, `Add ${ada.who} as a friend`)).toHaveCount(0);
+
+  await toggle.click();
+  await expect(ada.page.getByLabel('Your friend link')).toBeVisible();
+  await bo.page.reload();
+  await button(bo.page, `Add ${ada.who} as a friend`).click();
+  await expect(bo.page.getByText('Requested')).toBeVisible();
 });

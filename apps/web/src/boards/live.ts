@@ -304,12 +304,9 @@ function source(daily: boolean): HostSource {
             return {
               setup: { seats, settings: u.settings },
               at: u.at,
-              // Servers from before this offer no way to discard.
-              ...(u.id && {
-                discard: async () => {
-                  await api(`/matches/${encodeURIComponent(u.id)}/close`, {});
-                },
-              }),
+              discard: async () => {
+                await api(`/matches/${encodeURIComponent(u.id)}/close`, {});
+              },
             };
           },
         }),

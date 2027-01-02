@@ -129,15 +129,19 @@ enum WatchFit {
   }
   static let brief = 24
 
-  /// The entry a turn notification is about. `games` is the server's whole list, so a
-  /// match past its end opens through the latest one.
-  static func entry(for info: [AnyHashable: Any], in games: [WidgetGame]) -> String? {
+  /// The entry a turn notification is about. `games` is the server's whole list. A match
+  /// past its end opens through the entry the notification names, or else the latest one.
+  /// `keyed` says the watch holds a key, without which no entry opens.
+  static func entry(for info: [AnyHashable: Any], in games: [WidgetGame], keyed: Bool = false) -> String? {
     guard let z = info["zolvery"] as? [String: Any] else { return nil }
     let entries = games.filter { WidgetGame.isEntry($0.slug) }
-    if let id = z["widget"] as? String, entries.contains(where: { $0.slug == id }) { return id }
+    let named = (z["widget"] as? String).flatMap { WidgetGame.isEntry($0) ? $0 : nil }
+    if let named, entries.contains(where: { $0.slug == named }) { return named }
     let table = (z["table"] as? String) ?? (z["path"] as? String).flatMap(Site.table(inPath:))
-    guard let table else { return nil }
-    return (entries.first { Site.table(inPath: $0.path) == table }
-      ?? entries.first { $0.slug == latest })?.slug
+    let listed = table.flatMap { t in entries.first { Site.table(inPath: $0.path) == t } }
+    if let listed { return listed.slug }
+    if let named, keyed { return named }
+    guard table != nil else { return nil }
+    return entries.first { $0.slug == latest }?.slug
   }
 }

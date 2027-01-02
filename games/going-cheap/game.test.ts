@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { play } from 'zolvery/test';
 import { game } from './game';
+import mini from './mini';
 import { allows, chance, GOODS, HIGH, LOTS, possible, profit, wisest } from './sale';
 
 describe('going cheap', () => {
@@ -52,5 +53,16 @@ describe('going cheap', () => {
     }
     expect(m.result?.label).toBe(`Made ${want} profit ●●●●●●`);
     expect(await m.entries()).toMatchObject([{ board: 'today', value: want }]);
+  });
+
+  it('puts each price on its own key on a watch', async () => {
+    for (let i = 0; i < 5; i++) {
+      const m = await play(game, { seed: `w${i}` });
+      const shown = await m.mini(mini, { room: 'watch' });
+      const pad = shown.parts.find((p) => p.kind === 'keys');
+      if (pad?.kind !== 'keys') throw new Error('No keys');
+      expect(shown.taps.length).toBeGreaterThan(0);
+      for (const t of shown.taps) expect(pad.keys[t.path[0] % 1000].key).toBe(String(t.move?.[1]));
+    }
   });
 });

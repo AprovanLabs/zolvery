@@ -3,5 +3,6 @@
   "tags": ["in-person", "clue-giving", "cooperative"],
   "length": "medium",
   "aliases": ["spectrum game", "opposites", "clue game", "guessing game", "debate game"],
+  "playerContent": "none",
   "app": true
 }

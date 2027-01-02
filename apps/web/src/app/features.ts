@@ -15,6 +15,7 @@ import type {
   SourceFiles,
   Standing,
   Table,
+  TablePace,
   VoiceReader,
   VoteEntry,
 } from 'zolvery/platform';
@@ -107,6 +108,11 @@ export interface Slots {
   'setup.waiting': GameSlot;
   /** A `Section` below the choices on a game's setup screen, such as past days. */
   'setup.more': GameSlot;
+  /**
+   * Another way to find people for this game, under the button that opens a
+   * table on its setup screen. `pace` and `ranked` are what the player chose there.
+   */
+  'setup.lobby': { game: GameDetail; pace: TablePace; ranked: boolean };
   /** `BarButton`s for less common things to do with a game, such as Remix, under About. */
   'game.actions': GameSlot;
   /** A `Strip` above everything on a game's pages: setup, matches, and tables. */
@@ -218,6 +224,10 @@ export interface Slots {
    * as it opens, and `late: true` in the bar at its foot for one that comes due later.
    */
   'table.offer': { table: Table; sent: boolean; late?: boolean };
+  /** A `Section` on the page of a player's tables, also while they have none. */
+  'tables.more': { games: GameSummary[] };
+  /** Offers notifications to someone waiting for what `ask` names. */
+  'alerts.offer': { ask: string };
   /** Shown under the list of a player's invitations and tables. */
   'tables.beside': Record<string, never>;
   /** A control among a table's settings, for a player seated there. */
@@ -274,6 +284,11 @@ export interface Slots {
     /** Who reads spoken commands, while voice control is offered. */
     voice?: VoiceReader;
     voiceTotals?: boolean;
+    /** True while players can look for others to play with. */
+    matchmaking?: boolean;
+    /** True while that feature is offered on the website alone. */
+    friendsOnWeb?: boolean;
+    matchmakingOnWeb?: boolean;
     /** How visitors come to take part in website analytics, while it is offered. */
     analytics?: AnalyticsConsent;
   };

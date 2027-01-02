@@ -3,11 +3,13 @@ import {
   type Actor,
   can,
   type FindFriend,
+  type FlagClient,
   FRIEND_REQUEST_DAYS,
   FRIENDS_FLAG,
   FRIENDS_MAX,
   FRIENDS_PAGE,
   type Friend,
+  type FriendSettings,
   type FriendTie,
   hasAccount,
   linkedPlayer,
@@ -39,6 +41,8 @@ CREATE TABLE friendships (
 CREATE INDEX friendships_sender ON friendships (sender);
 CREATE INDEX friendships_recipient ON friendships (recipient);
 CREATE INDEX friendships_at ON friendships (at);`;
+// Accounts that take no friend requests.
+const CLOSED_SQL = 'CREATE TABLE friends_closed (player TEXT PRIMARY KEY);';
 
 interface Row {
   pair: string;
@@ -70,7 +74,7 @@ function tieOf(r: Row | undefined, me: string): FriendTie {
 export default defineFeature({
   name: 'friends',
   after: ['auth', 'flags', 'matches', 'moderation'],
-  migrations: [SQL],
+  migrations: [SQL, CLOSED_SQL],
   setup(app) {
     const { store } = app;
     const L = BUDGET.friends;
@@ -78,7 +82,11 @@ export default defineFeature({
     const people = app.services.get(PLAYERS);
     const blocks = app.services.get(BLOCKS);
     const matches = app.services.get(MATCHES);
-    const on = (a: Actor) => flags.on(FRIENDS_FLAG, flags.subject(a));
+    /** Whether `a` has friends lists on the client asking. */
+    const on = (a: Actor, from: Parameters<typeof flags.subject>[1]) =>
+      flags.on(FRIENDS_FLAG, flags.subject(a, from));
+    /** Whether `a`'s account has them anywhere. */
+    const has = (a: Actor) => flags.granted(FRIENDS_FLAG, flags.subject(a));
     const ended = listeners<[string, string]>({ strict: true });
     const pace = limiter(L.perMinute, 60_000);
     const finds = limiter(L.findsPerMinute, 60_000);
@@ -115,6 +123,7 @@ export default defineFeature({
       async (id) => {
         await store.guard(`friends:${id}`);
         await store.run(`DELETE FROM friendships WHERE ${MINE}`, id, id);
+        await store.run('DELETE FROM friends_closed WHERE player = ?', id);
       },
       {
         drain: async (id) => {
@@ -171,7 +180,7 @@ export default defineFeature({
       if (!flags.everyone(FRIENDS_FLAG))
         open = await sequential.filter(open, async (id) => {
           const a = await people.get(id);
-          return !!a && on(a);
+          return !!a && has(a);
         });
       if (!open.length) return out;
       const names = await people.names(open);
@@ -184,7 +193,7 @@ export default defineFeature({
     /** The other player, when `me` may befriend them now. */
     async function other(me: Actor, id: unknown): Promise<Actor> {
       const a = isId(id) && id !== me.id ? await people.get(id) : null;
-      if (!a || !hasAccount(a) || a.hidden || !on(a) || (await blocks.apart(me.id!, a.id!)))
+      if (!a || !hasAccount(a) || a.hidden || !has(a) || (await blocks.apart(me.id!, a.id!)))
         throw unreachable();
       requireCan(me, 'account.befriend', { ownerId: a.id });
       return a;
@@ -193,12 +202,42 @@ export default defineFeature({
       const tie = tieOf(r, me);
       return tie === 'none' ? { id, name, tie } : { id, name, tie, at: r!.at };
     };
+    /** Those of `ids` who take no friend requests. */
+    const closed = async (ids: string[]) =>
+      new Set(
+        ids.length
+          ? (
+              await store.all<{ player: string }>(
+                'SELECT player FROM friends_closed WHERE player IN (?)',
+                ids,
+              )
+            ).map((r) => r.player)
+          : [],
+      );
+    const isClosed = async (id: string) => (await closed([id])).has(id);
+    /** One player the viewer looked up. */
+    const looked = async (id: string, name: string, me: string): Promise<Friend> => {
+      const f = shown(id, name, await get(me, id), me);
+      return f.tie === 'none' && (await isClosed(id)) ? { ...f, closed: true } : f;
+    };
+    /** Only so many declines are remembered. */
+    const trim = (me: string) =>
+      store.run(
+        `DELETE FROM friendships WHERE pair IN (SELECT pair FROM friendships
+         WHERE recipient = ? AND state IN ('declined', 'withdrawn')
+         ORDER BY at DESC, pair LIMIT ? OFFSET ?)`,
+        me,
+        L.declined,
+        L.declined,
+      );
 
     app.services.provide(FRIENDS, {
       offered: () => flags.anyone(FRIENDS_FLAG),
-      async of(actor) {
+      webOnly: () => flags.webOnly(FRIENDS_FLAG),
+      on,
+      async of(actor, client) {
         const me = actor.id;
-        if (!me || !on(actor) || !can(actor, 'account.friends')) return [];
+        if (!me || !on(actor, client) || !can(actor, 'account.friends')) return [];
         const rows = await store.all<Row>(
           `SELECT * FROM friendships WHERE ${MINE} AND state = 'friends' ORDER BY at DESC, pair`,
           me,
@@ -228,8 +267,10 @@ export default defineFeature({
         by,
         path: FRIENDS_PAGE,
         tag: `friend-${by}`,
+        reaches: (actor: Actor, client: FlagClient) => on(actor, client),
+        webOnly: flags.webOnly(FRIENDS_FLAG),
         async words(actor) {
-          if (!on(actor) || tieOf(await get(to, by), to) !== tie) return null;
+          if (!has(actor) || tieOf(await get(to, by), to) !== tie) return null;
           const name = (await reachable(to, [by])).get(by);
           if (!name) return null;
           return tie === 'asking'
@@ -306,7 +347,45 @@ export default defineFeature({
         );
         const ids = (await matches.partners(me)).filter((id) => !known.has(id));
         const names = await reachable(me, ids);
-        return [...names].slice(0, L.recent).map(([id, name]) => shown(id, name, undefined, me));
+        const shut = await closed([...names.keys()]);
+        return [...names]
+          .filter(([id]) => !shut.has(id))
+          .slice(0, L.recent)
+          .map(([id, name]) => shown(id, name, undefined, me));
+      },
+      reads,
+    );
+
+    app.route(
+      'GET /api/friends/settings',
+      async ({ actor }): Promise<FriendSettings> => ({ requests: !(await isClosed(actor.id!)) }),
+      reads,
+    );
+    app.route(
+      'POST /api/friends/settings',
+      async (ctx): Promise<FriendSettings> => {
+        const me = ctx.actor.id!;
+        pace(me);
+        const { requests } = body<FriendSettings>(await ctx.body());
+        if (typeof requests !== 'boolean') throw new HttpError(400, 'Choose on or off');
+        await store.tx(async () => {
+          await store.guard(`friends:${me}`);
+          if (!(await people.get(me))) throw new HttpError(401, 'Sign in first');
+          if (requests) {
+            await store.run('DELETE FROM friends_closed WHERE player = ?', me);
+            return;
+          }
+          await store.run(
+            'INSERT INTO friends_closed (player) VALUES (?) ON CONFLICT DO NOTHING',
+            me,
+          );
+          await store.run(
+            "UPDATE friendships SET state = 'declined' WHERE recipient = ? AND state = 'asked'",
+            me,
+          );
+          await trim(me);
+        });
+        return { requests };
       },
       reads,
     );
@@ -329,7 +408,7 @@ export default defineFeature({
         const name = isId(id) ? (await reachable(me, [id])).get(id) : undefined;
         if (!id || name === undefined)
           throw new HttpError(404, 'No player found. Check the spelling, or ask for their link.');
-        return shown(id, name, await get(me, id), me);
+        return looked(id, name, me);
       },
       reads,
     );
@@ -344,7 +423,7 @@ export default defineFeature({
             ? (await reachable(me, [id])).get(id)
             : undefined;
         if (name === undefined) throw unreachable();
-        return shown(id, name, await get(me, id), me);
+        return looked(id, name, me);
       },
       reads,
     );
@@ -364,6 +443,8 @@ export default defineFeature({
           if (tie === 'asking') return befriend(r!, me);
           // Whoever declined may change their mind while the sender still waits.
           if (r?.recipient === me && r.state === 'declined') return befriend(r, me);
+          if (await isClosed(them))
+            throw new HttpError(403, "That player isn't accepting friend requests");
           await room(me);
           spend(me);
           if (r?.sender === me) {
@@ -427,15 +508,7 @@ export default defineFeature({
             await ended.tell(me, them);
           } else if (tie === 'asking') {
             await mark(r, 'declined');
-            // Only so many declines are remembered.
-            await store.run(
-              `DELETE FROM friendships WHERE pair IN (SELECT pair FROM friendships
-               WHERE recipient = ? AND state IN ('declined', 'withdrawn')
-               ORDER BY at DESC, pair LIMIT ? OFFSET ?)`,
-              me,
-              L.declined,
-              L.declined,
-            );
+            await trim(me);
           } else if (tie === 'asked') {
             if (r.state === 'declined') await mark(r, 'withdrawn');
             else await drop(me, them);

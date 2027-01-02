@@ -24,7 +24,7 @@ export function leaving(table: Table, me: string | null, stays?: string): Exit {
   const next = heir(table, me);
   const label = others.length ? 'Leave table' : table.invitation ? 'Cancel invite' : 'Close table';
   const exit: Exit = { label, icon: others.length ? 'leave' : 'close', action: 'leave' };
-  if (table.host !== me || !others.length) return exit;
+  if (table.host !== me || table.matched || !others.length) return exit;
   const says = next
     ? `${next.name} becomes the host.`
     : `The table closes for ${names(others)}, since guests can't host this game.`;

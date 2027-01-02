@@ -3,5 +3,6 @@
   "tags": ["teams", "arcade", "classic", "strategy"],
   "length": "quick",
   "aliases": ["ctf", "steal the flag", "freeze tag", "playground game", "three on three"],
+  "playerContent": "none",
   "app": true
 }

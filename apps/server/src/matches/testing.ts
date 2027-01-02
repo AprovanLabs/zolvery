@@ -1,7 +1,7 @@
 // A server with in-process games and players signed in by name.
 
 import { createGuest, createMini, createSummary, createWidget } from 'zolvery/guest';
-import type { GameDetail } from 'zolvery/platform';
+import { CLIENT_HEADER, type GameDetail } from 'zolvery/platform';
 import {
   directRules,
   type Game,
@@ -108,10 +108,16 @@ export async function arena(
     cookies[name] = p.cookie;
   }
   for (const [slug, g] of Object.entries(games)) await publish(slug, g);
+  /** Headers every request carries. Requests come from the website unless a test changes this. */
+  const headers: Record<string, string> = { [CLIENT_HEADER]: 'web' };
   const send = (id: string | null, path: string, body?: unknown, method?: string) =>
     fetch(`${s.url}/api${path}`, {
       method: method ?? (body === undefined ? 'GET' : 'POST'),
-      headers: { 'content-type': 'application/json', ...(id ? { cookie: cookies[id] } : {}) },
+      headers: {
+        'content-type': 'application/json',
+        ...headers,
+        ...(id ? { cookie: cookies[id] } : {}),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   const as = (id: string | null) => async (path: string, body?: unknown, method?: string) => {
@@ -147,5 +153,5 @@ export async function arena(
     return m;
   };
   const unpublish = (slug: string) => list.delete(slug);
-  return { ...s, ids, cookies, as, play, visitor, publish, unpublish, remove };
+  return { ...s, ids, cookies, headers, as, play, visitor, publish, unpublish, remove };
 }

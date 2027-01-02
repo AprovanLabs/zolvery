@@ -21,6 +21,7 @@ test('moderators see flags and get a flag id @phone', async ({ page, baseURL }) 
   await expect(flag.getByRole('heading', { name: 'Paid plans' })).toBeVisible();
   await expect(flag).toContainText('zolvery-billing');
   await expect(flag).toContainText('Off');
+  await expect(s.getByRole('article', { name: 'Flag zolvery-friends' })).toContainText('Website');
 
   const field = s.getByLabel('Player name or profile link');
   const get = s.getByRole('button', { name: 'Get flag id' });

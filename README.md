@@ -47,6 +47,7 @@
 ## Features
 
 - **Online multiplayer.** Open a private table and invite friends with a link. Friends can join a casual table as guests with just a name, and in most games computer players can fill empty seats.
+- **Find players and friends lists.** On the zolvery.com website, signed-in players can [find others to play with](docs/matchmaking.md) and keep a private [friends list](apps/server/src/friends/README.md).
 - **Pass and play.** Take turns on one device in board games like Backgammon and Mancala. Party games such as Charades are built for a group sharing a screen.
 - **Live and turn-based.** Play live while everyone is online, or choose turn-based and take up to three days per move. You can turn on notifications for invites and for when it's your turn.
 - **Chat play with link previews.** After your turn, send a link back to the group chat. Its preview shows whose turn it is, and in many games the score and the board too.

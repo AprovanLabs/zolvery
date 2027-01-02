@@ -3,5 +3,6 @@
   "tags": ["hidden-pieces", "deduction", "original", "strategy"],
   "length": "medium",
   "aliases": ["hidden movement", "fox hunt", "footprints", "tracking game", "sneaking"],
+  "playerContent": "none",
   "app": true
 }

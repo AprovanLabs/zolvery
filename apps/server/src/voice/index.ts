@@ -186,6 +186,9 @@ export const voiceFeature = (
           often(me);
           nearby(ctx.req);
           const sent = body<VoiceRequest>(await ctx.body());
+          // A page left open through a change of provider asks its player again.
+          if (sent.reader !== m.reader)
+            throw new HttpError(409, 'Voice control changed. Reload the page to turn it on again.');
           const game = await gameFor(app, ctx.actor, sent.game, 'game.voice');
           const ask = readAsk({
             heard: sent.heard,

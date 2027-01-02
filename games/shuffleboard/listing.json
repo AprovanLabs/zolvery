@@ -3,5 +3,6 @@
   "tags": ["aiming", "classic", "strategy"],
   "length": "quick",
   "aliases": ["table shuffleboard", "shove ha'penny", "curling", "pucks"],
+  "playerContent": "none",
   "app": { "chat": { "order": 12 } }
 }

@@ -3,5 +3,6 @@
   "tags": ["race", "teams", "capture", "classic"],
   "length": "medium",
   "aliases": ["navy board game", "royal navy game", "huckers"],
+  "playerContent": "none",
   "app": true
 }

@@ -3,5 +3,6 @@
   "tags": ["capture", "historical", "classic"],
   "length": "medium",
   "aliases": ["kalah", "oware", "mankala"],
+  "playerContent": "none",
   "app": { "chat": { "order": 5 } }
 }

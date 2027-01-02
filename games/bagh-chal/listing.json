@@ -3,5 +3,6 @@
   "tags": ["capture", "classic", "historical", "strategy"],
   "length": "medium",
   "aliases": ["bagh chal", "bagchal", "tigers and goats", "tiger game", "nepal"],
+  "playerContent": "none",
   "app": { "chat": { "settings": { "side": "random" }, "order": 24 } }
 }

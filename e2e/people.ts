@@ -7,7 +7,10 @@ import {
   type Page,
   request,
 } from '@playwright/test';
-import { TERMS_VERSION } from 'zolvery/platform';
+import { CLIENT_HEADER, TERMS_VERSION } from 'zolvery/platform';
+
+/** Asks the API as the website does, for features released there alone. */
+export const ON_WEB = { [CLIENT_HEADER]: 'web' };
 
 // Letters that can't spell a word the name filter refuses.
 const SAFE = 'bdgjlqvxy';
@@ -27,7 +30,8 @@ export async function signIn(api: APIRequestContext, code: string, terms = true)
 }
 
 /** Ticks the terms checkbox on the welcome page. */
-export const agree = (page: Page) => page.getByRole('checkbox', { name: /I accept/ }).check();
+export const agree = (page: Page) =>
+  page.getByRole('checkbox', { name: /I'm 13 or older and I accept/ }).check();
 
 /** Signs in through the sign-in page, choosing a name for a new account. */
 export async function signInOnPage(page: Page, code: string, name = code) {

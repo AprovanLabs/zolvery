@@ -157,7 +157,6 @@ export function Entry({
                   : left.length > 1
                     ? 'casual game'
                     : 'game';
-            const { discard } = w;
             const says = w.source.ranks
               ? "This game ends without a result and won't count on the leaderboard."
               : "You'll lose your progress in this game.";
@@ -166,13 +165,10 @@ export function Entry({
                 key={w.source.id}
                 to={playPath(slug, w.source.id)}
                 what={what}
-                end={
-                  discard &&
-                  discarding(what, says, async () => {
-                    await discard();
-                    setGone((g) => [...g, w]);
-                  })
-                }
+                end={discarding(what, says, async () => {
+                  await w.discard();
+                  setGone((g) => [...g, w]);
+                })}
                 about={summarize(manifest, was)}
                 at={w.at}
                 primary={resume && i === 0}

@@ -95,7 +95,7 @@
 }
 /* The menu sits at the end, and the band reaches under it. */
 .resume-list li:has(> .row-btn) {
-  --menu: 40px;
+  --menu: 48px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -109,10 +109,11 @@
 }
 .resume-list li > .row-btn {
   position: relative;
+  margin-right: 0;
 }
 @media (pointer: coarse) {
   .resume-list li:has(> .row-btn) {
-    --menu: 42px;
+    --menu: 52px;
   }
 }
 /* A line breaks between phrases before it breaks inside one. */

@@ -3,5 +3,6 @@
   "tags": ["hidden-pieces", "original", "strategy"],
   "length": "medium",
   "aliases": ["fog of war", "wargame", "capture the flag"],
+  "playerContent": "none",
   "app": true
 }

@@ -3,5 +3,6 @@
   "tags": ["capture", "classic", "historical", "strategy"],
   "length": "medium",
   "aliases": ["laska", "column checkers", "tower draughts"],
+  "playerContent": "none",
   "app": true
 }

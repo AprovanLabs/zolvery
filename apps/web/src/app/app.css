@@ -1247,15 +1247,27 @@ button.text-link {
   transition: var(--shift);
 }
 @media (hover: hover) {
-  a.row:hover {
+  a.row:hover,
+  button.row:hover {
     background: #f7f7f8;
   }
   a.row:hover > .icon {
     color: var(--muted);
   }
 }
-a.row:active {
+a.row:active,
+button.row:active {
   background: var(--soft);
+}
+button.row {
+  width: calc(100% + 20px);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
 }
 .row-text {
   flex: 1;
@@ -1301,7 +1313,8 @@ a.row:active {
   font-weight: 600;
 }
 .row[aria-current],
-a.row[aria-current]:hover {
+a.row[aria-current]:hover,
+button.row[aria-pressed="true"] {
   background: var(--soft);
 }
 .row-chosen {
@@ -1315,6 +1328,10 @@ a.row[aria-current]:hover {
   border-radius: 50%;
   background: var(--ink);
   color: var(--paper);
+}
+.row-chosen[data-off] {
+  border: 1.5px solid #c4c4cc;
+  background: none;
 }
 .row-chosen .icon {
   stroke-width: 3;
@@ -1360,12 +1377,24 @@ a.row[aria-current]:hover {
 .row-btn[aria-pressed="true"] {
   color: var(--ink);
 }
-.row-btn[data-menu]:not(:hover, [aria-expanded="true"]) {
-  color: var(--muted);
-}
-.row-btn[aria-expanded="true"] {
+/* A menu's three dots, plain to see at rest. */
+.row-btn[data-menu] {
   background: var(--soft);
   color: var(--ink);
+}
+.row-btn[data-menu] .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.8;
+}
+@media (hover: hover) {
+  .row-btn[data-menu]:hover {
+    background: var(--line-strong);
+  }
+}
+.row-btn[data-menu]:active,
+.row-btn[data-menu][aria-expanded="true"] {
+  background: var(--line-strong);
 }
 .row-btn[data-menu]:disabled {
   opacity: 0.5;
@@ -1721,6 +1750,15 @@ a.row[aria-current]:hover {
 .choice-row > .tabs {
   flex: 0 1 auto;
   min-width: 0;
+}
+.options > .choice-row:has(> .chips) {
+  gap: 10px 16px;
+}
+.options > .choice-row:has(> .chips) > span:first-child {
+  flex: 1 0 auto;
+}
+.choice-row > .chips {
+  flex: 0 1 auto;
 }
 .choice-row .tabs button {
   flex: 1 1 auto;

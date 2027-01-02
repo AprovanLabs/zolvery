@@ -3,6 +3,7 @@ import {
   type FindFriend,
   FRIENDS_PAGE,
   type Friend,
+  type FriendSettings,
   type FriendTie,
   friendInvite,
   friendLink,
@@ -37,6 +38,7 @@ import {
   Rows,
   SearchField,
   Section,
+  SwitchRow,
   TextButton,
 } from '../app/ui';
 import type { GamePick } from '../discovery/rows';
@@ -99,6 +101,57 @@ const lookUp = (id: string) =>
     if (e instanceof ApiFailure && e.status === 404) return null;
     throw e;
   });
+
+const SETTINGS = `${FRIENDS_PAGE}/settings`;
+const CLOSED = "isn't accepting friend requests";
+
+/** Whether the viewer takes friend requests. */
+function useRequests(first: boolean) {
+  const [set, setOn] = useState<boolean | null>(null);
+  const on = set ?? first;
+  const act = useAction();
+  return {
+    on,
+    act,
+    turn: (requests: boolean) =>
+      act.run(async () => {
+        setOn(requests);
+        try {
+          await api<FriendSettings>(SETTINGS, { requests } satisfies FriendSettings);
+        } catch (e) {
+          setOn(on);
+          throw e;
+        }
+        if (!requests) {
+          const { who, list: all } = list.get();
+          list.publish(
+            who,
+            all.filter((f) => f.tie !== 'asking'),
+          );
+        }
+      }),
+  };
+}
+
+function Taking({ requests }: { requests: ReturnType<typeof useRequests> }) {
+  const { asking } = useFriends();
+  return (
+    <div className="options friend-taking">
+      <SwitchRow
+        label="Allow friend requests"
+        hint={
+          asking.length
+            ? 'Turning this off declines the requests waiting.'
+            : 'You can still send requests when this is off.'
+        }
+        on={requests.on}
+        disabled={requests.act.busy}
+        onChange={requests.turn}
+      />
+      <Problem>{requests.act.error}</Problem>
+    </div>
+  );
+}
 
 const face = (p: Person) => <Avatar name={p.name} player={p.id} />;
 const Options = ({ player }: { player: Person }) => (
@@ -173,12 +226,13 @@ function Requests({ asking, title }: { asking: Friend[]; title: string }) {
 }
 
 /** The one control that fits where the viewer stands with `p`. */
-function Tie({ p, act, large }: { p: Person; act: Act; large?: boolean }) {
+function Tie({ p, act, large }: { p: Person & { closed?: true }; act: Act; large?: boolean }) {
   const tie = useFriends().tie(p.id);
   const small = !large;
   if (tie === 'asking') return <Answer f={p} act={act} />;
   if (tie === 'asked') return <Sent />;
   if (tie === 'friends') return <Sent>Friends</Sent>;
+  if (p.closed) return null;
   return (
     <Button
       small={small}
@@ -234,7 +288,13 @@ function Finder() {
             to={profilePath(found.id)}
             icon={face(found)}
             title={found.name}
-            detail={tie(found.id) === 'asking' ? 'Wants to be friends' : undefined}
+            detail={
+              tie(found.id) === 'asking'
+                ? 'Wants to be friends'
+                : found.closed && tie(found.id) === 'none'
+                  ? "Isn't accepting friend requests"
+                  : undefined
+            }
             actions={
               <>
                 <Tie p={found} act={act} />
@@ -304,7 +364,7 @@ function Recent({ people }: { people: Friend[] }) {
   );
 }
 
-function Adding() {
+function Adding({ open }: { open: boolean }) {
   const { me } = useFriends();
   const recent = useLoad(`recent:${me}`, () => api<Friend[]>(`${FRIENDS_PAGE}/recent`), {
     renew: 60_000,
@@ -313,7 +373,7 @@ function Adding() {
     <>
       <div className="friend-add">
         <Finder />
-        <MyLink />
+        {open && <MyLink />}
       </div>
       {recent.status === 'ready' && <Recent people={recent.data} />}
     </>
@@ -411,9 +471,15 @@ const backHere = () =>
   );
 
 export function FriendsPage() {
-  const first = useFirst();
+  const { actor } = useSession();
+  const first = useLoad(`friends-page:${actor.id}`, async () => {
+    const [, s] = await Promise.all([list.load(actor.id!), api<FriendSettings>(SETTINGS)]);
+    return s.requests;
+  });
   const { friends, asking, asked, may } = useFriends();
   const [adding, setAdding] = useState(false);
+  const requests = useRequests(first.status !== 'ready' || first.data);
+  const open = requests.on;
   const ready = first.status === 'ready';
   const some = friends.length > 0;
   return (
@@ -445,15 +511,17 @@ export function FriendsPage() {
                 <header className="friend-head">
                   <h2>Add your friends</h2>
                   <p>
-                    Find people by name or share your link, then invite them to a game in a tap.
+                    {open ? 'Find people by name or share your link' : 'Find people by name'}, then
+                    invite them to a game in a tap.
                   </p>
                 </header>
               )
             )}
             <Requests asking={asking} title="Requests" />
             <Mine friends={friends} />
-            {may && !some && <Adding />}
+            {may && !some && <Adding open={open} />}
             <Waiting asked={asked} />
+            <Taking requests={requests} />
             <p className="hint friend-private">
               <Icon name="lock" size={13} /> Only you can see your friends list.
             </p>
@@ -463,7 +531,7 @@ export function FriendsPage() {
       {adding && (
         <Dialog title="Add a friend" onClose={() => setAdding(false)}>
           <div className="friends">
-            <Adding />
+            <Adding open={open} />
           </div>
         </Dialog>
       )}
@@ -508,6 +576,7 @@ export function AddPage({ params }: { params: Params }) {
               </Notice>
             );
           const now = tie(f.id);
+          const shut = now === 'none' && !!f.closed;
           return (
             <main className="column friends">
               <div className="friend-card" data-replay="hide">
@@ -520,7 +589,9 @@ export function AddPage({ params }: { params: Params }) {
                       ? `Request sent. ${f.name} joins your friends once they accept.`
                       : now === 'asking'
                         ? `${f.name} wants to be friends.`
-                        : `Add ${f.name} as a friend to invite each other to games.`}
+                        : shut
+                          ? `${f.name} ${CLOSED}.`
+                          : `Add ${f.name} as a friend to invite each other to games.`}
                 </p>
                 <div className="actions">
                   {now === 'none' && <Tie p={f} act={act} large />}
@@ -553,7 +624,7 @@ export function AddPage({ params }: { params: Params }) {
                       Cancel request
                     </Button>
                   )}
-                  {(now === 'asked' || now === 'friends') && onward}
+                  {(now === 'asked' || now === 'friends' || shut) && onward}
                 </div>
                 <Problem>{act.error}</Problem>
                 <div className="friend-card-foot">
@@ -701,9 +772,14 @@ export function ProfileFriend({ profile }: Slots['profile.actions']) {
   const { me, tie, loaded, may } = useFriends();
   const blocks = useBlocks();
   const act = useAction();
+  const now = tie(profile.id);
+  const asks = profile.id !== me && !profile.guest && !profile.hidden && may && now === 'none';
+  const other = useLoad(asks ? `takes:${me}:${profile.id}` : '', () =>
+    asks ? lookUp(profile.id).catch(() => null) : Promise.resolve(null),
+  );
   if (profile.id === me || profile.guest || profile.hidden || !loaded || !may) return null;
   if (blocks.has(profile.id)) return null;
-  const now = tie(profile.id);
+  if (asks && (other.status !== 'ready' || other.data?.closed)) return null;
   return (
     <div className="friend-profile">
       <div className="actions">
@@ -768,7 +844,7 @@ export function FriendOptions({ player, choice }: Slots['player.options']) {
         </>
       );
     case 'none':
-      return asks && other.status === 'ready' && other.data
+      return asks && other.status === 'ready' && other.data && !other.data.closed
         ? choice({
             icon: 'plus',
             label: 'Add friend',

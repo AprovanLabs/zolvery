@@ -51,6 +51,8 @@ it('asks a host who leaves others behind', () => {
     ],
   });
   expect(exitOf(guests, {}, 'p0')?.ask?.says).toContain('The table closes for P1');
+  // Nobody hosts a table matchmaking filled.
+  expect(exitOf(table(2, { matched: true }), {}, 'p0')?.ask).toBeUndefined();
 });
 
 it('forfeits the match it was asked about', () => {

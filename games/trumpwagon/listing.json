@@ -3,5 +3,6 @@
   "tags": ["trick-taking", "original", "strategy"],
   "length": "medium",
   "aliases": ["trump wagon", "moving trump", "wagon"],
+  "playerContent": "none",
   "app": { "chat": { "players": 2, "sizes": [2, 3, 4] } }
 }

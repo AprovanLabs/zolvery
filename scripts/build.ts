@@ -26,6 +26,7 @@ import {
   hasMeta,
   LISTING_FILE,
   PRERENDERED_FILE,
+  playerContentProblem,
   readListing,
   resolvePreset,
 } from 'zolvery/platform';
@@ -237,6 +238,8 @@ async function buildGames() {
     }
     const kept = Object.keys(data).length > 0;
     const g = await packGame(source, kit, rules, { data, earlier }).catch(fail);
+    const unsaid = playerContentProblem(g.manifest, listed ?? {});
+    if (unsaid) fail(new Error(unsaid));
     const chat = listed?.app?.chat;
     if (chat) {
       try {
@@ -326,6 +329,7 @@ async function buildGames() {
       ...(listed?.curation.collections?.length ? { collections: listed.curation.collections } : {}),
       ...(listed?.formerly ? { formerly: listed.formerly } : {}),
       ...(listed?.app ? { app: listed.app } : {}),
+      ...(listed?.playerContent ? { playerContent: listed.playerContent } : {}),
     };
   };
 

@@ -3,5 +3,6 @@
   "tags": ["race"],
   "length": "long",
   "aliases": ["marble race"],
+  "playerContent": "none",
   "app": true
 }

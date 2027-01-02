@@ -3,5 +3,6 @@
   "tags": ["bluffing", "original"],
   "length": "quick",
   "aliases": ["high low", "higher or lower", "bluff"],
+  "playerContent": "none",
   "app": true
 }

@@ -3,5 +3,6 @@
   "tags": ["numbers", "classic", "historical", "strategy"],
   "length": "medium",
   "aliases": ["crib", "cribbage board", "fifteen two", "pegging"],
+  "playerContent": "none",
   "app": true
 }

@@ -3,5 +3,6 @@
   "tags": ["hidden-pieces", "classic"],
   "length": "medium",
   "aliases": ["salvo"],
+  "playerContent": "none",
   "app": { "chat": { "order": 26 } }
 }

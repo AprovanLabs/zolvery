@@ -2,5 +2,6 @@
   "category": "trivia",
   "tags": ["general-knowledge", "bluffing", "creative"],
   "length": "quick",
-  "aliases": ["trivia", "quiz", "history", "true or false", "fibbage"]
+  "aliases": ["trivia", "quiz", "history", "true or false", "fibbage"],
+  "playerContent": { "words": "free" }
 }

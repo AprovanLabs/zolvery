@@ -119,7 +119,7 @@ export type NewRow = Omit<
   | 'apart'
   | 'stamp'
   | 'state'
-> & { state: Match };
+> & { state: Match; matched?: boolean };
 
 export interface Change {
   state: Match;
@@ -467,9 +467,10 @@ export function matchDb(store: Store) {
       const content = n.state.content == null ? null : JSON.stringify(n.state.content);
       const apart = content !== null;
       const text = encode(n.state, apart);
+      const { matched, ...row } = n;
       await store.run(
-        `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires, casual, direct, series, entry, apart, guest, arrival)
-         VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+        `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires, casual, direct, series, entry, apart, guest, matched, arrival)
+         VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
            (SELECT coalesce(max(a.n), 0) + 1 FROM (SELECT max(arrival) AS n FROM matches
             UNION ALL SELECT max(upto) AS n FROM match_jobs) a))`,
         n.id,
@@ -490,6 +491,7 @@ export function matchDb(store: Store) {
         n.entry,
         content === null ? 0 : Buffer.byteLength(content),
         n.guest ? 1 : null,
+        matched ? 1 : null,
       );
       if (apart)
         await store.run('INSERT INTO match_content (match, content) VALUES (?, ?)', n.id, content);
@@ -505,7 +507,7 @@ export function matchDb(store: Store) {
         })),
       );
       return {
-        ...n,
+        ...row,
         of,
         status: 'open',
         seq: 0,
@@ -939,7 +941,7 @@ export function matchDb(store: Store) {
       (
         await store.all<{ player: string }>(
           `SELECT o.player FROM (
-             SELECT m.id, m.started ${MINE} AND m.solo = 0 ORDER BY m.started DESC LIMIT 200
+             SELECT m.id, m.started ${MINE} AND m.solo = 0 AND m.matched IS NULL ORDER BY m.started DESC LIMIT 200
            ) mine JOIN match_seats o ON o.match = mine.id
            WHERE o.player IS NOT NULL AND o.player != ?
            GROUP BY o.player ORDER BY max(mine.started) DESC, o.player LIMIT ?`,

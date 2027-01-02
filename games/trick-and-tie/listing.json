@@ -3,5 +3,6 @@
   "tags": ["trick-taking", "bluffing", "historical"],
   "length": "quick",
   "aliases": ["put", "putt", "i put", "tavern card game"],
+  "playerContent": "none",
   "app": { "chat": true }
 }

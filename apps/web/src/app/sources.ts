@@ -74,8 +74,8 @@ export interface Unfinished {
   setup: TableSetup;
   /** When the last move was made. */
   at: number;
-  /** Ends this match without a result, where the player may. */
-  discard?(): Promise<void>;
+  /** Ends this match without a result. */
+  discard(): Promise<void>;
 }
 
 /**

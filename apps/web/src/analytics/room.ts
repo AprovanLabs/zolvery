@@ -16,6 +16,7 @@ const KEY = [
   '.alerts-offer:not([data-held])',
   '.dock',
   '.table-dock',
+  '.seek-pill',
   'input:not([type="checkbox"], [type="radio"])',
   'textarea',
 ].join(', ');

@@ -4,10 +4,13 @@ import type { GameSummary } from 'zolvery/platform';
 import { GameIcon, Row, Rows } from '../app/ui';
 import { playPath } from '../play/model';
 
-/** Where choosing a game leads, and which game is the current choice. */
+/** Where choosing a game leads, and which game, or games, are the current choice. */
 export interface GamePick {
   to: (g: GameSummary) => string;
-  chosen?: string | null;
+  chosen?: string | readonly string[] | null;
+  /** Replaces the usual line under each game. */
+  detail?: (g: GameSummary) => ReactNode;
+  status?: (g: GameSummary) => ReactNode;
 }
 
 /** A list of games that open when chosen. */
@@ -35,12 +38,16 @@ export function GameRows({
         <Row
           key={game.slug}
           to={pick ? pick.to(game) : playPath(game.slug)}
-          chosen={pick?.chosen === game.slug}
+          chosen={
+            typeof pick?.chosen === 'string'
+              ? pick.chosen === game.slug
+              : !!pick?.chosen?.includes(game.slug)
+          }
           icon={<GameIcon src={game.icon} name={game.manifest.name} size={size} lazy />}
           title={game.manifest.name}
           about={about ? game.manifest.description : undefined}
-          detail={detail ? detail(game) : byline(game)}
-          status={status?.(game)}
+          detail={pick?.detail ? pick.detail(game) : detail ? detail(game) : byline(game)}
+          status={(status ?? pick?.status)?.(game)}
           hideDetail={!!game.ownerId}
           hideStatus
           actions={actions?.(game)}
