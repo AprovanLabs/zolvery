@@ -22,5 +22,6 @@ Players say "move the back one four" in a race. Jev 1.16 often asked back or mis
 
 ## Consequences
 
+- Moves in Uckers, Airplane Race, and Tibetan Sho can now be pointed out on the board.
 - A command in a race costs slightly more.
 - Games whose moves hide a sum or a ranking should state it in `about`.

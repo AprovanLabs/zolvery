@@ -206,7 +206,7 @@ export default defineMini<State>({
         move: ['move', from] as [string, number],
         step: 21 - left(from),
         enters: from === START,
-        ends: [from === START ? bench(0) : place(from), place(to)],
+        ends: [from === START ? bench(0) : place(from), place(to)] as [number, number],
         hits: hit,
         a11y: {
           label:
