@@ -202,4 +202,30 @@ describe('soccer', () => {
     expect(sport.meterOf(s, 2)!.rise).toBeGreaterThan(0);
     expect(JSON.stringify(s).length).toBeLessThan(3500);
   });
+
+  it('keeps one player beside permanent teammates', async () => {
+    const m = await play(game, { seats: [null, 'medium'], settings: { squad: 'fixed' } });
+    const s = JSON.parse(JSON.stringify(m.state)) as State;
+    until(s, () => s.phase === 'play');
+    expect(s.seats).toHaveLength(6);
+    const on = s.seats[0].on;
+    expect(s.ball.has).toBe(on);
+    passTo(s, s.seats[2].on);
+    expect(s.ball.flight).toBe('pass');
+    run(s, 60);
+    run(s, 1, toPad({ swapTaps: 2 }));
+    expect(s.seats[0].on).toBe(on);
+    expect(JSON.stringify(s).length).toBeLessThan(3500);
+  });
+
+  it('switches into a computer seat beside a person', async () => {
+    const m = await play(game, { seats: [null, 'medium', 'medium', 'medium'] });
+    expect(m.state.squad?.spare).toEqual([2]);
+    const s = JSON.parse(JSON.stringify(m.state)) as State;
+    until(s, () => s.phase === 'play');
+    const mate = s.seats[2].on;
+    passTo(s, mate);
+    expect(s.ball.recv).toBe(mate);
+    expect(s.seats[0].on).toBe(mate);
+  });
 });

@@ -6,6 +6,7 @@ import {
   type Random,
   type SportSide,
   type SportSpot,
+  type SquadStart,
   sportPlay,
 } from 'zolvery';
 
@@ -54,6 +55,7 @@ export const sport = sportPlay<State>({
     ],
   },
   size: 3,
+  squad: { extra: 'Each side also has a computer keeper.' },
   radius: SIZE,
   speed: RUN,
   carry: 0.95,
@@ -233,8 +235,8 @@ const HOOKS: PlayHooks<State> = {
   },
 };
 
-export function start(goal: number, random: Random, seats = 2): State {
-  return sport.start({ goal, seconds: secondsFor(goal), sides: seats }, random);
+export function start(goal: number, random: Random, seats = 2, squad?: SquadStart): State {
+  return sport.start({ goal, seconds: secondsFor(goal), sides: seats, squad }, random);
 }
 
 export const step = (s: State, inputs: readonly unknown[], random: Random) =>
