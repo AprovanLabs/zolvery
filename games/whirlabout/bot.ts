@@ -60,7 +60,7 @@ const SKILL: Record<Strength, Skill> = {
     far: 310,
     smart: 0.3,
     greed: 0.5,
-    zip: 0.2,
+    zip: 0.12,
   },
   medium: {
     speed: 0.89,
@@ -72,7 +72,7 @@ const SKILL: Record<Strength, Skill> = {
     far: 300,
     smart: 0.5,
     greed: 0.7,
-    zip: 0.4,
+    zip: 0.28,
   },
   hard: {
     speed: 0.94,
@@ -84,7 +84,7 @@ const SKILL: Record<Strength, Skill> = {
     far: 270,
     smart: 0.7,
     greed: 0.85,
-    zip: 0.65,
+    zip: 0.45,
   },
 };
 
@@ -201,8 +201,8 @@ export function choose(s: State, seat: Seat, strength: Strength): PadInput | nul
     p.dash === 0 &&
     !opening &&
     q.dash === 0 &&
-    chance(h.l + beat * 31, seat + 50) < k.zip * (weak ? 1.1 : 0.45) * (s.p.length > 2 ? 0.7 : 1);
-  if (wants && d < ZIP_FAR - 15 && d > 60 && (s.rt + seat) % 10 === 0 && clear(g, p, q, 10))
+    chance(h.l + beat * 31, seat + 50) < k.zip * (weak ? 1.1 : 0.25) * (s.p.length > 2 ? 1 : 0.9);
+  if (wants && d < ZIP_FAR - 10 && d > 60 && (s.rt + seat) % 10 === 0 && clear(g, p, q, 10))
     return freePad(t, ux, uy, 'alt');
 
   // Up close, swat.
@@ -268,8 +268,8 @@ export function choose(s: State, seat: Seat, strength: Strength): PadInput | nul
 
   if (!sees(s, seat, j) || d > k.far) return go(inside(s, q.x, q.y));
   const want =
-    wants && d < 260
-      ? 130
+    wants && d < 240
+      ? 112
       : armed(s, j) || (k.smart < 0.4 && chance(h.l, 13) < 0.5)
         ? k.far * 0.75
         : 120;

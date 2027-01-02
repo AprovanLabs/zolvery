@@ -24,7 +24,7 @@ Trio, Giant, Seeker, and Burst last for three throws.
 - Space or a click throws, recalls, or swats. E, Shift, or a right-click dashes.
 - Your throw aims at the rival in the dashed ring. Run toward another rival to pick them.
 - Up close, Throw becomes Swat. A swat bonks a rival beside you or knocks away an incoming spinner. A miss slows you for a moment.
-- Arrows point at a rival your dash can reach. Bonking someone with a dash, or catching your spinner, readies your dash again.
+- Arrows point at a rival your dash can reach. A dash takes two seconds to ready again, and catching your spinner takes a second off that wait.
 - Two dashes that meet bounce apart. Swat as a dash comes at you to knock it back.
 - Move sideways while your spinner is out to bend its way back through a rival.
 - Throw again right after a catch for a faster throw.
