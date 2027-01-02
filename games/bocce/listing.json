@@ -3,5 +3,6 @@
   "tags": ["aiming", "teams", "classic", "strategy"],
   "length": "quick",
   "aliases": ["bocce ball", "bocci", "boccia", "lawn bowls", "pallino"],
+  "playerContent": "none",
   "app": { "chat": true }
 }
