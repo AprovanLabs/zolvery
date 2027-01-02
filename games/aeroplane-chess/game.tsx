@@ -28,7 +28,7 @@ import './style.css';
 const COUNTS = [2, 3, 4];
 
 export const game = defineGame({
-  name: 'Aeroplane Chess',
+  name: 'Airplane Race',
   description:
     'Land on your own color to leap ahead, and catch the flight straight across the board.',
   seats: [2, 4],

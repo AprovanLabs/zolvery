@@ -1,4 +1,4 @@
-# Aeroplane Chess
+# Airplane Race
 
 Be the first to fly all your planes around the board and into the center.
 
