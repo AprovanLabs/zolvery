@@ -112,6 +112,7 @@ const rankOf = (c: string) => '23456789TJQKA'.indexOf(c[0]) + 2;
 
 /** "kings" is "king", "sixes" is "six". */
 function single(w: string): string {
+  if (/^\d+s$/.test(w)) return w.slice(0, -1);
   if (w.length < 4 || !w.endsWith('s') || w.endsWith('ss') || w.endsWith("'s")) return w;
   if (w.endsWith('ies')) return `${w.slice(0, -3)}y`;
   if (/(x|ch|sh|ss)es$/.test(w)) return w.slice(0, -2);
@@ -132,8 +133,7 @@ function wordsOf(text: string): Word[] {
     text
       .replace(/#/g, ' number ')
       .replace(/&/g, ' and ')
-      .replace(/(\d)\s*[-–]\s*(\d)/g, '$1 to $2')
-      ,
+      .replace(/(\d)\s*[-–]\s*(\d)/g, '$1 to $2'),
   )
     .split(' ')
     .filter(Boolean);
@@ -154,7 +154,9 @@ function wordsOf(text: string): Word[] {
     }
     const one = single(w);
     if (one !== w) {
-      const p = /^\d+$/.test(one) ? { n: Number(one) } : numberAt([one], 0);
+      const p = /^\d+$/.test(one)
+        ? { n: Number(one) }
+        : (numberAt([one], 0) ?? numberAt([w.slice(0, -1)], 0));
       if (p) {
         out.push({ w: `${p.n}`, one: `${p.n}`, many: true, n: p.n });
         continue;
@@ -243,7 +245,8 @@ function bookOf(cue: TableCue): Book {
   const held = new Map<number, number[]>();
   const cards: number[] = [];
   const melds: number[] = [];
-  const push = (m: Map<number, number[]>, k: number, i: number) => m.set(k, [...(m.get(k) ?? []), i]);
+  const push = (m: Map<number, number[]>, k: number, i: number) =>
+    m.set(k, [...(m.get(k) ?? []), i]);
   cue.things.forEach((t, i) => {
     if (t.n !== undefined) push(numbered, t.n, i);
     if (t.in !== undefined) push(held, t.in, i);
@@ -434,8 +437,13 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
         plural ||= y.many;
       } else if (SUITS[y.w]) suit = SUITS[y.w];
       else if (y.w === 'table' || y.w === 'board') kind ||= 'any';
-      else if (y.w.endsWith("'s") || ['their', 'his', 'her', 'opponent'].includes(y.one)) other = true;
-      else if (!['the', 'a', 'an', 'of', 'my', 'that', 'this', 'existing', 'to', 'through', 'on'].includes(y.w)) {
+      else if (y.w.endsWith("'s") || ['their', 'his', 'her', 'opponent'].includes(y.one))
+        other = true;
+      else if (
+        !['the', 'a', 'an', 'of', 'my', 'that', 'this', 'existing', 'to', 'through', 'on'].includes(
+          y.w,
+        )
+      ) {
         // Someone's name before "run".
         if (w.slice(j + 1, j + 3).some((z) => MELDS[z.one])) other = true;
         else return null;
@@ -445,7 +453,8 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
     if (end === i) return null;
     const held = rank !== null && cardsOf(rank, suit).length > 0;
     // "4 to 7" is a run in hand. "The 8 onto the 7s" points at the table.
-    if (!kind && !other && !(out.said.length === 1 && (plural || (rank !== null && !held)))) return null;
+    if (!kind && !other && !(out.said.length === 1 && (plural || (rank !== null && !held))))
+      return null;
     const of = b.melds.filter((k) => {
       const m = cue.things[k].meld!;
       const run = m.length > 1 && m[0][0] !== m[1][0];
@@ -480,7 +489,11 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
     }
     if (full) {
       const holder = full.name.of.some((k) => b.held.has(k));
-      emit(holder ? within(b, full.name.of) : full.name.of, holder ? { whole: true } : {}, full.plural);
+      emit(
+        holder ? within(b, full.name.of) : full.name.of,
+        holder ? { whole: true } : {},
+        full.plural,
+      );
       open = [];
       i = full.end;
       continue;
@@ -588,14 +601,16 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
     if (dir && cue.things.some((t) => t.xy)) {
       const y = w[i + 1];
       const dy = y ? SIDES[y.w] : undefined;
-      const both: [number, number] = dy && (!!dy[0] !== !!dir[0]) ? [dir[0] + dy[0], dir[1] + dy[1]] : dir;
+      const both: [number, number] =
+        dy && !!dy[0] !== !!dir[0] ? [dir[0] + dy[0], dir[1] + dy[1]] : dir;
       const prev = out.said[out.said.length - 1];
       const soft = x.w === 'up' || x.w === 'down';
       if (!(soft && (out.acted || prev) && !among)) {
         const next = both === dir ? i + 1 : i + 2;
         const follows = w.slice(next).some((_, k) => nameAt(next + k) || rankAt(next + k) !== null);
         const trailing = prev && ['on', 'at', 'in', 'the'].includes(w[i - 1]?.w ?? '');
-        if (prev && (trailing || !follows) && prev.of.length > 1) prev.of = toward(cue, prev.of, both);
+        if (prev && (trailing || !follows) && prev.of.length > 1)
+          prev.of = toward(cue, prev.of, both);
         else if (follows) side = both;
         else if (among) emit(toward(cue, among, both));
         else if (!prev) return null;
@@ -605,7 +620,8 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
     }
 
     if (BREAK.has(x.w)) {
-      if (out.said.length && out.breaks.at(-1) !== out.said.length) out.breaks.push(out.said.length);
+      if (out.said.length && out.breaks.at(-1) !== out.said.length)
+        out.breaks.push(out.said.length);
       i++;
       continue;
     }
@@ -620,16 +636,31 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
         continue;
       }
     }
-    if (cue.runs && lastRank !== null && ['to', 'through', 'thru'].includes(x.w) && rankAt(i + 1) !== null) {
+    if (
+      cue.runs &&
+      lastRank !== null &&
+      ['to', 'through', 'thru'].includes(x.w) &&
+      rankAt(i + 1) !== null
+    ) {
       span = true;
       i++;
       continue;
     }
-    if ((x.w === 'in' || x.w === 'from' || x.w === 'of' || x.w === 'on') && out.said.length && b.held.size) {
+    if (
+      (x.w === 'in' || x.w === 'from' || x.w === 'of' || x.w === 'on') &&
+      out.said.length &&
+      b.held.size
+    ) {
       const j = w[i + 1]?.w === 'the' ? i + 2 : i + 1;
       const prev = out.said[out.said.length - 1];
-      if (!prev.whole && (isNoun(w[j]) || (w[j]?.nth !== undefined && isNoun(w[j + 1])))) {
-        const n = isNoun(w[j]) ? numAt(w[j + 1]?.w === 'number' ? j + 2 : j + 1, true) : w[j].nth!;
+      if (
+        !prev.whole &&
+        (isNoun(w[j]) || w[j]?.w === 'number' || (w[j]?.nth !== undefined && isNoun(w[j + 1])))
+      ) {
+        const n =
+          w[j].nth === undefined
+            ? numAt(w[j + 1]?.w === 'number' ? j + 2 : j + 1, true)
+            : w[j].nth!;
         const hit = n === null ? undefined : b.numbered.get(n);
         // "7 on column 4" names where it goes unless the 7 lies there.
         if (hit && (x.w !== 'on' || prev.of.some((k) => hit.includes(cue.things[k].in ?? -1)))) {

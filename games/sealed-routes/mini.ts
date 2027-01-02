@@ -7,7 +7,18 @@ import {
   miniTableWords,
 } from 'zolvery';
 import { crosses } from './map';
-import { ahead, over, PER_TURN, points, type Route, TURNS, tally, travel, turnsLeft, type View } from './rules';
+import {
+  ahead,
+  over,
+  PER_TURN,
+  points,
+  type Route,
+  TURNS,
+  tally,
+  travel,
+  turnsLeft,
+  type View,
+} from './rules';
 
 export default defineMini<View>({
   voiceOnly: true,
@@ -21,24 +32,32 @@ export default defineMini<View>({
         : `{${v.last.seat}} claimed ${v.last.roads.map(road).join(' and ')}. `
       : '';
     const me = v.me;
-    if (!myTurn || result || watching || me < 0) return { a11y: last.trim() || 'Routes are sealed.' };
+    if (!myTurn || result || watching || me < 0)
+      return { a11y: last.trim() || 'Routes are sealed.' };
 
     const left = turnsLeft(v, me);
     const hand = v.routes[me] ?? [];
     const stand = (r: Route, spare = false) => {
       const now = travel(v, me, r);
-      if (now.done) return { text: `${ends(r)} is joined for ${points(now.points)}`, way: [] as number[] };
+      if (now.done)
+        return { text: `${ends(r)} is joined for ${points(now.points)}`, way: [] as number[] };
       const room = (left - (spare ? 1 : 0)) * PER_TURN;
       const way = ahead(v, me, r, room);
       if (!way || way.need > room)
-        return { text: `${ends(r)} is out of reach and costs ${points(r[2])}`, way: [] as number[] };
+        return {
+          text: `${ends(r)} is out of reach and costs ${points(r[2])}`,
+          way: [] as number[],
+        };
       return { text: `${ends(r)} needs ${way.need} more road for ${points(r[2])}`, way: way.roads };
     };
     const routes = hand.map((r) => stand(r));
     const lit = new Set(routes.flatMap((r) => r.way));
 
     const isFree = (e: unknown): e is number =>
-      Number.isInteger(e) && (e as number) >= 0 && (e as number) < v.roads.length && !v.owner[e as number];
+      Number.isInteger(e) &&
+      (e as number) >= 0 &&
+      (e as number) < v.roads.length &&
+      !v.owner[e as number];
     const held = isFree(draft) && v.roads[draft][2] === 1 ? draft : -1;
     const shorts = v.roads.flatMap((r, e) => (r[2] === 1 && !v.owner[e] ? [e] : []));
 
@@ -93,10 +112,14 @@ export default defineMini<View>({
     });
     if (held >= 0)
       moves.push(
-        miniTableTool(`Drop ${road(held)}`, { draft: -1, quick: true, news: 'Pick a road' }, {
-          icon: 'undo',
-          aliases: ['undo', 'drop it', 'start again', 'other road'],
-        }),
+        miniTableTool(
+          `Drop ${road(held)}`,
+          { draft: -1, quick: true, news: 'Pick a road' },
+          {
+            icon: 'undo',
+            aliases: ['undo', 'drop it', 'start again', 'other road'],
+          },
+        ),
       );
     if (v.spare)
       moves.push(

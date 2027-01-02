@@ -107,7 +107,8 @@ function joined(b: Board, said: Mention[]): Mention[] | null {
       }
     }
     const before: Mention | null =
-      last ?? (held !== undefined && said.length === 1 ? { of: [...b.cue.things[held].ends!] } : null);
+      last ??
+      (held !== undefined && said.length === 1 ? { of: [...b.cue.things[held].ends!] } : null);
     const r = before && road(before, m);
     if (!r) return null;
     out.push(r);
@@ -146,7 +147,14 @@ const value = (cmd: { verb?: string; said: Mention[] }): Json => ({
   })),
 });
 
-function step(b: Board, m: Moment, among: Choice[], hint: string, state: Held, at?: number): Choice {
+function step(
+  b: Board,
+  m: Moment,
+  among: Choice[],
+  hint: string,
+  state: Held,
+  at?: number,
+): Choice {
   const first = among[0];
   const a = first?.touch?.a ?? state.answer;
   return {
@@ -165,7 +173,9 @@ function settle(b: Board, m: Moment, plays: Play[], verb?: string): AreaReading 
   if (plays.length === 1) return { go: plays[0].c };
   const list = plays.map((p) => p.c);
   if (list.length <= VOICE_LIMITS.options) return { ask: list };
-  return { go: step(b, m, list, 'Which one? Say its number or where it is', { among: list, verb }) };
+  return {
+    go: step(b, m, list, 'Which one? Say its number or where it is', { among: list, verb }),
+  };
 }
 
 /** Of several moves between the same holders, the one that takes the most. */
@@ -209,7 +219,17 @@ function read(b: Board, m: Moment, list: readonly Choice[], cmd: Command): AreaR
     plays = plays.filter((p) => p.verb === verb);
   }
 
-  const whole = plays.filter((p) => covers(b, p, said));
+  let whole = plays.filter((p) => covers(b, p, said));
+  if (!whole.length && said.length === 2 && cue.either)
+    whole = plays.filter((p) => covers(b, p, [said[1], said[0]]));
+  if (!whole.length && said.length === 2) {
+    // Naming the thing already chosen beside another means the move on that other.
+    for (const k of [0, 1])
+      if (said[k].of.length === 1 && cue.things[said[k].of[0]].on) {
+        whole = plays.filter((p) => covers(b, p, [said[1 - k]]));
+        if (whole.length) break;
+      }
+  }
   if (whole.length) return settle(b, m, longest(b, whole, said), verb);
 
   if (said.length === 1) {
@@ -217,9 +237,12 @@ function read(b: Board, m: Moment, list: readonly Choice[], cmd: Command): AreaR
     const twos = plays.filter((p) => p.on.length === 2);
     if (cue.pairs) {
       const both = twos.filter((p) => fits(one, p.on[0]) && fits(one, p.on[1]));
-      if (both.length && (one.count === undefined || one.count === 2)) return settle(b, m, both, verb);
+      if (both.length && (one.count === undefined || one.count === 2))
+        return settle(b, m, both, verb);
     }
-    const starts = one.to ? [] : twos.filter((p) => fits(one, p.on[0]) || (cue.pairs && fits(one, p.on[1])));
+    const starts = one.to
+      ? []
+      : twos.filter((p) => fits(one, p.on[0]) || (cue.pairs && fits(one, p.on[1])));
     const ends = cue.pairs ? [] : twos.filter((p) => fits(one, p.on[1]));
     const chosen = ends.filter((p) => cue.things[p.on[0]].on);
     if (chosen.length && (one.to || !starts.length || verb)) return settle(b, m, chosen, verb);
@@ -230,7 +253,14 @@ function read(b: Board, m: Moment, list: readonly Choice[], cmd: Command): AreaR
       const from = [...new Set(starts.map(here))];
       const among = starts.map((p) => p.c);
       return {
-        go: step(b, m, among, cue.ask ?? 'Where to?', { from, verb, among }, from.length === 1 ? from[0] : undefined),
+        go: step(
+          b,
+          m,
+          among,
+          cue.ask ?? 'Where to?',
+          { from, verb, among },
+          from.length === 1 ? from[0] : undefined,
+        ),
       };
     }
     if (chosen.length) return settle(b, m, chosen, verb);
@@ -246,7 +276,8 @@ function read(b: Board, m: Moment, list: readonly Choice[], cmd: Command): AreaR
       if (tail.some((x) => x.of.length !== 1)) break;
       const words = tail.map((x) => nameFor(cue, x.of[0]));
       if (words.some((x) => !x)) break;
-      const lead = k === 2 && !cue.things[head[0].on[0]].ends ? `${nameFor(cue, head[0].on[1])} to ` : '';
+      const lead =
+        k === 2 && !cue.things[head[0].on[0]].ends ? `${nameFor(cue, head[0].on[1])} to ` : '';
       return { go: { ...head[0].c, then: lead + words.join(' then ') } };
     }
   }
@@ -316,9 +347,7 @@ export const table: VoiceArea = {
     const scored = list.map((c, i) => ({
       c,
       i,
-      n: c.touch?.targets.length
-        ? new Set(inDigits(c.text).filter((w) => said.has(w))).size
-        : 100,
+      n: c.touch?.targets.length ? new Set(inDigits(c.text).filter((w) => said.has(w))).size : 100,
     }));
     return scored
       .sort((x, y) => y.n - x.n || x.i - y.i)

@@ -285,6 +285,7 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
     };
   };
 }
+export { tableTargets } from './areas/table';
 export {
   type Coord,
   type CoordMemory,
@@ -295,4 +296,3 @@ export {
   mayHaveCoords,
 } from './coords';
 export { type CardLook, cardsOf, type Look, looksOf } from './looks';
-export { tableTargets } from './areas/table';

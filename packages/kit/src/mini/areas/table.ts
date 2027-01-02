@@ -56,6 +56,8 @@ export interface MiniTableCue {
   bare?: boolean;
   /** Whether the two ends of a move may be said either way round, as for pairs. */
   pairs?: boolean;
+  /** Whether a move's two ends may be said in either order, as in "give 7 to the fox". */
+  either?: boolean;
   /** Whether "5 to 9 of hearts" names every card between. */
   runs?: boolean;
   /** Whether names are invented, so that near misses count. */

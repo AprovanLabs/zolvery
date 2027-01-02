@@ -15,7 +15,17 @@ import {
   refuse,
   sortHand,
 } from 'zolvery';
-import { arrange, extend, gain, grown, type Lay, type Meld, meldsIn, useFor, type View } from './rules';
+import {
+  arrange,
+  extend,
+  gain,
+  grown,
+  type Lay,
+  type Meld,
+  meldsIn,
+  useFor,
+  type View,
+} from './rules';
 
 const said = (c: PlayingCard) => cardName(c).toLowerCase();
 const rankName = (c: PlayingCard) => said(c).split(' ')[0];
@@ -37,7 +47,8 @@ function some<T>(from: T[], n: number, most = 8): T[][] {
   if (n >= from.length) return n === from.length ? [from] : [];
   const out: T[][] = [];
   for (let i = 0; i <= from.length - n && out.length < most; i++)
-    for (const rest of some(from.slice(i + 1), n - 1, most - out.length)) out.push([from[i], ...rest]);
+    for (const rest of some(from.slice(i + 1), n - 1, most - out.length))
+      out.push([from[i], ...rest]);
   return out;
 }
 
@@ -51,10 +62,10 @@ export default defineMini<View>({
       const head = r.out === null ? 'The hand ran out' : `{${r.out}} went out`;
       return {
         prompt: head,
-        a11y: watching
-          ? `${head}.`
-          : `${head}. You laid ${r.laid[me]} and held ${r.held[me]}.`,
-        parts: [{ id: 'next', choices: { items: [{ id: 'next', label: `Deal hand ${v.hand + 1}` }] } }],
+        a11y: watching ? `${head}.` : `${head}. You laid ${r.laid[me]} and held ${r.held[me]}.`,
+        parts: [
+          { id: 'next', choices: { items: [{ id: 'next', label: `Deal hand ${v.hand + 1}` }] } },
+        ],
         moves:
           live && v.phase === 'scored'
             ? [
@@ -83,7 +94,10 @@ export default defineMini<View>({
 
     if (v.phase === 'draw') {
       const table = miniTable('Discard pile', { verbs: { take: ['pick up', 'grab', 'dig'] } });
-      const stock = table.add({ find: 'Draw pile', label: `Draw pile, ${count(v.stock, 'card')} left` });
+      const stock = table.add({
+        find: 'Draw pile',
+        label: `Draw pile, ${count(v.stock, 'card')} left`,
+      });
       if (v.stock)
         moves.push({
           to: table.at(stock),
@@ -110,7 +124,9 @@ export default defineMini<View>({
             icon: 'keep',
             about: [
               `takes ${count(got.length, 'card')}`,
-              lay.onto < 0 ? `lays the ${meldName(m)}` : `adds it to the ${meldName(v.melds[lay.onto])}`,
+              lay.onto < 0
+                ? `lays the ${meldName(m)}`
+                : `adds it to the ${meldName(v.melds[lay.onto])}`,
               `scores ${gain(v.melds, lay)}`,
             ],
           }),
@@ -126,7 +142,11 @@ export default defineMini<View>({
         );
       const { part, cues } = table.done();
       return {
-        prompt: !v.stock ? 'The stock is empty' : usable ? 'Draw, or take a discard' : 'Draw a card',
+        prompt: !v.stock
+          ? 'The stock is empty'
+          : usable
+            ? 'Draw, or take a discard'
+            : 'Draw a card',
         a11y: `${news}You hold ${count(hand.length, 'card')}.`,
         parts: [part],
         moves,
@@ -162,10 +182,21 @@ export default defineMini<View>({
       const onto = lay.onto < 0 ? null : v.melds[lay.onto];
       return {
         move: ['lay', [lay]],
-        targets: [...lay.cards.map((c) => table.at(cards.indexOf(c))), ...(onto ? [table.at(base + lay.onto)] : [])],
+        targets: [
+          ...lay.cards.map((c) => table.at(cards.indexOf(c))),
+          ...(onto ? [table.at(base + lay.onto)] : []),
+        ],
         a11y: miniTableWords(
-          onto ? `Add the ${list(lay.cards)} to the ${meldName(onto)}` : `Lay down the ${meldName(m)}`,
-          { icon: 'card', about: [`scores ${gain(v.melds, lay)}`, lay.cards.length === cards.length && 'goes out'] },
+          onto
+            ? `Add the ${list(lay.cards)} to the ${meldName(onto)}`
+            : `Lay down the ${meldName(m)}`,
+          {
+            icon: 'card',
+            about: [
+              `scores ${gain(v.melds, lay)}`,
+              lay.cards.length === cards.length && 'goes out',
+            ],
+          },
         ),
       };
     };
@@ -221,9 +252,16 @@ export default defineMini<View>({
         for (const j of targets) if (extend(v.melds[j], g, me)) grownBy.push({ cards: g, onto: j });
       }
       // A whole set named loosely stands for its parts too.
-      const all = picks.length === 1 && picks[0].many && !picks[0].count && fresh.length ? fresh.slice(0, 1) : [...fresh, ...grownBy];
+      const all =
+        picks.length === 1 && picks[0].many && !picks[0].count && fresh.length
+          ? fresh.slice(0, 1)
+          : [...fresh, ...grownBy];
       if (!all.length)
-        refuse(goal || groups[0]?.length < 3 ? "That doesn't fit a meld" : "Those cards don't make a set or a run");
+        refuse(
+          goal || groups[0]?.length < 3
+            ? "That doesn't fit a meld"
+            : "Those cards don't make a set or a run",
+        );
       return all.slice(0, 6).map(resolved);
     };
 
@@ -235,7 +273,9 @@ export default defineMini<View>({
         a11y: { label: 'Lay down cards', icon: 'card', aliases: ['meld', 'lay down'] },
         hint: 'Name the cards, like "three kings" or "4 to 7 of hearts"',
         takes: { verbs: ['lay'], least: 2, ask: 'Which cards?' },
-        ...(sample ? { sample: { verb: 'lay', said: sample.map((c) => ({ of: [cards.indexOf(c)] })) } } : {}),
+        ...(sample
+          ? { sample: { verb: 'lay', said: sample.map((c) => ({ of: [cards.indexOf(c)] })) } }
+          : {}),
         resolve,
       }),
     );

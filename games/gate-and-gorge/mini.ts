@@ -22,7 +22,11 @@ import {
 } from './rules';
 
 const BRIDGES = ['left', 'middle', 'right'];
-const ALSO = [['left', 'first', 'west'], ['middle', 'center', 'centre', 'second'], ['right', 'third', 'east']];
+const ALSO = [
+  ['left', 'first', 'west'],
+  ['middle', 'center', 'centre', 'second'],
+  ['right', 'third', 'east'],
+];
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const nameOf = (id: string) => CARDS[id].name;
 const facts = (id: string) => {
@@ -57,14 +61,20 @@ function setup(draft: unknown): MiniView {
   const edit = (d: (typeof READY)[number]) =>
     miniTableTool(
       `Edit the ${d.name} deck`,
-      { draft: { deck: [...d.cards], from: d.id, editing: true }, quick: true, news: `Editing ${d.name}. Remove and add cards` },
+      {
+        draft: { deck: [...d.cards], from: d.id, editing: true },
+        quick: true,
+        news: `Editing ${d.name}. Remove and add cards`,
+      },
       { icon: 'build', aliases: [`edit ${d.name}`, `build ${d.name}`, `customize ${d.name}`] },
     );
 
   if (!work.editing) {
     const table = miniTable('Decks', { fuzzy: true });
     const moves: MiniMove[] = READY.map((d) => ({
-      to: table.at(table.add({ name: d.name, also: [d.name.replace(/(folk|s|callers)$/, '')], find: d.name })),
+      to: table.at(
+        table.add({ name: d.name, also: [d.name.replace(/(folk|s|callers)$/, '')], find: d.name }),
+      ),
       move: ['choose', [...d.cards]],
       a11y: miniTableWords(`Play the ${d.name} deck`, {
         icon: 'choose',
@@ -76,12 +86,26 @@ function setup(draft: unknown): MiniView {
     moves.push(
       miniTableTool(
         'Edit deck',
-        { draft: { ...work, editing: true }, quick: true, news: `Editing ${base.name}. Remove and add cards` },
-        { icon: 'build', aliases: ['build a deck', 'build my own deck', 'custom deck', 'customize'] },
+        {
+          draft: { ...work, editing: true },
+          quick: true,
+          news: `Editing ${base.name}. Remove and add cards`,
+        },
+        {
+          icon: 'build',
+          aliases: ['build a deck', 'build my own deck', 'custom deck', 'customize'],
+        },
       ),
     );
     const { part, cues } = table.done();
-    return { prompt: 'Choose a deck', a11y: 'Choose a deck to play.', draft: draftOf, parts: [part], moves, cues };
+    return {
+      prompt: 'Choose a deck',
+      a11y: 'Choose a deck to play.',
+      draft: draftOf,
+      parts: [part],
+      moves,
+      cues,
+    };
   }
 
   const { deck } = work;
@@ -101,7 +125,9 @@ function setup(draft: unknown): MiniView {
   const moves: MiniMove[] = [];
   for (const c of pool) {
     const n = DECKS.count(deck, c);
-    const to = table.at(table.add({ name: nameOf(c), find: `Add ${nameOf(c)}`, label: `${nameOf(c)}, ${n} in deck` }));
+    const to = table.at(
+      table.add({ name: nameOf(c), find: `Add ${nameOf(c)}`, label: `${nameOf(c)}, ${n} in deck` }),
+    );
     const about = [`${n} in the deck`, ...facts(c)];
     if (n > 0)
       moves.push({
@@ -121,14 +147,22 @@ function setup(draft: unknown): MiniView {
     moves.push({
       to: 'tools:play',
       move: ['choose', deck],
-      a11y: { label: 'Play this deck', icon: 'yes', aliases: ['play', 'play deck', 'done', 'start', 'ready'] },
+      a11y: {
+        label: 'Play this deck',
+        icon: 'yes',
+        aliases: ['play', 'play deck', 'done', 'start', 'ready'],
+      },
     });
   if (short > 0)
     moves.push(
-      miniTableTool(`Fill ${short} more`, change(DECKS.fill(deck, { prefer: base.cards, group }), 'Filled the deck'), {
-        icon: 'build',
-        aliases: ['fill', 'fill the deck', 'fill it', 'autofill'],
-      }),
+      miniTableTool(
+        `Fill ${short} more`,
+        change(DECKS.fill(deck, { prefer: base.cards, group }), 'Filled the deck'),
+        {
+          icon: 'build',
+          aliases: ['fill', 'fill the deck', 'fill it', 'autofill'],
+        },
+      ),
     );
   if (deck.length)
     moves.push(
@@ -149,7 +183,11 @@ function setup(draft: unknown): MiniView {
   moves.push(
     miniTableTool(
       'Back to the decks',
-      { draft: { deck: [...base.cards], from: base.id, editing: false }, quick: true, news: 'Choose a deck' },
+      {
+        draft: { deck: [...base.cards], from: base.id, editing: false },
+        quick: true,
+        news: 'Choose a deck',
+      },
       { icon: 'left', aliases: ['back', 'other decks', 'choose another deck'] },
     ),
   );
@@ -185,30 +223,48 @@ export default defineMini<View>({
     const here = known(v, me);
     const table = miniTable('Bridges and your hand', { ask: 'Which bridge?' });
     const ally = (a: Ally | null) =>
-      a ? `${nameOf(a.id)} with ${a.grit} grit${a.lull ? ', dozing' : a.fresh ? ', arriving' : ''}` : 'empty';
+      a
+        ? `${nameOf(a.id)} with ${a.grit} grit${a.lull ? ', dozing' : a.fresh ? ', arriving' : ''}`
+        : 'empty';
     // One thing for each bridge, found on the side the cards in hand aim at.
     const open = v.hand.map((c) => targets(here, me, c));
     const aims = (side: 'here' | 'across', lane: number) =>
       table.add({
         name: `${BRIDGES[lane]} bridge`,
-        also: [...ALSO[lane], `${BRIDGES[lane]} lane`, `bridge ${lane + 1}`, `lane ${lane + 1}`, ...(
-          (side === 'across' ? rival : mine).lanes[lane] && v.hand.some((c, i) => CARDS[c].grit === undefined && aimOf(c) === side && open[i].includes(lane))
+        also: [
+          ...ALSO[lane],
+          `${BRIDGES[lane]} lane`,
+          `bridge ${lane + 1}`,
+          `lane ${lane + 1}`,
+          ...((side === 'across' ? rival : mine).lanes[lane] &&
+          v.hand.some(
+            (c, i) => CARDS[c].grit === undefined && aimOf(c) === side && open[i].includes(lane),
+          )
             ? [nameOf((side === 'across' ? rival : mine).lanes[lane]!.id)]
-            : []
-        )],
+            : []),
+        ],
         find: `#lane:${side === 'across' ? 1 - me : me}:${lane}`,
         label: `${BRIDGES[lane]} bridge: yours ${ally(mine.lanes[lane])}, across ${ally(rival.lanes[lane])}`,
       });
-    const spots = { here: [0, 1, 2].map((l) => aims('here', l)), across: [0, 1, 2].map((l) => aims('across', l)) };
+    const spots = {
+      here: [0, 1, 2].map((l) => aims('here', l)),
+      across: [0, 1, 2].map((l) => aims('across', l)),
+    };
 
     const moves: MiniMove[] = [];
     v.hand.forEach((c, i) => {
       if (!open[i].length || v.hand.indexOf(c) !== i) return;
-      const from = table.at(table.add({ name: nameOf(c), find: `#${c}`, label: nameOf(c), about: facts(c) }));
+      const from = table.at(
+        table.add({ name: nameOf(c), find: `#${c}`, label: nameOf(c), about: facts(c) }),
+      );
       const side = aimOf(c);
       for (const lane of open[i]) {
         if (lane < 0 || !side) {
-          moves.push({ to: from, move: ['play', { card: c }], a11y: miniTableWords(`Play ${nameOf(c)}`, { icon: 'card', about: facts(c) }) });
+          moves.push({
+            to: from,
+            move: ['play', { card: c }],
+            a11y: miniTableWords(`Play ${nameOf(c)}`, { icon: 'card', about: facts(c) }),
+          });
           continue;
         }
         const foe = rival.lanes[lane];

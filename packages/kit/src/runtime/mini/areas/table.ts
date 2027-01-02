@@ -1,9 +1,5 @@
 // Checks what a view says about crowded tables and maps.
-import type {
-  MiniTableCue,
-  MiniTablePlace,
-  MiniTableThing,
-} from '../../../mini/areas/table';
+import type { MiniTableCue, MiniTablePlace, MiniTableThing } from '../../../mini/areas/table';
 import { isCard } from '../../../play/cards';
 import { check, copy, isObject } from '../../check';
 import { CUE_CHARS } from './limits';
@@ -71,6 +67,7 @@ export function checkTable(v: unknown): MiniTableCue {
   if (c.noun !== undefined) out.noun = text(c.noun, 20, 'noun');
   if (c.bare === false) out.bare = false;
   if (c.pairs) out.pairs = true;
+  if (c.either) out.either = true;
   if (c.runs) out.runs = true;
   if (c.fuzzy) out.fuzzy = true;
   if (c.chain) out.chain = true;

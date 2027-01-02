@@ -11,11 +11,25 @@ import {
   miniTableWords,
   refuse,
 } from 'zolvery';
-import { advise, face, joins, KINDS, legal, rank, runOf, STOCK, type Step, top, type View, won } from './rules';
+import {
+  advise,
+  face,
+  joins,
+  KINDS,
+  legal,
+  rank,
+  runOf,
+  STOCK,
+  type Step,
+  top,
+  type View,
+  won,
+} from './rules';
 
 /** Most moves listed outright. The rest are still understood when said. */
 const LISTED = 120;
 
+const HINTED = ['play the hint', 'take the hint', 'do the hint'];
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const same = (a: Step | null, b: Step) => !!a && a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 
@@ -48,7 +62,9 @@ export default defineMini<View>({
       holder.push(
         table.add({
           n: i + 1,
-          ...(u < 0 ? { name: 'empty', also: ['empty space', 'open space', 'free space', 'gap'] } : {}),
+          ...(u < 0
+            ? { name: 'empty', also: ['empty space', 'open space', 'free space', 'gap'] }
+            : {}),
           x: i,
           y: 0,
           find: `Column ${i + 1}`,
@@ -85,9 +101,11 @@ export default defineMini<View>({
       const col = v.cols[from];
       const rest = col.length - n;
       const u = top(v.cols[to]);
-      const clears = u >= 0 && rank(top(col)) === 0 && joins(lead(from, n), u) && run(to) + n === 13;
+      const clears =
+        u >= 0 && rank(top(col)) === 0 && joins(lead(from, n), u) && run(to) + n === 13;
       return miniTableWords(`Move the ${said(lead(from, n))} in ${from + 1} ${where(to)}`, {
         icon: 'move',
+        ...(same(v.hint, m) ? { aliases: HINTED } : {}),
         about: [
           same(v.hint, m) && 'the hinted move',
           clears && 'finishes a run',
@@ -154,7 +172,12 @@ export default defineMini<View>({
           a11y: 'Move a card',
           hint: 'Say a card and where it goes, like "7 on 8" or "3 to 5"',
           takes: { rest: true },
-          sample: { said: [{ of: [card.get(`${listed[0][0]}.${listed[0][2]}`)!] }, { of: [holder[listed[0][1]]] }] },
+          sample: {
+            said: [
+              { of: [card.get(`${listed[0][0]}.${listed[0][2]}`)!] },
+              { of: [holder[listed[0][1]]] },
+            ],
+          },
           resolve: ({ said: s }: MiniTableCommand) => {
             if (s.length !== 2) return null;
             const found = between(s[0], s[1]);
@@ -171,7 +194,10 @@ export default defineMini<View>({
         a11y: {
           label: 'Deal a new row',
           icon: 'draw',
-          aliases: ['deal', 'deal cards', 'draw', 'stock', 'new row', 'next row'],
+          aliases:
+            v.hint?.[0] === STOCK
+              ? ['deal', 'deal cards', 'draw', ...HINTED]
+              : ['deal', 'deal cards', 'draw', 'stock', 'new row', 'next row'],
           about: [
             v.hint?.[0] === STOCK && 'the hinted move',
             v.deals > 1 ? `${v.deals - 1} deals left after` : 'the last deal',
@@ -183,15 +209,8 @@ export default defineMini<View>({
       : v.hint[0] === STOCK
         ? 'Try dealing a new row'
         : `Try the ${said(lead(v.hint[0], v.hint[2]))} in ${v.hint[0] + 1} ${where(v.hint[1])}`;
-    if (v.hint)
-      moves.push(
-        miniTableTool('Play the hinted move', v.hint[0] === STOCK ? ['deal'] : ['play', v.hint], {
-          icon: 'move',
-          aliases: ['play the hint', 'take the hint', 'do the hint'],
-        }),
-      );
     // A hint may be refused where nothing in sight helps.
-    else if (!v.stuck && (advise(v) || !v.back))
+    if (!v.hint && !v.stuck && (advise(v) || !v.back))
       moves.push(
         miniTableTool('Ask for a hint', ['hint'], {
           icon: 'choose',
@@ -218,7 +237,8 @@ export default defineMini<View>({
 
     const { part, cues } = table.done();
     return {
-      prompt: tip || (v.stuck ? 'No moves left. Undo or start over' : 'Build down from king to ace'),
+      prompt:
+        tip || (v.stuck ? 'No moves left. Undo or start over' : 'Build down from king to ace'),
       a11y: `${done}. ${count(v.deals, 'deal')} left.`,
       parts: v.deals
         ? [part, { id: 'tools', choices: { items: [{ id: 'deal', label: 'Deal' }] } }]

@@ -40,13 +40,15 @@ function spotsOf(cue: MiniTableCue, seen: Sighting): Map<number, number> {
     else byId.set(s.id, [i]);
   });
   const inside = (i: number, outer: number) => {
-    for (let k = seen.spots[i].within; k >= 0; k = seen.spots[k].within) if (k === outer) return true;
+    for (let k = seen.spots[i].within; k >= 0; k = seen.spots[k].within)
+      if (k === outer) return true;
     return false;
   };
   const used = new Map<string, number>();
   const taken = new Set<number>();
   const out = new Map<number, number>();
-  const keyOf = (t: MiniTableThing) => t.find ?? (t.card || t.meld?.[0] ? `#${t.card ?? t.meld![0]}` : '');
+  const keyOf = (t: MiniTableThing) =>
+    t.find ?? (t.card || t.meld?.[0] ? `#${t.card ?? t.meld![0]}` : '');
 
   const seek = (t: MiniTableThing, i: number) => {
     const key = keyOf(t);
@@ -81,7 +83,10 @@ function spotsOf(cue: MiniTableCue, seen: Sighting): Map<number, number> {
   return out;
 }
 
-const cache = new WeakMap<Sighting, { cue: MiniTableCue; at: Map<number, number>; by: Map<number, number> }>();
+const cache = new WeakMap<
+  Sighting,
+  { cue: MiniTableCue; at: Map<number, number>; by: Map<number, number> }
+>();
 function paired(s: LocateScene, cue: MiniTableCue) {
   const had = cache.get(s.seen);
   if (had?.cue === cue) return had;
@@ -139,7 +144,11 @@ export const table: LocateArea = {
     });
     if (!spots.length) return null;
     const travels =
-      !set && !cue.pairs && spots.length === 2 && !missed && ['move', 'attack'].includes(a.icon ?? '');
+      !set &&
+      !cue.pairs &&
+      spots.length === 2 &&
+      !missed &&
+      ['move', 'attack'].includes(a.icon ?? '');
     return {
       at: spots.slice(0, 12).map((k) => [k]),
       ...(travels ? { travels: true } : {}),

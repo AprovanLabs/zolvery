@@ -32,7 +32,11 @@ export default defineMini<View>({
     const left = remaining(t);
     const live = myTurn && !result && !watching && left > 0;
     if (!live)
-      return { a11y: left ? `${count(left, 'tile')} left on the ${l.name} board.` : 'Every tile is cleared.' };
+      return {
+        a11y: left
+          ? `${count(left, 'tile')} left on the ${l.name} board.`
+          : 'Every tile is cleared.',
+      };
 
     const table = miniTable(`${l.name} layout`, {
       noun: 'tile',
@@ -85,19 +89,21 @@ export default defineMini<View>({
             move: ['match', p],
             a11y: miniTableWords(`Match the ${words(p)}`, {
               icon: 'swap',
+              ...(hinted(p)
+                ? {
+                    aliases: [
+                      'take the hinted pair',
+                      'play the hint',
+                      'take the hint',
+                      'do the hint',
+                    ],
+                  }
+                : {}),
               about: [hinted(p) && 'the hinted pair', g.length > 2 && `${g.length} alike are free`],
             }),
           });
         }
-    if (v.hint)
-      moves.push(
-        miniTableTool('Take the hinted pair', ['match', v.hint], {
-          icon: 'swap',
-          aliases: ['play the hint', 'take the hint', 'do the hint'],
-          about: [words(v.hint)],
-        }),
-      );
-    else if (pairs)
+    if (!v.hint && pairs)
       moves.push(
         miniTableTool('Ask for a hint', ['hint'], {
           icon: 'choose',
@@ -122,7 +128,9 @@ export default defineMini<View>({
         miniTableTool('Shuffle the tiles left', ['shuffle'], {
           icon: 'swap',
           aliases: ['shuffle', 'shuffle tiles', 'mix them up'],
-          ...(daily && !v.hints ? { caution: "Shuffling takes this game off today's leaderboard" } : {}),
+          ...(daily && !v.hints
+            ? { caution: "Shuffling takes this game off today's leaderboard" }
+            : {}),
         }),
         miniTableTool('End the game', ['quit'], {
           icon: 'pass',
@@ -133,7 +141,11 @@ export default defineMini<View>({
     }
     const { part, cues } = table.done();
     return {
-      prompt: !pairs ? 'No pairs left. Undo or shuffle' : v.hint ? `Try the ${words(v.hint)}` : 'Match two free tiles',
+      prompt: !pairs
+        ? 'No pairs left. Undo or shuffle'
+        : v.hint
+          ? `Try the ${words(v.hint)}`
+          : 'Match two free tiles',
       a11y: `${count(left, 'tile')} left, ${count(pairs, 'pair')} open.`,
       parts: [part],
       moves,
