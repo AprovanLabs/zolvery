@@ -10,6 +10,22 @@ export {
   teamWins,
 } from '../runtime/teams';
 export * from './abilities';
+export {
+  type ArenaGround,
+  type ArenaKeep,
+  type ArenaKind,
+  type ArenaMap,
+  type ArenaMapOptions,
+  type ArenaMaps,
+  type ArenaOpening,
+  type ArenaPiece,
+  type ArenaRoute,
+  type ArenaSolid,
+  type ArenaStyle,
+  type ArenaSymmetry,
+  type ArenaTrait,
+  arenaMaps,
+} from './arenamap';
 export * from './bag';
 export * from './bidding';
 export * from './blocks';
@@ -44,6 +60,7 @@ export * from './effects';
 export * from './explore';
 export * from './flood';
 export * from './fog';
+export * from './freeplay';
 export * from './generate';
 export * from './geo';
 export * from './grid';

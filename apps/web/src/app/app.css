@@ -522,34 +522,73 @@ textarea {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* Bar actions folded into a dialog. Out of sight, only dialogs they opened show. */
+.bar-icons {
+  display: contents;
+}
+@media (pointer: coarse) {
+  .bar-icons > .btn.bar-compact {
+    width: 40px;
+    height: 40px;
+  }
+}
+.tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 45;
+  max-width: calc(100vw - 16px);
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  --away: 0 -3px;
+  animation: var(--appear);
+}
+.tip[data-beside] {
+  --away: -3px 0;
+}
+/* Bar actions folded into a dialog or menu. Out of sight, only dialogs they opened show. */
 .folded-home .folded > :not(dialog) {
   display: none;
 }
+/* Up to four share a row. More share rows of three. */
 .folded-place .folded {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 8px;
 }
 .folded-place:not(:has(.bar-btn)) {
   display: none;
 }
-.folded > .bar-btn {
+.folded-place .folded > .bar-btn {
+  flex: 1 1 0;
+  min-width: 68px;
   flex-direction: column;
   gap: 5px;
-  height: 60px;
-  padding: 0 4px;
+  height: auto;
+  min-height: 60px;
+  padding: 8px 2px;
   border-color: var(--line-strong);
   color: var(--ink);
   font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+.folded-place .folded:has(> .bar-btn ~ .bar-btn ~ .bar-btn ~ .bar-btn ~ .bar-btn) > .bar-btn {
+  flex-basis: 28%;
 }
 .folded > .bar-btn > .icon {
   width: 18px;
   height: 18px;
 }
-.folded > .bar-filled[aria-pressed="true"] {
+.folded-place .folded > .bar-filled[aria-pressed="true"] {
   border-color: var(--ink);
 }
 .avatar {
@@ -1507,6 +1546,65 @@ a.row[aria-current]:hover {
   background: var(--soft);
 }
 .pick-list[data-sheet] .icon {
+  width: 18px;
+  height: 18px;
+}
+.menu-list {
+  min-inline-size: 0;
+  margin: 0;
+}
+.menu-list > .folded {
+  display: grid;
+}
+.menu-list > .folded > .bar-btn {
+  --give: 0.5;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 38px;
+  padding: 8px 16px 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  text-align: left;
+  white-space: normal;
+}
+.menu-list
+  > .folded-place
+  .folded:has(> .bar-btn ~ .bar-btn ~ .bar-btn ~ .bar-btn ~ .bar-btn)
+  > .bar-btn {
+  flex-basis: 28%;
+}
+.folded > .bar-btn > .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--muted-strong);
+  stroke-width: 1.9;
+}
+.menu-list > .folded > .bar-btn:focus-visible {
+  background: var(--soft);
+  outline-offset: -2px;
+}
+.menu-list > .folded > .bar-btn:active:not(:disabled) {
+  background: var(--line-strong);
+}
+.menu-list[data-sheet] > .folded > .bar-btn {
+  gap: 14px;
+  min-height: 50px;
+  padding: 12px;
+  border-radius: 10px;
+}
+.menu-list[data-sheet]
+  > .folded-place
+  .folded:has(> .bar-btn ~ .bar-btn ~ .bar-btn ~ .bar-btn ~ .bar-btn)
+  > .bar-btn {
+  flex-basis: 28%;
+}
+.folded > .bar-btn > .icon {
   width: 18px;
   height: 18px;
 }

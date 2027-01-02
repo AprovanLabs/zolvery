@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { TIP_URL } from '../apps/web/src/tips/link';
@@ -26,4 +26,12 @@ it('keeps the tip link in the one feature that phone apps leave out', () => {
 it('links to the same tip page from the README', () => {
   const links = readFileSync('README.md', 'utf8').match(/https?:\/\/[^\s)"<>]+/g) ?? [];
   expect(links.filter((l) => URL.parse(l)?.host === host)).toEqual([TIP_URL]);
+});
+
+it('shows the tip link in the README with a logo kept in the repository', () => {
+  const readme = readFileSync('README.md', 'utf8');
+  const [, logo, label] =
+    new RegExp(`<a href="${TIP_URL}"><img src="([^"]+)" alt="([^"]+)"`).exec(readme) ?? [];
+  expect(label).toBe('Buy me a coffee');
+  expect(logo && existsSync(logo)).toBe(true);
 });

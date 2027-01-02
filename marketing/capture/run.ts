@@ -46,7 +46,8 @@ function stampOf(key: string, name: string, t: Take) {
   h.update(JSON.stringify(t, screen ? undefined : plain));
   if (on === 'watch' || on === 'widget') for (const f of ['capture/mini.ts', 'capture/taps.ts', 'capture/wrist.ts', 'capture/wrist.html', 'kit/wrist.mjs', ...(on === 'widget' ? ['capture/widget.ts', 'capture/home.html', 'capture/statusbar.js'] : [])]) h.update(readFileSync(`${KIT}/${f}`));
   if (own(key)) {
-    if (screen) h.update(JSON.stringify((PHONES as any)[screen])).update(readFileSync(`${KIT}/capture/statusbar.js`));
+    // Games open under the back bar, so the tab bar's room doesn't matter.
+    if (screen) h.update(JSON.stringify((PHONES as any)[screen], (k, v) => (k === 'tabs' ? undefined : v))).update(readFileSync(`${KIT}/capture/statusbar.js`));
     h.update(sourceOf(key.includes('/') ? key : `games/${key}`, on));
   }
   return h.digest('hex').slice(0, 12);

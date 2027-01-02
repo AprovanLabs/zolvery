@@ -1226,18 +1226,16 @@ function Room({
       scores={boards && !lobby && !talk}
       intro={intro}
       setup={lobby}
-      primary={
-        <>
-          {beside && <Slot name="match.bar" props={beside} />}
-          {playing && (
-            <BarButton
-              icon={ahead ? 'close' : 'flag'}
-              label={ahead ? 'Cancel invite' : 'Forfeit'}
-              aria-haspopup={talk ? 'dialog' : undefined}
-              onClick={() => setQuitting(ahead ? 'cancel' : 'forfeit')}
-            />
-          )}
-        </>
+      primary={beside && <Slot name="match.bar" props={beside} />}
+      quit={
+        playing && (
+          <BarButton
+            icon={ahead ? 'close' : 'flag'}
+            label={ahead ? 'Cancel invite' : 'Forfeit'}
+            aria-haspopup="dialog"
+            onClick={() => setQuitting(ahead ? 'cancel' : 'forfeit')}
+          />
+        )
       }
       details={
         talk ? (

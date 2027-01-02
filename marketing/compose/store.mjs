@@ -42,7 +42,8 @@ const STOREFRONTS = {
     ...APPLE, screens: { 'ipad-13': [2752, 2064] }, preview: { ...PREVIEW, w: 1600, h: 1200 },
     odd: shaped(4 / 3, 'iPad landscape'), apart: true,
     look: { ...PAD, top: 26, gap: 10, label: 22, size: 46, below: 22, foot: 30 },
-    moving: { ...PAD, top: 36, gap: 0, label: 0, size: 50, below: 30, foot: 36 },
+    // Apple keeps device frames out of previews, so the screen itself stays put and fills the frame.
+    moving: { ...PAD, top: 20, gap: 0, label: 0, size: 44, below: 16, foot: 18, side: 60, held: true, line: 2 },
   },
   // https://support.google.com/googleplay/android-developer/answer/9866151
   google: {
@@ -81,7 +82,7 @@ function admitted() {
  * Builds storefront() input for one store from a lineup several stores share.
  * scenes:      { name: { slug?, head, alt?, timing? } }  Recorded by scenes() in capture/phone.ts.
  * screenshots: [name | { shot, head?, ... }]  In upload order.
- * preview:     { music, scenes: [{ shot, beats, head? }], transition?, end? }
+ * preview:     { music, scenes: [{ shot, beats, head?, beside? }], transition?, end? }
  * device:      { name: capture }  Scenes taken from device captures. A capture's `file` names the file when it differs.
  */
 export function lineup(store, { scenes, screenshots = [], preview, device = {} }) {
@@ -98,7 +99,7 @@ export function lineup(store, { scenes, screenshots = [], preview, device = {} }
   return {
     captures,
     screenshots: screenshots.map((e) => { const s = use(e, 'still'); return { name: s.shot, ...(alt ? { alt: scenes[s.shot].alt } : {}), ...s }; }),
-    previews: preview ? { overview: { ...preview, scenes: preview.scenes.map((e) => use(e, 'take')) } } : {},
+    previews: preview ? { overview: { ...preview, scenes: preview.scenes.map((e) => { if (e.beside) use(e.beside, 'take'); return use(e, 'take'); }) } } : {},
   };
 }
 
@@ -112,7 +113,8 @@ export function lineup(store, { scenes, screenshots = [], preview, device = {} }
  * screenshots: [{ name, shot, head, at?, crop?, kicker?, alt? }]  `alt` describes the image and goes in the report.
  *              `crop` ([x, y, w, h], shares of the screen) shows part of it larger. cuts.json can set it too.
  * imessage:    the same, for the App Store for iMessage.
- * previews:    { name: { music, scenes: [{ shot, beats, head, from?, to?, speed?, enter? }], transition?, end? } }
+ * previews:    { name: { music, scenes: [{ shot, beats, head, from?, to?, speed?, enter?, beside? }], transition?, end? } }
+ *              `beside` names a second recorded capture shown next to the first, such as the same game held the other way.
  *              `transition` is 'push' (default) or 'cut', and a scene's `enter` picks its own (transitions.mjs).
  * demos:       { name: { music, scenes: [{ shot, head, from?, to?, speed?, enter? }], transition?, end? } }  Longer walkthroughs for reviewers,
  *              drawn like previews. Each scene lasts as long as its footage.
@@ -199,7 +201,9 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
       if (!fit && (b - a) / FPS / (o.speed ?? 1) < need - 0.25) warn.push(`${shot} has ${((b - a) / FPS).toFixed(1)}s of footage for a ${need.toFixed(1)}s scene, so its last frame holds`);
       // The toolkit's own takes carry the game's sounds.
       const sfx = c.take ? s.sfx ?? k.sfx : k.sfx ?? (c.sound ? m.onsets.map((f) => [f / FPS, c.sound, 0.7]) : []);
-      return { ...s, ...o, take, fit, sfx, taps: true };
+      const two = s.beside && cap(s.beside);
+      if (two) offered(s.beside, two.slug);
+      return { ...s, ...o, take, fit, sfx, taps: true, ...(two ? { beside: { ...two.timing, take: two.take, fit, taps: true } } : {}) };
     });
     return { ...size, look: R.moving ?? R.look, layout: 'store', transition: p.transition ?? 'push', format: 'app-preview', drags: true, unit: FPS, music: p.music, scenes, end, warn, draft, badges: false, caption: p.scenes.map((s) => s.head).join(' / ') };
   }

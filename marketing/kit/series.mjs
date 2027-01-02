@@ -7,7 +7,7 @@ import { COUNT, WHERE } from './brand.mjs';
 import { MOODS } from '../audio/styles.mjs';
 
 /** Games left out of marketing: unpromoted ones, then those the mobile apps don't carry. */
-export const SKIP = ['mafia', 'reversi', 'blackjack', 'lettered', 'hop',
+export const SKIP = ['mafia', 'reversi', 'blackjack', 'lettered', 'hop', 'from-the-easel',
   'doodles-astray', 'dusty-placard', 'evenly-torn', 'fib-almanac', 'poetry-slam', 'riddlewright', 'stolen-rhymes', 'twine-and-tacks', 'twins-out'];
 /** Games waiting on a rework. `group:` targets leave them out. */
 export const LATER = [];

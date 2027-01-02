@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { fits, idOf, openPanel, signIn, unique } from './people';
+import { fits, gameAction, idOf, openPanel, signIn, unique } from './people';
 
 const button = (p: Page, name: string | RegExp) => p.getByRole('button', { name });
 const cell = (p: Page, r: number, c: number) =>
@@ -201,7 +201,8 @@ test('hosts a table as a guest and plays another guest @phone', async ({
   await dialog.getByLabel('Your name').fill(name);
   await dialog.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('Make the first move')).toBeVisible();
-  await expect(button(page, 'Cancel invite')).toBeVisible();
+  await expect(await gameAction(page, 'Cancel invite')).toBeVisible();
+  await page.keyboard.press('Escape');
   await cell(page, 1, 1).click();
   await expect(page.getByText('Now invite a friend')).toBeVisible();
 

@@ -197,5 +197,5 @@ const all: Record<string, Scene> = {
   },
 };
 
-export const PLAYER = { left: 505, hide: ['mafia', 'reversi', 'lettered', 'hop'] };
+export const PLAYER = { left: 505, hide: ['mafia', 'reversi', 'lettered', 'hop', 'from-the-easel'] };
 export const takes = scenes(all, PLAYER);

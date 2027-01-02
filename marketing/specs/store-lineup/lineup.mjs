@@ -2,7 +2,7 @@
 import { COUNT, lineup } from '../../compose/index.mjs';
 
 // `timing` cuts each take: `from` and `to` fit a stretch to its scene, in seconds or marks.
-const scenes = {
+export const scenes = {
   catalog: { head: `${COUNT} games, from solitaire to hockey`, alt: `Zolvery's list of ${COUNT} games, with search and categories such as Board, Logic, Cards, and Word` },
   hockey: { slug: 'hockey', head: `${COUNT} games in one app`, timing: { from: 0 } },
   ur: { slug: 'royal-game-of-ur', head: 'This board is 4,500 years old', timing: { from: 0.2, to: 3.7 },

@@ -1,23 +1,17 @@
 // Plays the games answered in free words through voice control, without a model.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createLocalHost, describeMini, directRules, miniSession } from 'zolvery/runtime';
-import { fixedCommand, plainWords } from 'zolvery/voice';
+import { fixedCommand } from 'zolvery/voice';
 import { doubtful, ledChoice, openGuesses } from '../apps/web/src/voice/answers';
 import { choicesOf, exactChoice } from '../apps/web/src/voice/choices';
 import { createControl } from '../apps/web/src/voice/control';
 import { localChoice } from '../apps/web/src/voice/local';
 import { countries } from '../games/name-the-flag/flags';
-import { find, nameOf, type Prompt } from '../games/past-the-obvious/answers';
 import { bankAt, bankSize } from '../games/riddlewright/clues';
 
 const games = join(import.meta.dirname, '../games');
-const bank = (slug: string): any[] => {
-  const dir = join(games, slug, 'data/days');
-  return readdirSync(dir).flatMap((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
-};
-
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
@@ -112,30 +106,9 @@ it('plays Name the Flag', async () => {
   expect(t.asked).toEqual([]);
 });
 
-it('plays Past the Obvious', async () => {
-  const t = await start('past-the-obvious');
-  const read = await reader(t);
-  const lost: string[] = [];
-  let all = 0;
-  for (const p of bank('past-the-obvious') as Prompt[])
-    for (const a of p.answers.slice(0, 10)) {
-      all++;
-      const got = read(nameOf(a));
-      if (typeof got !== 'string' || find(p, got).kind !== 'hit') lost.push(nameOf(a));
-    }
-  // A few answers are also commands, and "answer ..." enters those.
-  expect(lost.length / all, lost.slice(0, 40).join(', ')).toBeLessThan(0.01);
-
-  expect(await t.play('xqzv')).toMatch(/isn't on our list/);
-  expect(await t.say('xqzv')).toBe('You already tried that');
-  const p = (bank('past-the-obvious') as Prompt[]).find((x) => x.ask === t.seen().ask)!;
-  expect(await t.play(`answer ${nameOf(p.answers[0])}`)).toMatch(/10 points, obvious/);
-  expect(await t.play(`answer ${nameOf(p.answers[p.answers.length - 1])}`)).toMatch(
-    /paid off! \+100/,
-  );
-  await t.play('next');
-  expect(await t.play('skip')).toBe('No answer this round. +0');
-  expect(t.asked).toEqual([]);
+it('leaves Past the Obvious to typing', () => {
+  // Its answers are hidden from mini views, so any spoken phrase would be kept.
+  expect(existsSync(join(games, 'past-the-obvious/mini.ts'))).toBe(false);
 });
 
 it('plays Rough Guess', async () => {
@@ -165,19 +138,17 @@ it('plays Fib Almanac', async () => {
   expect(await t.play('show me')).toMatch(/^The truth is/);
   await t.play('next');
 
-  const read = await reader(t);
-  const fibs: string[] = bank('fib-almanac').flatMap((q) => q.fibs);
-  const lost = fibs.filter((f) => read(f) !== f);
-  expect(lost.length / fibs.length, lost.join(', ')).toBeLessThan(0.02);
-
   const was = t.seen().mine.id;
   await t.play('swap question');
   expect(t.seen().mine.id).not.toBe(was);
-  expect(await t.say(`my fib is ${t.seen().mine.answer}`)).toBe("That's too close to the truth");
-  const q = bank('fib-almanac').find((x) => x.id === t.seen().mine.id);
-  expect(await t.play(`my fib is ${q.fibs[0]}`)).toBe('Fib written');
-  expect(t.over()).toBe(true);
   expect(t.asked).toEqual([]);
+  // Fibs are typed, so spoken ones never become moves.
+  expect((await reader(t))('my fib is a flock of purple geese')).toBe(null);
+  expect(await t.say('my fib is a flock of purple geese')).not.toMatch(/geese/);
+  expect(t.over()).toBe(false);
+  await t.play('skip writing');
+  expect(t.over()).toBe(true);
+  expect(t.seen().fib).toBeFalsy();
 });
 
 it('plays Riddlewright', async () => {
@@ -198,18 +169,11 @@ it('plays Riddlewright', async () => {
   expect(await t.play('give up')).toMatch(/^It was/);
   await t.play('flat');
 
-  const write = await reader(t);
-  const clues = all.flatMap((c) => c.clue);
-  const dropped = clues.filter((c) => plainWords(String(write(c) ?? '')) !== plainWords(c));
-  expect(dropped.length / clues.length, dropped.slice(0, 30).join(' / ')).toBeLessThan(0.02);
-
-  const other = t.seen().choices[1].word;
-  expect(await t.play(`switch to ${other}`)).toBe(`Writing for ${other}`);
-  const mine = all.find((c) => c.word === other)!;
-  expect(await t.say(`sly half it is a ${other} for sure`)).toMatch(/gives away/);
-  expect(await t.play(`sly half ${mine.clue[0]}`)).toMatch(/Now the plain half/);
-  expect(await t.play(`plain half ${mine.clue[1]}`)).toMatch(/finish clue/);
-  expect(await t.play('finish clue')).toBe('Clue written');
-  expect(t.state().mine.word).toBe(other);
   expect(t.asked).toEqual([]);
+  // Clues are typed, so spoken ones never become moves.
+  expect((await reader(t))('sly half everyone has met it')).toBe(null);
+  expect(await t.say('sly half everyone has met it')).not.toMatch(/everyone/);
+  await t.play('skip writing');
+  expect(t.over()).toBe(true);
+  expect(t.state().mine).toBeFalsy();
 });

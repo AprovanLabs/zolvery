@@ -29,7 +29,8 @@ pnpm marketing new summer/trailer         # start a trailer in a new set
 pnpm marketing games                      # which games have a spec
 pnpm marketing render app-store --captures ~/captures  # App Store screenshots and preview
 pnpm marketing render ipad-store --captures ~/ipad     # App Store screenshots and preview for iPad
-pnpm marketing render ipad-games ipad     # single-game videos and posts for iPad
+pnpm marketing render app-store-1.1       # the first iPhone screenshot for the 1.1 app
+pnpm marketing render ipad-games ipad     # single-game videos, trailers, and posts for iPad
 pnpm marketing render play-store          # Google Play screenshots, graphics, preview, and demo
 pnpm marketing render watch --captures apps/ios/out/watch --stores ios  # Apple Watch demos
 pnpm marketing render watch-games         # single-game videos on the watch, no simulator
@@ -53,7 +54,7 @@ pnpm marketing render widget-games        # single-game videos in a home screen 
 | `shrink <file.mp4> [MB]` | Re-encodes under a size limit, 8 MB by default |
 | `gif <file.mp4> [start] [length]` | Makes a silent GIF |
 
-A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `ipad-store`, `play-store`, `watch`, `watch-games`, `widget-games`, `ipad`, `ipad-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `widget-games/<slug>` for any mini game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
+A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `app-store-1.1`, `ipad-store`, `play-store`, `watch`, `watch-games`, `widget-games`, `ipad`, `ipad-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `widget-games/<slug>` for any mini game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
 
 | Option | Effect |
 | --- | --- |
@@ -135,7 +136,9 @@ A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`
 
 A `.mjs` file in a set exports `videos`, `stills`, or both. Each maps a name to a function that returns a spec, so a run touches only the takes it needs. `gifs` cuts GIFs from rendered videos. Import helpers from `../../compose/index.mjs`.
 
-A trailer is `{ music, scenes, end, w, h, theme, taps, cut, caption, mix }`. It is 1080×1920 unless `w` and `h` say otherwise. `theme` (`sports`, `word`, `party`, `board`, `cards`) switches to the themed layout. `end` takes `head`, `sub`, `slug`, or `tag`.
+A trailer is `{ music, scenes, end, w, h, theme, taps, cut, caption, mix }`. It is 1080×1920 unless `w` and `h` say otherwise. `theme` (`sports`, `word`, `party`, `board`, `cards`) switches to the themed layout. `end` takes `head`, `sub`, `slug`, or `tag`. `stores` limits its badges, as `--stores` does.
+
+`layout: 'tablet'` plays every scene on one tablet that turns upright for tall footage and back for wide footage. Use `transition: 'push'`, and `enter: 'turn'` on a scene that changes orientation. A scene's `pose` (`arrive`, `left`, `right`, `pair`) sets how the tablet is held, and `beside` takes a clip shown on a second tablet in front of it. `specs/ipad/trailer.mjs` is an example.
 
 Here moments are frames at 30 fps. A negative number counts back from the end, and marks such as `m2+10` work too.
 
@@ -157,7 +160,7 @@ Here moments are frames at 30 fps. A negative number counts back from the end, a
 
 ## Stills
 
-A still is `{ w, h, html, css }`. `post()`, `side()`, and `top()` give ready layouts, filled with `shot()`, `tile()`, `grid()`, and `fitted()`. `pic(still, crop)` and `frame(take, at, crop)` return image URLs. `tablet(still, width)` draws a recorded iPad screen in a plain case. `ad(theme, {...})` makes a themed ad from frames chosen with `b()`. See `compose/stills.mjs`.
+A still is `{ w, h, html, css }`. `post()`, `side()`, and `top()` give ready layouts, filled with `shot()`, `tile()`, `grid()`, and `fitted()`. `pic(still, crop)` and `frame(take, at, crop)` return image URLs. `tablet(still, width, held)` draws a recorded iPad screen in the same tablet, and `held` ({ turn, tilt, roll, scale, x, y }) poses it. `ad(theme, {...})` makes a themed ad from frames chosen with `b()`. See `compose/stills.mjs`.
 
 ## Shared store lineup
 
@@ -168,7 +171,7 @@ A still is `{ w, h, html, css }`. `post()`, `side()`, and `top()` give ready lay
 - `gameScene(slug, { open, setup, film, still })` plays a moment in the harness inside the app's own screen. Crops and `css` are ignored there.
 - `takeScene(slug, take, { at, still })` plays a take from a single-game video the same way. Its still shows the take `at` seconds in or at a mark such as `'s1+0.5'`.
 - `sharedScene(slug, open, names, at)` saves a still of pass and play `at` moves into a match.
-- `homeScene({ first, score })` shows the website's home page as the root of the iOS app's Games tab, under a drawn tab bar. `first` orders the games listed. `score(shelves)` rates what a day features, and the best-rated day is shown. Any scene with `root: true` opens there. Only iPad screens draw that tab bar so far.
+- `homeScene({ first, score })` shows the website's home page as the root of the iOS app's Games tab, with a drawn tab bar, at the top on iPad and at the bottom on iPhone. `first` orders the games listed. `score(shelves)` rates what a day features, and the best-rated day is shown. Any scene with `root: true` opens there. `specs/store-lineup/home.ts` holds the home screen the 1.1 sets share.
 - A scene can instead give `film(p)` and `still(p)`. `p.player()` opens the app, `p.friend()` adds someone off camera, `p.snap()` and `p.record()` save the page, `p.film()` records it frame by frame when opened with `clock: true`, and `p.inside(fn)` reruns a capture written for another set, such as a launch take.
 - `on: ['android']` limits a scene to one phone. A third argument to `scenes()` sets the screens for every scene in it.
 
@@ -218,6 +221,8 @@ To adjust real footage without editing the spec, put `cuts.json` beside the capt
 
 `storefront()` in `compose/store.mjs` builds the set and holds each store's limits. `compose/stage/store.js` draws both screenshots and previews. In `captures`, each entry has `show` (instructions for whoever records it), an optional `slug` and `sound`, and a `standIn`: `{ take, from, to, at, speed, crop, cover }`, `{ still }`, or `{ html }`. A screenshot is `{ name, shot, head, at, crop, kicker, brand, size }`, where `brand` shows the logo in place of the game's name. A preview is `{ music, scenes, transition, end }` with scenes of `{ shot, beats, head, from, to, speed, enter }`. `demos` takes the same shape without `beats`, for longer walkthroughs outside the store listing. Each scene lasts as long as its footage, and the music sits lower.
 
+From 1.1 the iOS Games tab shows the website's home. `specs/app-store-1.1/` records it on iPhone and renders the replacement `01-catalog.png` in both sizes, under the shared lineup's headline. It needs no captures.
+
 ## iPad media
 
 `specs/ipad-store/` is the 13-inch iPad set of the App Store listing, with its own games. It works like `app-store`, with captures from a 13-inch iPad simulator in landscape named `turns-landscape.png`, `imessage-thread-landscape.png`, `imessage-picker-landscape.png`, and `imessage-board-landscape.png`. `render all --captures` includes it only when that folder has them all. Its preview uses only recorded game scenes, so `pnpm marketing render ipad-store/previews` needs no captures.
@@ -230,9 +235,9 @@ To adjust real footage without editing the spec, put `cuts.json` beside the capt
 
 `scenes.ts` replays takes from `specs/games/` with `takeScene()`. `store.mjs` passes its own scenes to `lineup('ipad', ...)` and `storefront({ store: 'ipad', ... })`. A scene's `timing.seg` joins several stretches of its take. `nativeCaptures()` and `IMESSAGE` in `specs/store-lineup/native.mjs` hold the native captures and iMessage screenshots both Apple sets share.
 
-The home screen leads the screenshots and opens the preview. Rendering a store set again removes screenshots left from an earlier order. The crops in `store.mjs` fit one arrangement of Messages on iPadOS 26; `crop` in `cuts.json` replaces them.
+The home screen leads the screenshots. The preview opens on a word game and closes on the home screen. Apple keeps device frames out of previews, so scenes change inside one screen that stays put. `beside` on a preview scene names a second recorded scene shown next to it, here the home screen held upright. Rendering a store set again removes screenshots left from an earlier order. The crops in `store.mjs` fit one arrangement of Messages on iPadOS 26; `crop` in `cuts.json` replaces them.
 
-`kit/phones.mjs` has the 13-inch screen `ipad`. `specs/ipad/stills.mjs` makes posts from the same scenes, mostly recorded on an iPad mini held sideways or upright.
+`kit/phones.mjs` has the 13-inch screens `ipad` and `ipad-portrait`. `specs/ipad/trailer.mjs` makes a wide and a vertical trailer on a tablet, and `stills.mjs` beside it makes posts from the same scenes, mostly recorded on an iPad mini held sideways or upright. `compose/stage/tablet.js` draws that tablet for videos and stills alike. It is a generic tablet, because Apple's marketing guidelines rule out 3D renderings of its products and tilting or animating its official bezels.
 
 ### Single games on iPad
 

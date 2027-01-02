@@ -11,6 +11,8 @@ export interface PrivacyContact {
   widgets?: true;
   /** True while players can keep friends lists. */
   friends?: true;
+  /** True while the server delivers notifications through Firebase Cloud Messaging. */
+  firebase?: true;
   /** True while everyone can play the games offered in the Apple Watch app. */
   watch?: true;
   /** Present while players can play by voice: who reads their words. */

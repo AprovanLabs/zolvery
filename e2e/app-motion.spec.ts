@@ -56,7 +56,7 @@ test('opens and closes menus and dialogs without holding input @phone', async ({
 });
 
 test('moves the More menu and the dialogs it opens @phone', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'Only phones fold actions into More.');
+  test.skip(!isMobile, 'Only phones fold actions into the details dialog.');
   await watch(page);
   await page.goto('/play/tic-tac-toe?mode=local');
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();

@@ -103,7 +103,7 @@ On Android, `fcm` in `transports` means the server delivers through Firebase Clo
 
 `POST /api/notifications` refuses `fcm`. `PUSH_LINK` names the addresses, and verifier, challenge, code, and `owner` have the shape of a widget key.
 
-1. The app keeps a random `verifier` and adds `?push=<SHA-256 of it, base64url>` to every page it opens, replacing any value already there.
+1. The app keeps a random `verifier` and adds `?push=<SHA-256 of it, base64url>` to every page it opens, replacing any value already there. The site keeps it on the device for later pages inside the app.
 2. When the player turns notifications on, the page sends `POST /api/notifications/link` with `{ challenge }` and gets `{ outcome: "waiting", code }`. It opens `app.aprovan.zolvery://push/on?code=<code>`.
 3. The app sends `POST /api/notifications/claim` with `{ verifier, code }` and no session. The answer's `client` holds the public values Firebase starts with.
 4. The app sends the same again with `endpoint` and `keys`, which links it and answers `{ on: true, owner }`, or with `refused` set to `declined`, `blocked`, or `failed`. A code works once, within ten minutes.

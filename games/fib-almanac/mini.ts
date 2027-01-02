@@ -1,5 +1,4 @@
-import { defineMini, MINI_INPUT, type MiniMove, type MiniView, refuse } from 'zolvery';
-import { coach, FIB, fibProblem, tidy } from './fibs';
+import { defineMini, MINI_INPUT, type MiniMove, type MiniView } from 'zolvery';
 
 interface Seen {
   at: number;
@@ -20,7 +19,6 @@ const LETTERS = 'ABCD';
 const SOUNDS = [['ay', 'eh'], ['be', 'bee'], ['see', 'sea'], ['dee']];
 const NTH = ['first', 'second', 'third', 'fourth'];
 const short = (t: string) => (t.length > 40 ? `${t.slice(0, 39).trimEnd()}…` : t);
-const SPARE = ['A flock of purple geese', 'To frighten visiting tax collectors', 'Marmalade'];
 
 export default defineMini<Seen>({
   voiceOnly: true,
@@ -102,34 +100,7 @@ export default defineMini<Seen>({
         score,
         news: s.fib ? [{ move: ['write', MINI_INPUT], says: 'Fib written' }] : [],
       };
-    const sample = SPARE.find((f) => !fibProblem(f, q));
-    const moves: MiniMove[] = [
-      {
-        answer: {
-          a11y: {
-            label: 'Write a fib',
-            caution: s.daily ? "Other players will see it, and it can't be changed" : undefined,
-          },
-          hint: 'Say a believable fake answer',
-          verbatim: true,
-          min: FIB.shortest,
-          max: FIB.longest,
-          words: FIB.words,
-          lead: ['my fib is', 'the fib is', 'fib', 'write'],
-          sample,
-          resolve: (said: string) => {
-            const why = fibProblem(said, q);
-            if (why) refuse(why);
-            const fib = tidy(said);
-            const tip = coach(said, q);
-            return {
-              move: ['write', fib],
-              a11y: { label: `“${fib}”`, about: [tip.tone === 'hold' && tip.text] },
-            };
-          },
-        },
-      },
-    ];
+    const moves: MiniMove[] = [];
     if (s.swap)
       moves.push({
         to: 'menu',
@@ -152,7 +123,7 @@ export default defineMini<Seen>({
       },
     });
     return {
-      prompt: `Write a fib. ${q.ask} The truth is: ${q.answer}`,
+      prompt: `Type a fib, or skip it. ${q.ask} The truth is: ${q.answer}`,
       score,
       news: [],
       moves,

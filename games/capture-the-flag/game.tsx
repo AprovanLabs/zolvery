@@ -1,4 +1,6 @@
 import {
+  type ArenaMap,
+  ArenaTerrain,
   Board,
   CountdownRing,
   defineGame,
@@ -23,7 +25,7 @@ import {
   type ViewProps,
 } from 'zolvery';
 import { choose, step } from './bot';
-import { CX, field, H, HEDGES, home, MID, RING, SCREEN, SIZE, SPLIT, THICK, W } from './field';
+import { CX, field, H, home, MID, RING, reading, SIZE, W } from './field';
 import {
   ASK,
   action,
@@ -33,6 +35,7 @@ import {
   GOAL,
   GRACE,
   holder,
+  land,
   mark,
   nextFor,
   prize,
@@ -60,9 +63,18 @@ export const game = defineGame({
       default: String(GOAL),
       options: [2, 3, 5].map((n) => ({ value: String(n), label: `${n} captures` })),
     },
+    map: {
+      type: 'choice',
+      label: 'Field',
+      default: 'new',
+      options: [
+        { value: 'new', label: 'New every game' },
+        { value: 'classic', label: 'Classic hedges' },
+      ],
+    },
   },
   setup: ({ settings, random, seats, squad }) =>
-    start(Number(settings.goal) || GOAL, random, seats, squad),
+    start(Number(settings.goal) || GOAL, random, seats, squad, String(settings.map ?? 'new')),
   moves: {},
   realtime: {
     rate: sport.rate,
@@ -90,13 +102,12 @@ const NOTES: Record<string, string> = {
   cut: 'Cut off!',
 };
 
-const HEDGE = '#9fcf9a';
-const LEAF = '#6fae72';
-
-function Field({ s }: { s: State }) {
+function Field({ s, way }: { s: State; way?: { side: number; y: number } }) {
+  const map = land(s);
   return (
-    <g>
+    <g data-map={map.seed}>
       <rect width={W} height={H} rx={14} fill="var(--z-paper)" />
+      <ArenaTerrain map={map} layer="ground" corner={14} />
       {SIDES.map((side) => {
         const b = field.home(side);
         const there = atBase(flagOf(s, side));
@@ -124,55 +135,32 @@ function Field({ s }: { s: State }) {
         );
       })}
       <line x1={CX} y1={0} x2={CX} y2={H} stroke="var(--z-faint)" strokeWidth={6} />
-      {HEDGES.map((h) => {
-        const len = h.bx - h.ax + h.by - h.ay;
-        const n = Math.round(len / 30);
-        return (
-          <g key={`${h.ax},${h.ay}`} data-hedge>
-            <rect
-              x={h.ax - THICK}
-              y={h.ay - THICK}
-              width={h.bx - h.ax + THICK * 2}
-              height={h.by - h.ay + THICK * 2}
-              rx={THICK}
-              fill={HEDGE}
-              stroke="var(--z-ink)"
-              strokeWidth={4.5}
-            />
-            {Array.from({ length: n + 1 }, (_, k) => {
-              const u = k / n;
-              const off = k % 2 ? 4 : -4;
-              const flat = h.ay === h.by;
-              return (
-                <circle
-                  key={k}
-                  cx={h.ax + (h.bx - h.ax) * u + (flat ? 0 : off)}
-                  cy={h.ay + (h.by - h.ay) * u + (flat ? off : 0)}
-                  r={5}
-                  fill={LEAF}
-                />
-              );
-            })}
-          </g>
-        );
-      })}
+      {way && <WayHome map={map} side={way.side} y={way.y} />}
+      <ArenaTerrain map={map} layer="solids" corner={14} />
       <rect width={W} height={H} rx={14} fill="none" stroke="var(--z-ink)" strokeWidth={7} />
     </g>
   );
 }
 
 /** Chevrons on the middle line, pointing home, while a flag is on the move. */
-function WayHome({ side, y }: { side: number; y: number }) {
+function WayHome({ map, side, y }: { map: ArenaMap; side: number; y: number }) {
   const d = -field.way(side);
+  const cx = CX + d * 34;
+  const mid = Math.max(130, Math.min(H - 130, y));
+  let ys = [-1, 0, 1].map((k) => mid + k * 90);
+  // Where terrain crowds the line, point through the ways across it.
+  if (ys.some((yy) => map.room(cx, yy) < 24))
+    ys = reading(map)
+      .exits[side].map((e) => e.y)
+      .sort((a, b) => Math.abs(a - y) - Math.abs(b - y))
+      .slice(0, 3);
   return (
     <g data-home={side}>
       <line x1={CX} y1={4} x2={CX} y2={H - 4} stroke={seatColor(side)} strokeWidth={12} />
-      {[-1, 0, 1].map((k) => {
-        const cx = CX + d * 34;
-        const yy = Math.max(130, Math.min(H - 130, y)) + k * 90;
+      {ys.map((yy) => {
         return (
           <path
-            key={k}
+            key={yy}
             d={`M${cx - d * 10} ${yy - 18}L${cx + d * 8} ${yy}L${cx - d * 10} ${yy + 18}`}
             fill="none"
             stroke="var(--z-ink)"
@@ -312,23 +300,50 @@ function Flag({
   );
 }
 
+const labelSpots = new WeakMap<ArenaMap, { d: number; y: number }>();
+
+/** An open place on the left half for words, as near the usual one as the terrain allows. */
+function labelSpot(map: ArenaMap) {
+  let best = labelSpots.get(map);
+  if (best) return best;
+  best = { d: 380, y: MID };
+  let top = -Infinity;
+  for (let d = 300; d <= 480; d += 20)
+    for (let y = 120; y <= H - 120; y += 20) {
+      const v = Math.min(90, map.room(d, y)) * 2 - Math.hypot(d - 380, y - MID) * 0.4;
+      if (v > top) {
+        top = v;
+        best = { d, y };
+      }
+    }
+  labelSpots.set(map, best);
+  return best;
+}
+
 /** Words on each half before the first capture, so newcomers know where they are safe. */
-function Halves({ v, side }: { v: FieldView; side: number }) {
+function Halves({ v, side, map }: { v: FieldView; side: number; map: ArenaMap }) {
   const px = Math.max(24, 12 * v.px);
-  const style = { font: `700 ${px}px var(--z-body)` };
+  const style = {
+    font: `700 ${px}px var(--z-body)`,
+    paintOrder: 'stroke',
+    stroke: 'var(--z-paper)',
+    strokeWidth: px * 0.3,
+    strokeLinejoin: 'round' as const,
+  };
+  const spot = labelSpot(map);
   return (
     <g pointerEvents="none" textAnchor="middle" dominantBaseline="central" fill="var(--z-muted)">
       {SIDES.map((o) => {
         const who = o === side ? 'Your' : 'Their';
+        const at = field.spot(o, spot.d, spot.y - MID);
+        const [x, y] = v.at(at.x, at.y);
         if (v.turned) {
-          const [x, y] = v.at(field.at(o, (SCREEN + SPLIT.from) / 2), MID);
           return (
             <text key={o} x={x} y={y} style={style}>
               {who} half
             </text>
           );
         }
-        const [x, y] = v.at(field.at(o, (SCREEN + SPLIT.from) / 2 + 10), MID);
         return (
           <text key={o} x={x} y={y} style={style}>
             <tspan x={x} dy={-px * 0.6}>
@@ -442,7 +457,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
           const away = mx > w / 2 ? -1 : 1;
           return (
             <g>
-              {opening && <Halves v={v} side={side} />}
+              {opening && <Halves v={v} side={side} map={land(s)} />}
               {/* In a corner, clear of the flags and the middle line. */}
               <SportCountdown
                 view={v}
@@ -480,8 +495,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
           );
         }}
       >
-        <Field s={s} />
-        {live && me !== null && !atBase(ours) && <WayHome side={side} y={ours.y} />}
+        <Field s={s} way={live && me !== null && !atBase(ours) ? { side, y: ours.y } : undefined} />
         {live && me !== null && !atBase(theirs) && atBase(ours) && s.p[holder(theirs)] && (
           <circle
             cx={theirs.x}

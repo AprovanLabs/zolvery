@@ -20,7 +20,7 @@ import { hearGreetings, reused, waiting } from './ahead';
 import { boardsServer } from './boards-server';
 import { splitOrigins } from './origins';
 import { outage } from './outage';
-import { closePanel, gameAction, openPanel, readRules, rulesOf } from './people';
+import { closePanel, foldedAction, gameAction, openPanel, readRules, rulesOf } from './people';
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -462,7 +462,7 @@ test.describe('with online matches', () => {
     await expect(round(page, 1, cached)).toBeVisible();
   });
 
-  test('offers saving in the top bar of a game with no setup screen @phone', async ({ page }) => {
+  test('offers saving under More in a game with no setup screen @phone', async ({ page }) => {
     const slug = await b.custom(`
 import { Board, Button, defineGame } from 'zolvery';
 export const game = defineGame({
@@ -487,7 +487,7 @@ export default function View({ move }) {
     await page.goto(url);
     await expect(direct(page).getByText('Prompt: A private prompt')).toBeVisible();
     await saved(page, slug);
-    await expect(page.getByRole('button', { name: 'Save offline' })).toHaveCount(0);
+    await expect(foldedAction(page, 'Save offline')).toHaveCount(0);
     await openPanel(page);
     await expect(page.getByRole('button', { name: 'Save offline' })).toHaveCount(0);
     await closePanel(page);

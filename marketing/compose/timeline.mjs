@@ -114,6 +114,7 @@ export function build(spec, bpm) {
       const [a, b, sp] = r.seg.at(-1), more = (dur + s.leave.over - length(r.seg)) * FPS * sp;
       if (more > 0) r.seg[r.seg.length - 1] = [a, Math.min(meta(s.take).frames - 1, b + more), sp];
     }
+    if (s.beside) r.beside = resolve(s.beside, o);
     if (s.clips) r.clips = s.clips.map((c) => resolve(c, o));
     if (s.layers) r.layers = s.layers.map((c) => resolve(c, o));
     // Caption times are seconds, or beats written as '4b'.
@@ -148,7 +149,7 @@ export function build(spec, bpm) {
   cues.push(closing(t + (end.wait ?? 0)));
   const body = t;
   return {
-    layout: spec.layout ?? (themed ? 'themed' : 'trailer'), theme: spec.theme, w, h, beat, scenes: [...scenes, end], body, total: body + END,
+    layout: spec.layout ?? (themed ? 'themed' : 'trailer'), theme: spec.theme, stores: spec.stores, w, h, beat, scenes: [...scenes, end], body, total: body + END,
     beats: Math.round(body / beat), cues, warn: [...warn, ...check([...texts, end.head])],
     review: [0, ...(spec.often ? scenes.flatMap(every) : scenes.map((s) => s.t0 + s.dur * 0.65)), ...(scenes.length < 3 ? scenes.flatMap((s) => (s.caps ?? []).slice(1).map(([a]) => s.t0 + a + 0.6)) : []), body + END - 0.1],
   };

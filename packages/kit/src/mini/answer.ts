@@ -5,7 +5,7 @@ import type { MiniDescribed, MiniMoveCall, MiniTarget } from './types';
 
 /** What an answer takes, and the value it gives. */
 export type MiniAnswerKind =
-  /** Words as said, without lead-ins such as "I think". A string. */
+  /** One of the `known` names, or a single word. A string. */
   | 'text'
   /** One number, such as "2.5 million" or "25k". A number. */
   | 'number'
@@ -13,7 +13,7 @@ export type MiniAnswerKind =
   | 'span'
   /** One letter, such as "B", "bee", or "B as in bravo". A lowercase string. */
   | 'letter'
-  /** Whatever the reader named by `reader` makes of the words. Any JSON. */
+  /** Whatever the reader named by `reader` makes of the words. JSON without phrases. */
   | 'custom';
 
 /** A known answer that spoken words are matched to on the device. */
@@ -73,13 +73,11 @@ export interface MiniAnswer {
       /** Least and most characters of `text`, or the bounds of a number. */
       min?: number;
       max?: number;
-      /** Most words of `text`. Defaults to 6. */
-      words?: number;
       /**
-       * Keeps dictated writing as said, such as a clue that begins "It was".
-       * Only a `lead` is taken off.
+       * Set to 1 for a text answer without `known`. It then takes one word of
+       * up to 16 letters, as `enter` does.
        */
-      verbatim?: boolean;
+      words?: 1;
       /** Applies this change to the draft at once, as a step toward a move. */
       quick?: boolean;
       /** Whether a number may have a fraction. Defaults to true. */
@@ -87,11 +85,10 @@ export interface MiniAnswer {
       /**
        * Every answer that exists, such as all countries. Spoken words are
        * matched to these on the device, allowing for small slips, and the
-       * matched name is the value. Never narrow it to the right answer.
+       * matched name is the value. Never narrow it to the right answer. Text
+       * answers need this, since moves are kept and what players say isn't.
        */
       known?: MiniKnown[];
-      /** With `known`, lets unmatched words through as said. */
-      loose?: boolean;
       /**
        * Phrases that lead into this answer, such as "at least". With several
        * answers on offer, the phrase says which one is meant.

@@ -1,5 +1,5 @@
-// Reads answers given in a player's own words: phrases, any number, spans,
-// letters, and names from a known list.
+// Reads answers given in a player's own words: a single word, any number,
+// spans, letters, and names from a known list.
 import { plainWords } from './words';
 
 const set = (t: string) => new Set(t.trim().split(/\s+/));
@@ -56,19 +56,17 @@ export function spokenText(heard: string): string {
   return cut || t;
 }
 
-/** Dictated writing as said, without hesitations before it. */
-export function dictatedText(heard: string): string {
-  const t = heard.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-  const cut = t.replace(/^(?:(?:um+|uh+|erm|hmm+)[,.]?\s+)+/i, '');
-  return cut.replace(/[,;:]+$/, '').replace(/(?<!\.)\.$/, '') || t;
-}
-
-/** One word said as an answer: "a kite", "K I T E", "light house". */
+/** One word said as an answer, in lowercase letters: "a kite", "K I T E", "café". */
 export function spokenWord(heard: string): string {
-  const t = spokenText(heard);
+  const t = spokenText(heard)
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/^(?:an?|the)\s+(?=\S+$)/, '');
   const w = t.split(/[\s.-]+/).filter(Boolean);
-  if (w.length > 1 && w.every((x) => x.length === 1)) return w.join('');
-  return t.replace(/^(?:an?|the)\s+(?=\S+$)/i, '');
+  const one = w.length > 1 && w.every((x) => x.length === 1) ? w.join('') : t;
+  const word = one.replace(/['-]/g, '');
+  return /^[a-z]+$/.test(word) ? word : '';
 }
 
 /** What follows one of `leads` at the start of `heard`, or null. */

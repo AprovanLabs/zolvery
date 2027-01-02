@@ -9,11 +9,13 @@ import {
   can,
   IOS_AGENT,
   inApp,
+  isWidgetKey,
+  PUSH_LINK,
   SHELL_PARAM,
   WIDGET_PAIRING,
 } from 'zolvery/platform';
 import { bridge, hosted } from './bridge';
-import { marked, recall, remember } from './memory';
+import { forget, marked, recall, remember } from './memory';
 
 /** `store` is an app from an app store. `embed` is a page inside another site. */
 export type Shell = 'web' | 'store' | 'embed';
@@ -145,11 +147,30 @@ export const installed = () =>
   (navigator as { standalone?: boolean }).standalone === true ||
   document.referrer.startsWith('android-app://');
 
+/**
+ * The challenge the Android app opened `url` with, or the one it gave last. That is kept on
+ * the device, because a tab the browser brings back after being closed has neither.
+ */
+export function challengeIn(url: URL): string | null {
+  const given = url.searchParams.get(PUSH_LINK.mark);
+  if (isWidgetKey(given)) {
+    remember(PUSH_LINK.mark, given);
+    return given;
+  }
+  if (url.searchParams.get(SHELL_PARAM) === ANDROID_SHELL) {
+    forget(PUSH_LINK.mark);
+    return null;
+  }
+  const kept = recall<unknown>(PUSH_LINK.mark);
+  return isWidgetKey(kept) ? kept : null;
+}
+
 /** Read once, before anything rewrites the address. */
 function here(): {
   shell: Shell;
   platform: AppPlatform | null;
   pairs?: boolean;
+  push?: string | null;
   open?: boolean;
 } {
   if (
@@ -179,19 +200,30 @@ function here(): {
   };
   const pairs =
     found.platform === 'android' && marked('pairs', opened.searchParams.has(WIDGET_PAIRING.mark));
+  const push = found.platform === 'android' ? challengeIn(opened) : null;
   // Keeps the marks out of links players share.
   const mark = opened.searchParams.get(SHELL_PARAM);
   if (mark !== null && (marked('shell', false) || mark === ALERT_SHELL)) {
     opened.searchParams.delete(SHELL_PARAM);
     if (pairs) opened.searchParams.delete(WIDGET_PAIRING.mark);
+    opened.searchParams.delete(PUSH_LINK.mark);
     history.replaceState(history.state, '', opened);
   }
-  return { ...found, pairs };
+  return { ...found, pairs, push };
 }
 
 const now = here();
 export const { shell: SHELL, platform: PLATFORM } = now;
 /** Whether the app this tab runs in can connect its widgets. */
 export const PAIRS = !!now.pairs;
+/** The challenge that links notifications to the app this tab runs in, when it shows its own. */
+export const PUSH_CHALLENGE = now.push ?? null;
+
+/** An address only the Android app answers. */
+export function appIntent(callback: string, step: string, q: Record<string, string> = {}) {
+  const [scheme, at] = callback.split('://');
+  const query = new URLSearchParams(q).toString();
+  return `intent://${at}/${step}${query ? `?${query}` : ''}#Intent;scheme=${scheme};package=${ANDROID_PACKAGE};end`;
+}
 /** Whether this tab is surely an ordinary browser's. False where that can't be told. */
 export const OPEN_WEB = !!now.open;

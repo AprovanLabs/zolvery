@@ -1,42 +1,40 @@
-// The moments the iPad App Store set and the iPad posts show, played from the takes of each
-// game's own video. store.mjs gives them their headlines and order.
-import type { Shelves } from 'zolvery/browse';
-import { homeScene, scenes, sharedScene, takeScene, type Scene } from 'kit';
+// The moments the iPad App Store set, the iPad trailer, and the iPad posts show, played from the
+// takes of each game's own video. store.mjs gives them their headlines and order.
+import { scenes, sharedScene, takeScene, type Scene } from 'kit';
+import { home } from '../store-lineup/home';
 import { PLAYER } from '../store-lineup/scenes';
 import football from '../games/american-football';
 import orchard from '../games/before-the-orchard';
 import clover from '../games/cloverknot';
-import easel from '../games/from-the-easel';
 import gems from '../games/gemcount';
-import scramble from '../games/scrambleford';
+import { same as gull } from '../games/gullmarch';
+import mill from '../games/mill-without-a-river';
 import crowd from '../games/thin-crowd';
 import thorns from '../games/thornstop';
 
-// The home page shows the games of this set beside a few familiar ones, on a day that features
-// crossword or word games among varied collections.
-const FIRST = ['gemcount', 'from-the-easel', 'before-the-orchard', 'thin-crowd', 'chalk-wake', 'thornstop', 'cloverknot', 'scrambleford', 'american-football', 'sudoku', 'chinese-checkers', 'chess', 'crossword', 'backgammon', 'mancala', 'hearts', 'klondike-solitaire', 'crowflight', 'royal-game-of-ur', 'checkers', 'yacht-dice', 'spades'];
-const WORDS = ['word-building', 'crosswords', 'word-guessing', 'word-links'];
-const TAGS = [...WORDS, 'deduction', 'territory', 'capture', 'geography', 'planning', 'paths', 'grid-logic', 'race', 'solitaire', 'trick-taking', 'aiming'];
-const liked = (s: Shelves, from: number, to: number, tags = TAGS) => s.spots.slice(from, to).filter((x) => tags.includes(x.tag)).length;
+// The home page shows the games of this set beside a few familiar ones.
+const FIRST = ['gemcount', 'gullmarch', 'before-the-orchard', 'thin-crowd', 'mill-without-a-river', 'chalk-wake', 'thornstop', 'cloverknot', 'american-football', 'sudoku', 'chinese-checkers', 'chess', 'crossword', 'backgammon', 'mancala', 'hearts', 'klondike-solitaire', 'crowflight', 'royal-game-of-ur', 'checkers', 'yacht-dice', 'spades'];
 
 const all: Record<string, Scene> = {
-  home: homeScene({ first: FIRST, score: (s) => (s.lead?.slug === 'crossword' ? 6 : 0) + (liked(s, 0, 2, WORDS) ? 3 : 0) + 2 * liked(s, 0, 3) + liked(s, 3, 6) }),
+  home: home(FIRST),
+  // Three players on a wide map, late enough that most of it is taken.
+  gull: takeScene('gullmarch', gull(139, 25, 3, { open: { count: 3, settings: { land: 'mainland' } } }), { at: 'm1+0.8' }),
   football: takeScene('american-football', football.takes.a, { at: 1.7 }),
   clover: takeScene('cloverknot', clover.takes.a, { at: 2.6 }),
-  easel: takeScene('from-the-easel', easel.takes.a, { at: 3.3 }),
+  mill: takeScene('mill-without-a-river', mill.takes.a),
   gems: takeScene('gemcount', gems.takes.main, { at: 's0+2.6' }),
   thorns: takeScene('thornstop', thorns.takes.a, { still: false }),
   orchard: takeScene('before-the-orchard', orchard.takes.b),
   crowd: takeScene('thin-crowd', crowd.takes.main, { at: 's1+4.4' }),
-  scramble: takeScene('scrambleford', scramble.takes.b, { at: 'm0+0.3' }),
   shared: sharedScene('chinese-checkers', { seed: 5 }, ['Maya', 'Theo', 'Priya'], 40),
 };
 
-// The same moments on an iPad mini, where a game fills more of the screen, for the posts in specs/ipad.
-const stills = (...names: string[]) => Object.fromEntries(names.map((k) => [k, { still: all[k].still, root: all[k].root }]));
+// The same moments on an iPad mini, where a game fills more of the screen, for the trailer and posts in specs/ipad.
+const only = (kind: 'still' | 'film', ...names: string[]) => Object.fromEntries(names.map((k) => [k, { [kind]: all[k][kind], root: all[k].root }]));
 
 export const takes = {
   ...scenes(all, PLAYER, ['ipad']),
-  ...scenes(stills('easel', 'shared'), PLAYER, ['ipad-mini']),
-  ...scenes(stills('home', 'football', 'gems', 'crowd'), PLAYER, ['ipad-mini-portrait']),
+  ...scenes(only('film', 'home'), PLAYER, ['ipad-portrait']),
+  ...scenes({ ...only('still', 'shared'), ...only('film', 'home', 'gull', 'clover', 'orchard', 'crowd') }, PLAYER, ['ipad-mini']),
+  ...scenes({ ...only('still', 'home', 'football', 'crowd'), ...only('film', 'football', 'thorns'), gems: all.gems, mill: all.mill }, PLAYER, ['ipad-mini-portrait']),
 };

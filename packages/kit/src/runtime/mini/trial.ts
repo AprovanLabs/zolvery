@@ -169,6 +169,7 @@ export async function tryMini(
 
   const look = async (seat: Seat, i: number) => {
     const f = miniFrame(m, match, seat, await showMini(rules, m, match, seat), {});
+    if (f.shown.withheld) throw new MiniRefused(f.shown.withheld);
     out.matchChars = Math.max(out.matchChars, JSON.stringify(match).length);
     out.viewChars = Math.max(out.viewChars, JSON.stringify(f.shown).length);
     each?.(f, setup, match);

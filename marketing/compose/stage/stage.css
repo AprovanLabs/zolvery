@@ -128,3 +128,10 @@
 .l-store .wide .mock-html .chat .who{margin:0 -120px auto}
 .l-store .wide .mock-html .link{width:260px}
 .l-store .wide .mock-pick{padding:24px 48px 36px}
+
+/* Tablet trailer */
+.l-tablet .world{background:radial-gradient(ellipse 62% 80% at 66% 50%,#e6e7ec 0%,#f1f1f4 45%,#fff 100%)}
+.l-tablet .floor{border-radius:50%;background:radial-gradient(closest-side,rgba(24,24,32,.16),rgba(24,24,32,0))}
+.l-tablet .text{position:absolute;display:flex;flex-direction:column}
+.l-tablet .text h1{width:100%}
+.l-tablet .text .sub{font-weight:500;letter-spacing:-.015em;line-height:1.25;text-wrap:balance}

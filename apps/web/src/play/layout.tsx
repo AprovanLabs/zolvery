@@ -9,7 +9,7 @@ import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot } from '../app/registry';
 import { type Back, Link, usePath, useSearch, wayBack } from '../app/router';
 import { SoundButton } from '../app/SoundButton';
-import { BarButton, Detail, Dialog, Page, Section, useFolded } from '../app/ui';
+import { BarButton, BarIcons, Detail, Dialog, Page, Section, useFolded } from '../app/ui';
 import { hasRules, learn } from './known';
 import { type Intro, RulesDialog } from './rules';
 import { ShareDialog } from './share';
@@ -84,7 +84,11 @@ export function About({
   );
 }
 
-/** Wraps a game in the standard page. Reuse it for tables. */
+/**
+ * Wraps a game in the standard page. Reuse it for tables. The top bar shows
+ * frequent actions with familiar icons as icons alone, and lists every other
+ * action with its label under More.
+ */
 export function GameLayout({
   game,
   version = game.version,
@@ -94,6 +98,7 @@ export function GameLayout({
   primary,
   secondary,
   extra,
+  quit,
   details,
   scores,
   intro,
@@ -107,12 +112,14 @@ export function GameLayout({
   back?: Back;
   /** True on the setup screen, which names the game itself. */
   setup?: boolean;
-  /** One `BarButton` for the match on screen. It stays in the top bar at every width. */
+  /** `BarButton`s often used in the match on screen, with familiar icons. They stay in the top bar at every width. */
   primary?: ReactNode;
-  /** Other `BarButton`s for the match on screen. Phones keep them under More. */
+  /** Occasional `BarButton`s for the match on screen. They lead the More menu. */
   secondary?: ReactNode;
-  /** More `BarButton`s for the game, ahead of those in `game.tools`. */
+  /** Occasional `BarButton`s for the game, or ones whose icon needs words, in the More menu. */
   extra?: ReactNode;
+  /** A `BarButton` that ends the match early, such as Forfeit. It comes last in the More menu. */
+  quit?: ReactNode;
   /** Sections about the game and its match, shown in a dialog. */
   details: ReactNode;
   /** True when `details` holds leaderboards. */
@@ -170,7 +177,6 @@ export function GameLayout({
   const marks = <Slot name="game.tools" props={{ game }} off={offline} />;
   const tools = (
     <>
-      {extra}
       {marks}
       {game.private ? (
         <Slot name="game.share" props={{ game }} />
@@ -180,31 +186,27 @@ export function GameLayout({
     </>
   );
   const guide = rules && (
-    <BarButton
-      compact={!chat}
-      icon="rules"
-      label="Rules"
-      aria-haspopup="dialog"
-      onClick={show('rules')}
-    />
+    <BarButton icon="rules" label="Rules" aria-haspopup="dialog" onClick={show('rules')} />
   );
   const folded = useFolded(
     chat ? (
       <>
         {guide}
-        <SoundButton labeled />
+        <SoundButton />
         {marks}
         {secondary}
+        {extra}
         {primary}
+        {quit}
       </>
     ) : (
-      narrow && (
-        <>
-          {secondary}
-          {tools}
-          {asked}
-        </>
-      )
+      <>
+        {secondary}
+        {narrow && tools}
+        {extra}
+        {asked}
+        {quit}
+      </>
     ),
     close,
   );
@@ -216,11 +218,9 @@ export function GameLayout({
       icon={game.icon}
       back={back}
       actions={
-        <>
+        <BarIcons>
           {!chat && guide}
           {!setup && !chat && <SoundButton then={refocus} />}
-          {!narrow && asked}
-          {!narrow && secondary}
           {!chat && primary}
           {!narrow && tools}
           <BarButton
@@ -228,9 +228,11 @@ export function GameLayout({
             label={title}
             aria-haspopup="dialog"
             data-details
+            data-more={narrow || undefined}
             onClick={show('details')}
           />
-        </>
+          {!narrow && folded.menu}
+        </BarIcons>
       }
     >
       <div

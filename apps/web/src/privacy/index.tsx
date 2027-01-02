@@ -23,6 +23,7 @@ function Privacy() {
     widgets,
     friends,
     watch,
+    firebase,
     emailStays,
     voice,
     voiceTotals,
@@ -159,6 +160,8 @@ function Privacy() {
               with a push token, described under Notifications. We delete the token with the key, or
               sooner when the push service stops accepting it. We count recent messages in memory to
               limit them.
+              {firebase &&
+                ' An app that uses Firebase Cloud Messaging gives us its Firebase identifier for this only while you have notifications on. We store and delete that identifier the same way, and Google sees when we send such a message to your device.'}
             </p>
           </>
         )}
@@ -438,6 +441,28 @@ function Privacy() {
             </>
           )}
         </p>
+        {firebase && (
+          <>
+            <p>
+              In an app that uses Firebase Cloud Messaging, a service from Google, Firebase starts
+              only when you turn notifications on. It then creates an identifier for that
+              installation of the app and tells Google your device's model and system version, which
+              store installed the app, and the versions of the app and of Firebase. We store that
+              identifier with keys the app made, and use and delete them like a push token.
+              Notifications sent this way travel encrypted, so Google can't read them, though it
+              sees when we send one to your device and how large it is.
+            </p>
+            <p>
+              That app keeps a random secret on your device and gives the pages it opens a scrambled
+              form of it, so you can turn notifications on there. We hold an approval to turn them
+              on in memory for up to a day, and store that scrambled form with the identifier. When
+              you turn notifications off, the app deletes its keys and asks Google to delete the
+              identifier the next time you open or leave the app. After you sign out, the app keeps
+              them, with a scrambled mark that lets it recognize you, for up to 30 days and then
+              deletes them the next time it runs.
+            </p>
+          </>
+        )}
         <p>
           Turn notifications off with the Notifications switch on your{' '}
           <Link to="/account">account page</Link>, at a table, or in the app's own settings where it

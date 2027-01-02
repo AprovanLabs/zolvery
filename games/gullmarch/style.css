@@ -6,3 +6,6 @@
 .gullmarch .z-token.gm-many {
   font-size: calc(var(--z-t) * 0.42);
 }
+.gullmarch .gm-rule {
+  max-width: min(100%, 60ch);
+}

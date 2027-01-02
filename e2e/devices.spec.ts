@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { PEER_TIMING } from '../apps/server/src/tables/peers';
 import { boardsServer } from './boards-server';
-import { choose, fits, openPanel, player as someone } from './people';
+import { choose, fits, gameAction, openPanel, player as someone } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 const timing = { ...PEER_TIMING };
@@ -39,7 +39,7 @@ async function join(p: Page, link: string) {
   await button(p, 'Join table').click();
 }
 async function forfeit(p: Page) {
-  await button(p, 'Forfeit').click();
+  await (await gameAction(p, 'Forfeit')).click();
   await p.getByRole('dialog').getByRole('button', { name: 'Forfeit' }).click();
 }
 function sent(p: Page) {

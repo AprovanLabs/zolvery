@@ -1,4 +1,5 @@
 // A real server with fixture games and players signed in through the fake issuer.
+import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
@@ -32,6 +33,7 @@ import type { Alert } from '../apps/server/src/notifications/service';
 import { message } from '../apps/server/src/notifications/webpush';
 import pictures from '../apps/server/src/pictures';
 import previews from '../apps/server/src/previews';
+import privacy from '../apps/server/src/privacy';
 import publish from '../apps/server/src/publish';
 import replay from '../apps/server/src/replay';
 import showcase from '../apps/server/src/showcase';
@@ -138,7 +140,28 @@ export default function View() {
   </Board>;
 }`;
 
-export async function boardsServer({ split = false, billing = false, previewed = false } = {}) {
+/** Settings that turn on FCM, with a key made for the occasion. */
+const fcmSettings = () => ({
+  FCM_SERVICE_ACCOUNT: Buffer.from(
+    JSON.stringify({
+      type: 'service_account',
+      project_id: 'zolvery-test',
+      client_email: 'push@zolvery-test.iam.gserviceaccount.com',
+      private_key: generateKeyPairSync('rsa', { modulusLength: 2048 })
+        .privateKey.export({ format: 'pem', type: 'pkcs8' })
+        .toString(),
+    }),
+  ).toString('base64'),
+  FCM_ANDROID_APP_ID: '1:1234567890:android:0123456789abcdef',
+  FCM_ANDROID_API_KEY: `AIza${'x'.repeat(35)}`,
+});
+
+export async function boardsServer({
+  split = false,
+  billing = false,
+  previewed = false,
+  fcm = false,
+} = {}) {
   const origins = split ? await splitOrigins() : null;
   const frameOrigin = origins?.env.FRAME_ORIGIN ?? null;
   const dist = resolve('dist');
@@ -182,17 +205,23 @@ export async function boardsServer({ split = false, billing = false, previewed =
       DATA_DIR: 'test-results/boards',
       ZOLVERY_FLAGS: billing ? 'zolvery-billing' : '',
       ...origins?.env,
+      ...(fcm ? fcmSettings() : {}),
     },
     dist,
   );
   const alerts: (Alert & { to: string })[] = [];
-  const notifications = notificationsFeature({
-    accept: (o) => ({ endpoint: String(o.endpoint), keys: '' }),
-    send: async (d, a) => {
-      alerts.push({ ...a, to: d.endpoint });
-      return 'sent';
+  const google = (async () =>
+    Response.json({ access_token: 't', expires_in: 3600 })) as typeof fetch;
+  const notifications = notificationsFeature(
+    {
+      accept: (o) => ({ endpoint: String(o.endpoint), keys: '' }),
+      send: async (d, a) => {
+        alerts.push({ ...a, to: d.endpoint });
+        return 'sent';
+      },
     },
-  });
+    google,
+  );
   const made = await createApp(
     config,
     [
@@ -216,6 +245,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
       notifications,
       showcase,
       ...(previewed ? [previews] : []),
+      ...(fcm ? [privacy] : []),
     ],
     {
       store: openStore(':memory:'),

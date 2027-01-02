@@ -3,7 +3,7 @@ import { type BrowserContext, expect, type Locator, type Page, test } from '@pla
 import { cardName, type PlayingCard } from 'zolvery';
 import { meldsIn } from '../games/rummy-500/rules';
 import { billingServer } from './billing-server';
-import { signIn, unique } from './people';
+import { signIn, startGame, toSetup, unique } from './people';
 
 const PEEK = 'zebra quantum';
 const SLOW = { timeout: 20_000 };
@@ -303,6 +303,40 @@ test.describe('voice on tables and maps', () => {
       await play('end turn');
     }
     await expect(game().getByText(/Round 2 of 8/)).toBeVisible(SLOW);
+  });
+
+  test('swaps sides in Gullmarch', async () => {
+    test.setTimeout(90_000);
+    await page.goto('/play/gullmarch?mode=local');
+    await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+    await toSetup(page);
+    await page.getByRole('switch', { name: 'Win from both sides' }).check();
+    await startGame(page);
+    const arrive = game().getByText(/Place \d+ troops on your land/);
+    const swap = game().getByRole('button', { name: 'Swap sides and play' });
+    const end = game().getByRole('button', { name: 'End turn' });
+    const mine = game().getByRole('button', { name: /, Your,/ });
+    for (let k = 0; k < 8; k++) {
+      await expect(arrive.or(swap)).toBeVisible(SLOW);
+      if (await swap.isVisible()) break;
+      await mine.first().click({ force: true });
+      await end.click();
+      await expect(end).toBeHidden();
+    }
+    await expect(swap).toBeVisible(SLOW);
+    await page.locator('.topbar').getByRole('button', { name: 'Voice control' }).click();
+    await page
+      .getByRole('dialog', { name: 'Play by voice' })
+      .getByRole('button', { name: 'Turn on' })
+      .click();
+    await expect(pill()).toHaveText('Listening', SLOW);
+    await page.waitForTimeout(500);
+    expect(await play('next')).toMatch(/Swap sides/);
+    await expect(swap).toHaveCount(0);
+    await expect(arrive).toBeVisible(SLOW);
+    await myTurn();
+    const at = await numberOf(mine.first(), 0.5, 0.94);
+    expect(await propose(`place troops on ${at}`)).toContain(`on ${at}`);
   });
 
   test('shares parcels in Least Pleased @phone', async () => {

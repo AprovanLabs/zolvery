@@ -61,6 +61,28 @@ export interface Last {
   took: number;
 }
 
+/** How one game of a pair ended. */
+export interface Leg {
+  /** The winner, or -1 for a tie. */
+  winner: number;
+  /** The round it ended in, counting from 1. */
+  round: number;
+  /** Whether it ended before the last round was played out. */
+  early: boolean;
+  lands: number[];
+  troops: number[];
+}
+
+/** The same map played twice, with sides and turn order swapped. */
+export interface Pair {
+  /** The opening of the first game, until it ends. */
+  open?: { owner: number[]; troops: number[] };
+  /** The first game, once over. */
+  first?: Leg;
+  /** Where the first game stopped. */
+  ended?: { owner: number[]; troops: number[]; last: Last | null };
+}
+
 export interface State {
   map: TerritoryMap;
   seats: number;
@@ -77,28 +99,61 @@ export interface State {
   goal: number;
   last: Last | null;
   over: boolean;
+  pair?: Pair;
 }
 
-export function start(seats: number, random: Random, shape?: unknown): State {
+export interface Options {
+  /** Whether a duel gets matching halves. Defaults to true. */
+  symmetric?: boolean;
+  /** Whether a duel plays the map twice, once from each side. */
+  both?: boolean;
+}
+
+export function start(
+  seats: number,
+  random: Random,
+  shape?: unknown,
+  { symmetric = true, both = false }: Options = {},
+): State {
   const size = forTable(SIZES, seats);
+  const duel = seats === 2 && symmetric;
+  let land = SHAPES.includes(shape as LandShape) ? (shape as LandShape) : undefined;
+  if (duel) land ??= random.pick(SHAPES);
   const map = territoryMap(random, {
     count: size.count,
     regions: size.regions,
-    shape: SHAPES.includes(shape as LandShape) ? (shape as LandShape) : undefined,
+    shape: land,
     rivers: Math.round(size.count / 7),
     crossings: seats > 3 ? 3 : 2,
-    harbors: Math.max(3, seats),
+    // Duels pair their harbors. Four on islands would favor the second player.
+    harbors: duel ? (land === 'islands' ? 2 : 4) : Math.max(3, seats),
+    symmetry: duel ? 'half-turn' : undefined,
   });
   const owner = dealTerritories(map, seats, random, { each: START });
   const troops = owner.map((o) => (o < 0 ? 1 : 2));
   const given = new Array<number>(seats).fill(0);
-  owner.forEach((o, i) => {
+  const give = (i: number) => {
+    const o = owner[i];
     if (o < 0) return;
     const extra = size.extra[o] ?? 0;
     if (given[o] === 0) troops[i] += 1;
     troops[i] += Math.floor(extra / START) + (given[o] < extra % START ? 1 : 0);
     given[o]++;
-  });
+  };
+  const { twins, half } = map;
+  if (twins && half) {
+    // Spare troops go to the front first, alike on both sides.
+    const home = half.filter((i) => owner[i] >= 0);
+    const { steps } = routes(
+      territoryGraph(map),
+      home.map((i) => twins[i]),
+    );
+    home.sort((a, b) => steps[a] - steps[b] || a - b);
+    for (const i of home) {
+      give(i);
+      give(twins[i]);
+    }
+  } else for (let i = 0; i < owner.length; i++) give(i);
   const s: State = {
     map,
     seats,
@@ -113,8 +168,12 @@ export function start(seats: number, random: Random, shape?: unknown): State {
     over: false,
   };
   s.fresh = income(s, 0);
+  if (both && seats === 2) s.pair = { open: { owner: owner.slice(), troops: troops.slice() } };
   return s;
 }
+
+/** The seat that moves first in each round. */
+export const opener = (s: State): Seat => (s.pair?.first ? 1 : 0);
 
 type Land = Pick<State, 'map' | 'owner' | 'troops'>;
 
@@ -240,7 +299,7 @@ export function march(s: Land, from: number, to: number) {
 function next(s: State) {
   for (let k = 0; k < s.seats; k++) {
     s.turn = (s.turn + 1) % s.seats;
-    if (s.turn === 0) s.round++;
+    if (s.turn === opener(s)) s.round++;
     if (s.round >= ROUNDS) {
       s.round = ROUNDS - 1;
       s.over = true;
@@ -292,14 +351,111 @@ export function order(s: State, o: Order) {
   if (held(s, me) >= s.goal || !s.owner.some((w) => w >= 0 && w !== me)) {
     s.over = true;
     s.left = 0;
-    return;
-  }
-  if (o.end || s.left <= 0 || !canMarch(s, me)) next(s);
+  } else if (o.end || s.left <= 0 || !canMarch(s, me)) next(s);
+  if (s.over && s.pair?.open) swapSides(s, s.pair.open);
+}
+
+/** Keeps how the first game ended and begins the second from the other side. */
+function swapSides(s: State, open: { owner: number[]; troops: number[] }) {
+  s.pair = { first: legOf(s), ended: { owner: s.owner, troops: s.troops, last: s.last } };
+  s.owner = open.owner.map((o) => (o < 0 ? -1 : 1 - o));
+  s.troops = open.troops;
+  s.turn = 1;
+  s.round = 0;
+  s.fresh = income(s, 1);
+  s.left = MARCHES;
+  s.last = null;
+  s.over = false;
 }
 
 const lands = (n: number) => `${n} ${n === 1 ? 'territory' : 'territories'}`;
 
 export function outcome(s: State): Result | null {
+  if (!s.over) return null;
+  // The host names the winner of a pair, who may have lost the game on the board.
+  return s.pair?.first ? { winners: verdict(s.pair.first, legOf(s)).winners } : single(s);
+}
+
+export function legOf(s: State): Leg {
+  const { winners } = single(s)!;
+  const lands = scores(s);
+  return {
+    winner: winners.length === 1 ? winners[0] : -1,
+    round: s.round + 1,
+    early: lands.some((n) => n >= s.goal || n === 0),
+    lands,
+    troops: lands.map((_, i) => army(s, i)),
+  };
+}
+
+/** How soon a game was won. Every game played out to the end is equally slow. */
+export const pace = (l: Leg) => (l.early ? l.round : ROUNDS + 1);
+
+/** What `seat` gained over the other in a game. */
+const lead = (list: number[], seat: Seat) => list[seat] - list[1 - seat];
+
+/** Games each seat has won in a pair. */
+export function wins(s: State): number[] {
+  const out = [0, 0];
+  const first = s.pair?.first;
+  if (first) {
+    if (first.winner >= 0) out[first.winner]++;
+    if (s.over) {
+      const w = legOf(s).winner;
+      if (w >= 0) out[w]++;
+    }
+  }
+  return out;
+}
+
+/** More games won, then the faster win, the wider margin in land, and the wider margin in troops. */
+export function verdict(a: Leg, b: Leg): { winners: Seat[]; why: string } {
+  const won = [0, 1].map((i) => +(a.winner === i) + +(b.winner === i));
+  if (won[0] !== won[1])
+    return {
+      winners: [won[0] > won[1] ? 0 : 1],
+      why: won[0] + won[1] === 2 ? 'Won from both sides, 2–0' : 'Won 1–0 after a tied game',
+    };
+  const split = a.winner >= 0 ? 'Split 1–1' : 'Tied both games';
+  if (a.winner >= 0 && pace(a) !== pace(b)) {
+    const [quick, slow] = pace(a) < pace(b) ? [a, b] : [b, a];
+    return {
+      winners: [quick.winner],
+      why: `${split}, decided by the faster win: round ${quick.round} against ${slow.early ? slow.round : 'the full 8'}`,
+    };
+  }
+  const land = lead(a.lands, 0) + lead(b.lands, 0);
+  if (land)
+    return {
+      winners: [land > 0 ? 0 : 1],
+      why: `${split}, decided by a margin of ${lands(Math.abs(land))}`,
+    };
+  const force = lead(a.troops, 0) + lead(b.troops, 0);
+  if (force) {
+    const n = Math.abs(force);
+    return {
+      winners: [force > 0 ? 0 : 1],
+      why: `${split}, decided by a margin of ${n} ${n === 1 ? 'troop' : 'troops'}`,
+    };
+  }
+  return { winners: [], why: `${split}, level on land and troops` };
+}
+
+/**
+ * What the player who lost the first game needs in the second to take the
+ * match: a win at a `pace` below `before`, or at that pace by more than `by`
+ * territories. Null when the first game was tied.
+ */
+export function chase(first: Leg): { seat: Seat; before: number; by: number } | null {
+  if (first.winner < 0) return null;
+  return {
+    seat: 1 - first.winner,
+    before: pace(first),
+    by: lead(first.lands, first.winner),
+  };
+}
+
+function single(s: State): Result | null {
   if (!s.over) return null;
   const all = scores(s);
   const top = Math.max(...all);

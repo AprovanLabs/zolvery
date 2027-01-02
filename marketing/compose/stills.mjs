@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { REPO, frameFile } from '../kit/env.mjs';
 import { COUNT, SUB, logo } from '../kit/brand.mjs';
+import './stage/tablet.js';
 import { cropOf, frameOf, info, meta, nameOf, pic, still } from './takes.mjs';
 
 export const icon = (slug) => `/i/${slug}`;
@@ -26,12 +27,13 @@ export const side = ({ w = 1270, h = 760, kicker, head, sub, extra = '', body, s
 export const top = ({ w = 1270, h = 760, head, body, size = 50, right, css }) => ({ w, h, css, html: `<div class="top"><div class="bar"><h1 style="font-size:${size}px">${head}</h1>${right ?? logo(32)}</div><div class="body" data-fit>${body}</div></div>` });
 
 export const phone = (src, w) => `<div class="cardx phone" style="width:${w}px"><img src="${src}"></div>`;
-/** A screen `w` px wide in a plain case. Sizes are shares of the screen's short side `k`. */
-const cased = (cls, src, w, k, { pad, edge, round }) => `<div class="case ${cls}" style="width:${w + 2 * (pad + edge) * k}px"><div style="padding:${k * pad}px;border-width:${k * edge}px;border-radius:${k * (round + pad + edge)}px"><img src="${src}" style="border-radius:${k * round}px"></div></div>`;
 /** A watch screen `w` px wide in a plain case. */
-export const watch = (src, w) => cased('wrist', src, w, w, { pad: 0.03, edge: 0.04, round: 0.24 });
-/** A recorded iPad screen `w` px wide in a plain case, held whichever way it was recorded. */
-export const tablet = (name, w) => { const s = still(name); return cased('tablet', pic(name), w, (w * Math.min(s.w, s.h)) / s.w, { pad: 0.026, edge: 0.006, round: 0.035 }); };
+export const watch = (src, w) => `<div class="case wrist" style="width:${w * 1.14}px"><div style="padding:${w * 0.03}px;border-width:${w * 0.04}px;border-radius:${w * 0.31}px"><img src="${src}" style="border-radius:${w * 0.24}px"></div></div>`;
+/**
+ * A recorded iPad screen `w` px wide in a tablet, held whichever way it was recorded.
+ * `held` poses it: { turn, tilt, roll, scale, x, y }, as TABLET.pose() in stage/tablet.js takes them.
+ */
+export const tablet = (name, w, held) => { const s = still(name); return globalThis.TABLET.html(w, (w * s.h) / s.w, `<img src="${pic(name)}">`, { held }); };
 export const arrow = (dir = 'down', s = 56) => `<svg class="arrow" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${dir === 'down' ? 90 : 0}deg)"><path d="M4 12h16M13 5l7 7-7 7"/></svg>`;
 /** A chat or code block in a rounded card. */
 export const block = (html, w, r = 32) => `<div class="cardx" style="width:${w}px;border-radius:${r}px">${html}</div>`;
