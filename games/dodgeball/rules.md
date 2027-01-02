@@ -17,5 +17,5 @@ Score more points than the other team in a three-on-three game.
 - You can't catch while holding a ball. A missed catch leaves you open for a moment.
 - Hold a ball for five seconds and you throw it anyway.
 - Online, up to six people can play, three to a team. Computer players fill empty spots.
-- Before a game, choose whether you switch into computer teammates or keep them permanent. With permanent teammates you keep one player all game.
+- Before a game, choose whether you can switch to computer teammates or keep them permanent. With permanent teammates you keep one player all game.
 - A tie goes to 40 seconds of overtime, where the next point wins.

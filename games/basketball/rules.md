@@ -21,6 +21,6 @@ Score more points than your opponent in a three-on-three game.
 - Press Shoot while a pass is on its way to a teammate near the hoop for an alley-oop.
 - Rebounds come down in the marked circle. Jump as the ball drops.
 - Online, up to six people can play, three to a team. Computer players fill empty spots.
-- Before a game, choose whether you switch into computer teammates or keep them permanent. With permanent teammates you keep one player all game.
+- Before a game, choose whether you can switch to computer teammates or keep them permanent. With permanent teammates you keep one player all game.
 - When a friend or a permanent teammate has the ball, Call asks for a pass and Cut sprints to get open. With three people on a team or permanent teammates, Dash takes the place of Switch.
 - Each trip lasts 14 seconds. A tie goes to 45 seconds of overtime, where the next basket wins.

@@ -20,6 +20,6 @@ Steal the other team's flag in a game of three on three.
 - A lunge that misses leaves you off balance for a moment.
 - A freed teammate is safe for 1 second. Anyone left frozen for the full 5 seconds returns to their own side of the line.
 - With nobody in range, Toss waves a teammate over.
-- Before a game, choose whether you switch into computer teammates or keep them permanent. With permanent teammates you keep one player all game, and Call asks for a toss or for backup.
+- Before a game, choose whether you can switch to computer teammates or keep them permanent. With permanent teammates you keep one player all game, and Call asks for a toss or for backup.
 - The first to reach the target wins. When time runs out, the leader wins. A tie goes to 45 seconds of overtime, where the next capture wins.
 - Online, up to six people can play, three to a team.
