@@ -73,7 +73,7 @@ function down(o: Down): Take {
       await c.skip(400);
     },
     async play(c) {
-      const B = await c.box('.fb-grab'), u = B.width / 36;
+      const B = await c.box('.z-arena-grab'), u = B.width / 36;
       const spot = (x: number, y: number) => ({ x: B.x + y * u, y: B.y + (cam + 41 - x) * u });
       const base = o.poss ? 5 : 0;
       if (o.draw) {
