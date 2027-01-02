@@ -83,23 +83,18 @@ for (const surface of ['app', 'chat'] as const)
   });
 
 test('the home at the root of an iOS tab asks for no tip @phone', async ({ page, baseURL }) => {
-  const app = await nativeApp(page, baseURL!, 'app', [...CALLS, 'refreshed']);
-  await page.addInitScript(() => {
-    const given = (window as any).__zolveryHost;
-    if (given) Object.assign(given, { platform: 'ios', root: true });
-  });
+  const app = await nativeApp(page, baseURL!, 'app', [...CALLS, 'refreshed'], true);
   await page.goto('/');
-  await app.find('route');
+  await app.find('route', (r) => r.path === '/' && r.canGoBack === false);
   await none(page);
   await app.tell('resume');
-  // The app reloads the web view when the page can't refresh in place.
-  if (await app.tell('refresh')) await app.find('refreshed');
-  else await page.reload();
+  expect(await app.tell('refresh')).toBe(true);
+  await app.find('refreshed');
   await none(page);
   await page.goto('/?all=1');
   await expect(page.locator('main a').first()).toBeVisible();
   await expect(tips(page)).toHaveCount(0);
-  await app.tell('navigate', { path: '/' });
+  expect(await app.tell('navigate', { path: '/' })).toBe(true);
   await expect(page).toHaveURL('/');
   await none(page);
   expect(app.all('openOutside')).toEqual([]);
