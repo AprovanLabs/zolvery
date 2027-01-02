@@ -85,7 +85,7 @@ test('describes visits, browsing, and matches @phone', async ({ page, context })
     again: false,
   });
   expect(started.bot_strength).toMatch(/easy|medium|hard/);
-  expect(started.has_leaderboard).toBeTypeOf('boolean');
+  expect(typeof started.has_leaderboard).toBe('boolean');
   expect(started.open_ms).toBeGreaterThan(0);
 
   await toSetup(page);
