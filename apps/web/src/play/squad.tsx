@@ -19,7 +19,7 @@ import { Disc, Seat } from './seats';
 /** What the computer players beside people do, in a few words. */
 function squadRole(c: SquadControl, count: number, mine = true) {
   if (c === 'fixed') return count === 1 ? 'Permanent teammate' : 'Permanent teammates';
-  return `${mine ? 'You can' : 'People can'} switch into ${count === 1 ? 'them' : 'any of them'}`;
+  return `${mine ? 'You can' : 'People can'} switch to ${count === 1 ? 'them' : 'any of them'}`;
 }
 
 /** Every computer player on one side of a squad, in one row. */

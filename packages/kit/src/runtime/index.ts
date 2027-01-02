@@ -82,6 +82,7 @@ export {
 export * from './seed';
 export * from './sound';
 export * from './squad';
+export { SQUAD_NAMES } from './squad-names';
 export * from './summary';
 export * from './teams';
 export * from './tilt';
