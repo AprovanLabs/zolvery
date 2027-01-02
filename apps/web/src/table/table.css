@@ -635,6 +635,16 @@ html:has(.table-dock:not(:empty)) {
 .table-after > .table-told {
   margin-top: -8px;
 }
+.table-with {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.table-with b {
+  font-weight: 600;
+}
 
 .tables-more:empty {
   display: none;

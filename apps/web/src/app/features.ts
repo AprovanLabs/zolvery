@@ -243,6 +243,14 @@ export interface Slots {
   };
   /** Actions beside a player's name on their profile. */
   'profile.actions': { profile: Profile };
+  /** Choices at the top of the options for another player, above reporting and blocking. */
+  'player.options': {
+    player: Person;
+    /** Shows one choice. */
+    choice: (c: PlayerChoice) => ReactNode;
+  };
+  /** A sentence on what else blocking this player does, said before confirming. */
+  'player.blocking': { player: Person };
   /**
    * An inline note that something comes with a paid plan, with a way to get it
    * where purchasing is allowed. Empty while billing is off or the player has it.
@@ -271,6 +279,8 @@ export interface Slots {
     plans: boolean;
     /** True when the sign-in service keeps the email of an account deleted without its owner. */
     emailStays: boolean;
+    /** True while players can keep friends lists. */
+    friends?: boolean;
     /** Who reads spoken commands, while voice control is offered. */
     voice?: VoiceReader;
     voiceTotals?: boolean;
@@ -319,6 +329,16 @@ export interface Slots {
   'maker.game': { game: MakerGame };
   /** A control beside a row of the maker's list of games. */
   'maker.actions': { game: MakerGame };
+}
+
+/** One choice among the options for a player. */
+export interface PlayerChoice {
+  icon: IconName;
+  label: string;
+  hint: string;
+  run: () => Promise<unknown>;
+  /** Asks first. */
+  confirm?: { title: string; text: string; action: string };
 }
 
 /** What a slot may read and change in an open editor. */

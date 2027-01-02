@@ -1,14 +1,15 @@
 // What other features may add to notifications. See docs/decisions/0054-turn-notifications.md.
-import type { AlertKind, Subscribe } from 'zolvery/platform';
+import type { Actor, AlertKind, Subscribe } from 'zolvery/platform';
 import { serviceKey } from '../core/app';
 
-/** One notification, whatever carries it. It holds nothing a spectator can't see. */
+/** One notification, whatever carries it. About a table, it holds nothing a spectator can't see. */
 export interface Alert {
   kind: AlertKind;
-  table: string;
+  /** Absent for news that isn't about a table. */
+  table?: string;
   title: string;
   body: string;
-  /** Absolute address of the table. */
+  /** Absolute address of the page it opens. */
   url: string;
   /** A newer alert with the same tag replaces this one. */
   tag: string;
@@ -41,24 +42,25 @@ export interface Transport {
   close?(): void;
 }
 
-/** Something to tell one player about before there is a table for it. */
-export interface Summons {
+/** News from another feature that isn't about a table. */
+export interface Word {
+  kind: AlertKind;
   to: string;
-  /** Names what it is about, in letters, digits, and dashes. */
-  id: string;
-  title: string;
-  body: string;
-  /** The page on this site a tap opens. */
+  /** Who caused it, when someone did. */
+  by?: string;
+  /** The page it opens. */
   path: string;
-  /** Seconds it stays worth delivering. */
-  ttl: number;
-  /** Asked just before delivery. False drops it. */
-  still(): boolean;
+  /** A newer alert with the same tag replaces this one. */
+  tag: string;
+  /** Seconds it stays worth delivering. A day unless given. */
+  ttl?: number;
+  /** The words for it, or null when it no longer holds. */
+  words(to: Actor): Promise<{ title: string; body: string } | null>;
 }
 
 export interface Notifications {
-  /** Tells a player at once, within the usual limits. */
-  summon(s: Summons): void;
+  /** Sends `word` shortly, under the same limits and checks as news of tables. */
+  tell(word: Word): void;
   /** Adds a way of reaching devices under the name clients give as `transport`. */
   carry(name: string, transport: Transport): void;
   /** The transport clients name, when this server has it. */

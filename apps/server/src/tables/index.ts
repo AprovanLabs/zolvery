@@ -111,7 +111,7 @@ export default defineFeature({
       }
     };
     const open = (actor: Actor, o: Partial<OpenTable>) =>
-      tables.open(actor, o.game, o.settings, o.casual, o.direct, o.pace, o.players);
+      tables.open(actor, o.game, o.settings, o.casual, o.direct, o.pace, o.players, o.with);
     app.route('POST /api/tables', async (ctx) => {
       // The service checks the kind of table asked for.
       ctx.require('table.open', { casual: true, unhurried: true });

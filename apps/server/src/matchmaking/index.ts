@@ -277,14 +277,20 @@ export function matchmakingFeature(now = () => Date.now()) {
           const w = line.get(p)!;
           w.offer = o;
           w.again = false;
-          app.services.find(NOTIFICATIONS)?.summon({
+          app.services.find(NOTIFICATIONS)?.tell({
+            // Installed apps know this kind, and it asks the same of the player.
+            kind: 'invited',
             to: p,
-            id: 'find-players',
-            title: `Players found for ${title}`,
-            body: `Accept within ${L.acceptMs / 1000} seconds to play.`,
             path: MATCHMAKING_PATH,
+            tag: 'find-players',
             ttl: L.acceptMs / 1000,
-            still: () => offers.has(o.id) && !o.accepted.has(p),
+            words: async () =>
+              offers.has(o.id) && !o.accepted.has(p)
+                ? {
+                    title: `Players found for ${title}`,
+                    body: `Accept within ${L.acceptMs / 1000} seconds to play.`,
+                  }
+                : null,
           });
         }
       }

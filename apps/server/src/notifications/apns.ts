@@ -60,7 +60,7 @@ export function apnsMessage(a: Alert): ApnsMessage {
     },
     zolvery: {
       kind: a.kind,
-      table: a.table,
+      ...(a.table ? { table: a.table } : {}),
       path: url.pathname + url.search,
       ...(a.image ? { image: a.image } : {}),
     },

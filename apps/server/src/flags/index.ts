@@ -1,4 +1,4 @@
-import { type AskFlagId, type FlagId, hasAccount } from 'zolvery/platform';
+import { type AskFlagId, type FlagId, hasAccount, linkedPlayer } from 'zolvery/platform';
 import { defineFeature, PLAYERS, VISIBLE_FLAGS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
@@ -17,16 +17,6 @@ export function devFlags(raw: string, names: readonly string[]): Map<string, Rul
     rules.set(name, ALL);
   }
   return rules;
-}
-
-/** The account id in a link to a profile. */
-function linked(text: string): string | null {
-  const m = /\/players\/([^/?#\s]+)/.exec(text);
-  try {
-    return m ? decodeURIComponent(m[1]) : null;
-  } catch {
-    return null;
-  }
 }
 
 /** Builds the feature. Tests pass their own source, list, or rules. */
@@ -87,7 +77,7 @@ export const flagsFeature = ({
           const text = typeof player === 'string' ? player.trim() : '';
           if (!text || text.length > 300)
             throw new HttpError(400, "Enter a player's name or profile link");
-          const id = (await players.named(text)) ?? linked(text);
+          const id = (await players.named(text)) ?? linkedPlayer(text);
           const who = id ? await players.get(id) : null;
           if (!who || !hasAccount(who))
             throw new HttpError(404, 'No account has that name or profile link');

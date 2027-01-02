@@ -11,6 +11,7 @@ export function usePrivacy(): {
   contact: Contact | undefined;
   plans: boolean;
   widgets: boolean;
+  friends: boolean;
   matchmaking: boolean;
   watch: boolean;
   firebase?: boolean;
@@ -29,6 +30,7 @@ export function usePrivacy(): {
       contact: loaded.data.contact,
       plans: !!loaded.data.plans,
       widgets: !!loaded.data.widgets,
+      friends: !!loaded.data.friends,
       matchmaking: !!loaded.data.matchmaking,
       watch: !!loaded.data.watch,
       firebase: !!loaded.data.firebase,
@@ -41,6 +43,7 @@ export function usePrivacy(): {
     contact: recall<Contact>('privacy.contact') ?? (loaded.status === 'loading' ? undefined : null),
     plans: false,
     widgets: false,
+    friends: false,
     matchmaking: false,
     watch: false,
     emailStays: false,

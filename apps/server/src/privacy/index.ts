@@ -2,6 +2,7 @@
 import { FCM, type PrivacyContact } from 'zolvery/platform';
 import { billing, defineFeature, WEB_ANALYTICS } from '../core/app';
 import { FLAGS_SERVICE } from '../flags/contract';
+import { FRIENDS } from '../friends/service';
 import { MATCHMAKING } from '../matchmaking/service';
 import { NOTIFICATIONS } from '../notifications/service';
 import { VOICE } from '../voice/service';
@@ -38,6 +39,7 @@ export default defineFeature({
         ...(billing(app).disclosed(actor) ? { plans: true } : {}),
         // Opponents of anyone with the feature can appear in that player's widget.
         ...(app.services.find(WIDGET_KEYS)?.offered() ? { widgets: true } : {}),
+        ...(app.services.find(FRIENDS)?.offered() ? { friends: true } : {}),
         ...(app.services.find(NOTIFICATIONS)?.transport(FCM) ? { firebase: true } : {}),
         ...(app.services.find(MATCHMAKING)?.offered() ? { matchmaking: true } : {}),
         // The watch app ships once mini mode is on for everyone.
