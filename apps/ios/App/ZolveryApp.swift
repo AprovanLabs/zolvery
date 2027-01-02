@@ -53,23 +53,32 @@ final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
     AppModel.shared.push.got(nil)
   }
 
+  // These take completion handlers, called on the main thread. The async forms finish on
+  // a background thread, where UIKit aborts the app.
   nonisolated func userNotificationCenter(
-    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-  ) async -> UNNotificationPresentationOptions {
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+    withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
     let table = Push.table(in: notification.request.content.userInfo)
-    let watching = await MainActor.run {
-      let model = AppModel.shared
-      Task { await model.refresh() }
-      return table != nil && model.top.flatMap { Site.table(inPath: $0.host.path) } == table
+    DispatchQueue.main.async {
+      let watching = MainActor.assumeIsolated {
+        let model = AppModel.shared
+        Task { await model.refresh() }
+        return table != nil && model.top.flatMap { Site.table(inPath: $0.host.path) } == table
+      }
+      done(watching ? [] : [.banner, .list, .sound, .badge])
     }
-    return watching ? [] : [.banner, .list, .sound, .badge]
   }
 
   nonisolated func userNotificationCenter(
-    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-  ) async {
-    guard let path = Push.path(in: response.notification.request.content.userInfo) else { return }
-    await MainActor.run { AppModel.shared.open(path) }
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler done: @escaping () -> Void
+  ) {
+    let path = Push.path(in: response.notification.request.content.userInfo)
+    DispatchQueue.main.async {
+      if let path { MainActor.assumeIsolated { AppModel.shared.open(path) } }
+      done()
+    }
   }
 }
 
