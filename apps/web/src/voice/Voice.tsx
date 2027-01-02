@@ -52,6 +52,7 @@ function Agree({ game, onClose: close }: { game: GameDetail; onClose: () => void
         <li>“Cancel” stops a move and “yes” plays it now.</li>
         <li>“What can I say?” lists some of your moves.</li>
         <li>“Stop listening” pauses the microphone.</li>
+        <li>Press and hold the bar under the game to turn voice off.</li>
       </ul>
       {secret(game) && <Secret />}
     </Consent>
@@ -203,6 +204,8 @@ function Live({
   const dock = useRef<HTMLElement>(null);
   const held = useRef(waits);
   held.current = waits;
+  /** Whether listening carries on after the pill's menu turns voice control off. */
+  const handed = useRef<boolean | null>(null);
 
   useEffect(() => {
     if (!host || r === undefined) return;
@@ -249,7 +252,8 @@ function Live({
     document.addEventListener('visibilitychange', hide);
     return () => {
       document.removeEventListener('visibilitychange', hide);
-      if (shared && mic) carry(c.listening());
+      if (shared && mic) carry(handed.current ?? c.listening());
+      handed.current = null;
       if (mic) mic.hand(c.close);
       else c.close();
       session.close();
@@ -286,7 +290,18 @@ function Live({
       data-typed={typed || undefined}
       data-beside={beside || undefined}
     >
-      <Docked control={host ? control : null} face={live} typed={typed}>
+      <Docked
+        control={host ? control : null}
+        face={live}
+        typed={typed}
+        both={
+          shared
+            ? (resume) => {
+                handed.current = resume;
+              }
+            : undefined
+        }
+      >
         <Coords control={control} dock={dock} />
         <Marks control={control} dock={dock} over={shared?.over} />
       </Docked>
