@@ -238,8 +238,13 @@ export interface Blocks {
   blocked(viewer: string, veiled?: boolean): Promise<ReadonlySet<string>>;
   /** True when either player blocked the other. */
   apart(a: string, b: string): Promise<boolean>;
-  /** Runs inside the transaction in which `viewer` blocks `player`. */
-  onBlock(hook: (viewer: string, player: string) => Promise<void>): void;
+  /** Everyone `player` is apart from, whichever side blocked. */
+  apartFrom(player: string): Promise<ReadonlySet<string>>;
+  /**
+   * Runs inside the transaction in which `viewer` blocks `player`. With `late`,
+   * also before a block of an anonymous author that has since taken effect is lifted.
+   */
+  onBlock(hook: (viewer: string, player: string) => Promise<void>, o?: { late?: boolean }): void;
 }
 export const BLOCKS = serviceKey<Blocks>('blocks');
 

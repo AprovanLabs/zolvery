@@ -56,6 +56,7 @@ import * as sequential from '../core/seq';
 import { gameFor, listeners, namer, serializer } from '../core/shared';
 import type { LiveSocket } from '../core/socket';
 import { inBatches, insertRows, isStoreError } from '../core/store';
+import { FRIENDS } from '../friends/service';
 import { MATCHES, type MatchRecord, type Player, vacantSeats } from '../matches/service';
 import { LISTINGS } from '../publish/service';
 import { type Happening, type RecentTable, type TableEvent, type Tables, upNow } from './events';
@@ -1005,14 +1006,31 @@ export async function createTables(app: App, now = () => Date.now()) {
     await begin(t, game, t.players);
   }
 
-  /** People `me` has played with who could join this table. */
-  async function partnersOf(t: Row, game: GameDetail, me: string): Promise<string[]> {
+  /** The friends `me` can reach now. */
+  async function friendsOf(me: string): Promise<string[]> {
+    const friends = app.services.find(FRIENDS);
+    const actor = friends?.offered() ? await accounts.get(me) : null;
+    return actor ? friends!.of(actor) : [];
+  }
+
+  /**
+   * Friends and people `me` has played with who could join this table, those
+   * played with lately first. `only` asks about one player.
+   */
+  async function partnersOf(
+    t: Row,
+    game: GameDetail,
+    me: string,
+    o: { only?: string; friends?: string[] } = {},
+  ): Promise<string[]> {
     const access = game.private ? app.services.find(ACCESS) : undefined;
     const host = access && (await accounts.get(me));
-    const ids = access
-      ? [...new Set([...(await access.players(game.slug)), ...(await matches.partners(me))])]
-      : await matches.partners(me);
-    return await sequential.filter(ids, async (id) => {
+    const friends = new Set(o.friends ?? (await friendsOf(me)));
+    const played = await matches.partners(me);
+    const ids = [
+      ...new Set([...(access ? await access.players(game.slug) : []), ...played, ...friends]),
+    ].filter((id) => o.only === undefined || id === o.only);
+    const fits = async (id: string) => {
       if (id === me || t.players.some((p) => p.id === id)) return false;
       const a = await accounts.get(id);
       if (!a) return false;
@@ -1026,7 +1044,18 @@ export async function createTables(app: App, now = () => Date.now()) {
         can({ ...a, terms: undefined }, 'table.join', { ...theirs, casual: takesGuests(t) }) &&
         !(await barred(t, id))
       );
-    });
+    };
+    const room = { friends: INVITE_LIMITS.friends, others: INVITE_LIMITS.partners };
+    const out: string[] = [];
+    for (const id of ids) {
+      const kind = friends.has(id) ? 'friends' : 'others';
+      if (!room.friends && !room.others) break;
+      if (room[kind] > 0 && (await fits(id))) {
+        out.push(id);
+        room[kind]--;
+      }
+    }
+    return out;
   }
 
   /** Throws unless someone new may sit down. */
@@ -1196,7 +1225,7 @@ export async function createTables(app: App, now = () => Date.now()) {
         requireCan(actor, 'table.invite', game);
         if (freeAt(t, game) <= 0) throw new HttpError(409, 'This table is full');
         const who = o.player;
-        if (typeof who !== 'string' || !(await partnersOf(t, game, me)).includes(who))
+        if (typeof who !== 'string' || !(await partnersOf(t, game, me, { only: who })).length)
           throw new HttpError(404, "You can't invite that player");
         if ((await invites.sent(t.id)).has(who)) return;
         const crowded = () =>
@@ -1423,6 +1452,11 @@ export async function createTables(app: App, now = () => Date.now()) {
       await evict(t, viewer, true);
     }
     later(new Set([...ids, ...watchedBy(viewer, player)]));
+  });
+
+  // Ending a friendship withdraws invitations between the two.
+  app.onStart(() => {
+    app.services.find(FRIENDS)?.onEnd(invites.between);
   });
 
   // Tables of an unlisted game wait as they are. Pushing turns away those who can't watch.
@@ -1696,6 +1730,7 @@ export async function createTables(app: App, now = () => Date.now()) {
       peer?: unknown,
       pace?: unknown,
       players?: unknown,
+      meant?: unknown,
     ): Promise<Table> {
       const game = await gameFor(app, actor, slug, actor.guest ? 'game.view' : 'table.open');
       if (actor.guest) {
@@ -1719,17 +1754,39 @@ export async function createTables(app: App, now = () => Date.now()) {
       }
       const size = checkedSize(game, players, unhurried);
       return opening(me, async () => {
+        // A table meant for one player isn't one already offered to another.
+        const whom =
+          typeof meant === 'string' &&
+          /^[\w-]+$/.test(meant) &&
+          !actor.guest &&
+          app.services.find(FRIENDS)?.offered()
+            ? meant
+            : null;
+        const free =
+          whom !== null
+            ? await sequential.filter(
+                (await active(me)).filter((t) => t.game === game.slug),
+                async (t) => [...(await invites.sent(t.id))].every((p) => p === whom),
+              )
+            : await active(me);
+        // Opening it for them again lets an invitation they declined or missed go out anew.
+        const renew = async (id: string) => {
+          if (whom !== null) await invites.renew(id, whom, me);
+        };
         // An invitation nobody has accepted yet is offered again.
         const begun =
           size && casual
-            ? (await active(me)).find(
+            ? free.find(
                 (t) =>
                   t.game === game.slug &&
                   t.vacant.length === size - 1 &&
                   JSON.stringify(t.settings) === JSON.stringify(chosen),
               )
             : undefined;
-        if (begun) return look(begun, game, me);
+        if (begun) {
+          await renew(begun.id);
+          return look(begun, game, me);
+        }
         if ((unhurried || !casual || !between) && (await left(me))?.left === 0) throw spent(me, me);
         const setPace = async (id: string) => {
           await store.run('UPDATE tables SET unhurried = ? WHERE id = ?', +unhurried, id);
@@ -1738,7 +1795,7 @@ export async function createTables(app: App, now = () => Date.now()) {
         const alone = (t: Row | null): t is Row =>
           !!t && t.game === game.slug && t.status === 'waiting' && t.players.length === 1;
         // Opening twice returns the same empty table.
-        const same = (await active(me)).find(alone);
+        const same = free.find(alone);
         let id = same?.id ?? newId();
         const reused =
           same &&
@@ -1752,6 +1809,7 @@ export async function createTables(app: App, now = () => Date.now()) {
               await change(t, async () => {
                 if (repaced) await makeRoom(me, unhurried);
                 await setPace(t.id);
+                await renew(t.id);
                 await store.run(
                   `UPDATE tables SET settings = ?, casual = ?, direct = ?${casual ? '' : ', bots = NULL'} WHERE id = ?`,
                   JSON.stringify(chosen),
@@ -1850,10 +1908,16 @@ export async function createTables(app: App, now = () => Date.now()) {
       if (!actor.id || !t.players.some((p) => p.id === actor.id))
         throw new HttpError(403, "You're not at this table");
       if (actor.guest) return [];
-      const ids = (await partnersOf(t, game, actor.id)).slice(0, INVITE_LIMITS.partners);
+      const friends = await friendsOf(actor.id);
+      const ids = await partnersOf(t, game, actor.id, { friends });
       const sent = await invites.sent(id);
       const name = await namer(app, ids);
-      return ids.map((p) => ({ id: p, name: name(p), invited: sent.has(p) }));
+      return ids.map((p) => ({
+        id: p,
+        name: name(p),
+        invited: sent.has(p),
+        ...(friends.includes(p) ? { friend: true as const } : {}),
+      }));
     },
 
     async invited(actor: Actor): Promise<TableInvite[]> {
@@ -2086,7 +2150,7 @@ export async function createTables(app: App, now = () => Date.now()) {
       [...(rooms.get(id)?.watchers ?? [])].some((w) => w.actor.id === player && !w.away),
     list: tables.list,
     open: (actor, o: Partial<OpenTable>) =>
-      tables.open(actor, o.game, o.settings, o.casual, o.direct, o.pace, o.players),
+      tables.open(actor, o.game, o.settings, o.casual, o.direct, o.pace, o.players, o.with),
   };
   return { ...tables, service };
 }

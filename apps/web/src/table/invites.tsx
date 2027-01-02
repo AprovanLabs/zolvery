@@ -2,22 +2,27 @@
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import {
   APP_PAGES,
+  FRIENDS_FLAG,
+  FRIENDS_PAGE,
+  type Friend,
   type GameDetail,
   type GameSummary,
+  INVITE_PARAM,
   type Partner,
+  type Person,
   sharePath,
   type Table,
   type TableInvite,
   tablePath,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
-import { api, shared, useLoad, useSession } from '../app/api';
+import { api, explain, shared, useLoad, useSession } from '../app/api';
 import { ago } from '../app/format';
 import { host } from '../app/host';
 import { recall, remember } from '../app/memory';
 import { leaves } from '../app/motion';
 import { Slot } from '../app/registry';
-import { navigate, usePath } from '../app/router';
+import { navigate, usePath, useSearch } from '../app/router';
 import { PLATFORM } from '../app/shell';
 import {
   Avatar,
@@ -166,6 +171,37 @@ export function InviteNotice() {
   );
 }
 
+/** The friend this setup screen was opened to invite. */
+export function useInvitee(): { who: Person | null; loading: boolean } {
+  const { actor, flags } = useSession();
+  const id = new URLSearchParams(useSearch()).get(INVITE_PARAM);
+  const asks = !!id && !!actor.id && !!flags?.includes(FRIENDS_FLAG);
+  const loaded = useLoad(asks ? `${actor.id}:${id}` : '', async () => {
+    if (!asks) return null;
+    const all = await api<Friend[]>(FRIENDS_PAGE).catch(() => []);
+    return all.find((f) => f.id === id && f.tie === 'friends') ?? null;
+  });
+  if (!asks) return { who: null, loading: false };
+  return {
+    who: loaded.status === 'ready' ? loaded.data : null,
+    loading: loaded.status === 'loading',
+  };
+}
+
+const failed = new Map<string, string>();
+/** Invites the friend a new table was opened for. The table says so when that fails. */
+export async function inviteTo(table: string, who: Person) {
+  try {
+    await api(`${path(table)}/invite`, { player: who.id });
+  } catch (e) {
+    failed.set(table, `We couldn't invite ${who.name}. ${explain(e)}`);
+    return;
+  }
+  failed.delete(table);
+  remember(SENT, [...delivered().filter(([t]) => t !== table), [table, 'sent']].slice(-20));
+  invited(table);
+}
+
 function Partners({ table, title }: { table: Table; title: string }) {
   const seated = table.players.map((p) => p.id).join();
   const url = path(table.id);
@@ -178,10 +214,11 @@ function Partners({ table, title }: { table: Table; title: string }) {
   if (loaded.status !== 'ready' || !loaded.data.length) return null;
   const list = loaded.data.filter((p) => !table.players.some((x) => x.id === p.id));
   if (!list.length) return null;
+  const heading = list.some((p) => p.friend) ? 'People you can invite' : title;
   return (
     <section className="table-partners table-part">
-      <h3 className="section-title">{title}</h3>
-      <SeatGroup label={title}>
+      <h3 className="section-title">{heading}</h3>
+      <SeatGroup label={heading}>
         {(all ? list : list.slice(0, FEW)).map((p) => (
           <Seat
             key={p.id}
@@ -341,14 +378,15 @@ export function SendAhead({ table, game }: { table: Table; game: GameDetail }) {
     : mine
       ? 'Then send it to a friend.'
       : 'They play from here once they accept.';
+  const missed = how ? undefined : failed.get(table.id);
   return (
     <section className="table-ahead" aria-label="Invite">
       <span className="seat-disc" data-done={how ? true : undefined} aria-hidden="true">
         <Icon name={how ? 'check' : 'person'} />
       </span>
       <p role="status">
-        <b>{title}</b>
-        <span>{note}</span>
+        <b>{missed ? 'Invite not sent' : title}</b>
+        <span>{missed ?? note}</span>
       </p>
       <div>
         <SendInvite
@@ -420,6 +458,7 @@ export function Invite({
     );
   return (
     <div className="table-invite" data-gather={between ? true : undefined}>
+      {!people && <Problem>{failed.get(table.id)}</Problem>}
       {link && title ? (
         <section className="table-part">
           <h3 className="section-title">{title}</h3>

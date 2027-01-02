@@ -149,3 +149,21 @@ export const signInPath = (next = '/') =>
 
 /** A player's public profile page. */
 export const profilePath = (id: string) => `/players/${encodeURIComponent(id)}`;
+
+/** The player id in a link to a profile, or to another page under one of `pages`. */
+export function linkedPlayer(
+  text: string,
+  pages: readonly string[] = ['/players/'],
+): string | null {
+  for (const page of pages) {
+    const at = text.indexOf(page);
+    const id = at < 0 ? '' : /^[^/?#\s]+/.exec(text.slice(at + page.length))?.[0];
+    if (!id) continue;
+    try {
+      return decodeURIComponent(id);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}

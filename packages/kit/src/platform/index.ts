@@ -23,6 +23,7 @@ export * from './editor';
 export * from './favorites';
 export * from './feedback';
 export * from './flags';
+export * from './friends';
 export * from './generate';
 export * from './guests';
 export * from './judging';

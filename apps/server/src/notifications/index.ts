@@ -24,12 +24,19 @@ import { inBatches } from '../core/store';
 import { PREVIEWS } from '../previews';
 import { contact } from '../privacy';
 import { TABLES, type TableEvent } from '../tables/events';
-import { type News, newsOf, wordsFor } from './alerts';
+import { type News, newsOf, said, wordsFor } from './alerts';
 import { apns, apnsKeys, loggedApns } from './apns';
 import { fcm, fcmKeys } from './fcm';
 import { briefly, linking } from './link';
 import { outcomes, type Refusal, Refused, refusalOf } from './outcomes';
-import { type Alert, type Delivery, type Device, NOTIFICATIONS, type Transport } from './service';
+import {
+  type Alert,
+  type Delivery,
+  type Device,
+  NOTIFICATIONS,
+  type Transport,
+  type Word,
+} from './service';
 import { newSigner, type Signer, signer, webPush } from './webpush';
 
 export { NOTIFICATIONS, type Transport } from './service';
@@ -235,7 +242,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
 
       const perPlayer = limiter(L.perPlayerHour, 3600_000);
       const overall = limiter(L.perMinute, 60_000);
-      const waiting = new Map<string, { news: News; timer: NodeJS.Timeout }>();
+      const waiting = new Map<string, { news: News | Word; timer: NodeJS.Timeout }>();
       const holds = briefly<true>(L.holds);
       /** Confirmations that came before the news they cover. Null covers everyone. */
       const told = briefly<Set<string> | null>(L.holds);
@@ -295,7 +302,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
               if (
                 (await live(r)) &&
                 (await store.get(`SELECT 1 FROM push_devices WHERE ${same}`, ...which(r))) &&
-                !tables.here(alert.table, r.player)
+                !(alert.table && tables.here(alert.table, r.player))
               )
                 await deliver(r, alert, true);
             });
@@ -318,16 +325,42 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
         }
       }
 
+      /** Who may hear `n` now, and on which devices. */
+      async function audience(n: Pick<News, 'to' | 'by'> & { kind: string }) {
+        const actor = await players.get(n.to);
+        if (!actor || !can(actor, 'account.notify')) return null;
+        if (n.by && (await app.services.find(BLOCKS)?.apart(n.to, n.by))) return null;
+        const to = await devices(n.to);
+        if (to.length) return { actor, to };
+        tally.count(`no_device.${n.kind}`);
+        return null;
+      }
+      const badge = async (actor: Actor) =>
+        (await tables.list(actor)).filter((s) => s.myTurn).length;
+
+      async function pass(w: Word) {
+        const heard = await audience(w);
+        if (!heard) return;
+        const words = await w.words(heard.actor);
+        if (!words || closed) return;
+        if (!allows(perPlayer, w.to) || !allows(overall, 'all')) return;
+        const alert: Alert = {
+          kind: w.kind,
+          ...said(words.title, words.body),
+          url: origin + w.path,
+          tag: w.tag,
+          badge: await badge(heard.actor),
+          ttl: DAY_S,
+        };
+        if (closed) return;
+        await Promise.all(heard.to.map((r) => deliver(r, alert)));
+      }
+
       async function send(n: News) {
         if (tables.here(n.table, n.to)) return;
-        const actor = await players.get(n.to);
-        if (!actor || !can(actor, 'account.notify')) return;
-        if (n.by && (await app.services.find(BLOCKS)?.apart(n.to, n.by))) return;
-        const to = await devices(n.to);
-        if (!to.length) {
-          tally.count(`no_device.${n.kind}`);
-          return;
-        }
+        const heard = await audience(n);
+        if (!heard) return;
+        const { actor, to } = heard;
         const t = await tables.brief(actor, n.table);
         const words = t && wordsFor(n, t);
         if (!t || !words || closed) return;
@@ -340,7 +373,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
           ...words,
           url,
           tag: notificationTag(t.id),
-          badge: (await tables.list(actor)).filter((s) => s.myTurn).length,
+          badge: await badge(actor),
           ttl: t.pace === 'unhurried' ? DAY_S : 1800,
         };
         if (t.match) {
@@ -361,12 +394,12 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
         clearTimeout(waiting.get(k)?.timer);
         waiting.delete(k);
       };
-      const later = (k: string, news: News, ms: number) => {
+      const later = (k: string, news: News | Word, ms: number) => {
         cancel(k);
         if (closed) return;
         const timer = setTimeout(() => {
           waiting.delete(k);
-          enqueue(() => send(news));
+          enqueue(() => ('table' in news ? send(news) : pass(news)));
           settle();
         }, ms).unref();
         waiting.set(k, { news, timer });
@@ -418,6 +451,11 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
         settle();
       });
       app.services.provide(NOTIFICATIONS, {
+        tell(w) {
+          const k = pair(` ${w.tag}`, w.to);
+          if (!waiting.has(k) && waiting.size >= L.waiting) return;
+          later(k, w, L.waitMs);
+        },
         carry(name, transport) {
           if (transports.has(name)) throw new Error(`Transport ${name} exists`);
           transports.set(name, transport);
@@ -596,7 +634,9 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
         const o = body<SentNotifications & HoldNotifications>(await ctx.body());
         const t = typeof o.table === 'string' ? await tables.brief(ctx.actor, o.table) : null;
         if (!t?.players.some((p) => p.id === me)) throw new HttpError(404, 'Not found');
-        const caused = [...waiting].filter(([, w]) => w.news.table === t.id && w.news.by === me);
+        const caused = [...waiting].filter(
+          ([, w]) => 'table' in w.news && w.news.table === t.id && w.news.by === me,
+        );
         return { o, cause: pair(t.id, me), caused };
       }
       app.route(

@@ -452,6 +452,24 @@ export const BUDGET = {
     /** Largest request, enough for a full list carried over from a device. */
     bodyBytes: 24 * 1024,
   },
+  friends: {
+    /** Changes to a friends list one account may send a minute. */
+    perMinute: 30,
+    /** Lookups by name or link one account may make a minute. */
+    findsPerMinute: 15,
+    /** New requests one account may send in an hour. */
+    asksPerHour: 20,
+    /** Requests one account may have waiting for an answer. */
+    sent: 20,
+    /** Requests that may wait for one account. */
+    received: 50,
+    /** Declined requests remembered for one account. */
+    declined: 100,
+    /** People offered from recent matches. */
+    recent: 12,
+    /** Largest request. */
+    bodyBytes: 1024,
+  },
   pictures: {
     /** Largest request, with its picture in base64. */
     bodyBytes: 328 * 1024,

@@ -32,7 +32,9 @@ export const APNS = 'apns';
 export type ApnsEnvironment = 'production' | 'sandbox';
 
 /** What happened at a table that a notification tells of. */
-export type AlertKind = 'joined' | 'invited' | 'started' | 'turn' | 'over' | 'rematch';
+export type TableAlertKind = 'joined' | 'invited' | 'started' | 'turn' | 'over' | 'rematch';
+/** The same, or news of a friend request. */
+export type AlertKind = TableAlertKind | 'friend';
 
 /** What the iPhone app receives through APNs. */
 export interface ApnsMessage {
@@ -46,7 +48,8 @@ export interface ApnsMessage {
   };
   zolvery: {
     kind: AlertKind;
-    table: string;
+    /** Absent for news that isn't about a table. */
+    table?: string;
     /** Path on this site opened on a tap. */
     path: string;
     /** Absolute address of the table's preview picture. */
