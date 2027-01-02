@@ -7,6 +7,7 @@ import {
   type MiniSpot,
   type MiniTap,
   type Move,
+  miniRaceFacts,
   withDoubles,
   without,
 } from 'zolvery';
@@ -180,7 +181,7 @@ export default defineMini<State>({
     hit: { icon: 'attack', aliases: ['hit', 'blot'] },
     off: { icon: 'score', aliases: ['bear off'] },
   },
-  view(s, { me, myTurn, result, watching, draft }) {
+  view(s, { me, myTurn, result, watching, draft, voice }) {
     const them = 1 - me;
     const live = myTurn && !result && !watching;
     const playing = live && !s.cube.offered && s.dice.length > 0;
@@ -411,13 +412,34 @@ export default defineMini<State>({
         spots.push({ id, r: [SIDE, y, sw, 46], label: `${a} ${b}`.trim() });
         if (on) moves.push({ ...m, to: `scene:${id}` });
       };
-      for (const r of only ? [] : open) {
+      const spoken = voice
+        ? miniRaceFacts(
+            open.map((r) => {
+              const dice = r.hops.map((h) => h[2]);
+              return {
+                step: -r.from,
+                by: dice.reduce((n, d) => n + d, 0),
+                both: dice.length === 2 ? dice : undefined,
+              };
+            }),
+            { one: 'checker' },
+          )
+        : [];
+      for (const [k, r] of (only ? [] : open).entries()) {
         const a11y = said(pos, r.hops);
         const uses =
           doubles && r.hops.length > 1
             ? `${r.hops.length} of the ${dice[0]}s`
             : r.hops.map((h) => h[2]).join(' and ');
         a11y.about = [`uses ${uses}`, ...(a11y.about ?? []).filter(Boolean)];
+        if (voice)
+          a11y.about = [
+            ...spoken[k],
+            ...a11y.about.slice(1),
+            r.from < BAR && pos[r.from] === 1 && 'a lone checker, a blot',
+          ]
+            .filter(Boolean)
+            .slice(0, 5);
         moves.push({
           ...(r.from === BAR
             ? { to: `scene:p${r.to}` }

@@ -65,9 +65,11 @@ it.each(slugs)('offers the moves of %s by voice', async (slug) => {
     const here = await observedMini(rules, m, seen, { setup: true });
     expect(here).toEqual(await seatMini(rules, m, match, me, { cell: null, setup: true }));
 
+    // Views may describe their moves differently for voice control.
+    const { frame } = await observedMini(rules, m, seen, { voice: true });
     const names = seatNames(match.seats.length);
-    const d = describeMini(here.frame, { names, accent: setup.accent, people: true });
-    const moment = { frame: here.frame, seen: d, told: d };
+    const d = describeMini(frame, { names, accent: setup.accent, people: true });
+    const moment = { frame, seen: d, told: d };
     const all = choicesOf(moment);
     const list = within(all, 'play', moment);
     // A place on a grid read on the device never leads to another move.
@@ -79,7 +81,7 @@ it.each(slugs)('offers the moves of %s by voice', async (slug) => {
       expect(list.length).toBeGreaterThan(0);
     expect(new Set(list.map((c) => c.label)).size).toBe(list.length);
     // An empty screen has nothing to point at.
-    const find = locate(here.frame, d, { w: 400, h: 600, groups: [], spots: [] });
+    const find = locate(frame, d, { w: 400, h: 600, groups: [], spots: [] });
     for (const { touch } of list.slice(0, 20))
       if (touch) expect(find(touch.a, touch.targets, touch.set)).toBeNull();
     if (!list.length) continue;
