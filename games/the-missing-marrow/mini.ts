@@ -107,6 +107,8 @@ export default defineMini<View>({
               ? 'not hidden'
               : 'may be hidden';
       return {
+        // Named on the cell, since rows and columns here mean nothing on the full board.
+        a11y: { label: c < RING ? `${nameOf(c)}, stall` : nameOf(c) },
         card: {
           label: nameOf(c),
           art: { name: artOf(c), tone: h >= 0 && h < n ? h : '#c9cfdc' },

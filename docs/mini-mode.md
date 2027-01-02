@@ -238,7 +238,7 @@ Much is worked out already, so leave it out:
 - The direction of a move that carries a piece, captures on a board, and which piece is furthest forward or back. Placing, bidding, and other moves that carry nothing get no direction. Set `directions: false` on a part drawn folded or otherwise unlike the full game's board. It drops those directions and extremes, and outside grids the places worked out from the drawing.
 - Card and domino names, suits, colors, and ranks, and the colors of plain pieces. A light or dark sign on a colored cell takes no color of its own.
 - The highest and lowest by `value`. Cards, dominoes, dice, counts, and written numbers have one.
-- Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action. "Draw" means a card, a line, or a tie by its wording and whether the view has cards.
+- Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action. "Draw" means a card, a line, or a tie by its wording and whether the view has cards. "Fold" gives up a hand of cards, unless its wording bends something over, as in "Fold the left column over".
 - Some sets of a free pick without `suggest`: every combination when there are at most 20, otherwise each single thing.
 - Whose turn it is, the scores, and what is chosen or unavailable.
 - A `caution` for moves that cost something: the first hint or check of a daily puzzle, starting over, clearing everything, resigning, accepting a draw, ending a daily run while other moves remain, and a move that asks first with `confirm: true` or by tapping one target twice.
