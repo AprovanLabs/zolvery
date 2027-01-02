@@ -89,9 +89,13 @@ export function useSling(o: SlingControls) {
     sent: 0,
     owed: false,
     early: null as { id: number; at: Point } | null,
+    /** An input the match refused while held, to send once play goes on. */
+    unsent: null as SlingInput | null,
   }).current;
-  if (!c.hands && o.seat !== null)
-    c.hands = slingHands(o.heard, o.seat, (i) => latest.current.send(i));
+  const post = (i: SlingInput) => {
+    c.unsent = latest.current.send(i) === false ? i : null;
+  };
+  if (!c.hands && o.seat !== null) c.hands = slingHands(o.heard, o.seat, post);
 
   const take = (puck: number) => {
     const l = latest.current;
@@ -187,6 +191,7 @@ export function useSling(o: SlingControls) {
   /** Call after each step with what the table now says. */
   const tick = (heard: SlingHeard, on: number, live: boolean) => {
     const l = latest.current;
+    if (c.unsent) post(c.unsent);
     if (c.early && live) {
       const { id, at } = c.early;
       c.early = null;

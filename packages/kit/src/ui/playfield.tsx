@@ -72,7 +72,12 @@ export interface FieldGrab {
   move?(p: FieldTouch): void;
   /** Hears a pointer lift. `cancelled` is true when the browser took it away. */
   up?(p: FieldTouch, cancelled: boolean): void;
-  /** Hears that a held pointer got away. Defaults to a cancelled `up`. */
+  /**
+   * Hears that a held pointer got away, as when the match is held or `grab`
+   * is turned off mid-press. `run.input` takes nothing while a match across
+   * devices is held, so send what this changes once play goes on. Defaults
+   * to a cancelled `up`.
+   */
   lost?(p: FieldTouch): void;
 }
 
@@ -180,6 +185,8 @@ const FINGERTIP = 22;
  * about half of all sessions get negative ids. Games often keep -1 for none.
  */
 export const fieldId = (id: number) => (id < 0 ? id + 2 ** 32 : id);
+
+const lose = (grab: FieldGrab, p: FieldTouch) => (grab.lost ? grab.lost(p) : grab.up?.(p, true));
 
 function list(names: string[]) {
   return names.length < 2
@@ -309,6 +316,9 @@ export function Playfield({
     oy: 0,
     heard: [[0], [0], [0]],
     out: null as PadSender | null,
+    /** Pointers pressed on the `grab` surface, and the controls that heard them. */
+    grabs: new Map<number, FieldTouch>(),
+    grabber: null as FieldGrab | null,
   }).current;
   const two = !!altButton || typeof swapButton === 'string';
   const three = !!swapButton || !!picks;
@@ -404,6 +414,16 @@ export function Playfield({
       if (c.keys.size || c.acts.size || c.pointing) send(true);
     } else if (!latest.current.hold) letGo();
   }, [live]);
+
+  const grabbing = !!grab && !hold;
+  if (grab && !hold) c.grabber = grab;
+  useEffect(() => {
+    if (grabbing) return;
+    // The surface is gone, so it won't hear these pointers lift.
+    const gone = [...c.grabs.values()];
+    c.grabs.clear();
+    for (const p of gone) if (c.grabber) lose(c.grabber, p);
+  }, [grabbing]);
 
   useEffect(() => {
     const name = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
@@ -698,14 +718,30 @@ export function Playfield({
             aria-label={grab.label}
             onPointerDown={(e) => {
               e.preventDefault();
-              grab.down?.(hear(e));
+              const p = hear(e);
+              c.grabs.set(p.id, p);
+              grab.down?.(p);
             }}
-            onPointerMove={(e) => grab.move?.(hear(e))}
-            onPointerUp={(e) => grab.up?.(hear(e), false)}
-            onPointerCancel={(e) => grab.up?.(hear(e), true)}
-            onLostPointerCapture={(e) =>
-              grab.lost ? grab.lost(hear(e)) : grab.up?.(hear(e), true)
-            }
+            onPointerMove={(e) => {
+              const p = hear(e);
+              if (c.grabs.has(p.id)) c.grabs.set(p.id, p);
+              grab.move?.(p);
+            }}
+            onPointerUp={(e) => {
+              const p = hear(e);
+              c.grabs.delete(p.id);
+              grab.up?.(p, false);
+            }}
+            onPointerCancel={(e) => {
+              const p = hear(e);
+              c.grabs.delete(p.id);
+              grab.up?.(p, true);
+            }}
+            onLostPointerCapture={(e) => {
+              const p = hear(e);
+              c.grabs.delete(p.id);
+              lose(grab, p);
+            }}
             onContextMenu={(e) => e.preventDefault()}
           />
         )}

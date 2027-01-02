@@ -5,7 +5,9 @@ import {
   field,
   forfeit,
   frameOf,
+  hideHost,
   middle,
+  playing,
   press,
   pressAs,
   seatLive,
@@ -116,6 +118,21 @@ test('plays online over a slow connection', async ({ page, browser, baseURL }) =
   });
   const mine = await middle(pucks(t.guest, 1).first());
   expect(mine.x).toBeLessThan((await middle(pucks(t.guest, 0).first())).x);
+
+  // A finger lifted while the match waits for the other player lets go of its puck.
+  await expect(table(t.guest)).toHaveAttribute('data-phase', 'play');
+  const at = await middle(frameOf(t.guest).locator('[data-puck="9"]'));
+  const held = frameOf(page).locator('[data-held][data-side="1"]');
+  const finger = await pressAs(t.guest, 7, at);
+  await finger.to({ x: at.x - 60, y: at.y + 30 });
+  await expect(held).toBeVisible();
+  await hideHost(page, true);
+  await expect(frameOf(t.guest).getByText(/^Waiting for /)).toBeVisible();
+  await finger.up();
+  await hideHost(page, false);
+  await playing(t.guest);
+  await expect(held).toHaveCount(0);
+  await expect(frameOf(t.guest).locator('[data-aim]')).toHaveCount(0);
 
   await steer(t.guest, 1);
 

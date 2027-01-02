@@ -128,6 +128,18 @@ export const lag = (page: Page, ms: number, jitter = 0) =>
     [ms, jitter],
   );
 
+/**
+ * Hides the host's game, or shows it again. While it is hidden the other
+ * player waits, and showing it counts down to play.
+ */
+export const hideHost = (page: Page, hidden: boolean) =>
+  frameOf(page)
+    .locator('body')
+    .evaluate((_, hidden) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+
 /** Seats two players at a table of a real-time game and waits for play to begin. */
 export async function seatLive(
   page: Page,
