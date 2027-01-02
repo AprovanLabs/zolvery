@@ -9,21 +9,29 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type Ending, endingFor, type LogLine, type MatchHost, type Whose } from 'zolvery/runtime';
+import {
+  type Ending,
+  endingFor,
+  type LogLine,
+  type MatchHost,
+  shareDrafts,
+  type Whose,
+} from 'zolvery/runtime';
 import { GameFrame, useObservation } from '../app/GameFrame';
 import { still } from '../app/motion';
+import { untilTouched } from '../app/scroll';
 import { Button, Icon, Notice, Spinner } from '../app/ui';
 import { verdict } from './model';
 import './play.css';
 
-/** The height of one row of controls, as in `play.css`. */
+/** The height of one row of controls and the gap between rows, as in `play.css`. */
 const ROW = 58;
+const GAP = 8;
 
 /**
  * Controls under the game. Their space only grows during a match, so a game
  * that fills the screen keeps its size as they come and go.
- * A part that appears at times can keep room ahead with `data-keep`,
- * the height in pixels it adds.
+ * A part marked `data-keep` stands under that row, which stays free above it.
  */
 function Below({ host, hold, children }: { host: MatchHost; hold?: boolean; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -33,8 +41,9 @@ function Below({ host, hold, children }: { host: MatchHost; hold?: boolean; chil
     const el = box.current!;
     const grow = () => {
       let kept = hold ? ROW : 0;
-      for (const c of el.querySelectorAll<HTMLElement>('[data-keep]'))
-        kept += Number(c.dataset.keep) || 0;
+      if (hold)
+        for (const c of el.querySelectorAll<HTMLElement>(':scope > [data-keep]'))
+          kept += c.offsetHeight + GAP;
       const now = Math.max(el.offsetHeight, kept);
       setHeld((h) => (h.host === host && h.most >= now ? h : { host, most: now }));
     };
@@ -68,27 +77,32 @@ function Refusal({
   hold,
   children,
 }: {
-  host: MatchHost;
-  ending: Ending;
+  host: MatchHost | null;
+  ending: Ending | null;
   below?: ReactNode;
   hold?: boolean;
-  children: (h: MatchHost) => ReactNode;
+  children: (h: MatchHost | null) => ReactNode;
 }) {
   const [last, setRefusal] = useState<{ reason: string; host: MatchHost } | null>(null);
   const refusal = last?.host === host ? last : null;
-  const watched = useMemo<MatchHost>(
-    () => ({
-      id: host.id,
-      get: () => host.get(),
-      subscribe: (l) => host.subscribe(l),
-      close: () => host.close(),
-      run: host.run,
-      async move(m) {
-        const out = await host.move(m);
-        setRefusal(out.ok ? null : { reason: out.reason, host });
-        return out;
-      },
-    }),
+  const watched = useMemo<MatchHost | null>(
+    () =>
+      host &&
+      shareDrafts(
+        {
+          id: host.id,
+          get: () => host.get(),
+          subscribe: (l) => host.subscribe(l),
+          close: () => host.close(),
+          run: host.run,
+          async move(m) {
+            const out = await host.move(m);
+            setRefusal(out.ok ? null : { reason: out.reason, host });
+            return out;
+          },
+        },
+        host,
+      ),
     [host],
   );
   useEffect(() => {
@@ -96,16 +110,37 @@ function Refusal({
     const t = setTimeout(() => setRefusal(null), 3500);
     return () => clearTimeout(t);
   }, [refusal]);
-  const seen = useObservation(ending.host);
   return (
     <>
       {children(watched)}
-      {!seen.result && (
-        <div className="play-status" role="status">
-          {refusal && <span className="play-refusal">{refusal.reason}</span>}
-        </div>
+      {host && ending && (
+        <Under host={host} ending={ending} refusal={refusal?.reason} below={below} hold={hold} />
       )}
-      {!seen.result && below !== undefined && (
+    </>
+  );
+}
+
+function Under({
+  host,
+  ending,
+  refusal,
+  below,
+  hold,
+}: {
+  host: MatchHost;
+  ending: Ending;
+  refusal?: string;
+  below?: ReactNode;
+  hold?: boolean;
+}) {
+  const seen = useObservation(ending.host);
+  if (seen.result) return null;
+  return (
+    <>
+      <div className="play-status" role="status">
+        {refusal && <span className="play-refusal">{refusal}</span>}
+      </div>
+      {below !== undefined && (
         <Below host={host} hold={hold}>
           {below}
         </Below>
@@ -133,11 +168,6 @@ function useReveal(over: boolean, box: RefObject<HTMLDivElement | null>) {
     if (!watched.current || !el?.closest('.play')) return;
     watched.current = false;
     const from = window.scrollY;
-    const stop = new AbortController();
-    const quit = () => {
-      clearTimeout(timer);
-      stop.abort();
-    };
     const timer = setTimeout(() => {
       quit();
       if (window.scrollY > from + 8 || document.querySelector('dialog[open]')) return;
@@ -149,8 +179,7 @@ function useReveal(over: boolean, box: RefObject<HTMLDivElement | null>) {
       if (by <= 0) return;
       window.scrollBy({ top: by, behavior: still() ? 'instant' : 'smooth' });
     }, SETTLE);
-    for (const kind of ['wheel', 'touchmove', 'keydown', 'pointerdown'])
-      addEventListener(kind, quit, { passive: true, signal: stop.signal });
+    const quit = untilTouched(() => clearTimeout(timer));
     return quit;
   }, [over, box]);
 }
@@ -181,7 +210,7 @@ function Outcome({
       <div className="play-outcome" role="status">
         <strong>{verdict(seen, teams)}</strong>
         {(onRestart || action) && (
-          <div className="actions-even">
+          <div className="actions-even" data-replay="show">
             {onRestart && (
               <Button kind="primary" onClick={onRestart}>
                 <Icon name="restart" />
@@ -218,6 +247,7 @@ export function Stage({
   onLog,
   offline,
   teams,
+  ahead,
 }: {
   /** The game's teams, whose shared win is no tie. */
   teams?: string[];
@@ -248,6 +278,11 @@ export function Stage({
   onLog?: (lines: LogLine[]) => void;
   /** Shows the copy of the game saved on this device. */
   offline?: boolean;
+  /**
+   * Loads the frame before `host` exists. `quiet` shows nothing meanwhile,
+   * as while a newcomer reads the rules.
+   */
+  ahead?: 'wait' | 'quiet';
 }) {
   const ending = useMemo(() => host && endingFor(host), [host]);
   // Hold the last height while the next match loads, so the page doesn't jump.
@@ -277,38 +312,41 @@ export function Stage({
     <div
       ref={box}
       className="play-stage"
+      data-ahead={(!host && ahead === 'quiet') || undefined}
       style={{ '--stage': height ? `${height}px` : undefined } as CSSProperties}
     >
-      {host && ending ? (
-        <>
-          <Refusal host={host} ending={ending} below={below} hold={hold}>
-            {(h) => (
-              <GameFrame
-                src={src}
-                title={title}
-                host={h}
-                onFail={onFail}
-                onLog={onLog}
-                offline={offline}
-                ending={ending}
-                whose={whose}
-              />
-            )}
-          </Refusal>
-          <Outcome
-            host={ending.host}
-            onRestart={onRestart}
-            restartLabel={restartLabel}
-            action={action}
-            extra={extra}
-            next={next}
-            teams={teams}
-          />
-        </>
+      <Refusal host={host} ending={ending} below={below} hold={hold}>
+        {(h) =>
+          (h || ahead) && (
+            <GameFrame
+              src={src}
+              title={title}
+              host={h}
+              onFail={onFail}
+              onLog={onLog}
+              offline={offline}
+              ending={ending ?? undefined}
+              whose={whose}
+            />
+          )
+        }
+      </Refusal>
+      {ending ? (
+        <Outcome
+          host={ending.host}
+          onRestart={onRestart}
+          restartLabel={restartLabel}
+          action={action}
+          extra={extra}
+          next={next}
+          teams={teams}
+        />
       ) : (
-        <div className="play-wait">
-          <Spinner />
-        </div>
+        ahead !== 'quiet' && (
+          <div className="play-wait">
+            <Spinner />
+          </div>
+        )
       )}
     </div>
   );

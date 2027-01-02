@@ -2,17 +2,31 @@
 # Archives the app, signs it in Apple's cloud, and uploads it to TestFlight.
 # Without --yes it only checks the settings and says what it would do.
 # CI signs with an App Store Connect API key. On a Mac, --xcode uses the account signed in to Xcode.
-#   scripts/release.sh [--xcode] [--internal] [--yes]
+#   scripts/release.sh [--xcode] [--internal] [--watch] [--export <folder>] [--yes]
+# --export signs the same way and leaves the .ipa in <folder> without uploading it.
 # --internal keeps the build to internal testers, so it can never go to App Review.
+# --watch includes the Apple Watch app. It needs VERSION after 1.0.
 set -euo pipefail
+from=$PWD
 cd "$(dirname "$0")/.."
 
-yes= xcode= internal=false
-for a in "$@"; do
+yes= xcode= internal=false export_to= watch=
+# Only the flag includes the watch app, whatever the environment says.
+unset ZOLVERY_WATCH
+while [ $# -gt 0 ]; do
+  a=$1
+  shift
   case $a in
+    --export)
+      [ $# -gt 0 ] || { echo "--export needs a folder" >&2; exit 1; }
+      export_to=$1
+      case $export_to in /*) ;; *) export_to=$from/$export_to ;; esac
+      shift
+      ;;
     --yes) yes=1 ;;
     --xcode) xcode=1 ;;
     --internal) internal=true ;;
+    --watch) watch=1 ;;
     *) echo "Unknown option $a" >&2; exit 1 ;;
   esac
 done
@@ -36,8 +50,21 @@ build=${BUILD_NUMBER:-$(date -u +%y%m%d%H%M)}
 version=${VERSION:-1.0}
 [[ $build =~ ^[0-9]+$ && $version =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "Bad version or build number" >&2; exit 1; }
 
+name="Zolvery $version ($build)"
+if [ -n "$watch" ]; then
+  case $version in 0 | 0.* | 1 | 1.0 | 1.0.*)
+    echo "The Apple Watch app needs a VERSION after 1.0" >&2
+    exit 1
+  esac
+  export ZOLVERY_WATCH=1
+  name="$name with the Apple Watch app"
+fi
+
+destination=upload
+[ -z "$export_to" ] || destination=export
 if [ -z "$yes" ]; then
-  echo "Would upload Zolvery $version ($build) to TestFlight for team $team. Add --yes to do it."
+  [ -z "$export_to" ] || { echo "Would export a signed $name to $export_to. Add --yes to do it."; exit 0; }
+  echo "Would upload $name to TestFlight for team $team. Add --yes to do it."
   exit 0
 fi
 
@@ -58,7 +85,7 @@ cat >"$work/export.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>method</key><string>app-store-connect</string>
-  <key>destination</key><string>upload</string>
+  <key>destination</key><string>$destination</string>
   <key>signingStyle</key><string>automatic</string>
   <key>teamID</key><string>$team</string>
   <key>manageAppVersionAndBuildNumber</key><false/>
@@ -67,5 +94,6 @@ cat >"$work/export.plist" <<PLIST
 PLIST
 
 xcodebuild -exportArchive -archivePath "$work/Zolvery.xcarchive" -exportOptionsPlist "$work/export.plist" \
-  -exportPath "$work/export" "${auth[@]}"
-echo "Uploaded Zolvery $version ($build) to TestFlight."
+  -exportPath "${export_to:-$work/export}" "${auth[@]}"
+[ -z "$export_to" ] || { echo "Exported $name to $export_to."; exit 0; }
+echo "Uploaded $name to TestFlight."

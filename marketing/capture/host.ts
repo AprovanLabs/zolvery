@@ -24,7 +24,7 @@ W.open = async (o: any) => {
   const held: any[] = []; let release: any = null;
   const rules: any = {
     ...base,
-    replay: o.script ? undefined : base.replay,
+    replay: o.script || o.after ? undefined : base.replay,
     async call(op: string, a: any) {
       if (op === 'bot' && scripted(a.seat)) return scripted(a.seat);
       if (op === 'bot' && o.hold && a.seat !== 0) {
@@ -35,6 +35,8 @@ W.open = async (o: any) => {
       if (op === 'move' && r.ok) played++;
       if (op === 'move' && r.ok && o.after?.[a.move[0]]) r = { ...r, match: { ...r.match, state: { ...r.match.state, ...o.after[a.move[0]] } } };
       if (op !== 'start') return r;
+      // `people` starts the match as a table of people would, though the host plays the other seats.
+      if (o.people) { r = await (base.call as any)(op, { ...a, seats: a.seats.map((x: any) => ({ ...x, bot: null })) }); r = { ...r, seats: r.seats.map((x: any, i: number) => ({ ...x, bot: a.seats[i].bot })) }; }
       if (o.seek) {
         // Play ahead in the simulation until seat 0 scores, then start `lead` seconds before.
         const rate = m.realtime.rate, hist: any[] = [r];
@@ -47,7 +49,9 @@ W.open = async (o: any) => {
             const back = Math.round(((o.seek.lead ?? 3) * rate) / 15);
             // `within: [min, max]` keeps only scores where the ball stayed in that x range.
             const inside = !o.seek.within || hist.slice(-back).every((h) => h.state.ball.x >= o.seek.within[0] && h.state.ball.x <= o.seek.within[1]);
-            if (inside && nx.step >= (o.seek.min ?? 0) * rate && (!o.seek.call || nx.state.call === o.seek.call) && gain >= (o.seek.gain ?? 1) && ++hits > (o.seek.skip ?? 0)) {
+            // `close` keeps only scores that leave the two sides within that many points.
+            const [us, them] = nx.state.scores, close = o.seek.close === undefined || Math.abs(us - them) <= o.seek.close;
+            if (inside && close && nx.step >= (o.seek.min ?? 0) * rate && (!o.seek.call || nx.state.call === o.seek.call) && gain >= (o.seek.gain ?? 1) && ++hits > (o.seek.skip ?? 0)) {
               found = { at: nx.step, call: nx.state.call, gain };
               r = hist[Math.max(0, hist.length - back)];
               found.lead = (found.at - r.step) / rate;

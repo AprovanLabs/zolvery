@@ -1,5 +1,6 @@
 // Moderators take games out of the catalog and put them back.
 import { useState } from 'react';
+import { search } from 'zolvery/browse';
 import { type GameSummary, playersOf } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
@@ -15,7 +16,6 @@ import {
   SearchField,
   Section,
 } from '../app/ui';
-import { search } from '../home/search';
 import { playPath } from '../play/model';
 import { setUnlisted } from './data';
 

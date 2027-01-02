@@ -76,6 +76,11 @@ const moved = (host: LocalHost) => host.log.some((m) => !host.match.seats[m.seat
 /** `keeps` is false where matches shouldn't outlive the page, as in embeds. */
 export function localSource(day: () => string, keeps = true): HostSource {
   let rules: Promise<Rules> | undefined;
+  const load = (game: GameDetail) =>
+    (rules ??= fetchRules(game.rules).catch(() => {
+      rules = undefined;
+      throw new ApiFailure(0, "This game couldn't be downloaded. Check your connection.");
+    }));
   return {
     id: LOCAL,
     label: 'Practice',
@@ -87,12 +92,9 @@ export function localSource(day: () => string, keeps = true): HostSource {
       return { setup, at: k.at };
     },
     ahead: async (game) => (keeps && kept(game) ? 'begun' : 'new'),
+    prepare: (game) => void load(game).catch(() => {}),
     async open(game, { seats, settings, group, fresh, onError }) {
-      rules ??= fetchRules(game.rules).catch(() => {
-        rules = undefined;
-        throw new ApiFailure(0, "This game couldn't be downloaded. Check your connection.");
-      });
-      const loaded = await rules;
+      const loaded = await load(game);
       const saving = keeps && !game.manifest.realtime;
       const fail = (e: Error) => {
         if (saving) drop(game.slug);

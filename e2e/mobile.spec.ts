@@ -16,10 +16,11 @@ import favorites from '../apps/server/src/favorites';
 import matches from '../apps/server/src/matches';
 import mobile from '../apps/server/src/mobile';
 import pictures from '../apps/server/src/pictures';
+import { hearGreetings, reused, waiting } from './ahead';
 import { boardsServer } from './boards-server';
 import { splitOrigins } from './origins';
 import { outage } from './outage';
-import { closePanel, gameAction, openPanel } from './people';
+import { closePanel, gameAction, openPanel, readRules, rulesOf } from './people';
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -177,6 +178,43 @@ test('plays saved games offline without keeping private data @phone', async ({ p
   await page.getByRole('button', { name: 'Go online' }).click();
   await expect(page.getByText("You're back online.")).toHaveCount(0);
   await expect(cell(page)).toBeVisible();
+});
+
+test('loads a game ahead of its match offline and across origins @phone', async ({
+  page,
+  context,
+}) => {
+  await hearGreetings(page);
+  await page.goto(s.url + GAME);
+  await expect(cell(page)).toBeVisible();
+  await expect(outer(page)).toHaveAttribute('src', new RegExp(`^${s.frames}/f/[0-9a-f]{32}$`));
+  await saved(page);
+
+  const newcomer = () => page.evaluate(() => localStorage.setItem('zolvery.known', '[]'));
+  await newcomer();
+  await page.reload();
+  await expect(rulesOf(page)).toBeVisible();
+  await waiting(page);
+  await readRules(page);
+  expect(await reused(page)).toBe(true);
+
+  await newcomer();
+  await (await context.newCDPSession(page)).send('Network.clearBrowserCache');
+  s.reach(false);
+  await context.setOffline(true);
+  await page.goto(s.url + GAME);
+  await expect(page.getByText('Playing offline')).toBeVisible();
+  await expect(rulesOf(page)).toBeVisible();
+  await expect(outer(page)).toHaveAttribute('src', CACHED);
+  await waiting(page);
+  await readRules(page);
+  expect(await reused(page)).toBe(true);
+  await cell(page, cached).click();
+  await expect(cell(page, cached)).toHaveAccessibleName(/X$/);
+
+  // A returning player offline gets the same frame.
+  await page.reload();
+  await expect(cell(page, cached)).toHaveAccessibleName(/X$/);
 });
 
 test("loads a saved game's data offline", async ({ page, context }) => {

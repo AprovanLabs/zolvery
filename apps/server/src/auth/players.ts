@@ -78,6 +78,8 @@ export const MIGRATIONS = [
      at INTEGER NOT NULL
    );
    CREATE INDEX suspensions_at ON suspensions(at);`,
+  // Tokens of the retired command line tool.
+  'DROP TABLE api_tokens;',
 ];
 
 // Bits of `players.hidden`. Anything but 0 hides the player, also where other
@@ -341,7 +343,6 @@ export function createPlayers(
           const at = Math.max(Date.now(), lifted(id) + 1);
           await db.run('INSERT INTO suspensions (player, at) VALUES (?, ?)', id, at);
           await endSessions('player = ?', id);
-          await db.run('DELETE FROM api_tokens WHERE player = ?', id);
           await hide(p, SUSPENDED, true);
         } else {
           const s = await db.get<{ at: number }>('SELECT at FROM suspensions WHERE player = ?', id);
@@ -483,10 +484,7 @@ export function createPlayers(
     if (!p || (auto && !(await auto.still()))) return false;
     await record(p);
     if (deleted(id)) unfinished.add(id);
-    await db.tx(async () => {
-      await endSessions('player = ?', id);
-      await db.run('DELETE FROM api_tokens WHERE player = ?', id);
-    });
+    await db.tx(() => endSessions('player = ?', id));
     for (const drain of drains) await drain(id);
     return once();
   }
@@ -646,24 +644,13 @@ export function createPlayers(
         });
       if (again.size) console.log(`Lifted ${again.size} suspensions again`);
     },
-    /** Tries again to finish deletions cut short, and drops expired sessions and tokens. */
+    /** Tries again to finish deletions cut short, and drops expired sessions. */
     async tidy() {
       for (const id of [...unfinished])
         await remove(id).catch((e) =>
           console.error('Finishing an account deletion failed:', (e as Error).message),
         );
       await inBatches(db, expireSessions);
-      await inBatches(
-        db,
-        async (limit) =>
-          (
-            await db.run(
-              'DELETE FROM api_tokens WHERE id IN (SELECT id FROM api_tokens WHERE expires <= ? LIMIT ?)',
-              Date.now(),
-              limit,
-            )
-          ).changes,
-      );
     },
     /** True while the issuer still holds an identity whose account was deleted. */
     owes: async (subject: string) =>
@@ -884,11 +871,17 @@ export function createPlayers(
         if (await endSessions('hash = ?', id)) for (const hook of enders) await hook(id);
       });
     },
+    /** The player a live session with this id signs in, and when it ends. */
+    async holder(id: string) {
+      const s = await liveSession(id);
+      const p = s && (await row(s.player));
+      return p && !isSuspended(p) ? { player: p, expires: s.expires } : null;
+    },
     sessions: {
       player: async (id) => (await liveSession(id))?.player ?? null,
       onEnd: (hook) => void enders.push(hook),
       onReplace: (hook) => void replacers.push(hook),
-    } satisfies Omit<Sessions, 'of'>,
+    } satisfies Omit<Sessions, 'of' | 'holder'>,
 
     async acceptTerms(id: string, version: unknown) {
       checkTerms(version);
@@ -973,8 +966,6 @@ export function createPlayers(
       await db.tx(async () => {
         if (!(await change(id, 'UPDATE players SET maker = 0 WHERE id = ?')).changes)
           throw new HttpError(404, 'That player no longer exists');
-        // Maker tokens end with the role, so a later invite doesn't revive them.
-        await db.run('DELETE FROM api_tokens WHERE player = ?', id);
       });
     },
   };

@@ -10,7 +10,12 @@ type Contact = PrivacyContact['contact'];
 export function usePrivacy(): {
   contact: Contact | undefined;
   plans: boolean;
+  widgets: boolean;
+  watch: boolean;
   emailStays: boolean;
+  voice?: PrivacyContact['voice'];
+  voiceTotals?: boolean;
+  analytics?: PrivacyContact['analytics'];
 } {
   const loaded = useLoad('privacy', async () => {
     const got = await api<PrivacyContact>('/privacy');
@@ -21,11 +26,18 @@ export function usePrivacy(): {
     return {
       contact: loaded.data.contact,
       plans: !!loaded.data.plans,
+      widgets: !!loaded.data.widgets,
+      watch: !!loaded.data.watch,
       emailStays: !!loaded.data.emailStays,
+      voice: loaded.data.voice,
+      voiceTotals: !!loaded.data.voiceTotals,
+      analytics: loaded.data.analytics,
     };
   return {
     contact: recall<Contact>('privacy.contact') ?? (loaded.status === 'loading' ? undefined : null),
     plans: false,
+    widgets: false,
+    watch: false,
     emailStays: false,
   };
 }

@@ -85,6 +85,12 @@ final class Player: NSObject, URLSessionTaskDelegate {
     return id
   }
 
+  func favorite(_ game: String) async throws {
+    let s = try await get("/api/session") as! [String: Any]
+    let id = (s["actor"] as! [String: Any])["id"] as! String
+    try await post("/api/favorites/\(game)", ["account": id, "on": true])
+  }
+
   static func catalog() async throws -> [String: Any] {
     try await Player("").get("/api/app/catalog") as! [String: Any]
   }

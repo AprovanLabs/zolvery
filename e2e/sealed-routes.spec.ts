@@ -35,10 +35,28 @@ test('claims roads and takes on the spare route in Sealed Routes @phone', async 
   await expect(game.getByRole('button', { name: /^Route / })).toHaveCount(3);
   expect(await overflow(game)).toBeLessThanOrEqual(0);
 
+  const map = game.getByRole('group', { name: /^Map with a (river|ridge)/ });
+  await expect(map).toHaveCSS('background-image', /svg/);
+  await expect(
+    map.locator('.z-edge[aria-label*=", bridge"], .z-edge[aria-label*=", pass"]'),
+  ).toHaveCount(2);
+  await expect(game.locator('.sr-town')).toHaveCount(18);
+  const spill = await map.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return [...el.querySelectorAll('.sr-town')].filter((t) => {
+      const r = t.getBoundingClientRect();
+      return r.left < box.left || r.right > box.right;
+    }).length;
+  });
+  expect(spill).toBe(0);
+
   const route = game.getByRole('button', { name: /^Route / }).first();
+  const end = (await route.locator('.sr-end').first().textContent())!;
+  await expect(map.getByRole('img', { name: `${end}, end of a route` })).toBeVisible();
   await route.click();
   await expect(route).toHaveAttribute('aria-pressed', 'true');
   await expect(status(game)).toHaveText(/needs \d more road/);
+  await expect(status(game)).toContainText(end);
   await route.click();
 
   const a = await road(game, 'short');

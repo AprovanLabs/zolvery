@@ -4,6 +4,7 @@ import { can, offered, playersOf, type ReviewQueue } from 'zolvery/platform';
 import { api, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { moderationPath } from '../app/moderation';
+import { admits } from '../app/shell';
 import {
   BarButton,
   Dialog,
@@ -90,7 +91,7 @@ function PrivateNotice({ game }: Slots['game.notice']) {
       </>
     );
   }
-  const mine = offered(actor, 'game.invite', game);
+  const mine = admits(true, actor) && offered(actor, 'game.invite', game);
   return (
     <>
       <Strip end={mine && <TextButton onClick={() => setOpen(true)}>Invite players</TextButton>}>
@@ -126,17 +127,14 @@ function Share({ game, table, primary }: Slots['game.share']) {
   );
 }
 
+/** Once a game is unlisted, the notice above it offers to relist it. */
 function UnlistAction({ game }: GameSlot) {
   const { actor } = useSession();
   const [open, setOpen] = useState(false);
-  if ((game.private && !game.unlisted) || !can(actor, 'moderate')) return null;
+  if (game.private || !can(actor, 'moderate')) return null;
   return (
     <>
-      <BarButton
-        icon={game.unlisted ? 'check' : 'block'}
-        label={game.unlisted ? 'Relist' : 'Unlist'}
-        onClick={() => setOpen(true)}
-      />
+      <BarButton aria-haspopup="dialog" icon="block" label="Unlist" onClick={() => setOpen(true)} />
       {open && <UnlistControl game={game} onClose={() => setOpen(false)} />}
     </>
   );
@@ -145,7 +143,7 @@ function UnlistAction({ game }: GameSlot) {
 function Actions({ game }: GameSlot) {
   const { actor } = useSession();
   const [open, setOpen] = useState(false);
-  if (game.invited) return <Leave game={game} />;
+  if (game.invited) return admits(true, actor) ? <Leave game={game} /> : null;
   if ((game.private && !game.unlisted) || !game.ownerId || !can(actor, 'moderate')) return null;
   return (
     <>
@@ -178,7 +176,11 @@ export default defineFeature({
       path: '/review/submit/:id',
       component: later(() => import('./Submit').then((m) => m.SubmitPage)),
     },
-    { path: '/review/:id', component: later(() => import('./Review').then((m) => m.ReviewPage)) },
+    {
+      path: '/review/:id',
+      component: later(() => import('./Review').then((m) => m.ReviewPage)),
+      webOnly: 'staff',
+    },
   ],
   alias: (path) => (path === '/review' ? moderationPath('reviews') : null),
   unlisted: (who) => sharedGames.get(who),
@@ -192,20 +194,16 @@ export default defineFeature({
   ],
   slots: {
     'home.sections': [{ order: -5, component: SharedGames }],
-    'game.notice': [{ component: PrivateNotice }],
     'game.share': [{ component: Share }],
-    'game.actions': [
-      { order: 205, component: UnlistAction },
-      { order: 210, component: Actions },
-    ],
+    'game.notice': [{ component: PrivateNotice, webOnly: 'staff' }],
+    'game.staff': [{ component: UnlistAction, webOnly: 'staff' }],
+    'game.actions': [{ order: 210, component: Actions, webOnly: 'staff' }],
     'maker.game': [
       {
         order: -10,
         component: ({ game }) => game.slug && game.listed !== undefined && <Status game={game} />,
       },
     ],
-    'editor.publish': [
-      { component: (h) => h.draft.listed !== undefined && !h.draft.local && <Panel {...h} /> },
-    ],
+    'editor.publish': [{ component: (h) => h.draft.listed !== undefined && <Panel {...h} /> }],
   },
 });

@@ -7,13 +7,31 @@ struct Catalog: Codable, Equatable {
     var name: String
   }
 
+  /// A titled run of games in a chat's list, in the order the server chose.
+  struct Section: Codable, Equatable, Identifiable {
+    var id: String
+    var title: String
+    var games: [String]
+  }
+
+  struct Shelf: Identifiable, Equatable {
+    var id: String
+    var title: String
+    var games: [Game]
+  }
+
   var v: Int
   var terms: Int
   var pages: Pages
   var categories: [Category]
   var games: [Game]
+  var sections: [Section]
+  var browse: Finder?
+  var widget: WidgetOffer?
 
-  private enum CodingKeys: String, CodingKey { case v, terms, pages, categories, games }
+  private enum CodingKeys: String, CodingKey {
+    case v, terms, pages, categories, games, sections, browse, widget
+  }
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -23,23 +41,46 @@ struct Catalog: Codable, Equatable {
     categories = (try? c.decode([Category].self, forKey: .categories)) ?? []
     // One unreadable game shouldn't hide the rest.
     games = try c.decode([Lossy<Game>].self, forKey: .games).compactMap(\.value).filter(\.isValid)
+    sections = c.list(.sections)
+    browse = (try? c.decode(Finder.self, forKey: .browse)).flatMap { $0.isValid ? $0 : nil }
+    widget = try? c.decode(WidgetOffer.self, forKey: .widget)
   }
 
   func game(_ slug: String) -> Game? { games.first { $0.slug == slug } }
+
+  /// The games with these slugs, in that order and each once. Unknown slugs are skipped.
+  func listed(_ slugs: [String]) -> [Game] {
+    let bySlug = Dictionary(games.map { ($0.slug, $0) }, uniquingKeysWith: { a, _ in a })
+    var seen = Set<String>()
+    return slugs.compactMap { bySlug[$0] }.filter { seen.insert($0.slug).inserted }
+  }
   func name(_ slug: String) -> String {
     game(slug)?.name ?? slug.replacingOccurrences(of: "-", with: " ").capitalized
   }
 
-  /// Games for a chat of `people`. Those that seat everyone come first.
-  func forChat(_ people: Int) -> [Game] {
+  /// A chat's games as the server arranged them. A server that sends no sections gets one untitled shelf.
+  var shelves: [Shelf] {
     let all = games.filter { $0.chat != nil }
-    return all.filter { $0.chat!.fits(people) } + all.filter { !$0.chat!.fits(people) }
+    let bySlug = Dictionary(all.map { ($0.slug, $0) }, uniquingKeysWith: { a, _ in a })
+    var seen = Set<String>()
+    let out = sections.compactMap { s -> Shelf? in
+      let list = s.games.compactMap { bySlug[$0] }.filter { seen.insert($0.slug).inserted }
+      return list.isEmpty ? nil : Shelf(id: s.id, title: trim(s.title, 60), games: list)
+    }
+    return out.isEmpty ? [Shelf(id: "all", title: "", games: all)] : out
   }
 }
 
 private struct Lossy<T: Decodable>: Decodable {
   var value: T?
   init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
+
+extension KeyedDecodingContainer {
+  /// The entries of a list that can be read. One odd entry shouldn't hide the rest.
+  func list<T: Decodable>(_ key: Key) -> [T] {
+    ((try? decode([Lossy<T>].self, forKey: key)) ?? []).compactMap(\.value)
+  }
 }
 
 /// Pages of the site that native menus open.
@@ -101,7 +142,9 @@ struct Game: Codable, Equatable, Identifiable, Hashable {
   var daily: Bool?
   var realtime: Bool?
   var featured: Bool?
+  var favorite: Bool?
   var chat: Chat?
+  var detail: String?
 
   var id: String { slug }
 
@@ -114,6 +157,7 @@ struct Game: Codable, Equatable, Identifiable, Hashable {
 
   /// "2–4 players · Under 5 min"
   var facts: String {
+    if let detail, !detail.isEmpty { return detail }
     var out: [String] = []
     if let s = seats, s.max > 0 {
       if s.min != s.max { out.append("\(s.min)–\(s.max) players") }
@@ -123,6 +167,7 @@ struct Game: Codable, Equatable, Identifiable, Hashable {
     return out.joined(separator: " · ")
   }
 
+  /// For a catalog from a server that doesn't search. Otherwise the server matches.
   func matches(_ text: String) -> Bool {
     let words = text.lowercased().split(separator: " ")
     let hay = "\(name) \(description ?? "") \(category ?? "")".lowercased()

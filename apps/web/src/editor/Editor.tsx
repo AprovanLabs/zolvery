@@ -46,7 +46,7 @@ function Loader({ id }: { id: string }) {
   const draft = useApi<Draft>(`/maker/games/${encodeURIComponent(id)}`);
   const help = useLoad(`assist:${actor.id}`, () => assists(actor).catch(() => false));
   if (draft.status === 'ready' && help.status === 'ready')
-    return <Editor initial={draft.data} assisted={help.data && !draft.data.local} />;
+    return <Editor initial={draft.data} assisted={help.data} />;
   return (
     <Page back={BACK}>
       <Load of={draft}>{() => <Spinner />}</Load>
@@ -257,7 +257,7 @@ function Editor({ initial, assisted }: { initial: Draft; assisted: boolean }) {
     <Page
       title={draft.name}
       icon={icon}
-      back={draft.local ? undefined : BACK}
+      back={BACK}
       actions={
         <>
           <span className="ed-status" role="status">
@@ -271,29 +271,27 @@ function Editor({ initial, assisted }: { initial: Draft; assisted: boolean }) {
               onClick={() => toggle('checks')}
             />
           )}
-          {!draft.local && !can(actor, 'game.edit', draft) ? (
+          {!can(actor, 'game.edit', draft) ? (
             <span className="tag ed-private" title="Only you can see this game">
               Private
             </span>
           ) : (
-            !draft.local && (
-              <>
-                <BarButton
-                  icon="clock"
-                  label="Versions"
-                  aria-expanded={panel === 'versions'}
-                  onClick={() => toggle('versions')}
-                />
-                <Button
-                  kind="primary"
-                  className="ed-publish"
-                  aria-expanded={panel === 'publish'}
-                  onClick={() => toggle('publish')}
-                >
-                  Publish
-                </Button>
-              </>
-            )
+            <>
+              <BarButton
+                icon="clock"
+                label="Versions"
+                aria-expanded={panel === 'versions'}
+                onClick={() => toggle('versions')}
+              />
+              <Button
+                kind="primary"
+                className="ed-publish"
+                aria-expanded={panel === 'publish'}
+                onClick={() => toggle('publish')}
+              >
+                Publish
+              </Button>
+            </>
           )}
         </>
       }

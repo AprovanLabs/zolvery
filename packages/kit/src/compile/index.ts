@@ -7,8 +7,25 @@ import type { Problem } from '../platform/editor';
 import { looksRealtime } from '../realtime/scan';
 import { CONSOLE } from '../runtime/debug';
 import type { DataFiles } from '../runtime/rules';
-import { SUMMARY_LIMITS, splitSummary, withSummary } from '../runtime/summary';
-import { facade, importedNames, type KitModules, splitKit } from './modules';
+import {
+  markMini,
+  markWidget,
+  SUMMARY_LIMITS,
+  splitSummary,
+  withSummary,
+} from '../runtime/summary';
+import { artAddresses, artFiles, artNames } from './art';
+import {
+  buildFrameKit,
+  type FrameKit,
+  type FrameUse,
+  markedFacade,
+  readMarks,
+  spoilsMarks,
+} from './frame';
+import { facade, importedNames, type KitModules, mentionedNames, splitKit } from './modules';
+import { sliceFor, sliceKit } from './slices';
+import { namedClasses } from './styles';
 
 // esbuild is loaded on the first compile, so an idle server doesn't carry it.
 const esbuild = async (): Promise<typeof import('esbuild')> => {
@@ -38,9 +55,8 @@ export interface KitBuild {
   whole?: string;
   /** For each view module, the names that exist only in views. */
   viewExports: Record<string, string[]>;
-  /** Script and styles every game frame carries. */
-  runtime: string;
-  css: string;
+  /** Script and styles game frames carry. `frameKit` joins what one game uses. */
+  frame: FrameKit;
   /**
    * Modules that run a game's tests in the sandbox. They hold their own copy
    * of `guest`, so tests carry one copy of the code it shares.
@@ -58,6 +74,8 @@ export interface CompiledGame {
   css: string;
   /** True when built for real-time play: fixed `Math` and rules in the view. */
   realtime?: boolean;
+  /** What the view takes from the kit. Absent when that can't be told, so it takes it all. */
+  uses?: FrameUse;
 }
 
 /** Modules the frame runtime provides to a view. */
@@ -103,6 +121,9 @@ const ASSETS: Record<string, Loader> = {
 export const GAME_SIZE = { source: 1024 * 1024, bundle: 384 * 1024 } as const;
 const ENTRIES = ['game.tsx', 'game.ts', 'game.jsx', 'game.js'];
 const SUMMARIES = ['summary.ts', 'summary.js'];
+const MINIS = ['mini.ts', 'mini.js'];
+/** Kit modules only mini views use. Rules never see them, so editing them keeps rules digests. */
+const MINI_KIT = 'mini/';
 const TRY = ['', '.ts', '.tsx', '.js', '.jsx', '.json', '/index.ts', '/index.tsx', '/index.js'];
 
 const problem = (message: string): never => {
@@ -124,18 +145,73 @@ const TEST_IMPORTS: Record<string, string> = {
   'zolvery/runtime': 'runtime/index.ts',
 };
 const GUEST = 'runtime/guest.ts';
+/**
+ * Code behind methods of a test match that few tests call. A test build
+ * carries it only when the game's code mentions the method.
+ */
+const OPTIONAL = { 'test.js': { runMini: 'mini', runWidget: 'widget' } };
 const isCode = (loader: Loader | undefined) =>
   loader === 'ts' || loader === 'tsx' || loader === 'js' || loader === 'jsx';
 
-function entryCode(entry: string, target: Target, realtime: boolean, keys: readonly string[]) {
-  const guest = keys.length ? `createGuest(game, ${JSON.stringify(keys)})` : 'createGuest(game)';
+const miniOf = (files: GameSource) =>
+  MINIS.find((f) => Object.hasOwn(files, f) && textOf(files[f]).includes('defineMini'));
+
+/** Whether a summary's source also defines a widget. */
+const definesWidget = (body: unknown) => typeof body === 'string' && body.includes('defineWidget');
+
+/** What a build carries of the pictures in `art/`. Rules carry nothing. */
+function artFor(files: GameSource, target: Target, mini?: string) {
+  if (target !== 'view' && !(target === 'summary' && mini)) return '';
+  let art: ReturnType<typeof artFiles>;
+  try {
+    art = artFiles(files);
+  } catch (e) {
+    return problem((e as Error).message);
+  }
+  const names = artNames(art);
+  if (!names.length) return '';
+  return JSON.stringify(target === 'view' ? artAddresses(art) : names);
+}
+
+function entryCode(
+  entry: string,
+  target: Target,
+  realtime: boolean,
+  keys: readonly string[],
+  widget = false,
+  mini?: string,
+  art = '',
+  make = 'createGuest',
+) {
+  if (target === 'summary' && mini) {
+    const own = `import mini from "./${mini}";`;
+    // The mini view learns only the names of the pictures in `art/`.
+    const made = (a: string, b: string, n: number) =>
+      art
+        ? `createMini(mini, ${a}, ${b}, ${art})`
+        : `createMini(${['mini', a, b].slice(0, n).join(', ')})`;
+    if (mini === entry)
+      return `${CONSOLE}${own} import { createMini } from "zolvery"; globalThis.__sum = ${made('null', 'undefined', 1)};`;
+    return widget
+      ? `${CONSOLE}${own} import summary, { widget } from "./${entry}"; import { createMini, createWidget } from "zolvery"; globalThis.__sum = ${made('summary', 'createWidget(summary, widget)', 3)};`
+      : `${CONSOLE}${own} import summary from "./${entry}"; import { createMini } from "zolvery"; globalThis.__sum = ${made('summary', 'undefined', 2)};`;
+  }
+  if (target === 'view' && art) {
+    const head = `import { keepArt, withMatch } from "zolvery/view"; keepArt(${art});`;
+    return realtime
+      ? `import View, { game } from "./${entry}"; ${head} export default withMatch(View, game);`
+      : `import View from "./${entry}"; ${head} export default withMatch(View);`;
+  }
+  const guest = keys.length ? `${make}(game, ${JSON.stringify(keys)})` : `${make}(game)`;
   if (target === 'test')
     return `import { runTests } from "vitest"; import "./${entry}"; globalThis.__run = runTests;`;
+  if (target === 'summary' && widget)
+    return `${CONSOLE}import summary, { widget } from "./${entry}"; import { createWidget } from "zolvery"; globalThis.__sum = createWidget(summary, widget);`;
   if (target === 'summary')
     return `${CONSOLE}import summary from "./${entry}"; import { createSummary } from "zolvery"; globalThis.__sum = createSummary(summary);`;
   if (realtime)
     return target === 'rules'
-      ? `${CONSOLE}import "zolvery/fixed"; import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = ${guest};`
+      ? `${CONSOLE}import "zolvery/fixed"; import { game } from "./${entry}"; import { ${make} } from "zolvery"; globalThis.__run = ${guest};`
       : `import View, { game } from "./${entry}"; import { withMatch } from "zolvery/view"; export default withMatch(View, game);`;
   return target === 'rules'
     ? `${CONSOLE}import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = ${guest};`
@@ -157,6 +233,8 @@ function plugin(
   keys: readonly string[],
   data: DataFiles,
   names: Set<string> | null,
+  mini?: string,
+  sliced?: Record<string, string>,
 ): Plugin {
   const loaders = target === 'view' ? { ...CODE, ...ASSETS } : CODE;
   const modules = target === 'test' ? kit.harness! : kit.guest;
@@ -209,12 +287,26 @@ function plugin(
             ],
           };
         }
-        if (target === 'view') return { path: spec, external: true };
+        if (target === 'view')
+          return names && spec === 'zolvery'
+            ? { path: spec, namespace: 'kit', sideEffects: false }
+            : { path: spec, external: true };
         return { path: spec, namespace: 'kit', sideEffects: false };
       });
       b.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
         loader: 'js',
-        contents: entryCode(entry, target, realtime, keys),
+        contents: entryCode(
+          entry,
+          target,
+          realtime,
+          keys,
+          definesWidget(files[entry]),
+          mini,
+          artFor(files, target, mini),
+          realtime && target === 'rules' && kit.whole === undefined && declaresSquad(files)
+            ? 'createSquadGuest'
+            : 'createGuest',
+        ),
       }));
       b.onLoad({ filter: /.*/, namespace: 'data' }, (a) => ({
         loader: 'json',
@@ -227,9 +319,10 @@ function plugin(
       }));
       b.onLoad({ filter: /.*/, namespace: 'module' }, (a) => ({
         loader: 'js',
-        contents: modules.files[a.path],
+        contents: (sliced ?? modules.files)[a.path],
       }));
       b.onLoad({ filter: /.*/, namespace: 'kit' }, (a) => {
+        if (target === 'view') return { loader: 'js', contents: markedFacade(kit.frame, names!) };
         const only = kit.viewExports[a.path] ?? [];
         if (kit.whole !== undefined && a.path === 'zolvery')
           return { loader: 'js', contents: `${kit.whole}\n${stub(only, a.path)}` };
@@ -238,10 +331,10 @@ function plugin(
             loader: 'js',
             contents: `${stub(only, a.path)}\nexport default /* @__PURE__ */ __no("default");`,
           };
-        const used = names ? only.filter((n) => names.has(n)) : only;
+        const used = only.filter((n) => names!.has(n));
         return {
           loader: 'js',
-          contents: `${facade(modules, a.path, names)}\n${used.length ? stub(used, a.path) : 'export {};'}`,
+          contents: `${facade(modules, a.path, names!)}\n${used.length ? stub(used, a.path) : 'export {};'}`,
         };
       });
       b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
@@ -266,16 +359,55 @@ const toProblem = (m: Message): Problem => ({
     : {}),
 });
 
-/** The kit names a build can reach, or null for all of them. */
-function kitNames(files: GameSource, target: Target, kit: KitBuild) {
-  if (target === 'view' || kit.whole !== undefined) return null;
-  const code = Object.entries(files)
-    .filter(([path]) => isCode(CODE[posix.extname(path)]))
-    .map(([, body]) => (typeof body === 'string' ? body : new TextDecoder().decode(body)));
-  const specs = Object.keys((target === 'test' ? kit.harness! : kit.guest).exports);
-  const names = importedNames(code, specs);
-  for (const n of ['createGuest', 'createSummary', 'fixMath', 'runTests']) names?.add(n);
+const textOf = (body: string | Uint8Array) =>
+  typeof body === 'string' ? body : new TextDecoder().decode(body);
+
+/** The source of a game's code files, without `skip`. */
+const codeOf = (files: GameSource, skip?: string) =>
+  Object.entries(files)
+    .filter(([path]) => path !== skip && isCode(CODE[posix.extname(path)]))
+    .map(([, body]) => textOf(body));
+
+/** Whether a game may declare a `squad`. Others keep the plain engine and their digests. */
+const declaresSquad = (files: GameSource) => codeOf(files).some((c) => /\bsquad\b/.test(c));
+
+/** Adds the names the entry itself imports. */
+function withEntry(names: Set<string>, target: Target) {
+  // A test's entry imports only the runner, and tests keep what their kit modules do on load.
+  if (target === 'test') return names.add('runTests');
+  for (const n of [
+    'createGuest',
+    'createSquadGuest',
+    'createSummary',
+    'createWidget',
+    'createMini',
+    'fixMath',
+  ])
+    names.add(n);
   return names;
+}
+
+/**
+ * Builds with the kit names `code` imports, then with every name it mentions
+ * when the first reading missed one. `attempt` returns null for a miss.
+ */
+async function narrowed<T>(
+  code: string[],
+  specs: string[],
+  attempt: (names: Set<string>, wide: boolean) => Promise<T | null>,
+): Promise<T | null> {
+  const names = importedNames(code, specs);
+  const out = names && (await attempt(names, false));
+  return out ?? attempt(mentionedNames(code), true);
+}
+
+const missed = (e: unknown) =>
+  e instanceof CompileError && e.problems.some((p) => /No matching export/.test(p.message));
+
+interface Bundle {
+  js: string;
+  css: string;
+  uses?: FrameUse;
 }
 
 async function bundle(
@@ -285,20 +417,64 @@ async function bundle(
   kit: KitBuild,
   realtime = false,
   data: DataFiles = {},
-) {
-  const names = kitNames(files, target, kit);
-  try {
-    return await bundleWith(files, entry, target, kit, realtime, data, names);
-  } catch (e) {
-    // Reading imports from the source only saves memory, so a miss costs a second build.
-    if (
-      names &&
-      e instanceof CompileError &&
-      e.problems.some((p) => /No matching export/.test(p.message))
-    )
-      return bundleWith(files, entry, target, kit, realtime, data, null);
-    throw e;
+  mini?: string,
+): Promise<Bundle> {
+  const using = (names: Set<string> | null, sliced?: Record<string, string>) =>
+    bundleWith(files, entry, target, kit, realtime, data, names, mini, sliced);
+  if (kit.whole !== undefined) return using(target === 'view' ? null : new Set());
+  // The names a mini view mentions must not reorder the kit modules in the rules.
+  const code = codeOf(files, target === 'rules' ? miniOf(files) : undefined);
+  if (target === 'view') {
+    if (spoilsMarks(code)) return using(null);
+    const found = await narrowed<Bundle>(code, ['zolvery'], async (names, wide) => {
+      // Whatever can't be read for certain gets the whole kit.
+      const unsure = () => (wide ? using(null) : null);
+      let out: Bundle;
+      try {
+        out = await using(names);
+      } catch (e) {
+        if (!missed(e)) throw e;
+        return unsure();
+      }
+      const read = readMarks(out.js);
+      if (read === 'more') return unsure();
+      if (!read) return using(null);
+      const texts = [read.view, out.css, ...Object.values(data)];
+      for (const [path, body] of Object.entries(files)) {
+        const ext = posix.extname(path);
+        if (ext in CODE || ext === '.css') texts.push(textOf(body));
+      }
+      const classes = namedClasses(texts);
+      return {
+        js: read.view,
+        css: out.css,
+        uses: { names: read.names, classes: classes && [...classes].sort() },
+      };
+    });
+    return found!;
   }
+  const modules = target === 'test' ? kit.harness! : kit.guest;
+  const table = modules.exports;
+  const specs = Object.keys(table);
+  const hidden = (n: string) => target === 'rules' && !!table.zolvery?.[n]?.startsWith(MINI_KIT);
+  // However a game reaches the kit, it gets at most the names its code mentions.
+  const out = await narrowed(code, specs, async (names, wide) => {
+    const offered = withEntry(names, target);
+    for (const n of offered) if (hidden(n)) offered.delete(n);
+    try {
+      const sliced = modules.slices && sliceFor(modules, offered, () => mentionedNames(code));
+      return await using(offered, sliced);
+    } catch (e) {
+      // Reading imports from the source only saves memory, so a miss costs a second build.
+      if (!wide && missed(e)) return null;
+      const name =
+        missed(e) &&
+        /No matching export in "[^"]*" for import "([^"]+)"/.exec((e as Error).message)?.[1];
+      if (name && hidden(name)) problem(`Rules can't use "${name}". Only mini.ts can.`);
+      throw e;
+    }
+  });
+  return out!;
 }
 
 async function bundleWith(
@@ -309,6 +485,8 @@ async function bundleWith(
   realtime: boolean,
   data: DataFiles,
   names: Set<string> | null,
+  mini?: string,
+  sliced?: Record<string, string>,
 ) {
   const { build, stop } = await esbuild();
   // esbuild keeps much of what a build used, so a lone build gets a fresh process.
@@ -335,7 +513,20 @@ async function bundleWith(
         // The sandbox has no promises, so tests get generators and a stand-in.
         ...(target === 'test' ? { 'async-await': false, 'for-await': false } : {}),
       },
-      plugins: [plugin(files, entry, target, kit, realtime, Object.keys(data).sort(), data, names)],
+      plugins: [
+        plugin(
+          files,
+          entry,
+          target,
+          kit,
+          realtime,
+          Object.keys(data).sort(),
+          data,
+          names,
+          mini,
+          sliced,
+        ),
+      ],
       ...(target === 'view'
         ? { format: 'cjs', platform: 'browser', minify: true }
         : { format: 'iife', platform: 'neutral', minifySyntax: true, treeShaking: true }),
@@ -398,8 +589,11 @@ async function compileParts(
   checkFiles(files);
   const entry = ENTRIES.find((e) => Object.hasOwn(files, e)) ?? problem('Add a game.tsx file');
 
+  const mini = miniOf(files);
   // The manifest is unknown until compiling ends, so the source decides.
-  const hinted = Object.values(files).some((f) => typeof f === 'string' && f.includes('realtime'));
+  const hinted = Object.entries(files).some(
+    ([path, f]) => path !== mini && typeof f === 'string' && f.includes('realtime'),
+  );
   let rules = hinted ? await bundle(files, entry, 'rules', kit, true, data) : null;
   if (rules && looksRealtime(rules.js)) {
     const view = await bundle(files, entry, 'view', kit, true, data);
@@ -408,6 +602,7 @@ async function compileParts(
       view: `(function(Math){\n${view.js}\n})(require("zolvery/view").fixedMath);`,
       css: view.css,
       realtime: true,
+      ...(view.uses ? { uses: view.uses } : {}),
     };
   }
   const view = await bundle(files, entry, 'view', kit, false, data);
@@ -416,18 +611,26 @@ async function compileParts(
   // Only a file that defines a summary is one, so older games keep theirs as it was.
   const side = SUMMARIES.find((f) => Object.hasOwn(files, f));
   const body = side && files[side];
-  if (side && typeof body === 'string' && body.includes('defineSummary')) {
-    const { js } = await bundle(files, side, 'summary', kit, false, data);
+  const summary = side && typeof body === 'string' && body.includes('defineSummary') ? side : null;
+  const from = summary ?? mini;
+  if (from) {
+    const { js } = await bundle(files, from, 'summary', kit, false, data, mini);
     if (js.length > SUMMARY_LIMITS.program)
       throw new CompileError([
-        { file: side, message: 'This summary pulls in too much code. Import only what it needs.' },
+        {
+          file: mini ?? from,
+          message: `This ${mini ? 'mini view' : 'summary'} pulls in too much code. Import only what it needs.`,
+        },
       ]);
-    program = withSummary(program, `${js};globalThis.__sum;`);
+    const done = `${js};globalThis.__sum;`;
+    const marked = summary && definesWidget(body) ? markWidget(done) : done;
+    program = withSummary(program, mini ? markMini(marked, !summary) : marked);
   }
   return {
     rules: program,
     view: view.js,
     css: view.css,
+    ...(view.uses ? { uses: view.uses } : {}),
   };
 }
 
@@ -494,34 +697,38 @@ export async function buildKit(dir: string): Promise<KitBuild> {
   for (const name of VIEW_IMPORTS.filter((n) => n.startsWith('react'))) {
     viewExports[name] = Object.keys(require(name)).filter((k) => /^[A-Za-z]\w*$/.test(k));
   }
-  const script = (file: string) =>
-    build({
-      entryPoints: [posix.join(dir, file)],
-      bundle: true,
-      write: false,
-      format: 'iife',
-      minify: true,
-      target: 'es2022',
-      charset: 'ascii',
-      jsx: 'automatic',
-      legalComments: 'none',
-      define: { 'process.env.NODE_ENV': '"production"' },
-      logLevel: 'silent',
-    });
-  const runtime = await script('view/runtime.ts');
-  const probe = await script('view/probe.ts');
+  const browser = {
+    minify: true,
+    target: 'es2022',
+    charset: 'ascii',
+    jsx: 'automatic',
+    legalComments: 'none',
+    define: { 'process.env.NODE_ENV': '"production"' },
+  } as const;
+  const probe = await build({
+    ...browser,
+    entryPoints: [posix.join(dir, 'view/probe.ts')],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    logLevel: 'silent',
+  });
   const seed = resolve(dir, 'maker/harness/seed.ts');
-  const harness = await splitKit(
-    build,
-    dir,
-    { ...TEST_IMPORTS, zolvery: GUEST },
-    { ...parts, supported: { 'async-await': false } },
-    (path, spec) => (spec.endsWith('/seed') ? seed : path),
+  const harness = sliceKit(
+    await splitKit(
+      build,
+      dir,
+      { ...TEST_IMPORTS, zolvery: GUEST },
+      { ...parts, supported: { 'async-await': false } },
+      (path, spec) => (spec.endsWith('/seed') ? seed : path),
+    ),
+    resolve(dir, 'index.ts'),
+    OPTIONAL,
   );
   const css = await build({
     stdin: {
       contents:
-        '@import "./ui/tokens.css"; @import "./ui/kit.css"; @import "./ui/pieces.css"; @import "./ui/abilities.css"; @import "./ui/sheet.css"; @import "./ui/mahjong.css"; @import "./ui/council.css"; @import "./ui/aim.css"; @import "./ui/playfield.css"; @import "./ui/map.css"; @import "./ui/party.css"; @import "./ui/drawing.css"; @import "./ui/submissions.css"; @import "./ui/battle.css";',
+        '@import "./ui/tokens.css"; @import "./ui/kit.css"; @import "./ui/pieces.css"; @import "./ui/bidding.css"; @import "./ui/abilities.css"; @import "./ui/sheet.css"; @import "./ui/mahjong.css"; @import "./ui/council.css"; @import "./ui/course.css"; @import "./ui/aim.css"; @import "./ui/playfield.css"; @import "./ui/map.css"; @import "./ui/territory.css"; @import "./ui/party.css"; @import "./ui/drawing.css"; @import "./ui/submissions.css"; @import "./ui/battle.css"; @import "./ui/crossword.css"; @import "./ui/rerolls.css"; @import "./ui/blocks.css"; @import "./ui/chess.css";',
       resolveDir: dir,
       loader: 'css',
     },
@@ -534,12 +741,13 @@ export async function buildKit(dir: string): Promise<KitBuild> {
   return {
     guest,
     viewExports,
-    runtime: runtime.outputFiles[0].text,
-    css: css.outputFiles[0].text,
+    frame: await buildFrameKit(build, dir, browser, css.outputFiles[0].text),
     probe: probe.outputFiles[0].text,
     harness,
   };
 }
 
+export * from './art';
 export * from './data';
+export { type FrameKit, type FrameUse, frameKit } from './frame';
 export * from './pack';

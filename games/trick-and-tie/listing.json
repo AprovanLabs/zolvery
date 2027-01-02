@@ -1,0 +1,7 @@
+{
+  "category": "cards",
+  "tags": ["trick-taking", "bluffing", "historical"],
+  "length": "quick",
+  "aliases": ["put", "putt", "i put", "tavern card game"],
+  "app": { "chat": true }
+}

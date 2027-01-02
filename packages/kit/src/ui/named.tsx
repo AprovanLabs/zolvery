@@ -13,6 +13,8 @@ export const EMBLEMS = [
   'M12 4l7 8-7 8-7-8z',
   'M10 5h4v5h5v4h-5v5h-4v-5H5v-4h5z',
   'M12 4l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 16.4 7 19.2l1.2-5.6L4 9.8l5.6-.6z',
+  'M4 16a8 8 0 0 1 16 0z',
+  'M5 6h14v4H5zM5 14h14v4H5z',
 ];
 
 export const Emblem = ({ seat }: { seat: Seat }) => (

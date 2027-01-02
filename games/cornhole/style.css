@@ -1,0 +1,79 @@
+.corn .z-shots-table {
+  outline: var(--z-line) solid var(--z-ink);
+  outline-offset: -2.5px;
+}
+.corn .z-shots-table:focus-visible {
+  outline: 3px solid var(--z-deep);
+  outline-offset: -3px;
+}
+.corn-bar {
+  font-variant-numeric: tabular-nums;
+}
+.corn-now,
+.corn-side,
+.corn-left {
+  display: inline-flex;
+  align-items: center;
+}
+.corn-now {
+  gap: 14px;
+}
+.corn-side {
+  gap: 6px;
+}
+.corn-left {
+  gap: 2px;
+}
+.corn-side b {
+  min-width: 26px;
+  padding: 2px 4px;
+  box-sizing: border-box;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  color: var(--z-ink);
+  text-align: center;
+  font: 800 15px / 1.1 var(--z-display);
+}
+.corn .z-shots-tools .z-choice {
+  flex: none;
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  height: 40px;
+}
+.corn .z-shots-tools .z-choice button {
+  min-height: 0;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.z-shots[data-beside] .z-shots-tools .z-choice {
+  flex-direction: column;
+  padding: 0;
+}
+.z-shots[data-beside] .z-shots-tools .z-choice button {
+  height: 42px;
+  padding: 0;
+}
+.z-shots[data-beside] .z-shots-tools .z-choice button + button {
+  border-left: 0;
+  border-top: var(--z-line-thin) solid var(--z-ink);
+}
+.corn-call {
+  fill: var(--z-ink);
+  stroke: var(--z-paper);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 800 60px / 1 var(--z-display);
+}
+.corn-worth {
+  fill: var(--z-ink);
+  font: 800 32px / 1 var(--z-display);
+}
+.corn-sum {
+  fill: var(--z-ink);
+  font: 800 30px / 1 var(--z-display);
+}
+.corn-big {
+  fill: var(--z-ink);
+  font: 800 60px / 1 var(--z-display);
+}

@@ -32,6 +32,11 @@ export interface Issuer {
   /** Outside providers this issuer offers. */
   providers?: readonly SignInProvider[];
   /**
+   * True when phone apps that can should always sign in through the system's browser
+   * sheet, because older web views may not open this issuer's pages.
+   */
+  handoff?: boolean;
+  /**
    * Where to send the browser to sign in. `remove` asks for a fresh sign-in that may delete.
    * `provider` goes straight to one provider, and `plain` offers none of them.
    */
@@ -93,15 +98,3 @@ export function fakeIssuer(chooser?: string): Issuer {
     },
   };
 }
-
-const ACCOUNT = Symbol('account');
-
-/** The actor for an API token of `account`, limited to `scope` and never a moderator. */
-export function tokenActor(account: Actor, scope: NonNullable<Actor['scope']>): Actor {
-  const actor = { ...account, moderator: false, scope, [ACCOUNT]: account };
-  return actor;
-}
-
-/** The account behind an actor, with the roles a token leaves out. */
-export const accountOf = (actor: Actor): Actor =>
-  (actor as Actor & { [ACCOUNT]?: Actor })[ACCOUNT] ?? actor;

@@ -25,7 +25,6 @@ import { choose } from './bot';
 import {
   type Clash,
   EACH,
-  FLAGS,
   forecast,
   g,
   HILL,
@@ -147,13 +146,13 @@ export default function View({ state: v, move, result, turn }: ViewProps<typeof 
   };
 
   const at = frames && frame !== null ? frames[frame].at : v.at;
-  const held = frames ? holders(at) : v.held;
+  const held = frames ? holders(v.flags, at) : v.held;
   const clashes: Clash[] = frames && frame !== null ? frames[frame].clashes : v.clashes;
   const scores = tally(held);
   const streak = [0, 1].map((s) => {
     if (!frames || frame === null) return v.streak[s];
     let n = 0;
-    for (let k = frame; k > 0 && tally(holders(frames[k].at))[s] >= 2; k--) n++;
+    for (let k = frame; k > 0 && tally(holders(v.flags, frames[k].at))[s] >= 2; k--) n++;
     return n;
   });
 
@@ -235,10 +234,10 @@ export default function View({ state: v, move, result, turn }: ViewProps<typeof 
     const p = at.indexOf(i);
     const ghost = ghosts.get(i) ?? -1;
     const ground = v.map[i];
-    const flag = FLAGS.indexOf(i);
+    const flag = v.flags.indexOf(i);
     const owner = flag >= 0 ? held[flag] : -1;
     const clash = clashes.find((c) => c.at === i);
-    const lit = !fog || onFlag(i) || sees(v.map, v.at, me, i);
+    const lit = !fog || onFlag(v.flags, i) || sees(v.map, v.at, me, i);
     const slow = fog && p >= 0 && sideOf(p) === me && isLate(v.at, p);
     const words = [g.name(i)];
     if (flag >= 0) words.push(owner >= 0 ? `flag held by ${table.name(owner)}` : 'flag');

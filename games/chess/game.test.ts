@@ -6,6 +6,7 @@ import { LEVELS, think } from './bot';
 import { moveName, Position } from './chess';
 import { game } from './game';
 import { advance, newMatch, type State } from './match';
+import summary, { widget } from './summary';
 
 const LEVEL_NAMES: Strength[] = ['easy', 'medium', 'hard'];
 const from = (fen: string) => play<typeof game>({ ...game, setup: () => newMatch(0, fen) });
@@ -224,5 +225,36 @@ describe('chess bots', () => {
     expect(await lost.bot(1, 'medium')).toEqual(['answer', true]);
     const level = await from('4k3/6r1/8/8/8/8/R7/4K3 w - - 100 80');
     expect(await level.bot(0, 'medium')).toEqual(['claim']);
+  });
+});
+
+describe('chess widget', () => {
+  it('offers every legal move to the side to move only', async () => {
+    const m = await play(game);
+    const w = await m.widget(widget, summary, 0);
+    expect(w.moves).toHaveLength(20);
+    expect(w.flip).toBe(false);
+    expect(w.board.cells[60]?.label).toBe('e1, white king');
+    const other = await m.widget(widget, summary, 1);
+    expect(other.moves).toEqual([]);
+    expect(other.flip).toBe(true);
+  });
+
+  it('promotes to a queen and calls check', async () => {
+    const m = await from('4k3/P7/8/8/8/8/8/4K3 w - - 0 1');
+    const w = await m.widget(widget, summary);
+    expect(w.moves.filter((x) => x.from === 8).map((x) => x.move)).toEqual([['move', 'a7a8q']]);
+    await m.move(['move', 'a7a8q']);
+    const after = await m.widget(widget, summary);
+    expect(after.note).toBe('Check!');
+    expect(after.board.cells[4]?.alert).toBe(true);
+  });
+
+  it('ends on checkmate', async () => {
+    const m = await play(game);
+    for (const x of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) await m.move(['move', x]);
+    const w = await m.widget(widget, summary, 0);
+    expect(w.note).toBe('Checkmate');
+    expect(w.moves).toEqual([]);
   });
 });

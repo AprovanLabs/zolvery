@@ -1,5 +1,7 @@
 // The geometry shared by everything that draws scenes and drawings.
 import type { Scene, SceneShape } from '../api';
+import { check, isNum } from '../runtime/check';
+import type { PieceArt } from '../widget';
 import { DRAWING, type DrawingStroke, unpack } from './drawing';
 import { curves, lookOf, offsetAt, paintOf, showsAt } from './scene';
 
@@ -103,10 +105,26 @@ export interface SceneMark {
   width: number;
   /** Outlines as straight pieces, x and y in turn. */
   paths: readonly number[][];
-  text?: { text: string; x: number; y: number; size: number };
+  /** `width` bounds the text, and `align` says which end of it `x` is. */
+  text?: {
+    text: string;
+    x: number;
+    y: number;
+    size: number;
+    face?: 'display' | 'body';
+    align?: 'left' | 'center' | 'right';
+    width?: number;
+  };
+  /** A rounded box or a disc in place of `paths`. Its line lies inside the edge. */
+  box?: [x: number, y: number, w: number, h: number, round: number];
+  disc?: [x: number, y: number, r: number];
+  /** A picture the host holds, such as an avatar, drawn in `box` or `disc`. A figure's body takes `fill`. */
+  image?: string;
+  /** How strongly a picture with clear parts shows, from 0 to 1. */
+  alpha?: number;
 }
 
-function oval(x: number, y: number, rx: number, ry: number, n: number): number[] {
+export function oval(x: number, y: number, rx: number, ry: number, n: number): number[] {
   const out: number[] = [];
   for (let i = 0; i <= n; i++) {
     const a = (i / n) * 2 * Math.PI;
@@ -115,7 +133,7 @@ function oval(x: number, y: number, rx: number, ry: number, n: number): number[]
   return out;
 }
 
-function box(x: number, y: number, w: number, h: number, round = 0): number[] {
+export function box(x: number, y: number, w: number, h: number, round = 0): number[] {
   const r = Math.min(round, w / 2, h / 2);
   if (r <= 0) return [x, y, x + w, y, x + w, y + h, x, y + h, x, y];
   const out: number[] = [];
@@ -189,6 +207,97 @@ export function sceneMarks(s: Scene, scale = 1): SceneMark[] {
       }
       for (const [w, paths] of byWidth) add(paths, w);
     }
+  }
+  return out;
+}
+
+const PATH_MOST = 2000;
+const ARITY: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, Q: 4, Z: 0 };
+export const inArtBox = (v: unknown): v is number => isNum(v) && v >= -50 && v <= 150;
+
+/** Reads a path into commands with their numbers. Throws on anything else. */
+export function readPath(d: unknown): [command: string, ...n: number[]][] {
+  check(typeof d === 'string' && d.length <= PATH_MOST, 'A path is short text');
+  const tokens = d.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)|[^\s,]/g) ?? [];
+  check(tokens[0] === 'M', 'A path starts with M');
+  const out: [string, ...number[]][] = [];
+  let i = 0;
+  let cmd = 'M';
+  while (i < tokens.length) {
+    if (Object.hasOwn(ARITY, tokens[i])) cmd = tokens[i++];
+    else check(cmd !== 'Z' && out.length, `Paths take only ${Object.keys(ARITY).join(', ')}`);
+    const n = tokens.slice(i, i + ARITY[cmd]).map(Number);
+    check(n.length === ARITY[cmd] && n.every(inArtBox), `Invalid numbers after ${cmd} in a path`);
+    i += n.length;
+    out.push([cmd, ...n]);
+    if (cmd === 'M') cmd = 'L';
+  }
+  return out;
+}
+
+/** A path of `readPath` as straight pieces. */
+function flatArt(d: string, pieces: number): number[][] {
+  const out: number[][] = [];
+  let p: number[] = [];
+  let [x, y] = [0, 0];
+  for (const [c, ...n] of readPath(d)) {
+    if (c === 'M') {
+      [x, y] = n;
+      p = [x, y];
+      out.push(p);
+      continue;
+    }
+    if (c === 'Z') {
+      [x, y] = p;
+      p.push(x, y);
+      continue;
+    }
+    if (c === 'C' || c === 'Q') {
+      const [ax, ay] = [x, y];
+      const [bx, by] =
+        c === 'C' ? [n[0], n[1]] : [ax + ((n[0] - ax) * 2) / 3, ay + ((n[1] - ay) * 2) / 3];
+      [x, y] = n.slice(-2);
+      const [cx, cy] =
+        c === 'C' ? [n[2], n[3]] : [x + ((n[0] - x) * 2) / 3, y + ((n[1] - y) * 2) / 3];
+      for (let i = 1; i <= pieces; i++) {
+        const t = i / pieces;
+        const u = 1 - t;
+        const [k0, k1, k2, k3] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+        p.push(k0 * ax + k1 * bx + k2 * cx + k3 * x, k0 * ay + k1 * by + k2 * cy + k3 * y);
+      }
+      continue;
+    }
+    if (c === 'H') x = n[0];
+    else if (c === 'V') y = n[0];
+    else [x, y] = n;
+    p.push(x, y);
+  }
+  return out;
+}
+
+/** The width of the ink around a drawn piece, in its 100-unit box. */
+export const ART_LINE = 5.5;
+
+/** A piece's drawing as plain marks in the given colors. `dark` pieces show their seams. */
+export function artMarks(
+  art: PieceArt,
+  { fill, ink, detail, dark }: { fill: string; ink: string; detail: string; dark: boolean },
+): SceneMark[] {
+  const out: SceneMark[] = [];
+  for (const l of art) {
+    const paint = l.paint ?? 'body';
+    if (paint === 'seam' && !dark) continue;
+    const paths = l.d
+      ? flatArt(l.d, 10)
+      : l.rect
+        ? [box(...(l.rect as [number, number, number, number, number?]))]
+        : l.circle
+          ? [oval(l.circle[0], l.circle[1], l.circle[2], l.circle[2], 40)]
+          : [];
+    const own = paint === 'body' ? ink : detail;
+    if (l.stroke) out.push({ line: own, width: l.stroke, paths });
+    else if (paint === 'body') out.push({ fill, line: ink, width: ART_LINE, paths });
+    else out.push({ fill: detail, width: 0, paths });
   }
   return out;
 }

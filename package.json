@@ -9,15 +9,15 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
-    "zolvery": "node dist/cli.mjs",
     "vendor": "node scripts/vendor.mjs",
     "icons": "node scripts/icons.mjs",
     "puzzles": "node scripts/puzzles.mjs",
+    "voice-survey": "node scripts/voice-survey.mjs",
     "marketing": "node marketing/cli.mjs",
     "export-content": "node scripts/export-content.mjs",
     "backup": "node dist/backup.mjs",
     "start": "MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.json",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@aprovan/patchwork": "0.4.0",
-    "@aprovan/rules-sandbox": "0.1.0",
+    "@aprovan/rules-sandbox": "0.2.0",
     "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.66.1",
     "@resvg/resvg-wasm": "^2.6.2",
@@ -51,7 +51,7 @@
   },
   "pnpm": {
     "overrides": {
-      "@aprovan/rules-sandbox": "file:vendor/aprovan-rules-sandbox-0.1.0.tgz",
+      "@aprovan/rules-sandbox": "file:vendor/aprovan-rules-sandbox-0.2.0.tgz",
       "@aprovan/patchwork": "file:vendor/aprovan-patchwork-0.4.0.tgz"
     }
   }

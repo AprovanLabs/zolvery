@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="WidgetWords.Strong">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:visibility">gone</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textFontWeight">600</item>
+    </style>
+</resources>

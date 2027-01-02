@@ -7,6 +7,7 @@ import {
   Controls,
   DIFFICULTY,
   defineGame,
+  Figure,
   Hand,
   HintButton,
   puzzleBank,
@@ -25,7 +26,7 @@ import {
   useSend,
   type ViewProps,
 } from 'zolvery';
-import { Art, Mark, type Sign } from './art';
+import { Mark, type Sign } from './art';
 import { plan, quick } from './bot';
 import { describe, ITEMS, type Item, type Kind, plural } from './cards';
 import bank from './puzzles.txt';
@@ -135,8 +136,8 @@ const PLAYED: CardFaces<string> = {
   draw: (id) => {
     const { it, coins, points } = unpack(id);
     return (
-      <span className="oh-face" data-kind={it.kind}>
-        <Art id={it.id} />
+      <span className="oh-face">
+        <Figure art={it.id} still className="oh-art" />
         <span className="oh-name">{it.name}</span>
         <span className="oh-gives">
           {coins > 0 && <Amount of="coin" n={coins} />}
@@ -154,8 +155,8 @@ const COMING: CardFaces<string> = {
   draw: (id) => {
     const it = ITEMS[Number(id)];
     return (
-      <span className="oh-face" data-kind={it.kind}>
-        <Art id={it.id} />
+      <span className="oh-face">
+        <Figure art={it.id} still className="oh-art" />
         <span className="oh-name">{it.name}</span>
       </span>
     );
@@ -192,12 +193,12 @@ function shelfFaces(b: Bakery, have: number[]): CardFaces<string> {
       const c = b.shelf[Number(id)];
       const it = ITEMS[c];
       return (
-        <span className="oh-face" data-kind={it.kind} data-short={it.cost > b.coins || undefined}>
+        <span className="oh-face" data-short={it.cost > b.coins || undefined}>
           <span className="oh-price">
             <Amount of="coin" n={it.cost} />
           </span>
           {have[c] > 0 && <span className="oh-have">×{have[c]}</span>}
-          <Art id={it.id} />
+          <Figure art={it.id} still className="oh-art" />
           <span className="oh-name">{it.name}</span>
           <span className="oh-gives">
             {it.draw && <Amount of="draw" n={it.draw} plus />}
@@ -222,8 +223,11 @@ export default function View({
   seq,
 }: ViewProps<typeof game>) {
   const send = useSend();
-  const [held, setHeld] = useDraft(NONE);
-  const [hint, setHint] = useDraft(NONE);
+  // Hints are shared with mini mode and voice, and a hinted card starts out held.
+  const [hint, setHint] = useDraft(NONE, undefined, 'hint');
+  const [held, setHeld] = useDraft(
+    Number.isInteger(hint) && b.shelf[hint] !== undefined && affords(b, hint) ? hint : NONE,
+  );
   const [error, setError] = useDraft<string | null>(null);
   const done = !!result || over(b);
   const live = myTurn && !done;
@@ -387,8 +391,8 @@ export default function View({
               .map((r) => ({
                 name: ITEMS[r.c].name,
                 label: (
-                  <span className="oh-row" data-kind={ITEMS[r.c].kind}>
-                    <Art id={ITEMS[r.c].id} />
+                  <span className="oh-row">
+                    <Figure art={ITEMS[r.c].id} still className="oh-art" />
                     {ITEMS[r.c].name}
                   </span>
                 ),
@@ -454,8 +458,8 @@ export default function View({
         <Reference title={`Your deck: ${plural(t.total, 'card')}`}>
           <ul className="oh-deck">
             {owned.map((c) => (
-              <li key={c} className="oh-row" data-kind={ITEMS[c].kind}>
-                <Art id={ITEMS[c].id} />
+              <li key={c} className="oh-row">
+                <Figure art={ITEMS[c].id} still className="oh-art" />
                 <span>{ITEMS[c].name}</span>
                 <b>×{t.same[c]}</b>
               </li>

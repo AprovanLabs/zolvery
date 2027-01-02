@@ -10,6 +10,7 @@ Wardens win by taking enough fields, then catching a Raider in the final vote. T
 
 ## Fields and forts
 
+- Every war is fought on a new island of 25 fields.
 - Six hidden forts stop every assault. Raiders know each other and see every fort.
 - Each Warden has scouted two forts and one clear field near the shore.
 - A Raider field left with no Raider neighbor surrenders. That's the only way to take a fort.

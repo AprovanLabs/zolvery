@@ -1,8 +1,4 @@
-import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { expect, request, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   cleanUp,
   draft,
@@ -11,7 +7,6 @@ import {
   list,
   maker,
   openPanel,
-  pick,
   signIn,
   source,
   startGame,
@@ -282,49 +277,11 @@ test('resolves conflicting edits and reports missing drafts', async ({ page, bas
   await expect(page.locator('.cm-content')).toContainText('Theirs');
 });
 
-test('manages CLI tokens @phone', async ({ page, baseURL }) => {
+test('sends the former tokens address to My games', async ({ page, baseURL }) => {
   await maker(page, baseURL!);
   await page.goto('/make/tokens');
-  await expect(page.getByText('No tokens yet.')).toBeVisible();
-  await page.getByLabel('Name').fill('Laptop');
-  await pick(page.getByLabel('Allowed to'), 'publish');
-  await page.getByRole('button', { name: 'Create token' }).click();
-  const token = await page.getByLabel('Token', { exact: true }).inputValue();
-  const api = await request.newContext({
-    baseURL,
-    extraHTTPHeaders: { authorization: `Bearer ${token}` },
-  });
-  expect((await (await api.get('/api/maker/me')).json()).scope).toBe('publish');
-  expect(await fits(page)).toBe(true);
-  await page.getByRole('button', { name: 'Revoke Laptop' }).click();
-  await expect(page.getByText('No tokens yet.')).toBeVisible();
-  expect((await api.get('/api/maker/me')).status()).toBe(401);
-  await api.dispose();
-});
-
-test('zolvery dev edits a local folder', async ({ page }) => {
-  const dir = await mkdtemp(join(tmpdir(), 'zolvery-e2e-'));
-  await writeFile(join(dir, 'game.tsx'), source('Local'));
-  const cli = spawn(process.execPath, [resolve('dist/cli.mjs'), 'dev', dir, '--port', '0']);
-  try {
-    const url = await new Promise<string>((ok, no) => {
-      cli.stdout.on('data', (b) => {
-        const m = /(http:\S+)/.exec(String(b));
-        if (m) ok(m[1]);
-      });
-      cli.once('exit', () => no(new Error('zolvery dev exited')));
-    });
-    await page.goto(url);
-    const game = page.frameLocator('iframe');
-    await expect(game.getByRole('button', { name: 'Tap' })).toBeVisible();
-    await writeFile(join(dir, 'game.tsx'), source('Local', 'Outside'));
-    await expect(game.getByRole('button', { name: 'Outside' })).toBeVisible();
-    await write(page, source('Local', 'Inside'));
-    await expect.poll(() => readFile(join(dir, 'game.tsx'), 'utf8')).toContain('Inside');
-  } finally {
-    cli.kill();
-    await rm(dir, { recursive: true, force: true });
-  }
+  await expect(page).toHaveURL('/make');
+  await expect(page.getByRole('heading', { name: 'Start your first game' })).toBeVisible();
 });
 
 test('warns before a changed board order starts that board fresh', async ({ page, baseURL }) => {

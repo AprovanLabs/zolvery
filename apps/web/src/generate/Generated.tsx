@@ -29,6 +29,9 @@ const LABEL: Record<GeneratedStatus, string> = {
   dropped: 'Withdrawn',
 };
 
+/** Told when requested puzzles join the schedule. */
+export const scheduled = new Set<() => void>();
+
 type Act = (game: string, day: string, what: 'approve' | 'drop' | 'retry') => Promise<void>;
 
 function Day({
@@ -122,6 +125,11 @@ function Panel({ initial }: { initial: GenerateStatus }) {
     }, 3000);
     return () => clearTimeout(t);
   }, [busy, polls]);
+  useEffect(() => {
+    const again = () => void api<GenerateStatus>('/generate').then(setSt, () => {});
+    scheduled.add(again);
+    return () => void scheduled.delete(again);
+  }, []);
   const update = (next: GenerateStatus) => {
     setSt(next);
     setPolls(0);
@@ -211,8 +219,12 @@ export function Generated() {
   );
 }
 
-/** The days of one batch of past days. */
-export function GeneratedDays({ batch, changed }: Slots['content.batch']) {
+/** The days of one batch of past days, or of upcoming days when `ahead`, whose request stops it itself. */
+export function GeneratedDays({
+  batch,
+  changed,
+  ahead = false,
+}: Slots['content.batch'] & { ahead?: boolean }) {
   const { day: today } = useSession();
   const path = `/generate/batches/${batch.id}`;
   const [pages, setPages] = useState(1);
@@ -249,18 +261,20 @@ export function GeneratedDays({ batch, changed }: Slots['content.batch']) {
   return (
     <Stack>
       <Problem>{run.error}</Problem>
-      <div className="actions">
-        {batch.held > 0 && (
-          <Button small kind="primary" disabled={run.busy} onClick={() => whole('approve')}>
-            Approve {batch.held === 1 ? '1 day' : `all ${plural(batch.held, 'day')}`}
-          </Button>
-        )}
-        {batch.status === 'running' && (
-          <Button small disabled={run.busy} onClick={() => whole('stop')}>
-            Stop generating
-          </Button>
-        )}
-      </div>
+      {(batch.held > 0 || !ahead) && (
+        <div className="actions">
+          {batch.held > 0 && (
+            <Button small kind="primary" disabled={run.busy} onClick={() => whole('approve')}>
+              Approve {batch.held === 1 ? '1 day' : `all ${plural(batch.held, 'day')}`}
+            </Button>
+          )}
+          {batch.status === 'running' && !ahead && (
+            <Button small disabled={run.busy} onClick={() => whole('stop')}>
+              Stop generating
+            </Button>
+          )}
+        </div>
+      )}
       {batch.made > 0 && (
         <Load of={loaded}>
           {(b) => (
@@ -273,7 +287,7 @@ export function GeneratedDays({ batch, changed }: Slots['content.batch']) {
                     d={d}
                     today={today}
                     act={act}
-                    added
+                    added={!ahead}
                   />
                 ))}
               </Items>

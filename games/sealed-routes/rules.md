@@ -8,6 +8,7 @@ Join your secret pairs of towns with roads and finish with the most points.
 
 ## Good to know
 
+- **Crossings:** A river or ridge splits the map. Only two long roads cross it.
 - **Tolls:** A route may use up to two roads owned by other players. You pay the owner 1 point for each.
 - **Spare route:** Once per game you may spend a whole turn to take on your fourth route, worth 10 points.
 - One road can serve all of your routes.

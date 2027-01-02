@@ -76,6 +76,7 @@ public class LauncherActivityTest {
         // The library counts live launchers in a static field.
         for (ActivityController<Launcher> c : open) c.pause().stop().destroy();
         AgeSource.given = null;
+        WidgetGate.forget();
     }
 
     private Intent home() {
@@ -141,7 +142,7 @@ public class LauncherActivityTest {
         assertNull(a.opened);
         play.heldApplies.setResult(FakePlay.features(false));
         idle();
-        assertEquals("https://zolvery.com/?shell=android", a.opened.toString());
+        assertEquals("https://zolvery.com/?shell=android&pair=1", a.opened.toString());
     }
 
     @Test
@@ -160,7 +161,110 @@ public class LauncherActivityTest {
         Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://zolvery.com/play/chess"))
                 .setClass(app, Launcher.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        assertEquals("https://zolvery.com/play/chess?shell=android", launch(link).opened.toString());
+        assertEquals("https://zolvery.com/play/chess?shell=android&pair=1", launch(link).opened.toString());
+    }
+
+    private void installBrowser() {
+        ComponentName browser = new ComponentName("com.example.browser", "Tab");
+        shadowOf(app.getPackageManager()).addActivityIfNotPresent(browser);
+        IntentFilter f = new IntentFilter(Intent.ACTION_VIEW);
+        f.addCategory(Intent.CATEGORY_DEFAULT);
+        f.addCategory(Intent.CATEGORY_BROWSABLE);
+        f.addDataScheme("https");
+        shadowOf(app.getPackageManager()).addIntentFilterForActivity(browser, f);
+    }
+
+    private Intent link(String path) {
+        return new Intent(Intent.ACTION_VIEW, Uri.parse("https://zolvery.com" + path))
+                .setClass(app, Launcher.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    private void goesToBrowser(String path) {
+        Launcher a = launch(link(path));
+        assertTrue(path, a.isFinishing());
+        assertNull(path, a.opened);
+        Intent sent = shadowOf(a).getNextStartedActivity();
+        assertEquals("com.example.browser", sent.getPackage());
+        assertEquals("https://zolvery.com" + path, sent.getDataString());
+    }
+
+    private int claims(String path) {
+        Intent seen = new Intent(Intent.ACTION_VIEW, Uri.parse("https://zolvery.com" + path))
+                .addCategory(Intent.CATEGORY_BROWSABLE);
+        return app.getPackageManager().queryIntentActivities(seen, 0).size();
+    }
+
+    @Test
+    public void claimsEveryPageChromeAsksAbout() {
+        for (String path : new String[] {"/", "/?shell=android&pair=1", "/account", "/widget/connect", "/table/abc", "/players/abc"})
+            assertEquals(path, 1, claims(path));
+    }
+
+    @Test
+    public void leavesSignInCallbacksAlone() {
+        assertEquals(0, claims("/api/auth/callback?state=s&code=c"));
+        assertEquals(0, claims("/api/auth/signin?next=/"));
+    }
+
+    @Test
+    public void sendsOtherLinksToTheBrowser() {
+        installBrowser();
+        for (String path : new String[] {"", "/", "/account", "/api/auth/callback?state=s&code=c",
+                "/widget/connect?challenge=x", "/tables/more"}) goesToBrowser(path);
+        assertEquals(0, play.applies);
+    }
+
+    private Intent handedOver(String path) {
+        return link(path).putExtra(Intent.EXTRA_REFERRER, Uri.parse("android-app://com.example.browser"));
+    }
+
+    @Test
+    public void waitsBeforeReturningALinkTheBrowserHandedOver() {
+        installBrowser();
+        Launcher a = launch(handedOver("/account"));
+        assertNull(shadowOf(a).getNextStartedActivity());
+        a.onEnterAnimationComplete();
+        assertEquals("https://zolvery.com/account", shadowOf(a).getNextStartedActivity().getDataString());
+        assertTrue(a.isFinishing());
+        pass(LauncherActivity.SETTLE_MS);
+        assertNull(shadowOf(a).getNextStartedActivity());
+        assertEquals(0, play.applies);
+    }
+
+    @Test
+    public void returnsALinkWithoutAnAnimationWhileTheSiteIsOpen() {
+        installBrowser();
+        launch();
+        Launcher a = launch(handedOver("/"));
+        assertFalse(a.isFinishing());
+        pass(LauncherActivity.SETTLE_MS);
+        assertEquals("https://zolvery.com/", shadowOf(a).getNextStartedActivity().getDataString());
+        assertTrue(a.isFinishing());
+        assertNull(a.opened);
+    }
+
+    @Test
+    public void keepsClaimedLinksAndNotifications() {
+        installBrowser();
+        for (String path : new String[] {"/table/abc", "/t/abc", "/play/chess", "/tables"})
+            assertEquals("https://zolvery.com" + path + "?shell=android&pair=1",
+                    launch(link(path)).opened.toString());
+        assertNotNull(launch(link("/?shell=alert")).opened);
+    }
+
+    @Test
+    public void keepsThePairingUnderWay() {
+        installBrowser();
+        String page = WidgetKey.begin(app, 0, "_latest");
+        goesToBrowser("/widget/connect?challenge=other");
+        assertEquals("https://zolvery.com" + page + "&shell=android&pair=1",
+                launch(LauncherActivity.opening(app, page).setClass(app, Launcher.class)).opened.toString());
+    }
+
+    @Test
+    public void opensOtherLinksWithoutABrowser() {
+        assertNotNull(launch(link("/account")).opened);
     }
 
     @Test
@@ -270,6 +374,29 @@ public class LauncherActivityTest {
         }
     }
 
+    private Intent callback(String rest) {
+        return new Intent(Intent.ACTION_VIEW, Uri.parse("app.aprovan.zolvery://widget" + rest))
+                .setClass(app, Launcher.class);
+    }
+
+    @Test
+    public void handsWidgetPairingsToTheirScreen() {
+        Intent seen = new Intent(Intent.ACTION_VIEW, Uri.parse("app.aprovan.zolvery://widget/cancel"))
+                .addCategory(Intent.CATEGORY_BROWSABLE);
+        assertEquals(1, app.getPackageManager().queryIntentActivities(seen, 0).size());
+
+        Launcher a = launch(callback("/paired?code=ccccccccccccccccccccccccccccccccccccccccccc"));
+        assertTrue(a.isFinishing());
+        assertNull(a.opened);
+        assertNull(shadowOf(a).getNextStartedActivity());
+
+        a = launch(callback("/start?entry=_latest"));
+        assertTrue(a.isFinishing());
+        assertNull(a.opened);
+        assertEquals(WidgetSetupActivity.class.getName(),
+                shadowOf(a).getNextStartedActivity().getComponent().getClassName());
+    }
+
     @Test
     public void knowsWhoInstalledIt() {
         assertFalse(PlayStore.installed(app));
@@ -300,7 +427,7 @@ public class LauncherActivityTest {
         Launcher a = launch();
         AgeScreen screen = new AgeScreen(a, () -> {});
         for (AgeCheck.Outcome o : AgeCheck.Outcome.values()) {
-            if (o == AgeCheck.Outcome.PASSED) continue;
+            if (o == AgeCheck.Outcome.PASSED || o == AgeCheck.Outcome.ASK) continue;
             screen.show(o);
             View v = a.findViewById(android.R.id.content);
             v.measure(

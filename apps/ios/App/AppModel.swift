@@ -3,6 +3,7 @@ import Network
 import SwiftUI
 import UIKit
 import WebKit
+import WidgetKit
 
 enum Tab: Hashable { case games, turns, you }
 
@@ -24,28 +25,35 @@ final class AppModel: ObservableObject {
 
   let api = API()
   let push: Push
+  let browser: Browser
   let age: AgeGate
-  @Published var tab: Tab = .games
+  let listener = Listener(ears: SpeechEars())
+  @Published var tab: Tab = .games { didSet { listener.look() } }
   @Published var catalog: Catalog?
   @Published var actor: Actor?
   @Published var tables: [TableSummary] = []
   @Published var invites: [TableInvite] = []
   @Published var offline = false
   @Published var loaded = false
-  @Published var pages: [Tab: [Page]] = [:]
+  @Published var pages: [Tab: [Page]] = [:] { didSet { listener.look() } }
   @Published var recent: [String] = UserDefaults.standard.stringArray(forKey: "recent") ?? []
   @Published var help = false
   @Published var turns = false
 
   private let network = NWPathMonitor()
   private var catalogAt = Date.distantPast
+  /// Whose favorites the browser last asked with. Nil asks again.
+  private var browsedFor: String?
   /// Where a link or notification wanted to go before the age check was over.
   private var held: (() -> Void)?
 
   private init() {
     push = Push(api: api)
-    age = AgeGate(surface: .app, vault: api.vault)
+    let client = api
+    browser = Browser { try await client.get(Browse.self, $0) }
+    age = AgeGate(.app, vault: api.vault)
     catalog = api.cachedCatalog
+    if let catalog { browser.use(catalog, personal: false) }
     push.changed = { [weak self] s in
       guard let self else { return }
       objectWillChange.send()
@@ -53,10 +61,19 @@ final class AppModel: ObservableObject {
         Task { await p.host.send("push", ["state": s.rawValue]) }
       }
     }
+    listener.place = { [weak self] host in
+      guard let self, pages.values.contains(where: { $0.contains { $0.host === host } }) else {
+        return .gone
+      }
+      let shown = top?.host === host && !host.failed && host.problem == nil
+      return shown && UIApplication.shared.applicationState != .background ? .shown : .hidden
+    }
     network.pathUpdateHandler = { [weak self] path in
       guard path.status == .satisfied else { return }
       Task { @MainActor in
-        guard let self, self.offline || self.top?.host.failed == true else { return }
+        guard let self else { return }
+        if self.browser.problem != nil { self.browser.retry() }
+        guard self.offline || self.top?.host.failed == true else { return }
         if let h = self.top?.host, h.failed { h.reload() }
         await self.refresh()
       }
@@ -66,6 +83,15 @@ final class AppModel: ObservableObject {
       UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?
         .keyWindow?.rootViewController
     }
+    age.awaited = {
+      let asked = Task<Bool?, Never> {
+        await withCheckedContinuation { c in
+          WidgetCenter.shared.getCurrentConfigurations { c.resume(returning: !((try? $0.get()) ?? []).isEmpty) }
+        }
+      }
+      return await soon(3, asked) ?? false
+    }
+    age.changed = { WidgetCenter.shared.reloadAllTimelines() }
     age.passed = { [weak self] in
       let go = self?.held
       self?.held = nil
@@ -91,6 +117,8 @@ final class AppModel: ObservableObject {
         await p.host.session.sync()
         p.host.close()
       }
+      // Favorites change inside pages.
+      if actor?.hasAccount == true { browsedFor = nil }
       await refresh()
     }
   }
@@ -98,14 +126,21 @@ final class AppModel: ObservableObject {
   // MARK: Data
 
   func refresh() async {
+    WidgetKeys.shared.check(api.vault)
     guard age.open else { return }
     do {
       if catalog == nil || Date().timeIntervalSince(catalogAt) > 600 {
         catalog = try await api.catalog()
         catalogAt = Date()
+        browsedFor = nil
       }
       let a = try await api.actor()
       actor = a
+      let who = a.hasAccount ? a.id ?? "" : ""
+      if let catalog, browsedFor != who {
+        browsedFor = who
+        browser.use(catalog, personal: a.hasAccount)
+      }
       if a.id == nil {
         tables = []
         invites = []
@@ -119,11 +154,36 @@ final class AppModel: ObservableObject {
       offline = false
       loaded = true
       Task { await Install.shared.link(api) }
+      keyWidgets()
       await push.refresh(player: a.id != nil)
       push.badge(tables.filter(\.myTurn).count)
     } catch let e as APIError {
       offline = e.offline || catalog == nil
     } catch {}
+  }
+
+  /// Only a catalog fetched in this launch says whether widgets get a key.
+  private func keyWidgets() {
+    WidgetKeys.shared.check(api.vault)
+    #if ZOLVERY_WATCH
+      WatchLink.shared.tell()
+    #endif
+    guard age.open, catalogAt != .distantPast, let catalog else { return }
+    Task {
+      await WidgetKeys.shared.sync(api, catalog)
+      #if ZOLVERY_WATCH
+        WatchLink.shared.tell()
+      #endif
+    }
+  }
+
+  /// The player may have moved in a page, so widgets look again.
+  func away() {
+    listener.halt()
+    WidgetKeys.shared.nudge(api.vault)
+    #if ZOLVERY_WATCH
+      WatchLink.shared.tell()
+    #endif
   }
 
   func reload() async {
@@ -132,6 +192,9 @@ final class AppModel: ObservableObject {
   }
 
   func resume() {
+    age.answerWaiting()
+    // A widget that couldn't load its game tries again.
+    WidgetCenter.shared.reloadAllTimelines()
     for p in pages.values.flatMap({ $0 }) { p.host.resume() }
     Task { await refresh() }
   }
@@ -166,7 +229,7 @@ final class AppModel: ObservableObject {
     guard age.open else { return held = { [weak self] in self?.open(path) } }
     help = false
     let parts = Site.parts(path)
-    if parts.isEmpty {
+    if browser.follow(path) || parts.isEmpty {
       show(.games)
     } else if path == info.turns {
       show(.turns)
@@ -211,6 +274,8 @@ final class AppModel: ObservableObject {
     let h = WebHost(site: api.site, surface: .app, detour: HandoffSheet(site: api.site))
     let page = Page(host: h, signingIn: Site.isSignIn(path), start: path)
     h.onOutside = { [weak self] in self?.outside($0) }
+    h.session.changed = { [weak self] in self?.keyWidgets() }
+    h.onGone = { [weak self, weak h] in if let h { self?.listener.drop(h) } }
     h.onCall = { [weak self] call in await self?.answer(call, page, t) ?? .failure(.failed) }
     pages[t, default: []].append(page)
     h.load(path)
@@ -248,7 +313,16 @@ final class AppModel: ObservableObject {
     case .route(let p, _, _):
       if let slug = Site.game(inPath: p) { played(slug) }
       if let id = Site.table(inPath: p) { Task { await push.seen(id) } }
-      if !page.host.following, arrived(page, at: p) { Task { pop(page, t) } }
+      guard !page.host.following else { break }
+      // Tags, similar games, and favorites link to lists, which this app draws itself.
+      if !page.signingIn, pages[t]?.contains(page) == true, browser.follow(p) {
+        Task {
+          if t != .games { pop(page, t) }
+          show(.games)
+        }
+      } else if arrived(page, at: p) {
+        Task { pop(page, t) }
+      }
     case .session(let a):
       if a != actor {
         actor = a
@@ -275,6 +349,10 @@ final class AppModel: ObservableObject {
       Task { if let all = try? await api.tables() { tables = all.filter { catalog?.game($0.game) != nil } } }
     case .seen(let id):
       await push.seen(id)
+    case .unavailable:
+      listener.look()
+    case .listen(let on, let hints):
+      return .success(["state": (await listener.listen(page.host, on, hints)).rawValue])
     case .orientation(let on):
       if top == page { allowTurning(on) }
     default: break

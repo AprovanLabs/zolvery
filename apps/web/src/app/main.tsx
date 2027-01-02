@@ -1,13 +1,15 @@
 import { Component, type ReactNode, StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Session } from 'zolvery/platform';
-import { api, SessionContext, useLoad, useSession } from './api';
+import { api, askEarly, SessionContext, settleEarly, staffedBy, useLoad, useSession } from './api';
 import { bridge } from './bridge';
+import { crashed } from './crash';
 import { feelPresses } from './motion';
 import { attach, useNativeSession } from './native';
 import { allowHurry } from './prefer';
 import { aliases, routes, Slot, withheld } from './registry';
 import { follow, match, usePath } from './router';
+import { admits, PLATFORM } from './shell';
 import { Button, dismiss, Load, Missing, Notice, Outside, Page } from './ui';
 import './app.css';
 
@@ -31,17 +33,30 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidCatch(error: unknown) {
+    crashed(error);
+  }
   render() {
     return this.state.failed ? <Crashed /> : this.props.children;
   }
 }
 
+const routeAt = (path: string) => routes.find((r) => match(r.path, path));
+
 function Current() {
   const path = usePath();
   const session = useSession();
   useNativeSession(session, session.refresh);
+  // Set before the page below asks for anything.
+  if (PLATFORM) {
+    const staff = admits('staff', session.actor);
+    staffedBy(() =>
+      !staff ? false : routeAt(location.pathname)?.webOnly === 'staff' ? 'page' : 'viewer',
+    );
+  }
   for (const r of routes) {
     const params = match(r.path, path);
+    if (params && !admits(r.webOnly, session.actor)) break;
     if (params)
       return (
         <Boundary key={r.keep ?? path}>
@@ -49,7 +64,7 @@ function Current() {
         </Boundary>
       );
   }
-  if (withheld.some((p) => match(p, path)))
+  if (routeAt(path) || withheld.some((p) => match(p, path)))
     return (
       <Page narrow>
         <Outside page />
@@ -60,7 +75,11 @@ function Current() {
 
 function Root() {
   const first = useLoad('session', async () => {
-    const s = await api<Session>('/session');
+    const s = await api<Session>('/session').catch((e) => {
+      settleEarly(null);
+      throw e;
+    });
+    settleEarly(!!s.offline);
     allowHurry(s.dev);
     return s;
   });
@@ -95,9 +114,15 @@ function Root() {
 }
 
 follow(aliases);
+const opened = routeAt(location.pathname);
+if (opened?.reads && admits(opened.webOnly, null))
+  askEarly(opened.reads(match(opened.path, location.pathname)!));
 if (bridge) attach(bridge, dismiss);
 feelPresses();
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+// Drops what the server prerendered for crawlers.
+root.replaceChildren();
+createRoot(root).render(
   <StrictMode>
     <Root />
   </StrictMode>,

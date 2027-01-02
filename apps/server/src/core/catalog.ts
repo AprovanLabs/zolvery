@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { GameDetail, GameSummary } from 'zolvery/platform';
-import { isDataKey, splitSummary } from 'zolvery/runtime';
+import { isDataKey, type MiniListing, splitSummary } from 'zolvery/runtime';
 import { type Body, type FileBody, fileBody } from './http';
 
 /** A built frame document. */
@@ -26,6 +26,10 @@ export interface Catalog {
   rules(version: string): Promise<string | null>;
   /** The digest of the same rules as an earlier compiler built them. */
   earlierRules?(version: string): string | undefined;
+  /** Where a version stands in lists of mini games, when the build worked it out. */
+  mini?(version: string): MiniListing | undefined;
+  /** The `contentDigest` of the icon tile the build drew for a version. */
+  tile?(version: string): string | undefined;
   frame(hash: string): Promise<FrameFile | null>;
   icon(version: string): Promise<IconFile | null>;
   /** One data file of a version, or with a null key every undated one in one object. */
@@ -57,6 +61,8 @@ export interface BuiltGame extends GameDetail {
   iconType: string | null;
   frameHeaders: Record<string, string>;
   earlierRules?: string;
+  mini?: MiniListing;
+  tile?: string;
 }
 
 /** Names what a rules program does. A game's summary plays no part in its rules. */
@@ -133,6 +139,8 @@ export async function builtCatalog(dir: string, frameOrigin: string | null): Pro
     },
     rules: async (v) => (byVersion.has(v) ? (await read(v, 'rules.js')).toString() : null),
     earlierRules: (v) => byVersion.get(v)?.earlierRules,
+    mini: (v) => byVersion.get(v)?.mini,
+    tile: (v) => byVersion.get(v)?.tile,
     frame: async (h) => {
       const g = byVersion.get(h);
       const html = g && (await fileBody(join(dir, h, 'frame.html')));

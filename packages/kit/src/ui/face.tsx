@@ -1,15 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cardName, isRed, type PlayingCard, rankLabel, type Suit, suitOf } from '../play/cards';
+import { SUIT_SHAPES } from '../play/suits';
 import { cx, Piece } from './base';
 import type { Material } from './sounds';
-
-// Drawn suits look the same on every device and never turn into emoji.
-const SHAPES: Record<Suit, string> = {
-  H: 'M12 21C5 15.5 2 12.3 2 8.3 2 5.3 4.3 3 7.2 3c2 0 3.8 1.1 4.8 2.8C13 4.1 14.8 3 16.8 3 19.7 3 22 5.3 22 8.3c0 4-3 7.2-10 12.7z',
-  D: 'M12 1.5c2.4 3.8 5.2 7.3 8.5 10.5-3.3 3.2-6.1 6.7-8.5 10.5C9.6 18.7 6.8 15.2 3.5 12 6.8 8.8 9.6 5.3 12 1.5z',
-  S: 'M12 2c5 5 10 8 10 12.3 0 2.7-2 4.7-4.6 4.7-1.6 0-3-.7-4-1.9.2 2 .9 3.6 2.1 4.9h-7c1.2-1.3 1.9-2.9 2.1-4.9-1 1.2-2.4 1.9-4 1.9C4 19 2 17 2 14.3 2 10 7 7 12 2z',
-  C: 'M12 2a5 5 0 0 1 4.3 7.6A5 5 0 1 1 13.3 16c.2 2.6.9 4.5 2.2 6h-7c1.3-1.5 2-3.4 2.2-6A5 5 0 1 1 7.7 9.6 5 5 0 0 1 12 2z',
-};
 
 /** A suit drawn in its color, the size of the text around it. */
 export function SuitMark({ suit, className }: { suit: Suit; className?: string }) {
@@ -20,7 +13,7 @@ export function SuitMark({ suit, className }: { suit: Suit; className?: string }
       className={cx('z-suit', className)}
       data-red={isRed(suit) || undefined}
     >
-      <path d={SHAPES[suit]} fill="currentColor" />
+      <path d={SUIT_SHAPES[suit]} fill="currentColor" />
     </svg>
   );
 }

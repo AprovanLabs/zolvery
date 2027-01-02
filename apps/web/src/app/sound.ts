@@ -1,5 +1,5 @@
 // Whether games make sound here, and the way their sounds reach the player.
-// The player and its recordings load only once a game is open with sound on.
+// The player and its recordings load only once a board is ready with sound on.
 import { useSyncExternalStore } from 'react';
 import type { LoopCall, SoundBatch } from 'zolvery/runtime';
 import { host } from './host';
@@ -109,9 +109,10 @@ export function setSound(on: boolean) {
   });
 }
 
-/** Sound for one mounted frame. */
+/** Sound for one mounted frame. Recordings wait for `load`, so the board downloads first. */
 export function soundFor() {
   const who = {};
+  let wanted = false;
   let calls = 0;
   let since = 0;
   if (open++ === 0) {
@@ -123,12 +124,18 @@ export function soundFor() {
       mixer?.hush();
       return;
     }
-    void load();
+    if (wanted) void load();
     if (navigator.userActivation?.hasBeenActive) wake();
   };
   ready();
   const off = watchSound(ready);
+  const want = () => {
+    if (wanted) return;
+    wanted = true;
+    if (soundOn()) void load();
+  };
   return {
+    load: want,
     hear(b: SoundBatch) {
       const t = performance.now();
       if (t - since > 1000) {
@@ -146,6 +153,7 @@ export function soundFor() {
       }
       if (!soundOn()) return;
       if (b.wake) wake();
+      if (b.play.length || b.loops?.length) want();
       if (!mixer) return;
       if (b.play.length) mixer.play(b.play);
     },

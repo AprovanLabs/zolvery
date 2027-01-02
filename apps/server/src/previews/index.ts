@@ -28,7 +28,15 @@ import {
   tablePath,
   tagInfo,
 } from 'zolvery/platform';
-import { cadenceOf, ExecError, isDay, platformDay } from 'zolvery/runtime';
+import {
+  ART_IMAGE,
+  cadenceOf,
+  ExecError,
+  FIGURE_IMAGE,
+  isDay,
+  platformDay,
+  type SceneMark,
+} from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { blockedBy, defineFeature, serviceKey } from '../core/app';
 import { contentDigest, isHash, namesIcon } from '../core/catalog';
@@ -37,15 +45,36 @@ import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from '../core/http';
 import { limiter } from '../core/limit';
 import { unpackPixels } from '../core/png';
 import { cache as remember } from '../core/shared';
+import { escapeHtml } from '../core/static';
 import { isStoreError } from '../core/store';
 import { MATCHES, type MatchRecord } from '../matches/service';
-import { PICTURES } from '../pictures/service';
+import { PICTURES, PIXELS_SIDE } from '../pictures/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
-import { drawEntry, drawPlace, drawSummary, facesFor } from './draw';
+import {
+  drawBoard,
+  drawEntry,
+  drawFace,
+  drawGlance,
+  drawPiece,
+  drawPlace,
+  drawSummary,
+  facesFor,
+  type StockTile,
+  widgetTile,
+} from './draw';
 import { entryWording, summarizeEntry } from './entry';
-import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE, SITE_CARD } from './files';
+import {
+  GAME_ART,
+  GAME_CARD,
+  GAME_ICON,
+  GAME_ICON_PNG,
+  GAME_TILE,
+  ICON_SIDE,
+  SITE_CARD,
+} from './files';
 import { placeWording, summarizePlace } from './place';
+import { artImage, drawPicture, type MarkImage } from './scene';
 import { castOf, summarize, wording } from './summary';
 
 export interface Previews {
@@ -53,6 +82,33 @@ export interface Previews {
   of(url: URL): Promise<LinkPreview>;
 }
 export const PREVIEWS = serviceKey<Previews>('previews');
+/** Draws a board alone, for widgets. */
+export interface BoardArt {
+  board: typeof drawBoard;
+  piece: typeof drawPiece;
+  /** The path of a game's icon tile, or of a stock one. Games without art get `plain`. */
+  tile(of: { version: string } | StockTile): Promise<string>;
+  face: typeof drawFace;
+  glance: typeof drawGlance;
+  /**
+   * A PNG of a laid out picture. Marks may name the game's `icon`, the pictures
+   * in that game's `art/` folder, the kit's figures, and the profile pictures
+   * in `faces` as images.
+   */
+  picture(
+    l: { marks: readonly SceneMark[]; w: number; h: number },
+    k: number,
+    o?: { icon?: string; faces?: Record<string, string> },
+  ): Promise<Buffer>;
+  /** The pixels of a game's icon. */
+  icon(version: string): Promise<Uint8Array | null>;
+  /** The id of `player`'s profile picture as `viewer` sees it. */
+  faceOf(player: string, viewer: string): Promise<string | null>;
+  pixels(face: string): Promise<Uint8Array | null>;
+  /** What the game says of a match to everyone. Undefined when it can't say now. */
+  summary(r: MatchRecord): Promise<Summary | null | undefined>;
+}
+export const BOARD_ART = serviceKey<BoardArt>('board-art');
 
 const SITE = { title: 'Zolvery', description: 'Small games to make and play.' };
 const SITE_PATH = '/preview/site.png';
@@ -61,12 +117,6 @@ const STYLE = 4;
 const DAY_LONG = 'public, max-age=86400';
 /** As long as browsers keep a profile picture itself. */
 const BRIEF = 'private, max-age=600';
-
-const escapeHtml = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
 
 /** Puts a preview's tags at the top of the page's head, where every crawler looks. */
 export function withTags(html: string, p: LinkPreview, asked?: URL): string {
@@ -161,6 +211,25 @@ export default defineFeature({
       if (!(await builtIn(version))) return null;
       const file = await readFile(join(dir, version, GAME_ICON)).catch(() => null);
       return file && unpackPixels(file, ICON_SIDE);
+    }
+    const kept = remember<string, MarkImage>(1024, {
+      of: (img) => img.px.length,
+      most: BUDGET.widgets.artBytes,
+    });
+    /** A figure of the kit, or one of the pictures in a game's `art/` folder. */
+    async function artOf(image: string, version?: string): Promise<MarkImage | null> {
+      const figure = image.startsWith(FIGURE_IMAGE);
+      const name = image.slice((figure ? FIGURE_IMAGE : ART_IMAGE).length);
+      if (!/^[a-zA-Z][\w-]{0,39}$/.test(name)) return null;
+      const file = figure
+        ? join(dir, GAME_ART, `${name}.rgba`)
+        : join(dir, version ?? '', GAME_ART, `${name}.rgba`);
+      const have = kept.get(file);
+      if (have) return have;
+      if (!figure && !(version && (await builtIn(version)))) return null;
+      const img = artImage(await readFile(file));
+      kept.set(file, img);
+      return img;
     }
     const image = (path: string, alt: string) => ({ url: origin + path, ...PREVIEW_SIZE, alt });
     // Read once, on first use. Undefined while the build left no picture.
@@ -449,6 +518,77 @@ export default defineFeature({
       });
     ofVersion('game', cardOf);
     ofVersion('icon', (v) => builtFile(v, GAME_ICON_PNG));
+
+    // Tiles are named by their own contents, since phones keep them for good.
+    // The build draws each game's tile. Stock tiles, and those of games the
+    // build drew none for, are drawn here.
+    const tiles = remember<string, { body: Buffer; digest: string }>(L.tiles);
+    const stock = (name: string): name is StockTile => name === 'latest' || name === 'plain';
+    const tileDraws = app.clientLimit(L.tilesPerClientMinute, 60_000);
+    const builtTile = (name: string) => (stock(name) ? undefined : app.catalog.tile?.(name));
+    async function drawnTile(name: string, req?: IncomingMessage) {
+      const hit = tiles.get(name);
+      if (hit) return hit;
+      const art = stock(name) ? name : await iconOf(name).catch(() => null);
+      if (!art) return null;
+      if (req) tileDraws(req);
+      const body = widgetTile(art);
+      if (!body) return null;
+      const made = { body, digest: contentDigest('image/png', body) };
+      tiles.set(name, made);
+      return made;
+    }
+    const shownTile = async (name: string) => stock(name) || (await builtIn(name));
+    async function tileOf(name: string, req: IncomingMessage) {
+      if (!(await shownTile(name))) return null;
+      const digest = builtTile(name);
+      const body = digest && (await fileBody(join(dir, name, GAME_TILE), false));
+      return digest && body ? { body, digest } : drawnTile(name, req);
+    }
+    async function tilePath(name: string) {
+      if (!(await shownTile(name))) return null;
+      // Naming a built tile reads nothing, so a long list costs little.
+      const digest = builtTile(name) ?? (await drawnTile(name))?.digest;
+      return digest ? `/preview/tile/${name}-${digest}.png` : null;
+    }
+    app.route('GET /preview/tile/:file', async ({ params, req }) => {
+      const [name, asked, ...rest] = version(params.file).split('-');
+      const found = rest.length ? null : await tileOf(name, req);
+      return png(found?.body ?? null, namesIcon(found, asked) ? IMMUTABLE : 'no-cache');
+    });
+    app.services.provide(BOARD_ART, {
+      board: drawBoard,
+      piece: drawPiece,
+      face: drawFace,
+      glance: drawGlance,
+      async picture(l, k, { icon, faces = {} } = {}) {
+        const images = new Map<string, MarkImage>();
+        const named = new Set(l.marks.flatMap((m) => (m.image ? [m.image] : [])));
+        await Promise.all(
+          [...named].map(async (name) => {
+            if (name === 'icon' && icon) {
+              const px = await iconOf(icon).catch(() => null);
+              if (px) images.set(name, { px, side: ICON_SIDE });
+            } else if (name.startsWith(ART_IMAGE) || name.startsWith(FIGURE_IMAGE)) {
+              const img = await artOf(name, icon).catch(() => null);
+              if (img) images.set(name, img);
+            } else if (Object.hasOwn(faces, name)) {
+              const px = await pixelsOf(faces[name]);
+              if (px) images.set(name, { px, side: PIXELS_SIDE });
+            }
+          }),
+        );
+        return drawPicture(l.marks, l.w, l.h, k, images);
+      },
+      icon: (v) => iconOf(v).catch(() => null),
+      faceOf,
+      pixels: pixelsOf,
+      summary: ownSummary,
+      async tile(of) {
+        const name = typeof of === 'string' ? of : of.version;
+        return (await tilePath(name)) ?? (await tilePath('plain'))!;
+      },
+    });
 
     // Drawn pictures, oldest first.
     const cache = new Map<string, Buffer>();

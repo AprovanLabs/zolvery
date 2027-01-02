@@ -44,19 +44,14 @@ function round(region: string, name: string, off: [number, number]): Take {
 }
 
 export default video({
-  format: 'playalong',
   hook: 'Can you find Mount Rushmore?',
-  music: { style: 'postcard', key: 'G', bpm: 108 },
-  caption: 'How close did you get? Mark the Map gives you five new places every day. Free at zolvery.com #geography #maps #geographytok',
-  end: 'Five new places every day.',
+  caption: "Drop a pin where you think each place is. The fewer kilometers you're off, the more you score.",
   takes: {
     a: round('usa', 'Mount Rushmore', [0.5, 0.9]),
     b: round('europe', 'Venice', [-0.3, -0.5]),
   },
-  shots: [
-    { take: 'a', from: 0, think: 4, say: 'Pick your spot on the map' },
-    { take: 'a', from: 'pin-0.1', to: 'end', dur: 3.6, cap: [['show', 'In western South Dakota']] },
-    { take: 'b', from: 0, think: 3, head: 'Now try Venice', say: 'Three seconds this time' },
-    { take: 'b', from: 'pin-0.1', to: 'end', dur: 3.6, cap: [['show', 'At the top of the Adriatic Sea']] },
+  parts: [
+    { take: 'a', from: 'pin-0.1', to: 'end', say: 'Pick your spot on the map', cap: "It's in South Dakota's Black Hills" },
+    { take: 'b', from: 'pin-0.1', to: 'end', head: 'Where is Venice?', say: 'Pick your spot on the map', cap: 'Venice sits in a lagoon on the Adriatic' },
   ],
 });

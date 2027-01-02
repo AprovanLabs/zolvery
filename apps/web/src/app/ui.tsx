@@ -2,8 +2,11 @@
 import {
   type ButtonHTMLAttributes,
   type ComponentType,
+  type CSSProperties,
+  createContext,
   type InputHTMLAttributes,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
   useContext,
   useEffect,
@@ -21,7 +24,15 @@ import {
   PREVIEW_SIZE,
   picturePath,
 } from 'zolvery/platform';
-import { api, explain, type Loaded, outsideApp, SessionContext, useLoad } from './api';
+import {
+  api,
+  explain,
+  GivenContext,
+  type Loaded,
+  outsideApp,
+  SessionContext,
+  useLoad,
+} from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { later as deferred } from './later';
@@ -30,6 +41,7 @@ import { leaves, useLeave } from './motion';
 import { usePicture } from './pictures';
 import { nav, Slot } from './registry';
 import { type Back, Link, usePath } from './router';
+import { admits } from './shell';
 
 export { Icon, type IconName };
 
@@ -117,7 +129,7 @@ export const Logo = ({ size }: { size: number }) => (
   <img className="logo" src={logo} width={size} height={size} alt="" />
 );
 
-/** A game's icon, or its initial when it has none. */
+/** A game's icon, or its initial when it has none or it fails to load. */
 export function GameIcon({
   src,
   name,
@@ -130,10 +142,12 @@ export function GameIcon({
   /** Waits until the icon nears the screen, for long lists. */
   lazy?: boolean;
 }) {
-  return src ? (
+  const [broken, setBroken] = useState<string | null>(null);
+  return src && src !== broken ? (
     <img
       className="game-icon"
       src={src}
+      onError={() => setBroken(src)}
       width={size}
       height={size}
       alt=""
@@ -165,7 +179,11 @@ export function Avatar({
   const picture = usePicture(player);
   const [broken, setBroken] = useState<string | null>(null);
   return (
-    <span className={large ? 'avatar avatar-large' : 'avatar'} aria-hidden="true">
+    <span
+      className={large ? 'avatar avatar-large' : 'avatar'}
+      aria-hidden="true"
+      data-replay="block"
+    >
       {picture && picture !== broken ? (
         <img src={picturePath(picture)} alt="" onError={() => setBroken(picture)} />
       ) : (
@@ -175,8 +193,21 @@ export function Avatar({
   );
 }
 
+/**
+ * What recordings of visits show of an element and all inside it. The nearest
+ * mark wins. `show` keeps text readable, `hide` masks it as unmarked text is
+ * masked and shows toggles as off, and `block` leaves the whole element out.
+ */
+export type Replay = 'show' | 'hide' | 'block';
+
 /** A list of `Row`s. */
 export const Rows = ({ children }: { children: ReactNode }) => <ul className="rows">{children}</ul>;
+
+/**
+ * Turns the rows inside into choices, with a check on the `chosen` one. `take`
+ * hears where a choice leads. Without it, the address loads afresh for an app to catch.
+ */
+export const Choosing = createContext<{ take?: (to: string) => void } | null>(null);
 
 /** One item of a list: a game, a player, or anything with a name and a line under it. */
 export function Row({
@@ -188,6 +219,10 @@ export function Row({
   status,
   strong,
   actions,
+  chosen,
+  replay,
+  hideDetail,
+  hideStatus,
 }: {
   to?: string;
   icon?: ReactNode;
@@ -201,27 +236,58 @@ export function Row({
   strong?: boolean;
   /** Controls beside the row. */
   actions?: ReactNode;
+  /** Inside `Choosing`, whether this is the current choice. */
+  chosen?: boolean;
+  replay?: Replay;
+  /** Masks the detail in recordings. */
+  hideDetail?: boolean;
+  /** Masks the status in recordings. */
+  hideStatus?: boolean;
 }) {
+  const choosing = useContext(Choosing);
   const inner = (
     <>
       {icon}
       <span className="row-text">
         <span>{title}</span>
         {about && <span className="row-about">{about}</span>}
-        {detail && <small>{detail}</small>}
+        {detail && <small data-replay={hideDetail ? 'hide' : undefined}>{detail}</small>}
       </span>
       {status && (
-        <span className="row-status" data-strong={strong || undefined}>
+        <span
+          className="row-status"
+          data-strong={strong || undefined}
+          data-replay={hideStatus ? 'hide' : undefined}
+        >
           {status}
         </span>
       )}
-      {to && !actions && <Icon name="next" />}
+      {choosing
+        ? chosen && (
+            <span className="row-chosen">
+              <Icon name="check" size={13} />
+            </span>
+          )
+        : to && !actions && <Icon name="next" />}
     </>
   );
   return (
-    <li>
+    <li data-replay={replay}>
       {to ? (
-        <Link to={to} className="row">
+        <Link
+          to={to}
+          className="row"
+          away={!!choosing && !choosing.take}
+          onClick={
+            choosing?.take &&
+            ((e) => {
+              if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              choosing.take?.(to);
+            })
+          }
+          aria-current={(choosing && chosen) || undefined}
+        >
           {inner}
         </Link>
       ) : (
@@ -341,7 +407,7 @@ export function Toast({
   // A modal dialog covers the page, so a problem is told inside it.
   const over = useSyncExternalStore(watchModals, topModal, () => null);
   const toast = (
-    <div ref={leaves} className="toast" role={alert ? 'alert' : 'status'}>
+    <div ref={leaves} className="toast" data-replay="hide" role={alert ? 'alert' : 'status'}>
       {icon && <Icon name={icon} />}
       <span>{children}</span>
       {action}
@@ -364,7 +430,7 @@ export const RowLink = ({ to, children }: { to: string; children: ReactNode }) =
 /** What went wrong with an action. */
 export const Problem = ({ children }: { children?: ReactNode }) =>
   children ? (
-    <p className="problem" role="alert">
+    <p className="problem" role="alert" data-replay="hide">
       {children}
     </p>
   ) : null;
@@ -372,7 +438,10 @@ export const Problem = ({ children }: { children?: ReactNode }) =>
 function Nav() {
   const session = useContext(SessionContext);
   const path = usePath();
-  const items = nav.filter((n) => !n.show || (session && n.show(session.actor)));
+  const items = nav.filter(
+    (n) =>
+      admits(n.webOnly, session?.actor ?? null) && (!n.show || (session && n.show(session.actor))),
+  );
   if (items.length < 2) return null;
   return (
     <nav className="nav" aria-label="Main">
@@ -396,6 +465,8 @@ export function Page({
   back,
   actions,
   narrow,
+  alone,
+  replay,
   children,
 }: {
   title?: string;
@@ -404,17 +475,30 @@ export function Page({
   actions?: ReactNode;
   /** Lines the top bar up with a single centered column. */
   narrow?: boolean;
+  /** Leaves out the top bar, for a page that leads nowhere else. */
+  alone?: boolean;
+  /** `show` keeps the title and the top bar's controls readable in recordings. */
+  replay?: Replay;
   children: ReactNode;
 }) {
+  const given = useContext(GivenContext);
   useEffect(() => {
     document.title = title ? `${title} · Zolvery` : 'Zolvery';
   }, [title]);
+  // Prerendered pages keep only their content.
+  if (given) return children;
   const heading = title && (
     <h1 className="topbar-title">
       {icon !== undefined && <GameIcon src={icon} name={title} size={30} />}
       <span>{title}</span>
     </h1>
   );
+  if (alone)
+    return (
+      <div className="page" data-narrow={narrow || undefined}>
+        {children}
+      </div>
+    );
   // A native app draws its own navigation around the page.
   if (host.surface)
     return (
@@ -430,7 +514,7 @@ export function Page({
     );
   return (
     <div className="page" data-narrow={narrow || undefined}>
-      <header className="topbar">
+      <header className="topbar" data-replay={replay}>
         {back ? (
           <Link to={back.to} steps={back.steps} className="btn btn-quiet bar-btn back">
             <Icon name="back" />
@@ -460,6 +544,7 @@ export function Notice({
   children,
   more,
   action,
+  replay,
 }: {
   title: string;
   /** A small decorative drawing above the title. */
@@ -468,9 +553,10 @@ export function Notice({
   /** A second paragraph. */
   more?: ReactNode;
   action?: ReactNode;
+  replay?: Replay;
 }) {
   return (
-    <div className="notice" role="status">
+    <div className="notice" role="status" data-replay={replay}>
       {art}
       <h2>{title}</h2>
       {children && <p>{children}</p>}
@@ -564,16 +650,26 @@ export function Section({
   title,
   aside,
   implied,
+  optional,
+  replay,
   children,
 }: {
   title: string;
   aside?: ReactNode;
   /** Leaves the title to screen readers while no other section comes before this one. */
   implied?: boolean;
+  /** Takes no space while the one `.options` list inside it is empty. */
+  optional?: boolean;
+  replay?: Replay;
   children: ReactNode;
 }) {
   return (
-    <section className="section" data-implied={implied || undefined}>
+    <section
+      className="section"
+      data-implied={implied || undefined}
+      data-optional={optional || undefined}
+      data-replay={replay}
+    >
       <h2 className="section-title">
         {title}
         {aside && <span>{aside}</span>}
@@ -1214,8 +1310,10 @@ export function ChipLinks({
   links,
   quiet,
   lead,
+  replay,
 }: {
   label: string;
+  replay?: Replay;
   links: readonly { to: string; label: string; count?: number }[];
   quiet?: boolean;
   /** A few words before the links. */
@@ -1223,7 +1321,7 @@ export function ChipLinks({
 }) {
   if (!links.length) return null;
   return (
-    <nav className={quiet ? 'links' : 'chips chip-links'} aria-label={label}>
+    <nav className={quiet ? 'links' : 'chips chip-links'} aria-label={label} data-replay={replay}>
       {lead && <span aria-hidden="true">{lead}</span>}
       {links.map((l) => (
         <Link key={l.to} to={l.to} className={quiet ? 'text-link' : undefined}>
@@ -1451,12 +1549,134 @@ export function Tabs<T extends string>({
   return fit ? <FittedTabs {...props} /> : <TabRow {...props} scroll={scroll} />;
 }
 
+export interface ModeOption<T extends string> {
+  id: T;
+  label: string;
+  icon: IconName;
+  /** A few words under the label. */
+  hint?: string;
+  /** Fills the bar's marker with ink while this mode is chosen. */
+  strong?: boolean;
+}
+
+/**
+ * A full-width bar that swaps between a few ways of doing one thing, each with
+ * its icon. The marker slides to the chosen mode and can be dragged there.
+ */
+export function ModeBar<T extends string>({
+  label,
+  modes,
+  value,
+  onChange,
+  replay,
+}: {
+  label: string;
+  modes: readonly ModeOption<T>[];
+  value: T;
+  onChange: (id: T) => void;
+  replay?: Replay;
+}) {
+  const id = useId();
+  const bar = useRef<HTMLFieldSetElement>(null);
+  const from = useRef<{ x: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+  const [held, setHeld] = useState<number | null>(null);
+  const at = Math.max(
+    0,
+    modes.findIndex((m) => m.id === value),
+  );
+  const shown = modes[held === null ? at : Math.round(held)];
+  const choose = (i: number) => {
+    if (modes[i] && modes[i].id !== value) onChange(modes[i].id);
+  };
+  /** Where along the modes a pointer is. */
+  const place = (e: PointerEvent) => {
+    const r = bar.current!.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * modes.length - 0.5;
+    return Math.min(modes.length - 1, Math.max(0, x));
+  };
+  const drop = () => {
+    from.current = null;
+    setHeld(null);
+  };
+  const face = (m: ModeOption<T>, i: number, named: boolean) => (
+    <>
+      <span className="mode-icon">
+        <Icon name={m.icon} size={17} />
+      </span>
+      <span className="mode-text">
+        <b id={named ? `${id}l${i}` : undefined}>{m.label}</b>
+        {m.hint && <small id={named ? `${id}h${i}` : undefined}>{m.hint}</small>}
+      </span>
+    </>
+  );
+  return (
+    <fieldset
+      ref={bar}
+      className="mode-bar unselectable"
+      data-replay={replay}
+      aria-label={label}
+      data-strong={shown?.strong || undefined}
+      data-held={held !== null || undefined}
+      style={{ '--modes': modes.length, '--at': held ?? at } as CSSProperties}
+      onPointerDown={(e) => {
+        dragged.current = false;
+        from.current = e.button === 0 ? { x: e.clientX, moved: false } : null;
+      }}
+      onPointerMove={(e) => {
+        const f = from.current;
+        if (!f) return;
+        if (!f.moved) {
+          if (Math.abs(e.clientX - f.x) < 8) return;
+          f.moved = true;
+          dragged.current = true;
+          bar.current!.setPointerCapture(e.pointerId);
+        }
+        setHeld(place(e));
+      }}
+      onPointerUp={(e) => {
+        if (from.current?.moved) choose(Math.round(place(e)));
+        drop();
+      }}
+      onPointerCancel={drop}
+      onPointerLeave={() => {
+        if (!from.current?.moved) drop();
+      }}
+    >
+      {modes.map((m, i) => (
+        <button
+          key={m.id}
+          type="button"
+          data-value={m.id}
+          aria-pressed={m.id === value}
+          aria-labelledby={`${id}l${i}`}
+          aria-describedby={m.hint ? `${id}h${i}` : undefined}
+          onClick={(e) => {
+            // The click that ends a drag has already been answered.
+            if (dragged.current && e.detail > 0) return;
+            choose(i);
+          }}
+        >
+          {face(m, i, true)}
+        </button>
+      ))}
+      {/* The same faces in the marker's colors, seen only through the marker. */}
+      <span className="mode-mark" aria-hidden="true">
+        {modes.map((m, i) => (
+          <span key={m.id}>{face(m, i, false)}</span>
+        ))}
+      </span>
+    </fieldset>
+  );
+}
+
 export function CopyField({
   label,
   value,
   multiline,
   primary,
   share,
+  onSent,
 }: {
   label: string;
   value: string;
@@ -1467,6 +1687,8 @@ export function CopyField({
    * screen readers. On touch screens, the system's share sheet comes first.
    */
   share?: Omit<Shared, 'url'> & { label: string };
+  /** Called once it was sent or copied. */
+  onSent?: (how: 'sent' | 'copied') => void;
 }) {
   const native = !!share && host.sheet();
   const [copied, setCopied] = useState(false);
@@ -1483,7 +1705,9 @@ export function CopyField({
     } catch {
       ref.current?.focus();
       ref.current?.select();
+      return;
     }
+    onSent?.('copied');
   };
   const props = {
     ref,
@@ -1519,6 +1743,7 @@ export function CopyField({
           const how = await host.share({ ...what, url: value });
           if (how === 'copied') setCopied(true);
           if (how === 'failed') ref.current?.select();
+          if (how === 'sent' || how === 'copied') onSent?.(how);
         }}
       >
         <Icon name="share" />
@@ -1537,10 +1762,13 @@ export function Dialog({
   title,
   onClose,
   footer,
+  replay = 'hide',
   children,
 }: {
   /** What the dialog is for, without repeating the name of the page beneath. */
   title: string;
+  /** Recordings mask dialogs unless told otherwise. */
+  replay?: Replay;
   onClose: () => void;
   /** Actions kept in view below the content. */
   footer?: ReactNode;
@@ -1568,6 +1796,7 @@ export function Dialog({
     <dialog
       ref={ref}
       className="dialog"
+      data-replay={replay}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();

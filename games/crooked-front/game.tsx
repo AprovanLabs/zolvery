@@ -14,6 +14,8 @@ import {
   Grid,
   Meter,
   Private,
+  puzzleBank,
+  type Random,
   Reference,
   RoleHeader,
   Roster,
@@ -38,14 +40,12 @@ import {
   type VoteRound,
 } from 'zolvery';
 import { choose } from './bot';
+import { isleOf, mirror } from './island';
+import bank from './maps.txt';
 import {
   type Assault,
-  canAttack,
-  cutOff,
   end,
   FORTS,
-  isle,
-  isShore,
   join,
   type Launch,
   launch,
@@ -63,6 +63,19 @@ import {
 } from './rules';
 import './style.css';
 
+/**
+ * Islands written a row at a time from the north, `.` for land and `~` for
+ * water. Each tested close to the usual balance in bot play
+ * (`pnpm puzzles crooked-front`).
+ */
+export const COASTS = puzzleBank(bank);
+
+/** The coast of an island for a new war. */
+function pickCoast(random: Random): string {
+  const coast = COASTS.pick('medium', random);
+  return random.next() < 0.5 ? mirror(coast) : coast;
+}
+
 export const game = defineGame({
   name: 'Crooked Front',
   description:
@@ -72,7 +85,7 @@ export const game = defineGame({
     talk: discussionSetting(),
     record: recordSetting('Show past assaults during play'),
   },
-  setup: ({ seats, settings, random }) => setup(seats, settings, random),
+  setup: ({ seats, settings, random }) => setup(seats, settings, random, pickCoast(random)),
   turn,
   moves: {
     launch: (s, order: Launch, { seat }) => launch(s, seat, order),
@@ -181,6 +194,7 @@ export default function View({
   });
 
   const t = tableFor(v.seats);
+  const { hex, isShore, canAttack, cutOff } = isleOf(v.coast);
   const assaults = v.assaults.slice(0, pace.shown);
   const name = (i: number) => (i === me ? 'you' : table.name(i));
   const pair = (a: number, b: number) =>
@@ -261,7 +275,7 @@ export default function View({
 
   let land = v.land;
   if (pace.busy) {
-    land = isle.fill((c) => (isShore(c) ? 1 : 0));
+    land = hex.fill((c) => (isShore(c) ? 1 : 0));
     for (const a of assaults) if (a.won) for (const c of [a.cell, ...a.cut]) land[c] = 1;
   }
   const held = taken(land);
@@ -322,7 +336,7 @@ export default function View({
     else if (clear) art = 'check';
 
     const label = [
-      `Field ${isle.name(c).toUpperCase()}`,
+      `Field ${hex.name(c).toUpperCase()}`,
       mine ? 'held by wardens' : 'held by raiders',
     ];
     if (fort) label.push(over ? 'fort' : 'hidden fort');
@@ -507,13 +521,15 @@ export default function View({
       ? `Win by taking ${t.foothold} fields and catching ${traitors} in the final vote, or by taking ${t.conquest}.`
       : `Win by holding the wardens under ${t.foothold} fields, or by escaping the final vote.`;
 
+  // Tall islands shrink to the height of six rows.
+  const tall = hex.row(hex.size - 1) - hex.row(0) + 1;
   const map = (
     <div className="cf-map">
       <Track held={held} t={t} />
       <Grid
-        hex={isle}
+        hex={hex}
         look="raised"
-        maxCell={84}
+        maxCell={Math.min(84, Math.round(504 / tall))}
         motion="place"
         label="Island"
         className="cf-grid"

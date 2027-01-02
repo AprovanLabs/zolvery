@@ -9,7 +9,7 @@ import { templateFor } from 'zolvery/maker';
 import { type Actor, GUEST, isTestFile } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { MIGRATIONS as AUTH } from '../auth/players';
-import { auth, cookieFrom, rewrite, signIn, visit } from '../auth/testing';
+import { auth, cookieFrom, signIn, visit } from '../auth/testing';
 import boards from '../boards';
 import { BUDGET } from '../core/config';
 import * as sequential from '../core/seq';
@@ -478,7 +478,9 @@ describe('leftovers', () => {
     await start();
     const stored = diskStorage(s.app.config.dataDir);
     const left = async () => (await all(stored.list())).filter((b) => b.folder === 'previews');
-    const [one, twin, other] = [await make(), await make(), await make(files('Other'))];
+    // Only a change to the view makes another frame.
+    const changed = { 'game.tsx': blank.replace('Taps:', 'Presses:') };
+    const [one, twin, other] = [await make(), await make(), await make(changed)];
     const shared = await preview(one);
     expect(await preview(twin)).toBe(shared);
     const alone = await preview(other);
@@ -599,51 +601,6 @@ describe('remix', () => {
     };
     const r = (await s.call('/api/remix/first', {})).body;
     expect(r.parent).toEqual({ slug: 'first', name: 'First', author: 'Zolvery' });
-  });
-});
-
-describe('API tokens', () => {
-  const bearer = (t: { token: string }) => ({ authorization: `Bearer ${t.token}` });
-  async function issue(scope: string) {
-    s.app.identify = identify;
-    const r = await s.call('/api/tokens', { name: 'laptop', scope }, { cookie: adaCookie });
-    expect(r.status).toBe(200);
-    return r.body;
-  }
-
-  it('act through the shared auth path within their scope', async () => {
-    await start();
-    const t = await issue('drafts');
-    const h = bearer(t);
-    expect((await s.call('/api/maker/me', undefined, h)).body).toEqual({ ...ada, scope: 'drafts' });
-    const d = (await s.call('/api/maker/games', { files: files() }, h)).body;
-    expect((await s.call(at(d, '/publish'), { seq: 1 }, h)).status).toBe(403);
-    expect((await s.call(at(d, '/delete'), {}, h)).status).toBe(403);
-    // Routes that don't admit tokens refuse them, even beside a session cookie.
-    expect((await s.call('/api/tokens', { scope: 'publish' }, h)).status).toBe(403);
-    expect((await s.call('/api/account', undefined, { ...h, cookie: adaCookie })).status).toBe(403);
-
-    const full = bearer(await issue('publish'));
-    expect((await s.call(at(d, '/publish'), { seq: 1 }, full)).body.ok).toBe(true);
-  });
-
-  it('end when revoked or when the maker role ends', async () => {
-    await start();
-    const cookie = { cookie: adaCookie };
-    const t = await issue('drafts');
-    expect((await s.call('/api/tokens', { scope: 'admin' }, cookie)).status).toBe(400);
-    expect((await s.call('/api/tokens', undefined, cookie)).body[0].token).toBeUndefined();
-    await s.call(`/api/tokens/${t.id}/revoke`, {}, cookie);
-    expect((await s.call('/api/maker/me', undefined, bearer(t))).status).toBe(401);
-
-    const u = await issue('drafts');
-    await rewrite(s, 'UPDATE players SET maker = 0 WHERE id = ?', ada.id);
-    expect((await s.call('/api/maker/me', undefined, bearer(u))).status).toBe(403);
-    expect((await s.call('/api/tokens', { scope: 'drafts' }, cookie)).status).toBe(403);
-    await rewrite(s, 'UPDATE players SET maker = 1 WHERE id = ?', ada.id);
-    const m = await signIn(s, 'mod');
-    await s.call(`/api/makers/${ada.id}/remove`, {}, m.headers);
-    expect((await s.call('/api/maker/me', undefined, bearer(u))).status).toBe(401);
   });
 });
 

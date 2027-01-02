@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { type ErrorCode, gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
-import { gameIn, narrowed, PLATFORM } from './shell';
+import { gameIn, narrowed, PLATFORM, type Staff } from './shell';
 
 export class ApiFailure extends Error {
   constructor(
@@ -70,9 +70,60 @@ export function onRefusal(code: ErrorCode, fix: () => Promise<boolean>) {
   return () => void remedies.delete(code);
 }
 
+/** How long an answer asked for early may wait to be read. */
+const EARLY_MS = 10_000;
+let early:
+  | { path: string; at: number; answer: Promise<Answer<unknown>>; offline?: boolean }
+  | undefined;
+
+/**
+ * Starts reading `path` before the page that needs it is drawn. The next read
+ * of it takes this answer, once. Only one such read waits at a time.
+ */
+export function askEarly(path: string) {
+  const answer = send<unknown>(path, undefined, 'GET');
+  answer.catch(() => {});
+  early = { path: askedFor(path, 'GET'), at: Date.now(), answer };
+}
+
+/**
+ * Says whether the session found the app offline. An early answer that
+ * disagrees is asked for again. Null, for a session that failed, drops it.
+ */
+export function settleEarly(offline: boolean | null) {
+  if (!early) return;
+  if (offline === null) early = undefined;
+  else early.offline = offline;
+}
+
+/** Sends a request, or takes the answer asked for early. */
+async function answerFor<T>(path: string, body: unknown, method: string): Promise<Answer<T>> {
+  const held = early;
+  const same = !!held && method === 'GET' && held.path === askedFor(path, method);
+  // A write may change the answer.
+  if (held && (method !== 'GET' || same)) early = undefined;
+  if (!held || !same || Date.now() - held.at > EARLY_MS) return send<T>(path, body, method);
+  const agrees = (offline: boolean) => held.offline === undefined || held.offline === offline;
+  try {
+    const a = (await held.answer) as Answer<T>;
+    if (agrees(a.offline)) return a;
+  } catch (e) {
+    if (agrees(e instanceof ApiFailure && e.offline)) throw e;
+  }
+  return send<T>(path, body, method);
+}
+
+let heard: ((path: string, data: unknown) => void) | undefined;
+/** Tells `fn` the answer to every read of the API. */
+export function onRead(fn: (path: string, data: unknown) => void) {
+  heard = fn;
+}
+
 async function request<T>(path: string, body: unknown, method: string) {
   try {
-    return await send<T>(path, body, method);
+    const got = await answerFor<T>(path, body, method);
+    if (heard && method === 'GET') heard(path, got.data);
+    return got;
   } catch (e) {
     if (unreachable(e)) for (const fn of lost) fn();
     const r = e instanceof ApiFailure && e.code ? remedies.get(e.code) : undefined;
@@ -95,13 +146,40 @@ const onWeb = (path: string) =>
     () => false,
   );
 
-async function send<T>(path: string, body: unknown, method: string) {
+let staff: () => Staff = () => false;
+/** Tells the API client whether a moderator is using this phone app. */
+export function staffedBy(fn: () => Staff) {
+  staff = fn;
+}
+
+const marked = new Map<string, Record<string, string>>();
+/** Sends `headers` with every request to `path` and below it. Call before the first request. */
+export function markRequests(path: string, headers: Record<string, string>) {
+  marked.set(path, headers);
+}
+function headersFor(path: string, body: unknown) {
+  const base = body === undefined ? undefined : { 'content-type': 'application/json' };
+  for (const [at, more] of marked)
+    if (path === at || path.startsWith(`${at}/`)) return { ...base, ...more };
+  return base;
+}
+
+/** The path a request is sent to. */
+const askedFor = (path: string, method: string) =>
+  method === 'GET' ? narrowed(path, PLATFORM, PLATFORM ? staff() : false) : path;
+
+interface Answer<T> {
+  data: T;
+  offline: boolean;
+}
+
+async function send<T>(path: string, body: unknown, method: string): Promise<Answer<T>> {
   let res: Response;
-  const asked = method === 'GET' ? narrowed(path, PLATFORM) : path;
+  const asked = askedFor(path, method);
   try {
     res = await fetch(`/api${asked}`, {
       method,
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      headers: headersFor(path, body),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -131,6 +209,12 @@ export type Loaded<T> =
   { status: 'loading' } | { status: 'error'; error: Error } | { status: 'ready'; data: T };
 
 /**
+ * Answers known before anything loads, by the key of `useLoad`. Set only when prerendering,
+ * where `Page` also leaves out its top bar.
+ */
+export const GivenContext = createContext<Record<string, unknown> | null>(null);
+
+/**
  * Runs `load` whenever `key` changes. With `keep`, earlier data stays shown
  * while newer data loads.
  */
@@ -139,6 +223,7 @@ export function useLoad<T>(
   load: () => Promise<T>,
   { keep = false } = {},
 ): Loaded<T> & { retry: () => void } {
+  const given = useContext(GivenContext);
   const [attempt, setAttempt] = useState(0);
   const id = `${key}#${attempt}`;
   const [state, setState] = useState<{ id: string; value: Loaded<T> }>();
@@ -153,6 +238,7 @@ export function useLoad<T>(
     };
   }, [id]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  if (given && Object.hasOwn(given, key)) return { status: 'ready', data: given[key] as T, retry };
   const shown = state && (state.id === id || (keep && state.value.status === 'ready'));
   return { ...(shown ? state.value : { status: 'loading' as const }), retry };
 }

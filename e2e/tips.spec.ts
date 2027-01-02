@@ -1,10 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
-import { ANDROID_PACKAGE, APP_PAGES, IOS_AGENT } from 'zolvery/platform';
+import { ALERT_SHELL, ANDROID_PACKAGE, APP_PAGES, IOS_AGENT } from 'zolvery/platform';
 import { TIP_URL } from '../apps/web/src/tips/link';
-import { nativeApp } from './native-app';
+import { CALLS, nativeApp } from './native-app';
 import { fits } from './people';
 
-const tips = (page: Page) => page.locator(`a[href*="${new URL(TIP_URL).host}"]`);
+const { host, origin } = new URL(TIP_URL);
+const tips = (page: Page) => page.locator(`a[href*="${host}"]`);
 const footer = (page: Page) => page.locator('footer.foot');
 
 /** Waits for the home page's footer, then checks that it asks for no tip. */
@@ -16,7 +17,7 @@ async function none(page: Page) {
 
 test('the footer links to the tip page @phone', async ({ page, context }) => {
   const asked: string[] = [];
-  await context.route(`${new URL(TIP_URL).origin}/**`, (r) => {
+  await context.route(`${origin}/**`, (r) => {
     asked.push(r.request().url());
     return r.fulfill({ contentType: 'text/html', body: '<h1>Tips</h1>' });
   });
@@ -43,6 +44,12 @@ test('pages that store listings name have no tip link', async ({ page }) => {
   }
 });
 
+test('prerendered HTML has no tip link', async ({ request }) => {
+  const home = await (await request.get('/')).text();
+  expect(home).toContain('href="/privacy"');
+  expect(home).not.toContain(host);
+});
+
 test('the Android app asks for no tip @phone', async ({ page, context }) => {
   await page.goto('/play/chess?shell=android');
   await expect(page.locator('.topbar')).toBeVisible();
@@ -55,7 +62,7 @@ test('the Android app asks for no tip @phone', async ({ page, context }) => {
     const real = window.matchMedia.bind(window);
     window.matchMedia = (q) => real(q === '(display-mode: standalone)' ? 'all' : q);
   });
-  await opened.goto('/');
+  await opened.goto(`/?shell=${ALERT_SHELL}`);
   await none(opened);
 });
 
@@ -74,6 +81,23 @@ for (const surface of ['app', 'chat'] as const)
     await app.find('route');
     await none(page);
   });
+
+test('the home at the root of an iOS tab asks for no tip @phone', async ({ page, baseURL }) => {
+  const app = await nativeApp(page, baseURL!, 'app', [...CALLS, 'refreshed']);
+  await page.addInitScript(() => {
+    const given = (window as any).__zolveryHost;
+    if (given) Object.assign(given, { platform: 'ios', root: true });
+  });
+  await page.goto('/');
+  await app.find('route');
+  await none(page);
+  await app.tell('resume');
+  if (await app.tell('refresh')) await app.find('refreshed');
+  await none(page);
+  await page.goto('/?all=1');
+  await app.tell('navigate', { path: '/' });
+  await none(page);
+});
 
 test('an iOS web view without the bridge asks for no tip', async ({ page }) => {
   await page.addInitScript((mark) => {

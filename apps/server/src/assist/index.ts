@@ -19,6 +19,7 @@ import {
   type DaySpend,
   defaultTier,
   ENTITLEMENTS,
+  type GameMeta,
   guessName,
   hasAccount,
   iconOf,
@@ -42,9 +43,11 @@ import { type Ctx, HttpError } from '../core/http';
 import { createLedger, type Shortfall, type Spend, type Wallet } from '../core/ledger';
 import { limiter } from '../core/limit';
 import { body } from '../core/shared';
+import { DISCOVERY } from '../discovery/service';
 import { PUBLISHING } from '../publish/service';
 import { assistPlan, LEDGER_SQL } from './budget';
 import { CREDIT, CREDITS_SQL, createCredits, type Outcome, stepOf } from './credits';
+import { guessMeta, withAuto, withoutAuto, withoutExtras } from './defaults';
 import { fakeDrawer, fakeProvider } from './fake';
 import { aboutGame, askIcon, ICON_PROMPT, readIcon } from './icon';
 import { createJobs, JOB_ORDER_SQL, JOBS_SQL, type StoredJob } from './jobs';
@@ -103,6 +106,8 @@ interface Job extends StoredJob {
   from?: string;
   /** How drawing a new game's icon went. */
   drawn?: Outcome;
+  /** A listing to propose once the new game is saved. */
+  listing?: GameMeta;
   /** True once the game is finished, so stopping only skips its icon. */
   finished?: boolean;
 }
@@ -478,11 +483,14 @@ export function assistFeature(given?: ModelProvider | Models) {
         editable: Set<string>,
         first: ModelRequest,
         held: number,
+        dress: (next: SourceFiles) => SourceFiles,
+        replaces: (next: SourceFiles) => boolean,
       ): Promise<Partial<AssistJob>> {
         let request = first;
         let base = files;
         let open = editable;
         let summary: string | undefined;
+        let checked: CheckReport | undefined;
         for (let attempt = 0; ; attempt++) {
           job.view = { ...job.view, status: 'thinking' };
           const reply = await call(held, request, job);
@@ -509,11 +517,18 @@ export function assistFeature(given?: ModelProvider | Models) {
             const changes = changesBetween(draft, p.files);
             summary ??= p.summary;
             job.view = { ...job.view, status: 'checking' };
-            report = await check(job.owner, p.files);
+            const dressed = dress(p.files);
+            report = await check(job.owner, dressed);
+            // Extras the server added never cost a repair.
+            if (!report.ok && dressed !== p.files && /summary|too large/i.test(failures(report)))
+              report = await check(job.owner, p.files);
+            else if (report.ok) p.files = dressed;
             job.stop.signal.throwIfAborted();
-            if (report.ok) return { status: 'done', summary, changes, report };
+            if (report.ok)
+              return { status: 'done', summary, changes: changesBetween(draft, p.files), report };
             problem = `These publish checks failed after applying your change:\n${failures(report)}`;
             base = p.files;
+            checked = report;
             open = new Set([
               ...open,
               ...changes.filter((c) => c.after !== null).map((c) => c.path),
@@ -530,7 +545,24 @@ export function assistFeature(given?: ModelProvider | Models) {
             ...(report ? { report } : {}),
           };
           job.outcome = 'failed';
-          if (attempt > 0) return failed;
+          // A new game that works is worth keeping without an extra that doesn't.
+          const giveUp = async (): Promise<Partial<AssistJob>> => {
+            const less = checked && replaces(base) ? withoutExtras(base, checked) : null;
+            if (!less) return failed;
+            const kept = dress(less.files);
+            const again = await check(job.owner, kept);
+            job.stop.signal.throwIfAborted();
+            if (!again.ok) return failed;
+            job.outcome = 'ok';
+            return {
+              status: 'done',
+              summary:
+                `${summary ?? ''} I left out ${less.left.join(' and ')}, which didn't pass our checks.`.trim(),
+              changes: changesBetween(draft, kept),
+              report: again,
+            };
+          };
+          if (attempt > 0) return giveUp();
           request = {
             ...first,
             turns: [
@@ -548,7 +580,7 @@ export function assistFeature(given?: ModelProvider | Models) {
             request,
             typicalOf(job.provider, request, false),
           );
-          if (again === null) return failed;
+          if (again === null) return giveUp();
           job.outcome = 'ok';
           held = again;
         }
@@ -757,8 +789,10 @@ export function assistFeature(given?: ModelProvider | Models) {
               const seq =
                 view.changes &&
                 (await publishing.save(game.id, game.seq, withChanges(o.draft, view.changes)));
-              if (seq) Object.assign(view, { seq, accepted: true });
-              else {
+              if (seq) {
+                Object.assign(view, { seq, accepted: true });
+                if (job.listing) await suggest(owner, game.id, job.listing);
+              } else {
                 await publishing.remove(game.id);
                 if (view.changes) {
                   delete view.changes;
@@ -775,6 +809,19 @@ export function assistFeature(given?: ModelProvider | Models) {
           // The job keeps its place until its result is stored.
           .finally(() => jobs.delete(id));
         return job.view;
+      }
+
+      /** Proposes a listing for a new game its owner may publish. */
+      async function suggest(owner: string, id: string, meta: GameMeta) {
+        try {
+          const discovery = app.services.find(DISCOVERY);
+          if (!discovery) return;
+          const who = await players.get(owner);
+          const game = await publishing.game(id);
+          if (who && game && can(who, 'game.publish', game)) await discovery.suggest(id, meta);
+        } catch (e) {
+          console.error(e);
+        }
       }
 
       /** A request to build or change a game. */
@@ -807,12 +854,24 @@ export function assistFeature(given?: ModelProvider | Models) {
           // A new game's icon is paid for with it.
           typical: typicalOf(provider, request, fresh) + (fresh ? iconCost(payer.models) : 0),
           async run(job, held) {
-            const out = await work(job, draft, files, shown.editable, request, held);
-            if (!out.changes || !shown.starter) return out;
             // A sample game counts as replaced once it has another name.
-            const replaced =
-              fresh || guessName(withChanges(draft, out.changes)) !== guessName(files);
-            return replaced ? illustrate(job, draft, out) : out;
+            const replaces = (next: SourceFiles) =>
+              !!shown.starter && (fresh || guessName(next) !== guessName(files));
+            const out = await work(
+              job,
+              draft,
+              withoutAuto(files),
+              shown.editable,
+              request,
+              held,
+              (next) => withAuto(next, files, replaces(next)),
+              replaces,
+            );
+            if (!out.changes) return out;
+            const made = withChanges(draft, out.changes);
+            if (!replaces(made)) return out;
+            if (job.view.created) job.listing = guessMeta(made, prompt);
+            return illustrate(job, draft, out);
           },
         };
       }
@@ -902,7 +961,7 @@ export function assistFeature(given?: ModelProvider | Models) {
               },
             });
           }
-          const shown = showFiles(files, L.sourceBytes);
+          const shown = showFiles(withoutAuto(files), L.sourceBytes);
           if (!shown) throw new HttpError(422, "This game's code is too large for AI help");
           const earlier = past
             .filter((j) => !j.icon && (j.status === 'done' || j.reportable))

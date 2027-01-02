@@ -126,6 +126,20 @@ function Rails({ to }: { to: [number, number][] }) {
   );
 }
 
+/** One hill of a ridge, joined to the hills beside it. */
+function Hill({ to }: { to: [number, number][] }) {
+  return (
+    <>
+      <svg viewBox="0 0 100 100" className="bl-cell bl-ridge" aria-hidden="true">
+        <path
+          d={`M50 50h0${to.map(([x, y]) => `M50 50L${50 + x * 50} ${50 + y * 50}`).join('')}`}
+        />
+      </svg>
+      <Figure name="mountain" className="bl-hill" />
+    </>
+  );
+}
+
 function Known({ yes, hush }: { yes: boolean; hush: boolean }) {
   return (
     <g
@@ -172,6 +186,10 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     links.set(a, [...(links.get(a) ?? []), b]);
     links.set(b, [...(links.get(b) ?? []), a]);
   }
+
+  const ridge = new Map(
+    v.hills.map((h) => [h, n.near[h].filter((j) => n.ground[j] === HILL)] as const),
+  );
 
   const whose = (i: number, p: Played) =>
     i === p.seat ? (i === me ? 'your own' : 'their own') : i === me ? 'your' : table.whose(i);
@@ -279,7 +297,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     const isLast = last?.cell === c;
     if (g === HILL)
       return {
-        content: <Figure name="mountain" className="bl-hill" />,
+        content: <Hill to={arms(ridge, v.size, c)} />,
         label: 'Hill',
         disabled: true,
         piece: false,

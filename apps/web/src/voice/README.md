@@ -1,0 +1,37 @@
+# Voice control
+
+Lets signed-in players play by speaking. A bar that swaps between Touch and Voice, before a game and under Preferences in a match's More or Details dialog, and a microphone in the top bar all turn it on for the whole account. A pill under the game shows what was heard and what will happen. [The server](../../../server/src/voice/README.md) decides which move was meant.
+
+## Trying it
+
+```sh
+ZOLVERY_FLAGS=zolvery-voice ZOLVERY_AI_FAKE=1 pnpm dev
+```
+
+Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such as Chess. The stand-in model matches shared words. Without speech recognition the page takes typed commands.
+
+## How it works
+
+- `index.tsx` fills the `game.preferences`, `match.bar`, and `match.dock` slots and loads the rest only for players with the `zolvery-voice` flag.
+- `choices.ts` turns a mini description into choices. The model reads a second description with numbered seats, and names in what was said are swapped for the same seats, so players' names stay on the device. Past 40 choices on a grid, `within()` sends only the moves the words point to, with fewer facts, plus every move off the grid.
+- `control.ts` follows one match: hearing, deciding, the countdown, and playing through the match host. Fixed words such as "cancel" and exact move names never reach the model.
+- `noise.ts` notices talk in the room while the microphone stays open. [`aside.ts`](../../../../packages/kit/src/voice/aside.ts) says whether words could be meant for the game. Off-topic misses pass quietly, a waiting move outlasts other talk, and after several such phrases the room counts as noisy until the next move. See [the decision](../../../../docs/decisions/2027-01-01-voice-background-talk.md).
+- Moves go through a `miniSession()` from `zolvery/runtime`. It remembers what was filled in a puzzle so "undo" works, reports what a check found, and shares drafts with the game's frame.
+- `local.ts` understands words to enter, several picks in one breath ("two aces"), places on a grid ("5 in row 2, column 9"), and "undo" without the model. Naming only a cell asks what goes there. A fixed word that could also be entered, such as "stop", is asked about when it has nothing else to do. Only when several moves could be the undo does the model choose among them.
+- A move whose mini action has a `caution` waits for a yes and shows the reason in the pill.
+- `wording.ts` shapes labels and the help list, which spreads its examples over the board and keeps room for hints and checks.
+- `chips.ts` gives choices their compact form in the pill and decides whether they fit one row. `control.ts` records the layout as `form` on the face: one `row`, a short prompt for choices pointed out on the `board`, or an `open` pill that grows.
+- `speech.ts` holds the `Recognizer` interface, the browser's recognition, and a native app's over the [`listen` call](../../../../docs/app-contract.md#listening). Some devices sound whenever the microphone opens, so one session serves as long as it can: phrase after phrase, and from one match to the next through `handedOver()`.
+- `Pill.tsx`, `icons.tsx`, and `voice.css` draw the pill. On a wide window it sits beside a game too tall to leave room below.
+- `room.ts` splits the window between the game and the pill, so the pill never covers the game. A game a little too tall is drawn smaller, and a much taller one scrolls in its own space. The strip has a fixed height (`--voice-tall` in `voice.css`) and grows only for an open pill, so new content has to fit that height.
+- `Highlights.tsx`, `marks.ts`, and `marks.css` point out the waiting move or the numbered options on the board. `control.aim()` says which choices, and [`zolvery/locate`](../../../../packages/kit/src/locate/index.ts) finds their targets in the frame. Unsure matches draw nothing. Numbers on the board stand in for the words of options only when each mark shows its whole move.
+- `Coords.tsx` draws quiet row, column, and point labels over boards that don't print them, for as long as voice is on. [`coordsOf()`](../../../../packages/kit/src/locate/coords.ts) copies them from the names of mini targets, reading rows and columns with the same `placesIn()` that understands spoken moves, and works out where they fit.
+- `state.ts` shares whether voice is on through [`synced()`](../app/synced.ts), which keeps that choice with the account. Other tabs hear of a change at once, and other devices when they are looked at again or show a control. Consent and the other preferences stay on the device, so each device asks once before it listens. A match opens listening. Turning voice off mid-match stops the microphone and drops any move still waiting. When voice comes on from elsewhere during a match, the pill waits for a tap.
+
+## Supporting a game
+
+Give puzzles `puzzle` from `miniSheet()` or `miniSteps()`, and share setup through a `draft`. `news` on a draft move or on a view tells the player what came of a move, such as a hint or a word found.
+
+Add a mini view. Write places as "row 2, column 9" in labels so they are read on the device and drawn beside the board, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
+
+`pnpm voice-survey [slug] --show` reports, after `pnpm build`, how many moves can be highlighted, where each one lands, and which coordinate labels the board gets. Clear labels on a game's controls and in its mini view help. `--save file` keeps what was sampled and `--from file` measures it again.

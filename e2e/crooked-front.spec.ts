@@ -1,13 +1,6 @@
 import { type APIRequestContext, expect, type FrameLocator, request, test } from '@playwright/test';
-import {
-  cutOff,
-  FORTS,
-  tableFor,
-  taken,
-  targets,
-  type View,
-  WILDS,
-} from '../games/crooked-front/rules';
+import { FIELDS, isleOf, WILDS } from '../games/crooked-front/island';
+import { FORTS, tableFor, taken, type View } from '../games/crooked-front/rules';
 import { saved, signIn, unique } from './people';
 
 const fight = (game: FrameLocator) => game.getByRole('button', { name: 'Fight', exact: true });
@@ -24,6 +17,7 @@ test('leads an assault with bots @phone', async ({ page }) => {
   const seats = game.getByRole('list', { name: 'Players' });
   await expect(seats.getByRole('listitem')).toHaveCount(4);
   await expect(game.getByRole('img', { name: /^Vote decides/ })).toBeVisible();
+  await expect(game.locator('[data-cell]')).toHaveCount(FIELDS);
 
   // Covering the role card hides what only this player knows.
   const goal = game.getByText(/^Win by /);
@@ -105,9 +99,10 @@ test('plays a full war of Crooked Front online', async ({ page, baseURL }) => {
     const seen = await Promise.all(all.map((_, i) => look(i)));
     const raider = seen.findIndex((o) => o.state.roles[o.me] === 'raider');
     const forts = seen[raider].state.forts;
+    const { cutOff, targets } = isleOf(seen[0].state.coast);
     seen.forEach((o, i) => {
       expect(o.state.roles.filter(Boolean)).toHaveLength(1);
-      expect(o.state.forts.filter((f) => f !== null)).toHaveLength(i === raider ? WILDS.length : 3);
+      expect(o.state.forts.filter((f) => f !== null)).toHaveLength(i === raider ? WILDS : 3);
     });
 
     await page.goto(`/table/${table.id}`);

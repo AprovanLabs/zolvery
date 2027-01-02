@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Out the Back Gate</title>
+  <path d="M78 40H44a16 16 0 0 0-16 16v160a16 16 0 0 0 16 16h168a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16h-34" fill="none"/>
+  <rect x="96" y="22" width="64" height="112" rx="14" fill="#8fd694"/>
+  <path d="M112 78l16-18 16 18M128 62v42" fill="none" stroke-width="12"/>
+  <rect x="58" y="160" width="140" height="44" rx="12"/>
+</svg>

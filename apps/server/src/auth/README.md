@@ -20,6 +20,28 @@ A new pool sends email through Cognito's built-in sender, which allows 50 emails
 
 Set `ZOLVERY_MODERATOR` to your email. While no moderator exists, the account with that verified email becomes a moderator and maker. Moderators invite makers at `/account/makers`.
 
+## A sign-in domain of your own
+
+Players can sign in at a subdomain you own, such as `auth.zolvery.com`, in place of Cognito's `amazoncognito.com` address. Google shows the app's name on its sign-in screen only when every redirect URI is on a domain you verified, so [brand verification](#show-the-apps-name-on-googles-screen) needs this. Accounts, clients, and tokens stay the same. AWS charges nothing extra for it.
+
+With the pool already created, run, first without `--yes`:
+
+```sh
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --domain auth.zolvery.com --yes
+```
+
+The script requests a certificate from AWS Certificate Manager in `us-east-1`, or reuses one already issued for that name or its wildcard. It proves the name with a DNS record in the parent's public Route 53 zone, waits up to ten minutes for the certificate, creates the managed login domain, and adds an alias record that points to it. The parent, here `zolvery.com`, must already have an A record. The script never replaces a record. Without such a zone it prints the records to add elsewhere. If the certificate takes longer, rerun the same command later.
+
+Cognito's own address keeps working beside the new one, and players stay on it until you deploy the printed `COGNITO_DOMAIN`. Later runs without `--domain` print the new address.
+
+1. If Apple or Google sign-in is on, register the new domain with both and keep the old entries. On Apple's Services ID, add `auth.zolvery.com` and the printed redirect URI. On Google's OAuth client, add `https://auth.zolvery.com` as a JavaScript origin and the printed address as a redirect URI. Google can take a few hours to apply that. Also add the address to `redirect_uris` in the saved JSON, since Google won't show the secret again and `--google` checks that list.
+2. Wait until the domain is online, which can take up to an hour. Rerunning prints its status.
+3. Make sure the server can reach the new host over HTTPS, deploy `COGNITO_DOMAIN=https://auth.zolvery.com`, and try each way to sign in, signing out, and deleting an account.
+
+To go back, deploy the old `COGNITO_DOMAIN`.
+
+Besides `CreateUserPoolDomain` and `DescribeUserPoolDomain`, this needs `acm:ListCertificates`, `acm:RequestCertificate`, `acm:AddTagsToCertificate`, `acm:DescribeCertificate`, `cloudfront:UpdateDistribution` on every resource, `route53:ListHostedZonesByName`, `route53:ListResourceRecordSets`, and `route53:ChangeResourceRecordSets`.
+
 ## Email through Amazon SES
 
 Amazon SES lifts that limit and sends codes from `Zolvery <no-reply@zolvery.com>`. The script changes the existing pool in place and keeps its accounts, client, and other settings. The server needs no new settings. Each command below is a dry run until you add `--yes`.
@@ -57,13 +79,28 @@ Anyone can ask for a code to be sent to any address. Watch the bounce rate on th
 
 Besides Cognito's `UpdateUserPool`, these flags need `ses:GetAccount`, `ses:GetEmailIdentity`, `ses:CreateEmailIdentity`, `ses:TagResource`, `ses:PutEmailIdentityMailFromAttributes`, `ses:SendEmail`, `route53:ListHostedZonesByName`, `route53:ListResourceRecordSets`, `route53:ChangeResourceRecordSets`, `cloudwatch:GetMetricStatistics`, and `iam:CreateServiceLinkedRole`, which lets Cognito create the role it sends with.
 
+## Branded email
+
+A pool that sends through SES can carry codes in an email with Zolvery's logo. Cognito uses this one email for sign-up, password reset, and a changed address. It costs nothing extra and needs no server settings.
+
+```sh
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --branded-email        # dry run
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --branded-email --yes  # apply
+```
+
+The run changes only the pool's verification email and leaves its other settings, sign-in domain, and clients alone. The logo and the help link point at `--origin`, and the script first checks that the site serves the logo. It refuses an email someone else wrote. Then request a password reset or sign up to see it.
+
+`--plain-email --yes` brings back the one-line email. `--no-ses --yes` does that too. Rerun `--branded-email --yes` after the email's design changes, and after a redrawn logo is deployed, since `pnpm icons` moves its address.
+
+These flags need `cognito-idp:ListUserPools`, `cognito-idp:DescribeUserPool`, and `cognito-idp:UpdateUserPool`.
+
 ## Apple and Google sign-in
 
 Both are optional. Cognito's managed login shows their buttons beside the email form. See the [decision](../../../../docs/decisions/2027-01-01-apple-and-google-sign-in.md). Google can be on only beside Apple, because App Store guideline 4.8 asks for an equivalent private login.
 
 1. With the pool already created, run the setup script. It prints the redirect URI both providers need, `https://<domain>/oauth2/idpresponse`.
 2. In the Apple Developer account, enable **Sign in with Apple** on the app's App ID. Create a **Services ID**, enable Sign in with Apple on it, and register `<domain>` and the site's host as domains, with the printed address and `https://<site>/api/auth/callback` as return URLs. Create a key with Sign in with Apple and download its `.p8` file.
-3. In the Google Cloud console, open **Google Auth Platform**. Set up branding with an **External** audience, add `amazoncognito.com` under authorized domains, add only the `openid` and `.../auth/userinfo.email` scopes, and publish the app. Create a **Web application** client with `https://<domain>` as a JavaScript origin and the printed address as a redirect URI. Download its JSON at once, because Google shows the secret only then.
+3. In the Google Cloud console, open **Google Auth Platform**. Set up branding with an **External** audience, add the domain of `<domain>` under authorized domains, which is `zolvery.com` for `auth.zolvery.com` or `amazoncognito.com` for Cognito's own address, add only the `openid` and `.../auth/userinfo.email` scopes, and publish the app. Create a **Web application** client with `https://<domain>` as a JavaScript origin and the printed address as a redirect URI. Download its JSON at once, because Google shows the secret only then.
 4. Run, first without `--yes`:
 
 ```sh
@@ -81,6 +118,16 @@ The script creates the CloudFormation stack `zolvery-players-linking`, attaches 
 `GET /api/session` then lists `providers` and the sign-in button names them. `/privacy` always explains them, also while they are off, since linked accounts remain.
 
 Rerunning with the same credentials changes nothing. New credentials update a provider, and a change to `linking.cjs` updates the stack. Runs without these flags keep the providers on. If a run stops partway, rerun it. Change email settings in a separate run.
+
+### Show the app's name on Google's screen
+
+Until Google verifies the brand, its sign-in screen names the domain players return to.
+
+1. Move sign-in to [a domain of your own](#a-sign-in-domain-of-your-own).
+2. As an owner of the Google Cloud project, verify that domain as a **Domain** property in Google Search Console and keep its TXT record.
+3. Delete every `amazoncognito.com` origin and redirect URI from the OAuth client, then that domain from the authorized domains. Going back to the old address after this means restoring them.
+4. Under **Branding**, give the home page, `/privacy`, and `/terms` on the same domain, and optionally a square 120×120 PNG logo. The server puts the home page's description, its privacy link, and the policy in the HTML it sends, so Google's checker finds them.
+5. Choose **Verify branding**, and **Publish branding** within seven days of approval. Repeated attempts can lock verification for a day.
 
 ### Permissions
 
@@ -125,6 +172,8 @@ To investigate, read the log group of stack `zolvery-players-linking`. If the tr
 ### Phone apps
 
 Google refuses embedded web views. An app that adds `ZolveryHandoff/1` to its user agent signs in through the system's browser sheet, as the [app contract](../../../../docs/app-contract.md#sign-in) describes. A web view with `ZolveryApp/` and without that token uses `zolvery-web` and sees email sign-in alone. The server never sends it to Apple, also after the providers are off. See [Deletion](#deletion).
+
+When `COGNITO_DOMAIN` is a domain of your own, apps with `ZolveryHandoff/1` use the sheet even while providers are off, because older iOS builds open only `*.amazoncognito.com` inside their web view. A build without that token can sign in there only if its web view allows that domain.
 
 ### Turn it off
 
@@ -186,11 +235,11 @@ This can't end a Sign in with Apple connection, because Apple revokes only with 
 
 The server writes entries with `journal.record()` before the deletion commits, so a copy in S3 has them too when storage is remote.
 
-Deletion runs as one transaction, and a hook that throws refuses it. When that transaction is too large for the database and some feature supplied a `drain`, deletion goes on in stages: the server records it, ends the player's sessions and API tokens, runs each `drain`, and then deletes the rest in one transaction. A staged deletion that was cut short finishes at the next start, within ten minutes, or when its owner next signs in. Until then nobody can sign in to that account.
+Deletion runs as one transaction, and a hook that throws refuses it. When that transaction is too large for the database and some feature supplied a `drain`, deletion goes on in stages: the server records it, ends the player's sessions, runs each `drain`, and then deletes the rest in one transaction. A staged deletion that was cut short finishes at the next start, within ten minutes, or when its owner next signs in. Until then nobody can sign in to that account.
 
 ## Suspension
 
-`people.setSuspended(id, true)` shuts a player out when a parent withdraws consent for the iPhone app. See [age assurance](../consent/README.md). It ends their sessions and API tokens, refuses sign-in with `/signin?error=suspended&until=<ms>`, and withholds their roles. `suspensions` records when.
+`people.setSuspended(id, true)` shuts a player out when a parent withdraws consent for the iPhone app. See [age assurance](../consent/README.md). It ends their sessions, refuses sign-in with `/signin?error=suspended&until=<ms>`, and withholds their roles. `suspensions` records when.
 
 `players.hidden` holds one bit for moderation and one for suspension, so anything but 0 hides the player and `onHide` hears only the change between shown and hidden. Lifting either leaves the other in place.
 
@@ -206,7 +255,7 @@ Lifting a suspension writes a `lifted` entry to `deletions.jsonl` with the time 
 
 - The server remembers up to `BUDGET.auth.cached` sessions and players in memory, so identifying a returning player costs no query. Every change to a player or session in `players.ts` forgets what was remembered, and sign-out, deletion, hiding, and role changes apply to the next request. Reads inside a transaction go to the database. Only `players.ts` writes `players` and `sessions`.
 - The first moderator, the number of guests, open invites, and tokens per player are guarded, so overlapping transactions keep those limits. A sign-up or rename that loses a race for a name runs again.
-- Signing in clears one batch of expired sessions. Every ten minutes the rest, and expired API tokens, go in batches.
+- Signing in clears one batch of expired sessions. Every ten minutes the rest go in batches.
 - `people.names` and `people.joined` split long lists of ids across statements.
 
 ## Guests
@@ -216,7 +265,7 @@ Lifting a suspension writes a `lifted` entry to `deletions.jsonl` with the time 
 - Guests expire after `GUEST_DAYS` (7). Each move in a casual match calls `GUEST_PLAYERS.played()`, which moves that to `GUEST_ACTIVE_DAYS` (30) later, at most `GUEST_MAX_DAYS` (90) after the guest began. The cookie lasts the full 90 days and the server enforces the real end. Expired guests are deleted through the usual `onDelete` hooks. `POST /api/account/delete` deletes one at once.
 - Signing in as a guest turns them into a new account with the same id. For an existing account, `GUEST_PLAYERS.onMerge(hook)` moves what that account keeps before the guest is deleted.
 - A visitor is a guest without a name (`named = 0`) who only plays [daily matches](../matches/README.md). `GUEST_PLAYERS.visit()` creates one, and only `GUEST_PLAYERS.visitor(req)` reveals them: everywhere else they are an anonymous caller. Visitors last `GUEST_DAYS` and have limits of their own in `BUDGET.guests.daily`. Signing in or being admitted as a guest takes over what they played. `GUEST_PLAYERS.onJoin(hook)` hears every such change, including a guest becoming a new account.
-- `SESSIONS` names the session behind a request, for features that keep something per device. `onEnd` hears sign-outs and `onReplace` hears a guest's session give way to an account's.
+- `SESSIONS` names the session behind a request, for features that keep something per device. `holder` gives the actor a live session signs in, under the checks its cookie passes, for [widget keys](../widgetkeys/README.md). `onEnd` hears sign-outs and `onReplace` hears a guest's session give way to an account's.
 - `names.ts` screens every new display name for offensive words, links, and phone numbers.
 - `BUDGET.guests` in `core/config.ts` holds the limits.
 - In tests, `signInFrom()` in `auth/testing.ts` signs in from a guest's cookie. `apps/web/src/guest` holds the join form, the guest menu, and the offer after a game.
@@ -251,10 +300,6 @@ export default defineFeature({
 - On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section`, `profile.actions`, `account.links`, `account.section`, and `signin.footer` slots.
 - Browser tests run with the fake issuer. `e2e-mod` is the moderator.
 - Below 600px the header's account control, though not a guest's menu, is hidden on pages with a title, such as the game page. Offer `signInPath()` there when a visitor needs to sign in.
-
-## API tokens
-
-Makers create tokens at `/make/tokens` (`GET` and `POST /api/tokens`, `POST /api/tokens/:id/revoke`). A token sent as `Authorization: Bearer zlv_…` identifies its player with an `actor.scope` and is never a moderator. Routes refuse tokens unless they set `token: true`, and WebSockets always refuse them. `SCOPES` in `packages/kit/src/platform/can.ts` lists what each scope allows. Tokens last 30 days and end when revoked, when the maker role is removed, or with the account.
 
 ## Terms of use
 

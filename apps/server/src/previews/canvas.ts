@@ -1,5 +1,5 @@
 // A small rasterizer for flat shapes, and a PNG encoder. No native code.
-import { encodePng } from '../core/png';
+import { encodePixels, encodePng } from '../core/png';
 
 export type Rgb = readonly [number, number, number];
 export const rgb = (hex: string): Rgb => {
@@ -279,14 +279,22 @@ export class Canvas {
     }
   }
 
-  /** Paints through a mask of coverage from 0 to 1, `w` wide, with its corner at `x0`, `y0`. */
-  mask(cover: ArrayLike<number>, w: number, h: number, x0: number, y0: number, [r, g, b]: Rgb) {
+  /** Paints through a mask of coverage from 0 to `full`, `w` wide, with its corner at `x0`, `y0`. */
+  mask(
+    cover: ArrayLike<number>,
+    w: number,
+    h: number,
+    x0: number,
+    y0: number,
+    [r, g, b]: Rgb,
+    full = 1,
+  ) {
     const d = this.data;
     const [left, top, right, bottom] = this.clip;
     for (let y = Math.max(0, top - y0); y < h && y0 + y < bottom; y++) {
       const row = (y0 + y) * this.stride + 1;
       for (let x = Math.max(0, left - x0); x < w && x0 + x < right; x++) {
-        const a = Math.min(1, Math.abs(cover[y * w + x]));
+        const a = Math.min(1, Math.abs(cover[y * w + x]) / full);
         if (a <= 0.004) continue;
         const i = row + (x0 + x) * 3;
         d[i] += (r - d[i]) * a;
@@ -316,11 +324,47 @@ export class Canvas {
     }
   }
 
+  /**
+   * Lays square RGBA pixels, their colors multiplied by alpha, over what is
+   * drawn at `x0`, `y0`. A fifth byte in each pixel says how much `tint` it takes.
+   */
+  blend(px: Uint8Array, side: number, x0: number, y0: number, alpha = 1, tint?: Rgb) {
+    const d = this.data;
+    const [left, top, right, bottom] = this.clip;
+    const depth = px.length / (side * side);
+    const f = alpha / 255;
+    const [tr, tg, tb] = (tint ?? [0, 0, 0]).map((v) => v * f);
+    const [xa, xb] = [Math.max(0, left - x0), Math.min(side, right - x0)];
+    for (let y = Math.max(0, top - y0); y < side && y0 + y < bottom; y++) {
+      const row = (y0 + y) * this.stride + 1 + x0 * 3;
+      for (let x = xa; x < xb; x++) {
+        const j = (y * side + x) * depth;
+        const a = px[j + 3];
+        if (!a) continue;
+        const i = row + x * 3;
+        const keep = 1 - a * f;
+        const t = depth === 5 ? px[j + 4] : 0;
+        d[i] = Math.min(255, px[j] * alpha + tr * t + d[i] * keep + 0.5);
+        d[i + 1] = Math.min(255, px[j + 1] * alpha + tg * t + d[i + 1] * keep + 0.5);
+        d[i + 2] = Math.min(255, px[j + 2] * alpha + tb * t + d[i + 2] * keep + 0.5);
+      }
+    }
+  }
+
   /** A shape with an ink outline and, when `drop` is set, a hard shadow. */
   inked(s: Shape, fill: Rgb, ink: Rgb, width: number, drop = 0) {
     if (drop) this.fill(moved(s, 0, drop), ink);
     this.fill(s, ink);
     this.fill(outset(s, -width), fill);
+  }
+
+  /** The RGB pixels, without filter bytes. */
+  pixels(): Buffer {
+    const out = Buffer.allocUnsafe(this.width * this.height * 3);
+    for (let y = 0; y < this.height; y++)
+      this.data.copy(out, y * this.width * 3, y * this.stride + 1, (y + 1) * this.stride);
+    spare = this.data;
+    return out;
   }
 
   png(): Buffer {
@@ -329,4 +373,73 @@ export class Canvas {
     spare = this.data;
     return out;
   }
+}
+
+/** A square PNG of what `draw` paints on a canvas `side` across, cut to `shape`. */
+export function shaped(side: number, ground: Rgb, shape: Shape, draw: (c: Canvas) => void) {
+  const c = new Canvas(side, side, ground);
+  draw(c);
+  const px = c.pixels();
+  const out = Buffer.alloc(side * side * 4);
+  for (let p = 0; p < side * side; p++) {
+    const x = p % side;
+    const a = Math.max(0, Math.min(1, 0.5 - shape.at(x + 0.5, (p - x) / side + 0.5)));
+    if (!a) continue;
+    px.copy(out, p * 4, p * 3, p * 3 + 3);
+    out[p * 4 + 3] = Math.round(a * 255);
+  }
+  return encodePixels(out, side, side, true);
+}
+
+/**
+ * A square PNG of what `draw` paints over nothing, trimmed to fit. `draw` gets a canvas
+ * twice `side`. Painting on black and on white gives each pixel's cover.
+ */
+export function cutout(side: number, draw: (c: Canvas) => void): Buffer {
+  const big = side * 2;
+  const on = (ground: Rgb) => {
+    const c = new Canvas(big, big, ground);
+    draw(c);
+    return c.pixels();
+  };
+  const dark = on([0, 0, 0]);
+  const light = on([255, 255, 255]);
+  const cover = new Float32Array(big * big);
+  let [x0, y0, x1, y1] = [big, big, 0, 0];
+  for (let p = 0; p < cover.length; p++) {
+    const i = p * 3;
+    const through = light[i] - dark[i] + light[i + 1] - dark[i + 1] + light[i + 2] - dark[i + 2];
+    const a = Math.max(0, Math.min(1, 1 - through / 765));
+    cover[p] = a;
+    if (a < 0.05) continue;
+    const x = p % big;
+    const y = (p - x) / big;
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x + 1);
+    y1 = Math.max(y1, y + 1);
+  }
+  const span = Math.max(1, x1 - x0, y1 - y0);
+  const k = span / side;
+  const left = (x0 + x1 - span) / 2;
+  const top = (y0 + y1 - span) / 2;
+  const rows = Buffer.alloc((side * 4 + 1) * side);
+  // Four samples a pixel, each already weighted by its cover.
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      const sum = [0, 0, 0, 0];
+      for (let n = 0; n < 4; n++) {
+        const sx = Math.floor(left + (x + 0.25 + (n % 2) / 2) * k);
+        const sy = Math.floor(top + (y + 0.25 + (n >> 1) / 2) * k);
+        if (sx < 0 || sy < 0 || sx >= big || sy >= big) continue;
+        const p = sy * big + sx;
+        for (let c = 0; c < 3; c++) sum[c] += dark[p * 3 + c];
+        sum[3] += cover[p];
+      }
+      if (sum[3] <= 0) continue;
+      const o = y * (side * 4 + 1) + 1 + x * 4;
+      for (let c = 0; c < 3; c++) rows[o + c] = Math.min(255, Math.round(sum[c] / sum[3]));
+      rows[o + 3] = Math.round((sum[3] / 4) * 255);
+    }
+  return encodePng(side, side, rows, 6, true);
 }

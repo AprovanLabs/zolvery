@@ -5,23 +5,26 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import type { Seat } from '../api';
 import {
   type Arena,
+  type ArenaOptions,
   type Contact,
+  arena as makeArena,
   type Point,
   type Roll,
   type Shot,
   toShot,
 } from '../play/physics';
 import { cx, seatColor, vars } from './base';
-import { useKeys } from './keys';
 import { still } from './motion';
 import { spotsAt } from './replay';
 import { COLUMN, useStance, WIDE_COLUMN } from './stance';
+import { useThrow } from './throwing';
 
 /** How one body looks. */
 export interface Ball {
@@ -46,7 +49,8 @@ export interface Ball {
 
 /** Props of `<ShotTable>`. */
 export interface ShotTableProps {
-  arena: Arena;
+  /** A table, or the options to make one from when only the view needs it. */
+  arena: Arena | ArenaOptions;
   /** Where bodies rest. */
   spots: readonly (Point | null)[];
   /** The body to shoot. */
@@ -314,10 +318,9 @@ export function BallIcon({ size = 20, gone, ...ball }: Ball & { size?: number; g
 }
 
 type Drag =
-  | { kind: 'turn'; id: number; start: Point; last: Point; moved: boolean; touch: boolean }
+  | { kind: 'turn'; start: Point; last: Point; moved: boolean; touch: boolean }
   | {
       kind: 'pull';
-      id: number;
       start: Point;
       moved: boolean;
       was: number;
@@ -325,7 +328,7 @@ type Drag =
       /** Where the press began, when moving sideways may place the body. */
       grip?: Point;
     }
-  | { kind: 'place'; id: number; grab: Point };
+  | { kind: 'place'; grab: Point };
 
 interface Draft {
   round: string | number;
@@ -346,7 +349,7 @@ const SLACK = 16;
  * `roll` with `t` from `useReplay` plays a shot back.
  */
 export function ShotTable({
-  arena,
+  arena: ground,
   spots,
   body = 0,
   ball,
@@ -381,6 +384,7 @@ export function ShotTable({
   verb = 'Shoot',
   className,
 }: ShotTableProps) {
+  const arena = useMemo(() => ('cast' in ground ? ground : makeArena(ground)), [ground]);
   const R = arena.radius;
   const long = Math.max(arena.width, arena.height);
   const m = margin ?? R * 2;
@@ -450,19 +454,7 @@ export function ShotTable({
   };
 
   const [pull, setPull] = useState<number | null>(null);
-  const [keyed, setKeyed] = useState(false);
-  const drag = useRef<Drag | null>(null);
   const live = !!onShoot && !!home && !roll;
-  useEffect(() => {
-    if (!live) {
-      drag.current = null;
-      setPull(null);
-    }
-  }, [live]);
-  useEffect(() => {
-    drag.current = null;
-    setPull(null);
-  }, [turned, beside]);
 
   // A placed body stays put while its shot is on the way.
   const placed = home && (place || !live) ? draft.at : null;
@@ -471,13 +463,11 @@ export function ShotTable({
   const power = pull ?? draft.power;
   const now = placed ? spots.map((p, i) => (i === body ? placed : p)) : spots;
 
-  const fired = useRef(0);
   const fire = (p: number) => {
-    fired.current = performance.now();
+    hand.fired();
     const d = latest.current;
     const u = unit(d.angle);
     setPull(null);
-    drag.current = null;
     if (onShoot) onShoot(toShot(u[0], u[1], real(p), d.spin), (place && d.at) || home || [0, 0]);
   };
 
@@ -553,55 +543,39 @@ export function ShotTable({
     return angle;
   };
 
-  const down = (e: PointerEvent<SVGSVGElement>) => {
-    if (roll) {
-      // A second press right after shooting is an accident.
-      if (performance.now() - fired.current > 400) onSkip?.();
-      return;
-    }
-    if (!live || e.button !== 0 || drag.current) return;
-    e.preventDefault();
-    setKeyed(false);
-    svg.current?.setPointerCapture?.(e.pointerId);
+  const down = (e: PointerEvent): Drag => {
     const p = toTable(e);
     const at: Point = [e.clientX, e.clientY];
     const grip = Math.max(R * 1.8, 26 / scale());
     const spot = place && flicks ? place(p) : null;
     const gap = (q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
     if (place && !pushes && Math.hypot(p[0] - from[0], p[1] - from[1]) < grip) {
-      drag.current = { kind: 'place', id: e.pointerId, grab: [from[0] - p[0], from[1] - p[1]] };
-    } else if (
-      spot &&
-      gap(spot) < grip &&
-      !spots.some((q, i) => q && i !== body && gap(q) < gap(spot))
-    ) {
+      return { kind: 'place', grab: [from[0] - p[0], from[1] - p[1]] };
+    }
+    if (spot && gap(spot) < grip && !spots.some((q, i) => q && i !== body && gap(q) < gap(spot))) {
       put(spot);
-      drag.current = { kind: 'place', id: e.pointerId, grab: [spot[0] - p[0], spot[1] - p[1]] };
-    } else if (gesture === 'pull' || pushes) {
-      drag.current = {
+      return { kind: 'place', grab: [spot[0] - p[0], spot[1] - p[1]] };
+    }
+    if (gesture === 'pull' || pushes) {
+      return {
         grip: place && inBand(p) ? p : undefined,
         kind: 'pull',
-        id: e.pointerId,
         start: at,
         moved: false,
         was: draft.angle,
         wasPower: draft.power,
       };
-    } else {
-      drag.current = {
-        kind: 'turn',
-        id: e.pointerId,
-        start: at,
-        last: p,
-        moved: false,
-        touch: e.pointerType !== 'mouse',
-      };
     }
+    return {
+      kind: 'turn',
+      start: at,
+      last: p,
+      moved: false,
+      touch: e.pointerType !== 'mouse',
+    };
   };
 
-  const move = (e: PointerEvent<SVGSVGElement>) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
+  const move = (d: Drag, e: PointerEvent) => {
     if (d.kind === 'place') {
       const p = toTable(e);
       const q = place?.([p[0] + d.grab[0], p[1] + d.grab[1]]);
@@ -621,7 +595,7 @@ export function ShotTable({
         const across = Math.abs(v[0] * u[1] - v[1] * u[0]);
         if (across > ahead) {
           const grab: Point = [from[0] - d.grip[0], from[1] - d.grip[1]];
-          drag.current = { kind: 'place', id: d.id, grab };
+          hand.regrip({ kind: 'place', grab });
           const p = toTable(e);
           const q = place?.([p[0] + grab[0], p[1] + grab[1]]);
           if (q) put(q);
@@ -649,10 +623,7 @@ export function ShotTable({
     d.last = p;
   };
 
-  const up = (e: PointerEvent<SVGSVGElement>, cancelled = false) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    drag.current = null;
+  const up = (d: Drag, e: PointerEvent, cancelled: boolean) => {
     if (d.kind === 'place') return;
     if (!d.moved) {
       if (cancelled) return;
@@ -695,42 +666,42 @@ export function ShotTable({
     edit({ angle, mark: place && !pushes ? markOf(now, u) : null });
   };
   const strengthen = (by: number) => {
-    setKeyed(true);
+    hand.setKeyed(true);
     edit({ power: clamp(Math.round((latest.current.power + by) * 100) / 100, 0.01, 1) });
   };
 
-  useKeys(
-    live
-      ? (key, e) => {
-          const el = e.target as HTMLElement | null;
-          if (el?.closest?.('[role="slider"]')) return;
-          const fine = e.shiftKey ? 0.002 : 0.02;
-          if (key === 'ArrowLeft') nudge(-fine);
-          else if (key === 'ArrowRight') nudge(fine);
-          else if (key === 'ArrowUp') strengthen(e.shiftKey ? 0.01 : 0.05);
-          else if (key === 'ArrowDown') strengthen(e.shiftKey ? -0.01 : -0.05);
-          else if (key === 'Enter' || key === ' ') fire(latest.current.power);
-          else if (key === 'n' || key === 'N' || key === 'p' || key === 'P') {
-            if (!nextTarget(/^n$/i.test(key) ? 1 : -1)) return;
-          } else if (place && /^[wasd]$/i.test(key)) {
-            const k = R * (e.shiftKey ? 0.25 : 1);
-            const v: Record<string, Point> = { w: [0, -k], s: [0, k], a: [-k, 0], d: [k, 0] };
-            const s = f.dirToTable(v[key.toLowerCase()]);
-            const q = place([from[0] + s[0], from[1] + s[1]]);
-            if (q) put(q);
-          } else return;
-          setKeyed(true);
-          return true;
-        }
-      : roll && onSkip
-        ? (key) => {
-            if (key === 'Enter' || key === ' ' || key === 'Escape') {
-              onSkip();
-              return true;
-            }
-          }
-        : undefined,
-  );
+  const onKey = (key: string, e: { target: EventTarget | null; shiftKey: boolean }) => {
+    const el = e.target as HTMLElement | null;
+    if (el?.closest?.('[role="slider"]')) return;
+    const fine = e.shiftKey ? 0.002 : 0.02;
+    if (key === 'ArrowLeft') nudge(-fine);
+    else if (key === 'ArrowRight') nudge(fine);
+    else if (key === 'ArrowUp') strengthen(e.shiftKey ? 0.01 : 0.05);
+    else if (key === 'ArrowDown') strengthen(e.shiftKey ? -0.01 : -0.05);
+    else if (key === 'Enter' || key === ' ') fire(latest.current.power);
+    else if (key === 'n' || key === 'N' || key === 'p' || key === 'P') {
+      if (!nextTarget(/^n$/i.test(key) ? 1 : -1)) return;
+    } else if (place && /^[wasd]$/i.test(key)) {
+      const k = R * (e.shiftKey ? 0.25 : 1);
+      const v: Record<string, Point> = { w: [0, -k], s: [0, k], a: [-k, 0], d: [k, 0] };
+      const s = f.dirToTable(v[key.toLowerCase()]);
+      const q = place([from[0] + s[0], from[1] + s[1]]);
+      if (q) put(q);
+    } else return;
+    return true;
+  };
+
+  const hand = useThrow<Drag>({
+    live,
+    onSkip: roll ? onSkip : undefined,
+    onPress: down,
+    onMove: move,
+    onRelease: up,
+    onDrop: () => setPull(null),
+    onKey,
+  });
+  const { keyed, setKeyed, drop } = hand;
+  useEffect(() => drop(), [turned, beside]);
 
   const shown = roll ? spotsAt(roll, t) : now;
   const look = (i: number): Ball => ball?.(i) ?? {};
@@ -1098,15 +1069,9 @@ export function ShotTable({
         role="application"
         aria-label={label}
         aria-roledescription="aiming table"
-        tabIndex={live ? 0 : -1}
         data-live={live || undefined}
         data-rolling={roll ? true : undefined}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={(e) => up(e)}
-        onPointerCancel={(e) => up(e, true)}
-        onLostPointerCapture={(e) => up(e, true)}
-        onContextMenu={(e) => e.preventDefault()}
+        {...hand.bind}
       >
         <g transform={f.transform}>
           {children ?? <Ground arena={arena} margin={m} />}

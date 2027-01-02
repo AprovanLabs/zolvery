@@ -12,7 +12,7 @@ A first-party game appears in the phone apps only when its `listing.json` has an
 ```
 
 - `"app": true` admits the game. Leave it out for games with simulated gambling and for games where players send each other free text or freehand drawings.
-- `chat` also offers the game inside a chat. It is `true` or a preset. `players` defaults to the fewest the game takes, `sizes` lists every number offered, `settings` fixes the game's settings, and a lower `order` comes first. The build refuses a preset the game can't play.
+- `chat` also offers the game inside a chat. It is `true` or a preset. `players` defaults to the fewest the game takes, `sizes` lists every number offered, `settings` fixes the game's settings, and a lower `order` starts higher in the list, before popularity moves it. The build refuses a preset the game can't play.
 - A chat game suits turns taken hours apart: a whole turn finishes in one sitting, a match takes about 20 exchanges or fewer per player, and the board fits a phone held upright.
 
 ## Platforms
@@ -23,7 +23,7 @@ A first-party game appears in the phone apps only when its `listing.json` has an
 
 Sign-in goes through Cognito. A server with `SIGN_IN_PROVIDERS` also offers Apple and Google, listed as `providers` in `GET /api/session`. Google refuses embedded web views, so an app that supports this hands sign-in to the system's browser sheet. The Android app needs nothing, since it runs in Chrome.
 
-A web view whose user agent has `ZolveryApp/` and lacks `ZolveryHandoff/1` gets email sign-in alone, inside the web view. Keep `ZolveryApp/` in every web view and keep allowing `*.amazoncognito.com` there. The server never sends a web view to `appleid.apple.com`, so don't allow it there. In web views without the handoff, deleting an account connected to Apple ends at `/signin?done=deleted&left=apple`, which links to `support.apple.com`.
+A web view whose user agent has `ZolveryApp/` and lacks `ZolveryHandoff/1` gets email sign-in alone, inside the web view. Keep `ZolveryApp/` in every web view and keep allowing `*.amazoncognito.com` and `auth.zolvery.com` there. The server never sends a web view to `appleid.apple.com`, so don't allow it there. In web views without the handoff, deleting an account connected to Apple ends at `/signin?done=deleted&left=apple`, which links to `support.apple.com`.
 
 1. Add `ZolveryHandoff/1` as a separate word in the user agent of web views that support this: `Mobile/15E148 ZolveryApp/2 ZolveryHandoff/1`.
 2. When a main-frame navigation targets the site's path `/api/auth/handoff`, cancel it. It comes as a redirect from `/api/auth/signin` or `/api/auth/finish`, or as a load after `POST /api/account/delete`. Ignore a second one while the first is open.
@@ -41,14 +41,49 @@ Native calls send the session cookie (`__Host-zolvery_session` on https, `zolver
 
 `GET /api/app/catalog` needs no session and returns an `AppCatalog`.
 
-- `for=app` (default) lists every admitted game, featured ones first. `for=chat` lists chat games in their `order`.
+- `for=app` (default) lists every admitted game, featured ones first. `for=chat` lists chat games.
 - `players=N` keeps games for N people. With `for=chat`, each `chat.players` and `chat.start` then use N.
+- `people=N` with `for=chat` keeps every game and puts those for N people ahead of the rest among the most popular.
 
-Each game has `slug`, `name`, `description`, `category`, `length`, `icon` (240×240 PNG), `cover` (1200×630 PNG), `path`, `quick` (starts at once, against the computer where there are opponents), `invite` (opens inviting), `seats` (how many people play), `daily`, `realtime`, `featured`, and for chat games `chat: { players, sizes, firstMove, start }`. Paths are on this site. `firstMove` hints that the host usually moves before sending the invitation; the table decides.
+With `for=chat`, send the session cookie when there is one. The server arranges the list for that player and returns `sections: [{ id, title, games }]`, where `games` holds slugs. Show the sections and their games in the order given. Each game appears once and empty sections are left out:
 
-`terms` is the current version of the terms, `pages` names the site's pages for native menus, and `categories` lists those in use. Cache the last good answer on the device.
+1. `favorites`: every chat game the account marked as a favorite, newest first. Those games also carry `favorite: true`.
+2. `recent`: up to 8 other games the player or guest had matches in lately, newest first.
+3. `popular`: the rest, ranked as the site's catalog is, starting from each game's `order`.
+
+`games` at the top level follows the same order. Titles and the set of sections may change, so show `title` as sent.
+
+Each game has `slug`, `name`, `description`, `category`, `length`, `icon` (240×240 PNG), `cover` (1200×630 PNG), `path`, `quick` (starts at once, against the computer where there are opponents), `invite` (opens inviting), `seats` (how many people play), `daily`, `realtime`, `featured`, `detail` (with `for=app`, a line for under the name, such as "Daily · Under 5 min"), and for chat games `chat: { players, sizes, firstMove, start }`. Paths are on this site. `firstMove` hints that the host usually moves before sending the invitation; the table decides.
+
+`widget`, when present, lets the app get a key for home screen widgets ([widget contract](widget-contract.md#widget-key)).
+
+`terms` is the current version of the terms, `pages` names the site's pages for native menus, and `categories` lists those in use. Cache the last good answer on the device, and keep a chat's answer only for the session it came with.
 
 `GET /api/games?app=ios` (or `android`) returns the usual list limited to admitted games, and `GET /api/games/:slug?app=ios` answers 404 for any other. `GET /api/today` and `GET /api/players/:id/matches` take the same parameter. This is curation; the ordinary API stays public.
+
+### Search and filters
+
+The server searches and filters the app catalog with the same code as the website, so new filters and better matching need no app release. The types are in `packages/kit/src/platform/browse.ts`.
+
+With `for=app`, the catalog has `browse: { path, start }`. `start` is the answer for no search and no filters, as a signed-out visitor gets it. Ask `GET <path>?q=<text>&<filters>` for anything else, and send the session cookie so that an account's favorites are offered. Wait about a quarter of a second after typing and drop answers to earlier requests. Without `browse`, the server doesn't search.
+
+Filters are an opaque query string. Each choice is `{ id, label, on?, count?, to, fresh? }`: tapping it asks again with `to` as the filters, and `fresh` also empties the search field. Show the home screen while both the text and the filters are empty.
+
+| Field     | Holds                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `filters` | The filters in effect. The server drops any it doesn't know.                                               |
+| `tabs`    | The row of choices under the search field.                                                                 |
+| `narrow`  | A second row that narrows the chosen category or tag.                                                      |
+| `chosen`  | Filters in effect that neither row shows. Tapping one removes it.                                          |
+| `ideas`   | Categories and tags that match the text. With nothing typed, popular tags to show while the field is open. |
+| `title`   | Such as "12 games". `about` may add a sentence on the chosen category or tag.                              |
+| `games`   | Slugs of catalog games, in order. Skip any the device doesn't have.                                        |
+| `empty`   | `{ title, text, action, ways? }` when nothing matches. `ways` is `{ title, choices }`.                     |
+| `filter`  | `{ title, count, groups, clear?, done }`, absent for a short catalog. `count` is how many filters are on.  |
+
+Each group is `{ id, title, kind, choices, shown?, more? }`. `kind` is `order` (always one choice), `one` (at most one), or `many` (switches). Draw an unknown kind as `one`. With `shown`, hide later choices that are off behind a control labeled `more`. Every `to` starts from the current answer, so wait for the next answer before taking another tap.
+
+When a page goes to `/?<filters>`, as "See all" beside similar games does, the app may leave the page and show that list. `browse.links` lists prefixes of other pages that are lists too, such as `/browse/` for a game's tags. For one of those, ask with `page=<its path and query, encoded>` as the filters.
 
 ## Tables
 
@@ -64,26 +99,27 @@ On iOS, subscribe with `{ "transport": "apns", "endpoint": "<hex device token>",
 
 ## Inside the apps
 
-The web app applies the apps' limits itself, in `apps/web/src/app/shell.ts`. It recognizes an app by the bridge below, or on Android by `?shell=android`, the `android-app://app.aprovan.zolvery` referrer, or a remembered mark in an installed window. There it adds `?app=` to catalog reads, so search, suggestions, favorites, history, tables, invitations, leaderboards, and the archive show only admitted games.
+The web app applies the apps' limits itself, in `apps/web/src/app/shell.ts`. It recognizes an app by the bridge below, or on Android by `?shell=android`, the `android-app://app.aprovan.zolvery` referrer, or a remembered mark in an installed window that a notification opened. Web push addresses carry `shell=alert` for that, so the installed web app in the same browser otherwise keeps the whole site. There it adds `?app=` to catalog reads, so search, suggestions, favorites, history, tables, invitations, leaderboards, and the archive show only admitted games.
 
 - Features, routes, and slots marked `webOnly` are left out: the editor, remixing, review, AI help, and moderation tools. Players can still report and block.
+- The Android app keeps moderators' tools for signed-in moderators. Those routes, slots, and navigation items are marked `webOnly: 'staff'`, and every feature's `moderation` parts come with them. A moderator there may open any single game, and moderation pages read the whole catalog. Everyone else, and every iOS user, sees the usual limits. See [the decision](decisions/2027-01-01-moderators-in-android-app.md).
 - A link to a game or page left out explains that it isn't available in the app and offers only a way back. Never offer to open it in a browser.
-- Nothing is sold and nobody is asked for tips. Prices, links to buy, and the tip link in the home page's footer are hidden, as `sells()` decides. Features and slots marked `sells` are left out whole, also in embeds and in any web view that announces a host or carries `ZolveryApp/`. `webOnly` alone is too loose for them.
+- Nothing is sold. Prices and links to buy are hidden, as `sells()` decides. The tip link in the home page's footer shows only where `openWeb()` is sure the tab is an ordinary browser's, so no app, embed, or prerendered page has it.
 - The Android app keeps the site's own navigation, sharing, and web push. Its service worker answers narrowed reads offline and hides saved games the apps leave out.
 
 ## Entry pages
 
 Addresses are the same as on the web. The bridge's `surface` decides the layout.
 
-| Path                                     | Shows                                                                                                                                                                     |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/chat/<slug>`, `/chat/<slug>?players=N` | Asks a newcomer for a name, opens a table from the chat preset, and replaces itself with `/table/<id>`. For a game without a preset, it leads to inviting outside a chat. |
-| `/table/<id>`, `/t/<id>`                 | A table. In a chat: the board, whose turn it is in the game's status line, a Send button, and a menu with rules, sound, forfeit, report, and block.                       |
-| `/`                                      | The catalog.                                                                                                                                                              |
-| `/play/<slug>`                           | A game's setup. `?mode=online` opens inviting and `?mode=local` starts at once.                                                                                           |
-| `/tables`                                | Tables waiting on this player, invitations, and other open tables.                                                                                                        |
-| `/account?delete=1`                      | Account settings with deletion opened, for accounts and guests.                                                                                                           |
-| `/signin?next=<path>`                    | Sign-in.                                                                                                                                                                  |
+| Path                                     | Shows                                                                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/chat/<slug>`, `/chat/<slug>?players=N` | Asks a newcomer for a name, opens a table from the chat preset, and replaces itself with `/table/<id>`. For a game without a preset, it leads to inviting outside a chat.       |
+| `/table/<id>`, `/t/<id>`                 | A table. In a chat: the board, whose turn it is in the game's status line, a Send button, and a menu with rules, sound, favorite (with an account), forfeit, report, and block. |
+| `/`                                      | The catalog.                                                                                                                                                                    |
+| `/play/<slug>`                           | A game's setup. `?mode=online` opens inviting and `?mode=local` starts at once.                                                                                                 |
+| `/tables`                                | Tables waiting on this player, invitations, and other open tables.                                                                                                              |
+| `/account?delete=1`                      | Account settings with deletion opened, for accounts and guests.                                                                                                                 |
+| `/signin?next=<path>`                    | Sign-in.                                                                                                                                                                        |
 
 ## Bridge
 
@@ -127,6 +163,7 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 | `haptic`                                 | `{ kind: "tap"\|"success"\|"warning" }` | `{}`                                                           |
 | `orientation`                            | `{ turns }`                             | `{}`                                                           |
 | `appTransaction`                         | `{}`                                    | `{ jws: string\|null }`                                        |
+| `listen`                                 | `{ on, hints? }`                        | `{ state: \"on\"\|\"off\"\|\"blocked\"\|\"none\" }`            |
 
 - `route` follows each load and navigation. The app draws the back button and the page hides its own, though it keeps its title. While `canGoBack` is true, send `back`. Otherwise, or when `back` returns false, leave the page.
 - `ready` says a board can be played.
@@ -137,8 +174,9 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 - `unavailable` has `reason` `closed`, `barred`, `removed`, `notInApp`, or `offline`. The page explains it too, so a native screen is optional. For `notInApp` offer only a way back.
 - `expand` asks for the expanded sheet. `close` returns to the game picker in a chat and to the tab's root in the app.
 - `openApp` opens a path in the main app, such as sign-in from a chat. `openOutside` opens an https URL in the browser.
-- The push calls (app) report, ask for, and end notifications. `seen` clears those delivered for a table.
+- The push calls (app) report, ask for, and end notifications. `enablePush` answers `blocked` when the player refuses. Answering `off` tells the page that registering failed, and the page says so. `seen` clears those delivered for a table.
 - `orientation` (app) says whether the phone may turn sideways.
+- `listen` (app) turns speech recognition on and off. See [Listening](#listening).
 - `appTransaction` (iOS, both surfaces) returns StoreKit's signed app transaction. See [Age assurance](#age-assurance).
 
 A `ChatTable` holds nothing hidden: `id`, `game`, `title`, `rev`, `status` (`waiting`, `playing`, `over`), `seated`, `myTurn`, `invite`, `players: [{ id, name }]`, `match: { id, seq } | null`, and `caption`, `subcaption`, and `summary`, which read correctly for everyone and fit 80, 80, and 160 characters. Build the bubble's URL as `<origin>/table/<id>`, adding `?turn=<first 8 of match.id>.<seq>` when there is a match. For its image ask `GET /api/preview?path=<path>` without a cookie and fall back to the game's icon. Never capture the web view.
@@ -147,18 +185,39 @@ A `ChatTable` holds nothing hidden: `id`, `game`, `title`, `rev`, `status` (`wai
 
 Call `window.__zolveryBridge?.receive(json) ?? false` with `{"v":2,"event":"<name>","data":{...}}`. It returns whether the page took the event.
 
-| Event       | Data        | The page                                                                   |
-| ----------- | ----------- | -------------------------------------------------------------------------- |
-| `style`     | `{ style }` | Adapts its layout.                                                         |
-| `bubble`    | `{ table }` | Reads that table again.                                                    |
-| `resume`    | `{}`        | Reads the session and table again. Reload instead when the cookie changed. |
-| `sent`      | `{ table }` | Marks a staged bubble sent.                                                |
-| `withdrawn` | `{ table }` | Offers Send again.                                                         |
-| `navigate`  | `{ path }`  | Goes to a path on this site without reloading.                             |
-| `back`      | `{}`        | Closes a dialog or goes back one step.                                     |
-| `push`      | `{ state }` | Updates notification controls.                                             |
+| Event       | Data                          | The page                                                                   |
+| ----------- | ----------------------------- | -------------------------------------------------------------------------- |
+| `style`     | `{ style }`                   | Adapts its layout.                                                         |
+| `bubble`    | `{ table }`                   | Reads that table again.                                                    |
+| `resume`    | `{}`                          | Reads the session and table again. Reload instead when the cookie changed. |
+| `sent`      | `{ table }`                   | Marks a staged bubble sent.                                                |
+| `withdrawn` | `{ table }`                   | Offers Send again.                                                         |
+| `navigate`  | `{ path }`                    | Goes to a path on this site without reloading.                             |
+| `back`      | `{}`                          | Closes a dialog or goes back one step.                                     |
+| `push`      | `{ state }`                   | Updates notification controls.                                             |
+| `heard`     | `{ text?, final?, stopped? }` | Shows or follows spoken words. See [Listening](#listening).                |
 
 In a chat the page draws its own controls and sends other links through `openApp` or `close`. As a backstop, refuse main-frame navigation there outside `/chat/*`, `/table/*`, and `/t/*`. The page registers no service worker under the bridge.
+
+### Listening
+
+Voice control asks the app to recognize speech. The page decides what the words mean and draws every control. List `listen` in `hello`'s `capabilities` on the `app` surface only. Without it the page offers typed commands. Inside an app the page never opens the microphone itself.
+
+```json
+{"v":2,"call":"listen","args":{"on":true,"hints":["Pawn to e4","Knight to f3"]}}
+{"ok":true,"result":{"state":"on"}}
+{"v":2,"event":"heard","data":{"text":"pawn to"}}
+{"v":2,"event":"heard","data":{"text":"pawn to e4","final":true}}
+{"v":2,"event":"heard","data":{"stopped":"off"}}
+```
+
+- `hints` is optional: up to 40 phrases of up to 80 characters that are likely to be said. Ignore hints you can't use.
+- Ask for permission on the first call and answer once capture runs. `blocked` means permission was denied, `none` that recognition is unavailable, and `off` that listening couldn't start. An error reply counts as `off`. The player can try again after any of them.
+- Handle calls in order. The page may send `on: false` before the answer to `on: true`, which cancels that start. Repeating either call is safe. `on: false` always answers `off`, drops any unfinished phrase, and ends events for that session.
+- Recognize US English continuously. `text` is the whole current phrase. Send partials early, since they hold a countdown, and one `final: true` after about a second of quiet. The page never ends a phrase itself. Restart recognition quietly through silence.
+- `stopped` alone says listening ended unasked: the app went to the background, another page covered this one, audio was interrupted, or recognition kept failing. Don't resume unasked. Stop silently when the page closes, reloads, or crashes, and when `heard` returns false during a live session.
+- Keep one session for the whole app. Leave game sounds audible while listening.
+- Never store, upload, or log audio, and keep transcripts out of logs.
 
 ## Links
 

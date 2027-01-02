@@ -55,6 +55,17 @@ export const BUDGET = {
   },
   /** Shared copies of immutable files being served. */
   fileCacheBytes: 8 * 1024 * 1024,
+  /** Files sent from disk in pieces, through buffers used again and again. */
+  fileSend: {
+    /** Immutable files on disk up to this size go through the shared cache. */
+    cachedBytes: 128 * 1024,
+    /** Size of one buffer, and of the largest piece sent at once. */
+    chunkBytes: 128 * 1024,
+    /** Buffers in all, one for each request in flight, so slow readers hold up nobody. */
+    buffers: 64,
+    /** Pieces waiting for a buffer. Past this many, a response is dropped. */
+    waiting: 200,
+  },
   /** Stored files in S3. */
   s3: {
     /** Calls under way at once, and calls waiting for their turn. */
@@ -82,6 +93,13 @@ export const BUDGET = {
     perMinute: 1500,
     /** Requests in flight at once, out of `inFlight`. */
     inFlight: 32,
+    /** Of those, how many only API calls may take, so a burst of files can't crowd them out. */
+    forApi: 8,
+    /** More requests that wait for a slot, and how long before they are refused. */
+    queue: 48,
+    waitMs: 2_000,
+    /** Requests of every client waiting at once. Each holds one of `connections`. */
+    queueInAll: 64,
     /** Open WebSockets. */
     sockets: 20,
     /** Sign-ins a minute that reach the identity provider. */
@@ -108,7 +126,6 @@ export const BUDGET = {
     responseBytes: 64 * 1024,
     sessionsPerPlayer: 10,
     openInvites: 100,
-    tokensPerPlayer: 5,
     /** Sessions, and players, remembered in memory. */
     cached: 2000,
     /** Tries at a sign-up or rename when someone else took the same name meanwhile. */
@@ -177,8 +194,19 @@ export const BUDGET = {
     ticks: 2000,
     memoryBytes: 24 * 1024 * 1024,
     workerHeapMb: 32,
+    /**
+     * Compiled rules kept between runs, about 22 games. They sit outside the
+     * worker's heap and go when the worker exits.
+     */
+    bytecodeCacheBytes: 8 * 1024 * 1024,
     /** The worker exits after this long idle. */
     idleMs: 60_000,
+    /**
+     * Publish checks wait behind other runs, but keep this share of the worker's
+     * time. `mostMs` covers what one run of `timeoutMs` earns them, since one
+     * run may play a whole turn.
+     */
+    behind: { share: 1 / 3, mostMs: 2_500, waitMs: 20_000 },
   },
   /** Steps between a move and the end of the bot moves after it, shown one by one. */
   steps: {
@@ -199,6 +227,32 @@ export const BUDGET = {
     responseBytes: 2 * 1024 * 1024,
     /** Accounts one flag may name. */
     accounts: 100,
+  },
+  voice: {
+    /** Dollars a day all voice commands may cost, and the most a moderator may allow. */
+    dollars: 5,
+    mostDollars: 100,
+    /** Commands one account may send in a day and in a minute, and one address in an hour. */
+    perDay: 1500,
+    perMinute: 30,
+    perClientHour: 3000,
+    /** Times one account may turn voice control on or off in a minute. */
+    switchesPerMinute: 30,
+    /** Accounts counted in one day. */
+    accounts: 20_000,
+    /** Calls to the model at once, more waiting, and how long each may wait and run. */
+    calls: 12,
+    queue: 24,
+    waitMs: 2_000,
+    callMs: 5_000,
+    retry: { tries: 1, backoffMs: 300, waitMs: 1_000 },
+    bodyBytes: 64 * 1024,
+    responseBytes: 128 * 1024,
+    /** Game versions remembered as describing their moves or not. */
+    games: 2000,
+    /** How often counts are saved, and how often totals go to PostHog. */
+    flushMs: 30_000,
+    reportMs: 5 * 60_000,
   },
   billing: {
     /** Checkouts, portal visits, and cancellations one account may ask for a minute. */
@@ -360,7 +414,7 @@ export const BUDGET = {
     remembered: 5000,
     /** Addresses of unlisted files last between one and two of these. */
     fileMs: 6 * 3600_000,
-    /** Wall-clock time for the extra checks before review. */
+    /** Time the extra checks before review may spend running a game's rules. */
     scanMs: 12_000,
     /** Submissions and scans one maker may start an hour. */
     perHour: 40,
@@ -387,6 +441,10 @@ export const BUDGET = {
     together: 10,
     /** Such suggestions kept per game. */
     togetherEach: 5,
+    /** Searches a minute from one client address in a native app. */
+    browsePerMinute: 300,
+    /** Recent answers to such filters kept in memory. */
+    browseAnswers: 40,
   },
   favorites: {
     /** Changes to favorites one account may send a minute. */
@@ -437,8 +495,10 @@ export const BUDGET = {
     memoryBytes: 40 * 1024 * 1024,
     /** Largest request carrying a game's source. */
     bodyBytes: 896 * 1024,
-    /** Wall-clock time for one game's publish checks. */
+    /** Time one game's publish checks may spend running its rules. */
     checkMs: 20_000,
+    /** Wall-clock time for those checks, waits included. Past it the server is busy. */
+    checkWaitMs: 60_000,
     /** Preview frames kept on disk. */
     previews: 24,
     /** Drafts one account may keep without an invitation to make games. */
@@ -457,6 +517,10 @@ export const BUDGET = {
     /** Table pictures drawn a minute, in all and for one client address. */
     perMinute: 120,
     perClientMinute: 30,
+    /** Icon tiles for widgets drawn here and kept in memory, about 8 KB each. The build draws most. */
+    tiles: 256,
+    /** Icon tiles drawn a minute for one client address that asks for ones not kept. */
+    tilesPerClientMinute: 300,
     /** Games' summaries kept in memory, and how many are asked for a minute. */
     summaries: 200,
     summariesPerMinute: 240,
@@ -464,6 +528,116 @@ export const BUDGET = {
     summarizing: 4,
     /** How long a page waits for a summary before going without. */
     summaryMs: 1500,
+  },
+  /** Games played in home screen widgets. */
+  widgets: {
+    /** Share of the time taps may keep the server busy, and how much idle time saves up. */
+    share: 0.5,
+    burstMs: 8_000,
+    /** Taps a minute in one game, and taps of one game under way at once. */
+    perGameMinute: 90,
+    perGame: 2,
+    /**
+     * Requests a minute from one client address, which many phones can share.
+     * Past `fairMinute` taps, an address waits while less than half of `burstMs` is left.
+     */
+    perClientMinute: 600,
+    fairMinute: 90,
+    /** New games a minute from one client address. */
+    startsPerClientMinute: 60,
+    /** Taps under way at once and waiting, so widgets never crowd out matches. */
+    running: 1,
+    waiting: 16,
+    /** Longest a tap waits for its turn. Phones give up after 5 seconds. */
+    waitMs: 2_500,
+    /** Taps one client address may have under way. */
+    perClient: 6,
+    /** Characters of a sealed game. */
+    tokenChars: 32 * 1024,
+    /** Pixels along the longer side of a board's picture. */
+    side: 720,
+    /** Pixels along each side of a piece shown under the board, and pieces remembered. */
+    pieceSide: 96,
+    pieces: 128,
+    /** Games whose widget is remembered, and recent boards kept for the next tap. */
+    games: 1000,
+    boards: 64,
+    /** Characters of those boards, and of the drawings and settings of mini games. */
+    boardChars: 1024 * 1024,
+    setupChars: 1024 * 1024,
+    /** Bytes of packed pictures and figures kept for mini games, and of their resized copies. */
+    artBytes: 1024 * 1024,
+    artSizedBytes: 1536 * 1024,
+    /** Pixels to the point in a mini game's picture. */
+    scale: 2,
+    /** Share of `burstMs` below which refreshes wait and only taps run. */
+    refreshAbove: 0.25,
+  },
+  /** Players' own matches in widgets. */
+  widgetMatches: {
+    /** Requests a minute for one widget key or browser session. */
+    perKeyMinute: 120,
+    /** Moves remembered in case a tap is sent twice. */
+    landed: 256,
+    /** Moves needing no decision played after one tap. */
+    followUps: 3,
+    /** Matches looked through. */
+    looked: 30,
+    /** How long a finished match stays. */
+    endedMs: 4 * 3600_000,
+    /** Seconds between refreshes while waiting on someone, and otherwise. */
+    waiting: 1800,
+    idle: 7200,
+    /** Seconds a watch waits before looking again at a match on screen, and while busy. */
+    live: 20,
+    liveBusy: 60,
+    /** Drawn boards remembered, about 100 KB each, and avatars. */
+    pictures: 12,
+    faces: 64,
+    /** Boards whose game's widget failed, remembered so they aren't tried again. */
+    failed: 256,
+    /** Games whose widget drawings are remembered. */
+    setups: 64,
+  },
+  /** Pushes that tell widgets a match changed. */
+  widgetPush: {
+    /** How long one waits, so changes close together go out once. Longer than clients reuse an answer. */
+    waitMs: 15_000,
+    /** Least time between two to one device. */
+    gapMs: 5 * 60_000,
+    /** Pushes a day to one device. WidgetKit rations reloads at about 40 to 70. */
+    perDay: 30,
+    /** Pushes a minute in all. */
+    perMinute: 300,
+    /** Seconds a push stays worth delivering. */
+    ttl: 1800,
+    retryMs: 30_000,
+    /** Players waiting for one, and being served at once. */
+    waiting: 1000,
+    inFlight: 4,
+    /** Changed matches remembered for one waiting player. */
+    changes: 8,
+    /** Devices whose recent pushes and requests are remembered. */
+    devices: 4000,
+  },
+  /** Keys that let a device's widgets reach its player's matches. */
+  widgetKeys: {
+    /** Keys kept in all and for one player. A player's oldest go first. */
+    total: 20_000,
+    perPlayer: 5,
+    /** Past this many keys, guests get no more. */
+    guestsBelow: 16_000,
+    /** How long a key lasts at most. */
+    lastsMs: 30 * 86_400_000,
+    /** Asks a minute by one player, and new keys an hour from one client address. */
+    asksPerMinute: 20,
+    perClientHour: 60,
+    /** Keys remembered in memory. */
+    cached: 2000,
+    /** Changes an hour to where one key's widgets are reached. */
+    pushChangesPerHour: 20,
+    /** How long an app has to collect a key its player approved in the browser. */
+    pairingMs: 5 * 60_000,
   },
   /** Email the server sends. */
   mail: {
@@ -504,6 +678,8 @@ export const BUDGET = {
     retryMs: 20_000,
     /** Failed deliveries in a row before a device is dropped. */
     failures: 20,
+    /** How long counts of outcomes gather before one line of the log. */
+    logMs: 60_000,
   },
   /** Links between installs of the iPhone app and players. */
   consent: {
@@ -622,6 +798,38 @@ export const BUDGET = {
     shownPast: 7,
     /** Moves the bot may take to prove content can be finished. */
     moves: 200,
+  },
+  /** Instances requested on demand. One is made at a time, in a worker that lives for one request. */
+  requests: {
+    /** Most instances in one request, by code, by code for whole weeks, and by a model, and requests waiting at once. */
+    most: 100,
+    weeks: 12,
+    modelMost: 14,
+    waiting: 8,
+    /** Requests listed, and failures kept for each. */
+    shown: 10,
+    kept: 5,
+    /** CPU time and heap for one instance, and wall-clock time, rests included. */
+    cpuMs: 10_000,
+    heapMb: 32,
+    wallMs: 120_000,
+    /** Tries of a generator's `make` for one instance, and repeats it may make. */
+    draws: 20_000,
+    attempts: 5,
+    /** The worker rests `rest` times as long as it worked after each `sliceMs`. */
+    sliceMs: 25,
+    rest: 1,
+    /** Longest wait for players' moves before each instance, and the pause between instances. */
+    yieldMs: 5_000,
+    pauseMs: 100,
+    /** Memory the server holds past which no worker starts, and past which a running one stops. */
+    startBytes: 140 * 1024 * 1024,
+    stopBytes: 170 * 1024 * 1024,
+    /** Pause while the server is busy, and how many pauses in a row stop a request. */
+    retryMs: 30_000,
+    retries: 10,
+    /** Stored instances remembered to avoid repeats, newest first. */
+    known: 5000,
   },
 };
 

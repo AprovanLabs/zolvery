@@ -1,6 +1,6 @@
 // Generates a small hillside of whole-number heights, falling from the top
 // edge to the bottom, with gullies cut into it.
-import { type GridShape, grid, type Random } from 'zolvery';
+import { grid, heightMap, type Random } from 'zolvery';
 
 export interface HillsideOptions {
   rows: number;
@@ -21,33 +21,17 @@ export interface Hillside {
   gullies: number[];
 }
 
-/** Smooth noise in [0, 1] over a grid. */
-function noise(g: GridShape, random: Random, passes: number): number[] {
-  let v = g.cells.map(() => random.next());
-  for (let p = 0; p < passes; p++) {
-    const was = v;
-    v = was.map((x, i) => {
-      const near = g.neighbors(i);
-      return (x * 2 + near.reduce((a, j) => a + was[j], 0)) / (2 + near.length);
-    });
-  }
-  const lo = Math.min(...v);
-  const span = Math.max(...v) - lo || 1;
-  return v.map((x) => (x - lo) / span);
-}
-
 export function hillside(random: Random, o: HillsideOptions): Hillside {
   const { rows, cols, low = 1, high = 5, gullies = 4, sills = 0.5 } = o;
   const g = grid(rows, cols);
   const span = high - low;
   const clamp = (v: number) => Math.max(low, Math.min(high, v));
-  const rough = noise(g, random, 1);
-  const lean = (random.next() - 0.5) * 0.5;
-  const heights = g.cells.map((i) => {
-    const down = g.row(i) / Math.max(1, rows - 1);
-    const across = g.col(i) / Math.max(1, cols - 1) - 0.5;
-    const t = 0.95 - down * 0.6 + lean * across + (rough[i] - 0.5) * 0.5;
-    return clamp(Math.round(low + t * span));
+  // The open slope keeps to the upper ground, leaving room below for gullies.
+  const heights = heightMap(random, g, {
+    shape: 'slope',
+    low: low + Math.round(span * 0.35),
+    high,
+    rough: 0.5,
   });
 
   const source = g.at(0, random.int(1, Math.max(1, cols - 2)));

@@ -10,4 +10,4 @@ Be the first to climb onto level 4.
 ## Good to know
 
 - Pieces can't share a square.
-- The starting squares change from game to game.
+- A few squares start on level 1. They and the starting squares change from game to game.

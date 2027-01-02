@@ -7,7 +7,6 @@ import {
   useState,
 } from 'react';
 import { type Point, roundCorners, seatColor } from 'zolvery';
-import { SEATS } from './art';
 import { mirrorMap, type RegionMap, regionMap } from './regions';
 
 interface Side {
@@ -108,6 +107,7 @@ export function IslandMap({
   spot,
   first,
   who = 0,
+  seats,
   onPick,
 }: {
   points: Point[];
@@ -117,6 +117,7 @@ export function IslandMap({
   first: number;
   /** Whose color tints the free land in reach. */
   who?: number;
+  seats: readonly number[];
   onPick?: (i: number) => void;
 }) {
   const id = `${way}:${points.join(';')}`;
@@ -149,7 +150,7 @@ export function IslandMap({
   const lines = (list: Side[]) => list.map((s) => `M${path(s.line)}`).join('');
   const spots = map.regions.map((_, i) => spot(i));
   const tint = (k: number, share: number) =>
-    `color-mix(in srgb, ${seatColor(SEATS[k])} ${share}%, var(--z-paper))`;
+    `color-mix(in srgb, ${seatColor(seats[k])} ${share}%, var(--z-paper))`;
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout

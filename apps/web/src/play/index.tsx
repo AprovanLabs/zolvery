@@ -4,7 +4,7 @@ import { cadenceOf, type MatchHost, playsSideways } from 'zolvery/runtime';
 import { keepRecent, recheck, storedGame } from '../../pwa/client';
 import { ONLINE_ONLY } from '../../pwa/shared';
 import { ApiFailure, apiOrStored, outsideApp, unreachable, useLoad, useSession } from '../app/api';
-import { defineFeature, type GameSlot, type Mode } from '../app/features';
+import { defineFeature, type GameSlot, type MatchSlot, type Mode } from '../app/features';
 import { CADENCE } from '../app/format';
 import { FRAME_LOST } from '../app/frames';
 import { played, recall, remember } from '../app/memory';
@@ -98,6 +98,8 @@ function useTable(
   const [failed, setFailed] = useState<string | null>(null);
   // Starts the match that waits while a newcomer reads the rules.
   const [held, setHeld] = useState<{ start: () => void } | null>(null);
+  // True once a match is sure to open, so its files can download meanwhile.
+  const [coming, setComing] = useState(false);
   const watching = useRef<(from: 'rules' | 'view', error: Error) => void>(() => {});
 
   useEffect(() => {
@@ -119,6 +121,7 @@ function useTable(
     setClosed(null);
     setOpened(null);
     setHeld(null);
+    setComing(false);
     if (!source) {
       next.current = null;
       entered();
@@ -130,8 +133,13 @@ function useTable(
     // Kept until the answer arrives, so a repeated effect asks the same.
     next.current = fresh;
     entered();
-    const begin = () =>
-      source.open(game, { ...setup, fresh, query, onError: fail }).then(
+    const prepare = () => {
+      source.prepare?.(game);
+      setComing(true);
+    };
+    const begin = () => {
+      setComing(true);
+      return source.open(game, { ...setup, fresh, query, onError: fail }).then(
         (o) => {
           if (!live) return o.host.close();
           next.current = null;
@@ -150,6 +158,7 @@ function useTable(
           fail(e);
         },
       );
+    };
     // No match, and so no clock, starts until a newcomer has read the rules.
     if (embed || !isNewcomer(game)) void begin();
     else
@@ -157,6 +166,7 @@ function useTable(
         if (!live) return;
         if (!needed) return void begin();
         let waiting = true;
+        prepare();
         setHeld({
           start() {
             if (!live || !waiting) return;
@@ -205,6 +215,7 @@ function useTable(
     failed,
     closed,
     start: held?.start,
+    ahead: held ? ('quiet' as const) : coming ? ('wait' as const) : undefined,
     none: !source && !choosing,
     editable: entry && !!source && !source.card && !source.linked && hasChoices(manifest, online),
     again: opened && opened.again !== false ? restart : undefined,
@@ -337,6 +348,12 @@ function Table({
     };
   }, [cutOff, t.online, t.none, t.choosing]);
 
+  const match: MatchSlot | null =
+    offline || t.none || t.choosing || t.closed || t.failed || t.start
+      ? null
+      : { ...slot, version: t.version, again: t.again };
+  const speeds = !!host && paced(manifest) && host.get().seats.some((s) => s.bot);
+
   return (
     <GameLayout
       game={game}
@@ -347,17 +364,26 @@ function Table({
       scores={boards && !offline}
       intro={t.start ? { action: 'Start playing', done: t.start } : null}
       primary={
-        t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
+        <>
+          {match && <Slot name="match.bar" props={match} />}
+          {t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />}
+        </>
       }
       secondary={t.regroup?.()}
-      extra={!t.entry && !t.none && <Slot name="setup.actions" props={slot} off={offline} />}
+      extra={
+        <>
+          {!t.entry && !t.none && <Slot name="setup.actions" props={slot} off={offline} />}
+          {!t.choosing && <Slot name="game.staff" props={slot} off={offline} />}
+        </>
+      }
       details={
         <>
           {boards && <Slot name="game.boards" props={slot} off={offline} />}
-          {host && paced(manifest) && host.get().seats.some((s) => s.bot) && (
-            <Section title="Preferences" aside="For every game">
+          {(speeds || match) && (
+            <Section title="Preferences" aside="For every game" optional>
               <div className="options">
-                <SpeedRow />
+                {speeds && <SpeedRow />}
+                {match && <Slot name="game.preferences" props={match} />}
               </div>
             </Section>
           )}
@@ -452,38 +478,42 @@ function Table({
             </>
           )}
         </Notice>
-      ) : t.start ? null : (
-        <Stage
-          src={t.frame}
-          offline={offline && (!!away || !seen.current)}
-          title={manifest.name}
-          teams={manifest.teams}
-          host={host}
-          failed={t.failed}
-          onFail={t.fail}
-          onRestart={t.again}
-          onRetry={t.recover}
-          action={
-            t.back ? (
-              <ButtonLink kind="secondary" to={t.back.to} steps={t.back.steps}>
-                {t.back.more}
-              </ButtonLink>
-            ) : (
-              t.editable &&
-              !copy && <Button onClick={() => navigate(home.to)}>Change settings</Button>
-            )
-          }
-          extra={
-            host && !offline && filled('game.result') ? (
-              <Slot name="game.result" props={{ ...slot, host }} />
-            ) : undefined
-          }
-          next={
-            host && !offline && !cutOff && filled('game.next') ? (
-              <Slot name="game.next" props={slot} />
-            ) : undefined
-          }
-        />
+      ) : (
+        <>
+          <Stage
+            src={t.frame}
+            ahead={t.ahead}
+            offline={offline && (!!away || !seen.current)}
+            title={manifest.name}
+            teams={manifest.teams}
+            host={host}
+            failed={t.failed}
+            onFail={t.fail}
+            onRestart={t.again}
+            onRetry={t.recover}
+            action={
+              t.back ? (
+                <ButtonLink kind="secondary" to={t.back.to} steps={t.back.steps}>
+                  {t.back.more}
+                </ButtonLink>
+              ) : (
+                t.editable &&
+                !copy && <Button onClick={() => navigate(home.to)}>Change settings</Button>
+              )
+            }
+            extra={
+              host && !offline && filled('game.result') ? (
+                <Slot name="game.result" props={{ ...slot, host }} />
+              ) : undefined
+            }
+            next={
+              host && !offline && !cutOff && filled('game.next') ? (
+                <Slot name="game.next" props={slot} />
+              ) : undefined
+            }
+          />
+          {match && <Slot name="match.dock" props={match} />}
+        </>
       )}
     </GameLayout>
   );
@@ -519,6 +549,7 @@ function Embedded({ game }: { game: GameDetail }) {
         <Sideways value={sideways}>
           <Stage
             src={src.href}
+            ahead={t.ahead}
             title={game.manifest.name}
             teams={game.manifest.teams}
             host={t.slot.host}
@@ -548,6 +579,8 @@ function Embedded({ game }: { game: GameDetail }) {
   );
 }
 
+const gameAt = (slug: string) => `/games/${encodeURIComponent(slug)}`;
+
 function WithGame({
   slug,
   frame,
@@ -561,7 +594,7 @@ function WithGame({
 }) {
   const offline = !!useSession().offline;
   // A match started offline stays local until the player chooses otherwise.
-  const game = useLoad(slug, () => apiOrStored<GameDetail>(`/games/${encodeURIComponent(slug)}`));
+  const game = useLoad(slug, () => apiOrStored<GameDetail>(gameAt(slug)));
   const missing =
     game.status === 'error' &&
     game.error instanceof ApiFailure &&
@@ -625,7 +658,7 @@ const Embed = ({ params }: { params: Params }) => (
 
 export default defineFeature({
   routes: [
-    { path: '/play/:slug', component: Play },
-    { path: '/embed/:slug', component: Embed },
+    { path: '/play/:slug', component: Play, reads: ({ slug }) => gameAt(slug) },
+    { path: '/embed/:slug', component: Embed, reads: ({ slug }) => gameAt(slug) },
   ],
 });

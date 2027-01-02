@@ -142,6 +142,40 @@ function failureOf(res: Response, data: any, free: boolean) {
   };
 }
 
+/** What a reply says its call cost, in micro-dollars. */
+export function billedCost(data: any): number | null {
+  const billed = data?.usage?.cost;
+  return typeof billed === 'number' && Number.isFinite(billed) && billed >= 0
+    ? Math.ceil(billed * MICROS)
+    : null;
+}
+
+/** Logs a failed call and returns its error. `quiet` keeps OpenRouter's message out of the log. */
+export function failure(
+  res: Response,
+  data: any,
+  {
+    key,
+    model,
+    cost,
+    quiet = false,
+  }: { key: string; model: string; cost: number | null; quiet?: boolean },
+): ModelError {
+  const free = !res.ok && FREE.has(res.status) && cost === null;
+  const f = failureOf(res, data, free);
+  const why = quiet
+    ? 'failed'
+    : f.why
+        .replaceAll(key, '[key]')
+        .replace(/sk-or-[\w-]+|Bearer\s+\S+/gi, '[key]')
+        .replace(/\s+/g, ' ')
+        .slice(0, 300);
+  console.error(
+    `OpenRouter (${model}) answered ${f.status}: ${why}${f.detail ? ` [${f.detail}]` : ''}`,
+  );
+  return new ModelError(f.message, free ? 0 : cost, f.failure);
+}
+
 /** The price of `model`: `given` as "input,output", or the known one. `setting` names where it came from. */
 export function priceOf(model: string, given: string | undefined, setting: string): Price {
   if (given) {
@@ -249,25 +283,10 @@ export function openRouter({
       try {
         data = JSON.parse(raw);
       } catch {}
-      const billed = data?.usage?.cost;
-      const cost =
-        typeof billed === 'number' && Number.isFinite(billed) && billed >= 0
-          ? Math.ceil(billed * MICROS)
-          : null;
+      const cost = billedCost(data);
       const choice = data?.choices?.[0];
-      if (!res.ok || data?.error || !choice || choice.error) {
-        const free = !res.ok && FREE.has(res.status) && cost === null;
-        const f = failureOf(res, data, free);
-        const why = f.why
-          .replaceAll(key, '[key]')
-          .replace(/sk-or-[\w-]+|Bearer\s+\S+/gi, '[key]')
-          .replace(/\s+/g, ' ')
-          .slice(0, 300);
-        console.error(
-          `OpenRouter (${model}) answered ${f.status}: ${why}${f.detail ? ` [${f.detail}]` : ''}`,
-        );
-        throw new ModelError(f.message, free ? 0 : cost, f.failure);
-      }
+      if (!res.ok || data?.error || !choice || choice.error)
+        throw failure(res, data, { key, model, cost });
       const text = choice.message?.content;
       return {
         text: typeof text === 'string' ? text : '',

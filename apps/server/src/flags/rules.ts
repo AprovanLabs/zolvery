@@ -8,7 +8,6 @@ import {
   hasAccount,
 } from 'zolvery/platform';
 import type { Players } from '../core/app';
-import { accountOf } from '../core/auth';
 import * as sequential from '../core/seq';
 import { serializer } from '../core/shared';
 import type { Store } from '../core/store';
@@ -257,11 +256,9 @@ export async function createFlags({
 
   function subject(a: Actor): Subject {
     if (!hasAccount(a)) return NOBODY;
-    // Tokens carry fewer roles than their account has.
-    const who = accountOf(a);
     return {
       account: a.id,
-      groups: Object.entries(GROUPS).flatMap(([g, member]) => (member(who) ? [g] : [])),
+      groups: Object.entries(GROUPS).flatMap(([g, member]) => (member(a) ? [g] : [])),
     };
   }
 
@@ -308,10 +305,11 @@ export async function createFlags({
   });
   const status = async (name: string): Promise<FlagStatus> => {
     const r = rule(name);
-    const { about, owner, review } = list[name];
+    const { title, about, owner, review } = list[name];
     const why = refused.get(name);
     return {
       name,
+      title,
       about,
       owner,
       review,

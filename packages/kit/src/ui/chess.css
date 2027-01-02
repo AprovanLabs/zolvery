@@ -1,0 +1,91 @@
+.z-chess-piece {
+  --z-chess-fill: var(--z-paper);
+  --z-chess-detail: var(--z-ink);
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.z-chess-piece[data-black] {
+  --z-chess-fill: var(--z-ink);
+  --z-chess-detail: var(--z-paper);
+}
+.z-chess-body {
+  fill: var(--z-chess-fill);
+  stroke: var(--z-ink);
+  stroke-width: 5.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.z-chess-line {
+  fill: none;
+  stroke: var(--z-chess-detail);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.z-chess-dot {
+  fill: var(--z-chess-detail);
+}
+
+.z-chess {
+  position: relative;
+  width: 100%;
+}
+.z-chess .z-cell.z-chess-last:not([data-selected], [data-tone]) {
+  background: #cfdcff;
+}
+.z-chess .z-cell.z-chess-last[data-dark]:not([data-selected], [data-tone]) {
+  background: #9fb5ee;
+}
+.z-chess-man {
+  display: block;
+  width: 88%;
+  height: 88%;
+  transition: transform var(--z-speed);
+}
+.z-cell[data-selected] .z-chess-man {
+  transform: translateY(-6%) scale(1.08);
+}
+
+.z-chess-promote {
+  position: absolute;
+  inset: 0 0 16px 20px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: var(--z-radius-sm);
+  background: rgb(22 22 22 / 0.4);
+}
+.z-chess-card {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 16px 16px 20px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+}
+.z-chess-card > div {
+  display: flex;
+  gap: 10px;
+}
+.z-chess-card > div .z-button {
+  width: 64px;
+  height: 64px;
+  padding: 6px;
+}
+
+@media (max-width: 400px) {
+  .z-chess-card {
+    gap: 12px;
+    padding: 12px 10px 16px;
+  }
+  .z-chess-card > div {
+    gap: 8px;
+  }
+  .z-chess-card > div .z-button {
+    width: 54px;
+    height: 54px;
+    padding: 4px;
+  }
+}

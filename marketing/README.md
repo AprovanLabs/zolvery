@@ -21,14 +21,17 @@ Everything the toolkit writes goes to `.data/marketing/`, which git ignores. Fin
 pnpm marketing list                       # every video and still
 pnpm marketing render launch              # a whole set
 pnpm marketing render clip-ur --games 200 # one video, with another catalog count
-pnpm marketing render themes --stores both  # App Store and Google Play badges
+pnpm marketing render themes --stores off # without store badges
 pnpm marketing preview cabbage-watch      # review sheet and warnings only
 pnpm marketing capture ur                 # record one take
 pnpm marketing new four-in-a-row          # start a single-game video
 pnpm marketing new summer/trailer         # start a trailer in a new set
 pnpm marketing games                      # which games have a spec
 pnpm marketing render app-store --captures ~/captures  # App Store screenshots and preview
-pnpm marketing render play-store          # Google Play screenshots, feature graphic, and icon
+pnpm marketing render play-store          # Google Play screenshots, graphics, preview, and demo
+pnpm marketing render watch --captures apps/ios/out/watch --stores ios  # Apple Watch demos
+pnpm marketing render watch-games         # single-game videos on the watch, no simulator
+pnpm marketing render widget-games        # single-game videos in a home screen widget
 ```
 
 | Command | Does |
@@ -38,21 +41,23 @@ pnpm marketing render play-store          # Google Play screenshots, feature gra
 | `capture <target or take...>` | Records only |
 | `shots <target...>` | Lists the device captures a store set needs |
 | `tool scout <slug...>` | A still and a DOM outline of each game. `SEED` and `AHEAD` adjust it |
-| `tool seeds <slug> [count] [level] [settings]` | Seeds the first seat wins |
-| `tool find <name>` | Seeds and moments for particular games. Add a block to `tools/find.ts` |
+| `tool seeds <slug> [count] [level] [settings]` | Seeds the first seat wins. `LOG=<seed>` prints that match move by move |
+| `tool minis [slug...]` | Plays each mini game and reports how it films in a widget. `SHOTS=1` saves a picture of each |
+| `tool find <slug> [name] [args]` | Runs a search kept in that game's spec |
+| `deliver <target...> --to <dir> [--review <dir>]` | Copies rendered single-game videos that passed every check, with their review sheet and details. `--accept` includes those with warnings |
 | `music <name...>` | Renders a track or style to MP3 |
 | `overview <target...>` | One sheet of everything already rendered for those targets |
 | `report` | `report.csv` with captions, music, loudness, and warnings |
 | `shrink <file.mp4> [MB]` | Re-encodes under a size limit, 8 MB by default |
 | `gif <file.mp4> [start] [length]` | Makes a silent GIF |
 
-A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `cat:<category>` for every game in a category, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
+A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `watch`, `watch-games`, `widget-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `widget-games/<slug>` for any mini game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
 
 | Option | Effect |
 | --- | --- |
 | `--games <n>` | Catalog size shown in copy |
-| `--stores ios\|both\|off` | Badges on end cards: the App Store alone (default), with Google Play, or none |
-| `--captures <dir>` | Folder of device screenshots and recordings for `app-store` |
+| `--stores ios\|both\|off` | Badges on end cards: the App Store alone, with Google Play (default), or none |
+| `--captures <dir>` | Folder of device screenshots and recordings for `app-store` or `watch` |
 | `--draft` | Stands in for missing device captures and marks the output as a draft |
 | `--recapture` | Records takes again |
 | `--only videos\|stills` | Limits a set to one kind |
@@ -71,38 +76,57 @@ A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `ga
 | Path | Holds |
 | --- | --- |
 | `cli.mjs` | The command line |
-| `kit/` | Paths, brand and copy, the local server, bundling, the take cache, and device captures |
+| `kit/` | Paths, brand and copy, the local server, bundling, the take cache, device captures, and phone screens |
 | `capture/` | The harness that plays a game on a virtual clock and records frames and sounds |
-| `compose/` | Timelines, layouts, the end card, stills, and encoding |
+| `compose/` | Timelines, transitions, layouts, the end card, stills, and encoding |
 | `audio/` | The music engine, tracks, styles, and the mix |
 | `specs/<set>/` | Capture scripts (`.ts`) and the videos and stills made from them (`.mjs`) |
-| `specs/games/` | One file per single-game video |
+| `specs/store-lineup/` | The scenes and headlines Google Play and the App Store share |
+| `specs/games/` | One file per single-game video, searches included |
+| `specs/games/shared/` | Filming helpers that several single-game specs import |
 | `tools/`, `templates/` | Helpers for finding moments, and starting points for `new` |
 
 ## Takes
 
-A take is a recording: frames in `takes/<name>/` plus `meta.json` with its marks, taps, regions, and sounds. A recorded still is `stills/<name>.png`. Both stay cached until you pass `--recapture`. Editing a capture script doesn't refresh its takes by itself.
+A take is a recording: frames in `takes/<name>/` plus `meta.json` with its marks, taps, regions, and sounds. A recorded still is `stills/<name>.png`. Both stay cached until you pass `--recapture`. Editing a set's capture script doesn't refresh its takes by itself. Single-game takes refresh themselves.
 
 Capture code imports from `kit` (`capture/index.ts`). Import a game's own code as `repo/games/<slug>/<file>`.
 
 - `turns(name, slug, { at, n, gap, clip })` plays `at` moves ahead with bots and films the next `n`. Without `n` it saves only a still.
 - `open(slug, options)` returns a recorder. Options include `seed`, `settings`, `level`, `count`, `names`, `shared`, `content`, `daily`, `day`, `replay`, `script`, `patch`, `w`, `h`, `dpr`, `css`, `speed`, `auto`, `botDelay`, `hold`, `autopilot`, and `seek`.
 - The recorder has `fit`, `around`, `autoFit`, `start`, `rec`, `recUntil`, `mark`, `click`, `key`, `move`, `auto`, `ahead`, `bot`, `region`, `cue`, `still`, `stop`, and `close`.
+- For real-time games, `c.kickoff()` starts a match between several seats, and `c.kickoff(true)` also keeps its last moment on screen. `c.run()` reads the live run's state. `c.run((run, arg) => ..., arg)` works on the run inside the view, where it can step ahead, change state, or replace `tick` and `input`.
 - `sim(slug)` runs rules offline. `scripted()` pre-plays a match and `follow()` replays it on camera. `drag()` drags with a visible finger.
-- `app` films the real web app on a throwaway local server. `specs/launch/features.ts` and `specs/ai-beta/builder.ts` show how. `app.resume()` opens a game there partway through a match, and `app.staged()` puts a moment from the harness inside the app's own screen.
+- `app` films the real web app on a throwaway local server. `specs/launch/features.ts` and `specs/ai-beta/builder.ts` show how. `app.resume()` opens a game there partway through a match. `app.table()` opens an online table between two people, or with `{ id }` seats the second at one the first opened.
+- `app.record(page, name, act)` films a page in real time. `act` gets `hold`, `press`, `scroll`, `type`, `mark`, `sound`, and `skip`, which leaves out a wait such as a page load.
+- `FOUR` and `column()` in `capture/plays.ts` are set plays that several captures share. `seek.close` keeps a sport's score close.
 
 In a set, each `.ts` file exports `takes`, an object of capture functions. Names are unique across sets, and any set can use any take. Wrap a capture in `makes([...], fn)` when it writes several files or one with another name, and in `inApp([...], fn)` when it uses the app server.
 
 ## Single-game videos
 
-`specs/games/<slug>.ts` describes a vertical video of 10 to 20 seconds. `capture/spec.ts` documents every field.
+`specs/games/<slug>.ts` holds what is particular to one game's video. `capture/spec.ts` documents every field. Workers on different games touch different files, and a run loads only the specs it needs. Put helpers that several games share in `specs/games/shared/` and import them as `./shared/<name>`.
 
-- `format` is `walkthrough` (one or a few shots with captions), `playalong` (a question, a countdown with `think` and `say`, then the answer), or `highlights` (quick cuts under a progress bar).
-- A take plays `steps` (`wait`, `mark`, `click`, `button`, `cell`, `key`, `type`, `move`, `auto`, `drag`, `until`, `cue`) or a `play(c)` function.
-- Moments in shots are seconds, a mark, `mark+0.5`, `end`, or `50%`. `dur` fixes a shot's length and fits the speed to it. Cuts snap to the beat.
-- `crop` trims a shot, `cam` zooms and pans, and `aspect` forces a shape.
+These videos form one series whose results get compared, so `kit/series.mjs` fixes what they share. Each runs 14.6 seconds: 12 seconds of play, then the end card with the game's name, "Free. No ads.", and the catalog count. The game's category sets its format, and specs can't override it.
 
-A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`). Drafts are marked in the report. Games listed as `needs-spec` have no bot to drive them.
+| Format | Categories | Structure |
+| --- | --- | --- |
+| `walkthrough` | board, word, party | Three parts of 4 seconds, one caption each |
+| `highlights` | cards, dice, sports | The same, always with a transition between parts |
+| `playalong` | logic, trivia | Two rounds. A 3 second countdown holds on the first frame, then 3 seconds show the answer |
+
+- `hook`, `caption`, and each part's `cap` are the only words. Play-along parts add `say`, and `head` for the second round. The toolkit appends the link and hashtags to the post caption.
+- Music styles are grouped by mood in `MOODS` in `audio/styles.mjs`. Each category has a mood, and a listing tag can pick another, such as sneaky music for bluffing games. A spec's `mood` may ask for another mood its category allows. Games of one category and mood take turns through its styles, composed from the game's slug at a tempo that fits 12 seconds.
+- `moment()` pre-plays a turn-based match and films a few moves from a chosen point. `score()` films a real-time game up to a point scored, either the next one or the one at a chosen step (`at`), where `set` and `clock` can stage the scoreboard. `points()` plays matches offline to find those steps. All three are in `capture/moments.ts`.
+- `specs/games/shared/` holds the helpers groups of games film with. `film()` in `cards.ts` finds the best-rated moment over many seeds and films it. `paced()` in `paced.ts` spreads a stretch of a match over one part, and `steady()` in `steady.ts` leaves a set gap after each move. Both also search seeds for good stretches. `sports.ts` has helpers for aimed shots and seeded randomness.
+- A take can also play `steps` (`wait`, `mark`, `click`, `button`, `cell`, `key`, `type`, `move`, `auto`, `drag`, `until`, `cue`) or a `play(c)` function.
+- Each part plays from `from` to `to`, or through `seg`, sped to fit. Moments are seconds, a mark, `mark+0.5`, `end`, or `50%`. `crop` trims a part, `cam` zooms and pans, and `aspect` forces a shape.
+- `find` keeps searches for seeds and moments in the same file. Run one with `pnpm marketing tool find <slug> [name]`.
+- Takes record again by themselves when the code behind them, a shared helper they import, or the game changes.
+
+`preview` and `render` check the footage and the words. They flag blank frames, wide empty margins, boards that are too small, parts that hold still, a slow start, taps outside the frame, stray text such as "Bot" or "Player 2", capture errors, odd speeds, and copy that is too long, repeats the ending, or names pieces by number. `render` also checks the file's size, length, and loudness. `deliver` copies only videos that passed.
+
+A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`). Drafts are for scouting and can't be delivered. Games listed as `needs-spec` have no bot to drive them. `LATER` in `kit/series.mjs` lists games waiting on a rework.
 
 ## Trailers
 
@@ -132,9 +156,23 @@ Here moments are frames at 30 fps. A negative number counts back from the end, a
 
 A still is `{ w, h, html, css }`. `post()`, `side()`, and `top()` give ready layouts, filled with `shot()`, `tile()`, `grid()`, and `fitted()`. `pic(still, crop)` and `frame(take, at, crop)` return image URLs. `ad(theme, {...})` makes a themed ad from frames chosen with `b()`. See `compose/stills.mjs`.
 
+## Shared store lineup
+
+`specs/store-lineup/` holds what both stores show. `scenes.ts` scripts each moment once, and `lineup.mjs` gives it a headline, its timing, and its place in each store's screenshots and preview. A store spec calls `storeLineup('google')` or `storeLineup('apple', device)` and passes the result to `storefront()`.
+
+`scenes()` in `capture/phone.ts` records each scene on the `android` and `iphone` screens in `kit/phones.mjs`, as `<phone>-film-<scene>` and `<phone>-still-<scene>`. Only the scenes a render uses are recorded.
+
+- `gameScene(slug, { open, setup, film, still })` plays a moment in the harness inside the app's own screen. Crops and `css` are ignored there.
+- A scene can instead give `film(p)` and `still(p)`. `p.player()` opens the app, `p.friend()` adds someone off camera, `p.snap()` and `p.record()` save the page, and `p.inside(fn)` reruns a capture written for another set, such as a launch take.
+- `on: ['android']` limits a scene to one phone.
+
+On `iphone` the page runs behind a stand-in for the iOS app's bridge, under a drawn status bar and back bar. The iOS catalog, turn list, and Messages are native, so `storeLineup('apple', device)` takes device captures for `catalog`, `chat`, `turns`, and `friend`. Naming any other scene in `device` uses its device capture too, and `file` points at a file with another name.
+
+Store videos change scenes with a `push`: the next screen slides in from the right, the headline rolls up, and the last screen slides off before the end card. `transition: 'cut'` on a preview switches to straight cuts. `enter: 'stay'` on a scene cuts the screen and rolls only the headline, for scenes that continue in the same place. `compose/transitions.mjs` defines them and `compose/stage/transitions.js` draws them.
+
 ## App Store media
 
-`specs/app-store/store.mjs` describes the screenshots, iMessage screenshots, and app preview. One command renders all of them from a folder of simulator or iPhone captures:
+`specs/app-store/store.mjs` takes its screenshots and app preview from the shared lineup and adds the iMessage screenshots. The toolkit records the game scenes from the local build. One command renders everything, given a folder of simulator or iPhone captures of the native screens:
 
 ```sh
 pnpm marketing shots app-store                          # what to capture
@@ -143,7 +181,7 @@ curl -o ~/captures/catalog.json https://zolvery.com/api/app/catalog
 pnpm marketing render app-store --captures ~/captures
 ```
 
-Name each file after its capture, such as `ur.mov` or `turns.png`. Recordings can be `.mov`, `.mp4`, or `.m4v`, and screenshots `.png` or `.jpg`. A capture used in a preview needs a recording. Its screenshot comes from `ur.png` if that exists and otherwise from a frame of the recording. A missing file stops the run and lists everything still needed.
+Name each file after its capture, such as `chat-board.mov` or `turns.png`. Recordings can be `.mov`, `.mp4`, or `.m4v`, and screenshots `.png` or `.jpg`. A capture used in a preview needs a recording. Its screenshot comes from `chat-board.png` if that exists and otherwise from a frame of the recording. A missing file stops the run and lists everything still needed.
 
 Store media shows the same count as everything else, set in `kit/brand.mjs`. With the app's catalog saved as `catalog.json` beside the captures, the run stops if a capture's `slug` isn't in it or if it lists fewer games than the copy claims.
 
@@ -154,14 +192,13 @@ Store media shows the same count as everything else, set in `kit/brand.mjs`. Wit
 | `out/app-store/imessage-iphone-*/` | The same two sizes | 5 |
 | `out/app-store/previews/` | 886×1920, 30 fps, H.264 High 4.0 at 11 Mbps, 256 kbps stereo AAC | 3, each 15–30 seconds |
 
-Screenshots are numbered in upload order and saved as PNG without alpha. Previews dissolve between scenes and end on the shared logo card without the web address or store badges. Copy that mentions prices, "free", web addresses, other platforms, or other companies' games stops the run.
+Screenshots are numbered in upload order and saved as PNG without alpha. Previews push from scene to scene and end on the shared logo card without the web address or store badges. Copy that mentions prices, "free", web addresses, other platforms, or other companies' games stops the run.
 
 To adjust real footage without editing the spec, put `cuts.json` beside the captures. Times are seconds into the recording, and marks work wherever a time does.
 
 ```json
 {
-  "ur": { "from": 2.5, "to": 8, "at": "hit", "marks": { "hit": 4.2 }, "taps": [[4.0, 0.5, 0.6]], "sfx": [[4.2, "take", 0.8]] },
-  "hockey": { "from": 1, "speed": 1.2 }
+  "chat-board": { "from": 0.5, "to": 4.9, "at": "drop-0.8", "marks": { "drop": 1.1 }, "taps": [[1.05, 0.37, 0.3]], "sfx": [[1.2, "drop", 0.9]] }
 }
 ```
 
@@ -172,7 +209,7 @@ To adjust real footage without editing the spec, put `cuts.json` beside the capt
 
 `--draft` fills missing captures with stand-ins from the toolkit's own takes, prints DRAFT on every file, and writes to `out/app-store-draft/` with `-draft` in each name.
 
-`storefront()` in `compose/store.mjs` builds the set and holds each store's limits. `compose/stage/store.js` draws both screenshots and previews. In `captures`, each entry has `show` (instructions for whoever records it), an optional `slug` and `sound`, and a `standIn`: `{ take, from, to, at, speed, crop, cover }`, `{ still }`, or `{ html }`. A screenshot is `{ name, shot, head, at, kicker, brand, size }`, where `brand` shows the logo in place of the game's name. A preview is `{ music, scenes, end }` with scenes of `{ shot, beats, head, from, to, speed }`.
+`storefront()` in `compose/store.mjs` builds the set and holds each store's limits. `compose/stage/store.js` draws both screenshots and previews. In `captures`, each entry has `show` (instructions for whoever records it), an optional `slug` and `sound`, and a `standIn`: `{ take, from, to, at, speed, crop, cover }`, `{ still }`, or `{ html }`. A screenshot is `{ name, shot, head, at, kicker, brand, size }`, where `brand` shows the logo in place of the game's name. A preview is `{ music, scenes, transition, end }` with scenes of `{ shot, beats, head, from, to, speed, enter }`. `demos` takes the same shape without `beats`, for longer walkthroughs outside the store listing. Each scene lasts as long as its footage, and the music sits lower.
 
 ## Google Play media
 
@@ -185,14 +222,95 @@ pnpm marketing render play-store
 | Output | Size | Limit |
 | --- | --- | --- |
 | `out/play-store/phone/` | 1080×1920 PNG without alpha | 8 |
+| `out/play-store/previews/` | 1080×1920 H.264, 30 fps, stereo AAC | 1, 15 to 30 seconds |
+| `out/play-store/demos/` | 1080×1920 H.264, for reviewers | None |
 | `out/play-store/graphics/feature.png` | 1024×500 PNG without alpha | 1 |
 | `out/play-store/graphics/icon.png` | 512×512 PNG with alpha, square to the edges | 1 |
 
-`specs/play-store/takes.ts` records the screens and `specs/play-store/store.mjs` holds the headlines, alt text, and feature graphic. `pnpm marketing report` lists the alt text in its `caption` column.
+Screenshots and preview footage come from the shared lineup. In `specs/play-store/`, `takes.ts` records the boards for the feature graphic, `walkthrough.ts` one visit through the app for the demo, and `store.mjs` puts the set together. `pnpm marketing report` lists the alt text in its `caption` column.
 
-The set uses the same `storefront()`, with `store: 'google'`. A capture with `still` names a screen the toolkit records, so it needs no `--captures`. Such a set checks its games against the `app` field in each `games/<slug>/listing.json`. `app.person(name, { android: true })` opens the site as the Android app does, with only those games. `hide` leaves more out and `first` puts some at the front of the list. A screenshot's `alt` describes it in up to 140 characters. `graphics` adds other art as `{ html, css, head, alt, games }`, and `icon: true` draws the app icon from the logo.
+The set uses the same `storefront()`, with `store: 'google'`. A capture with `still` or `take` names a screen the toolkit records, so it needs no `--captures`, and its `timing` cuts the take as `cuts.json` would. Such a set checks its games against the `app` field in each `games/<slug>/listing.json`. `app.person(name, { phone: 'android' })` opens the site as the Android app does, with only those games. `hide` leaves more out and `first` puts some at the front of the list. A screenshot's `alt` describes it in up to 140 characters. `graphics` adds other art as `{ html, css, head, alt, games }`, and `icon: true` draws the app icon from the logo.
 
-Besides the wording every store refuses, Google Play media can't use "best", "new", "top", "sale", or calls to action such as "play now".
+Besides the wording every store refuses, Google Play media can't use "best", "new", "top", "sale", "award", or calls to action such as "play now". Previews and demos end on the same card as App Store previews. Google takes the preview as a YouTube link.
+
+## Apple Watch demos
+
+`specs/watch/watch.mjs` makes a vertical demo and two images from clips recorded in a watch simulator:
+
+```sh
+apps/ios/scripts/watch.sh capture
+pnpm marketing render watch --captures apps/ios/out/watch --stores ios
+```
+
+Without a watch simulator, run the Apple Watch workflow in GitHub Actions with `capture` and download its `watch-results` artifact. `apps/ios/scripts/watch.sh record <name> <game> <script> [start]` records one more clip. A `start` of `win3` ends in a win after three moves, and `run3@6` begins six moves in and readies three moves that change the game. The steps a script takes are in `apps/ios/Watch/Views/WatchLaunch.swift`.
+
+Each clip comes with a `.json` of the same name that says when things happened. Those become marks, numbered from the second on: `tap`, `tap2`, `crown`, `won`, `open`, `back`, or the name given in a `mark:<name>` step. They also place the sounds. `cuts.json` overrides both, as for App Store media.
+
+`wrist()` in `compose/wrist.mjs` builds the set. A video is `{ music, scenes, end }` with scenes of `{ shot, head, from, to, speed, sound, enter }`, each as long as its footage and rounded to whole beats. A scene with `optional: true` is left out when its capture is missing. A still is `{ shots, more, make }`, where `more` lists optional captures and `make(src, has)` can ask for them, and `watch(src, width)` draws a screenshot in a plain case.
+
+### Single games on the watch
+
+`specs/watch-games/<slug>.ts` makes a single-game video of a game on the watch's list, with no simulator. `capture/mini.ts` plays a seeded game and draws each picture with the server's own code (`soloPainter` in `apps/server/src/widgets/mini.ts`), and `capture/wrist.ts` films it. `capture/wrist.html` adds the bar, the pressed spot, and the crown's outline as `apps/ios/Watch` draws them.
+
+```sh
+pnpm marketing tool find watch-games/four-in-a-row
+pnpm marketing render watch-games
+pnpm marketing deliver watch-games --to ~/videos
+```
+
+These follow the single-game series: the same length, formats, limits, music, and checks. `EDITIONS.watch` in `kit/series.mjs` gives them their own end card and post line, which leave out the catalog count because the watch carries fewer games, and shows only the App Store badge.
+
+`watchVideo()` takes `hook`, `caption`, `parts`, `mood`, and `quiet` as `video()` does, plus:
+
+| Field | Does |
+| --- | --- |
+| `takes` | `{ seed, at, n, lead, gap, tail, wait }`: plays `at` of your moves unseen, then films `n`. Times are seconds, and `wait` is how long the computers think |
+| `choose` | `(state, moves, i) => move` picks your moves. Without it the game's bot plays |
+| `crown` | Aims with the Digital Crown before each move, or before the moves listed |
+| `sound` | A sound for each move, or `(step, reply) => sound` |
+| `hold` | On a take, ends right after the last move, before the computers answer |
+| `find` | Searches given a game with `search(n, rate, { seeds, pick, show })`, which prints the best windows of `n` moves |
+
+`choose`, `crown`, and `sound` can be set for the whole video or for one take. Marks are `t0`, `t1`, ... where each turn begins, `m0`, `m1`, ... where each move lands, and `over`. A step in a search has `move`, the states `a` before, `mid` right after, and `b` after the reply, and `won`.
+
+## Widget videos
+
+`specs/widget-games/<slug>.ts` makes a single-game video of a mini game in a home screen widget, with no simulator. A spec picks a concept, and the concept decides what happens in each of the three parts.
+
+```sh
+pnpm marketing tool minis                       # how every mini game films
+pnpm marketing preview widget-games/mancala     # a draft with every default
+pnpm marketing new widget-games/mancala
+pnpm marketing tool find widget-games/color-claim
+pnpm marketing render widget-games
+```
+
+| `concept` | Shows | For |
+| --- | --- | --- |
+| `home` | Playing alone in the widget, picking another game there, then coming back to finish | Games played alone or against one computer |
+| `friends` | Your turn, a friend's answer on their own phone, then the rest of the match in the full app | Games with casual table matches |
+| `wrist` | One match carried from the widget to the watch and back | Matches of games on the watch's list |
+
+Only matches carry between devices. A game played alone stays in the widget, so `home` never opens the app. Moves from elsewhere arrive silently, as widget pushes do, after a few minutes pass on the clock.
+
+`capture/mini.ts` plays the game and draws every picture with the server's code. Matches go through `entries()` in `apps/server/src/widgets/entries.ts`, the code that answers real widgets. `capture/taps.ts` finds the taps for a move. `capture/home.html` draws the home screen, the picker, and the bar of grid widgets. `capture/widget.ts` records each device on its own track and writes a `scene` into the take, which `compose/stage/devices.js` arranges under a moving camera. The app footage in `friends` replays the same moves inside the screen of a real table.
+
+Every field of `widgetVideo()` is optional:
+
+| Field | Does |
+| --- | --- |
+| `concept` | One of the above. By default `friends` where the game has matches, otherwise `home` |
+| `hook`, `caption` | As in `video()` |
+| `caps` | A caption for each part. `null` keeps the concept's own |
+| `seed` | Without it, the first of a few seeds that ends in a win |
+| `at`, `n` | Moves played before filming (negative counts from the end) and moves shown in each part. By default the video ends with the game |
+| `choose`, `sound`, `find`, `mood`, `quiet` | As in `watchVideo()`. In matches a step also has `replies` |
+| `other` | `home`: the game picked in the second part |
+| `settings`, `level` | Matches: settings, and how well the friends play |
+| `tap` | `friends`: `(step) => selector` or `[selector, nth]`, where a touch shows in the full app |
+| `crown` | `wrist`: `false` taps without aiming with the Digital Crown |
+
+These videos run as one continuous walkthrough in every category. `EDITIONS.widget` in `kit/series.mjs` gives them an end card and post line without the catalog count. `wrist` videos show only the App Store badge.
 
 ## Recorded AI runs
 
@@ -200,7 +318,7 @@ Besides the wording every store refuses, Google Play media can't use "best", "ne
 
 ## Music and sound
 
-`music` names a written track in `audio/tracks.mjs` or a style in `audio/styles.mjs`, from which the composer writes a piece varied by seed. `{ style, seed, bpm, key }` adjusts one. Every cut lands its closing chord as the end card arrives. Samples are CC0 recordings from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE).
+`music` names a written track in `audio/tracks.mjs` or a style in `audio/styles.mjs`, from which the composer writes a piece varied by seed. `{ style, seed, bpm, key }` adjusts one, and `{ style, seconds }` fits the tempo to a length. Every cut lands its closing chord as the end card arrives. Samples are CC0 recordings from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE).
 
 `audio/mix.mjs` plays the sounds each game called, swaps melodic ones for knocks, and masters to about -16 LUFS. `mix: { fx, music }` adjusts the balance.
 
@@ -210,4 +328,4 @@ In `.data/marketing/review/`: `takes/<name>.jpg` samples a take, `<set>-<name>.j
 
 ## Store badges
 
-`kit/app-store.svg` and `kit/google-play.svg` are the official badges and belong to Apple and Google. Follow [Apple's](https://developer.apple.com/app-store/marketing/guidelines/) and [Google's](https://partnermarketinghub.withgoogle.com/brands/google-play/google-play/lockups-icons-badges/) guidelines. The default, `ios`, shows the App Store badge alone. `both` adds Google Play. The trademark line names only the stores shown. Apple licenses its badge only for apps available on the App Store, so pass `--stores off` or change the default until then.
+`kit/app-store.svg` and `kit/google-play.svg` are the official badges and belong to Apple and Google. Follow [Apple's](https://developer.apple.com/app-store/marketing/guidelines/) and [Google's](https://partnermarketinghub.withgoogle.com/brands/google-play/google-play/lockups-icons-badges/) guidelines. The default, `both`, shows the App Store and Google Play badges side by side. `ios` shows the App Store badge alone. The trademark line names only the stores shown. Apple licenses its badge only for apps available on the App Store, so pass `--stores off` for anything published before the apps are live.

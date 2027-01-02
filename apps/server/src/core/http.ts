@@ -1,4 +1,3 @@
-import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -15,6 +14,7 @@ import {
   TERMS_NEEDED,
 } from 'zolvery/platform';
 import { BUDGET } from './config';
+import { fileSender } from './sender';
 
 export class HttpError extends Error {
   readonly status: number;
@@ -170,8 +170,6 @@ export interface RouteOptions {
   shown?: (actor: Actor) => boolean;
   /** Checked before the handler runs. */
   allow?: Action;
-  /** Admits API tokens. Their scope still limits `can()`. Other routes refuse them. */
-  token?: boolean;
   bodyBytes?: number;
 }
 
@@ -248,6 +246,8 @@ export async function readCapped(res: Response, max: number): Promise<string> {
   return Buffer.concat(chunks).toString();
 }
 
+const sendFile = fileSender();
+
 export function send(res: ServerResponse, { body, headers, status }: Reply) {
   const file = typeof body === 'string' || Buffer.isBuffer(body) ? null : body;
   res.writeHead(status, {
@@ -256,17 +256,14 @@ export function send(res: ServerResponse, { body, headers, status }: Reply) {
   });
   if (!file) return void res.end(body);
   if (res.req.method === 'HEAD') return void res.end();
-  if (file.load || (file.immutable && file.size <= BUDGET.fileCacheBytes / 4)) {
+  if (file.load || (file.immutable && file.size <= BUDGET.fileSend.cachedBytes)) {
     shared(file).then(
       (data) => res.end(data),
       () => res.destroy(),
     );
     return;
   }
-  const stream = createReadStream(file.path, { highWaterMark: 32 * 1024 });
-  stream.on('error', () => res.destroy());
-  res.on('close', () => stream.destroy());
-  stream.pipe(res);
+  void sendFile(res, file.path, file.size);
 }
 
 export const json = (value: unknown, status = 200) =>

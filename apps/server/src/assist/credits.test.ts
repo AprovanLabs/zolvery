@@ -206,7 +206,6 @@ it('opens drafts to moderators and Max subscribers only', () => {
   expect(can(max, 'draft.edit', { ownerId: 'b' })).toBe(false);
   expect(can(max, 'game.publish', { ownerId: 'a' })).toBe(false);
   expect(can({ ...max, hidden: true }, 'ai.use')).toBe(false);
-  expect(can({ ...max, scope: 'drafts' }, 'draft.create')).toBe(false);
 });
 
 describe('building games', () => {

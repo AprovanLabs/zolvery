@@ -39,7 +39,7 @@ import {
   type VersionInfo,
   type VersionSource,
 } from 'zolvery/platform';
-import type { Executor, Manifest } from 'zolvery/runtime';
+import { fitsWidget, hasMini, type Manifest } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { type App, defineFeature, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
@@ -49,7 +49,7 @@ import { listeners } from '../core/shared';
 import { PREVIEW_DIR } from '../core/storage';
 import { inBatches, inTransaction } from '../core/store';
 import { MATCHES } from '../matches/service';
-import { makerCatalog, openPreviews } from './catalog';
+import { KEPT_RULES, makerCatalog, openPreviews } from './catalog';
 import { createCompiler, createGate } from './compiler';
 import {
   draftIcon,
@@ -152,9 +152,6 @@ export default defineFeature({
     // These run inside the transaction, and a failure undoes it.
     const publishers = listeners<[Published]>({ strict: true });
     const retirers = listeners<[string]>({ strict: true });
-    const testExecutor: Executor = {
-      run: (p, a) => app.rules.run(p, a, { ticks: TEST_TICKS }),
-    };
 
     // Source is read once a job's turn comes, so waiting jobs hold none.
     const stored = (id: string) => async () => decode(JSON.parse(await db.files(id)));
@@ -166,18 +163,23 @@ export default defineFeature({
       checking.run(owner, () =>
         compiler
           // `checking` bounds these, so a check may wait beside the same maker's preview.
-          .run('checks', async (kit, compiled) =>
-            checkGame(await files(), kit, app.rules, {
-              testExecutor,
+          .run('checks', async (kit, compiled) => {
+            // Live moves go ahead of these, and only the game's own time counts.
+            const rules = app.rules.behind();
+            return checkGame(await files(), kit, rules, {
+              testExecutor: {
+                run: (p, a) => rules.run(p, a, { ticks: TEST_TICKS }),
+                spent: rules.spent,
+              },
               compiled,
               extra,
               owner,
               frameBytes: BUDGET.compile.frameBytes,
-              limits: { ms: BUDGET.compile.checkMs },
+              limits: { ms: BUDGET.compile.checkMs, waitMs: BUDGET.compile.checkWaitMs },
               unknownRankings: boards.unknown,
               scan,
-            }),
-          )
+            });
+          })
           .catch(failed),
       );
 
@@ -389,12 +391,18 @@ export default defineFeature({
         return { ok: false, problems: [{ message: 'The built game is too large' }] };
       // The game may have been deleted while it compiled.
       if (!(await db.game(g.id))) throw new HttpError(404, 'That game was not found');
-      await previews.put(built.frame.hash, built.frame.html, built.frame.headers, {
-        game: g.id,
-        owner: g.owner,
-      });
+      const claim = { game: g.id, owner: g.owner };
+      await previews.put(built.frame.hash, built.frame.html, built.frame.headers, claim);
+      // The server plays and draws a mini view, so it keeps these rules too.
+      let mini: string | undefined;
+      if (hasMini(built.rules) && fitsWidget(built.manifest)) {
+        const kept = JSON.stringify({ rules: built.rules, manifest: built.manifest });
+        mini = sha(kept).slice(0, 32);
+        await previews.put(KEPT_RULES + mini, kept, {}, claim);
+      }
       return {
         ok: true,
+        ...(mini ? { mini: `/maker/games/${g.id}/mini/${mini}` } : {}),
         manifest: built.manifest,
         frame: `${config.frameOrigin ?? ''}/f/${built.frame.hash}`,
         rules: built.rules,
@@ -482,6 +490,10 @@ export default defineFeature({
         const source = decode(files);
         return preview(g, async () => source);
       },
+      async previewRules(id, key) {
+        const kept = await previews.text(KEPT_RULES + key, id);
+        return kept ? JSON.parse(kept) : null;
+      },
       async check(owner, files) {
         const source = decode(files);
         return (await check(owner, async () => source)).report;
@@ -499,8 +511,7 @@ export default defineFeature({
       onRetire: (l) => void retirers.add(l),
     });
 
-    // Routes are open to sessions and to API tokens, whose scope `can()` enforces.
-    const maker = { allow: 'draft.create' as const, token: true };
+    const maker = { allow: 'draft.create' as const };
     const source = { ...maker, bodyBytes: BUDGET.compile.bodyBytes };
     const route = (spec: string, handler: Handler, options = maker) =>
       app.route(spec, handler, options);
@@ -523,7 +534,6 @@ export default defineFeature({
       return v;
     };
 
-    route('GET /api/maker/me', ({ actor }) => actor);
     route('GET /api/maker/games', async ({ actor }) => (await db.owned(actor.id!)).map(mine));
     route(
       'POST /api/maker/games',
@@ -564,7 +574,7 @@ export default defineFeature({
       const held = await owned(ctx);
       // Whoever may keep drafts may delete one that was never published.
       const mayDelete = async (g: GameRow) => {
-        const unpublished = !g.slug && !(await db.latest(g.id)) && ctx.actor.scope === undefined;
+        const unpublished = !g.slug && !(await db.latest(g.id));
         if (!unpublished) ctx.require('game.delete', { ownerId: g.owner });
       };
       await mayDelete(held);

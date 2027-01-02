@@ -12,4 +12,5 @@ Be the first to bring your score down to exactly zero.
 
 - With "Finish on" set to "Any dart", any dart can finish and only going below zero is a bust.
 - On a touch screen, tap to move the mark or drag anywhere to steer it.
+- With a keyboard, arrow keys move the mark (hold Shift for small steps) and Enter throws.
 - After 30 rounds, the lowest score wins.

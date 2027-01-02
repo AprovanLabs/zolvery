@@ -1,5 +1,6 @@
 import { useSession } from '../app/api';
 import { defineFeature } from '../app/features';
+import { OPEN_WEB } from '../app/shell';
 import { TIP_URL } from './link';
 
 function Footer() {
@@ -12,7 +13,8 @@ function Footer() {
   );
 }
 
+// Only a tab surely in an ordinary browser offers tips. That also leaves them out
+// of prerendered HTML, which the apps receive too.
 export default defineFeature({
-  sells: true,
-  slots: { 'home.footer': [{ order: 110, component: Footer }] },
+  slots: OPEN_WEB ? { 'home.footer': [{ order: 110, component: Footer }] } : {},
 });

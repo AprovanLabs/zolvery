@@ -153,7 +153,11 @@ async function creatures(day: string, count: number): Promise<Made> {
         second: string[];
         examples: object[];
       };
-      const beast = { ...d.examples[i % 4], name: `${d.first[i]} ${d.second[i]}` } as Json;
+      // Examples pair words at the same index, so shift one to keep names apart.
+      const beast = {
+        ...d.examples[i % 4],
+        name: `${d.first[i]} ${d.second[(i + 1) % d.second.length]}`,
+      } as Json;
       const step = await rules.call('move', { match, seat: 0, move: ['submit', beast] });
       if (!step.ok) throw new Error(step.reason);
       const [e] = await rules.call('entries', { match: step.match });

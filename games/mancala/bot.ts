@@ -57,7 +57,8 @@ export function choose(ring: number[], seat: number, strength: Strength, random:
     return bestOf(all, gain, random)!;
   }
   // Vary the opening so games differ.
-  if (ring[6] === 0 && ring[13] === 0 && random.next() < 0.5) return random.pick([2, 5]);
+  if (ring[6] === 0 && ring[13] === 0 && random.next() < 0.5)
+    return pitOf(seat, random.pick([2, 5]));
   const found = search(root, {
     moves: ordered,
     apply: (n, at) => next(n, n.turn, at),

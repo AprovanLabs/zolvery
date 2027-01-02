@@ -9,6 +9,9 @@ on:
         ".github/workflows/ios.yml",
         "packages/kit/src/platform/app.ts",
         "packages/kit/src/platform/bridge.ts",
+        "packages/kit/src/platform/browse.ts",
+        "packages/kit/src/platform/widgets.ts",
+        "docs/widget-fixtures.json",
       ]
   workflow_dispatch:
     inputs:
@@ -19,8 +22,16 @@ on:
       version:
         description: Version for the upload
         default: "1.0"
+      watch:
+        description: Include the Apple Watch app in the upload (needs a version after 1.0)
+        type: boolean
+        default: false
       messages:
         description: Also try the extension inside the Messages app
+        type: boolean
+        default: false
+      widget:
+        description: Also try the widget on the Home Screen
         type: boolean
         default: false
 
@@ -69,17 +80,30 @@ jobs:
           apps/ios/scripts/archive.sh "$RUNNER_TEMP/Zolvery.xcarchive" L372MAKSL2 > apps/ios/out/archive.log 2>&1 ||
             { grep -E "error" apps/ios/out/archive.log | head -50; tail -30 apps/ios/out/archive.log; exit 1; }
           app="$RUNNER_TEMP/Zolvery.xcarchive/Products/Applications/Zolvery.app"
-          for b in "$app" "$app/PlugIns/ZolveryMessages.appex"; do
-            codesign -d --entitlements - "$b" | tee -a "$GITHUB_STEP_SUMMARY" | grep -q app.aprovan.zolvery.shared
+          widget="$app/PlugIns/ZolveryWidget.appex"
+          for b in "$app" "$app/PlugIns/ZolveryMessages.appex" "$widget"; do
+            codesign -d --entitlements - "$b" | tee -a "$GITHUB_STEP_SUMMARY" | grep -q app.aprovan.zolvery.widget
             test -f "$b/PrivacyInfo.xcprivacy"
             codesign -d --entitlements - "$b" | grep -q declared-age-range
           done
-          codesign -d --entitlements - "$app" | grep -q aps-environment
+          for b in "$app" "$app/PlugIns/ZolveryMessages.appex"; do
+            codesign -d --entitlements - "$b" | grep -q app.aprovan.zolvery.shared
+          done
+          # The widget must not reach the session.
+          if codesign -d --entitlements - "$widget" | grep -q app.aprovan.zolvery.shared; then exit 1; fi
+          for b in "$app" "$widget"; do codesign -d --entitlements - "$b" | grep -q aps-environment; done
+          # The Apple Watch app ships only when asked for.
+          test ! -e "$app/Watch"
       - name: Try the extension in Messages
         if: ${{ inputs.messages }}
         continue-on-error: true
         timeout-minutes: 10
         run: apps/ios/scripts/test.sh messages
+      - name: Try the widget on the Home Screen
+        if: ${{ inputs.widget }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: apps/ios/scripts/test.sh widget
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -111,7 +135,7 @@ jobs:
           x=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
           sudo xcode-select -s "$x"
           xcodebuild -version
-      - run: apps/ios/scripts/release.sh --yes
+      - run: apps/ios/scripts/release.sh ${{ inputs.watch && '--watch' || '' }} --yes
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

@@ -1,10 +1,22 @@
 import { defineSummary, type SketchCell } from 'zolvery';
-import { FLAG, QUIET_LIMIT, rankOf, SIZE, sideOf, soldiers, TRAP, type View, walks } from './rules';
+import {
+  FLAG,
+  LAKE,
+  QUIET_LIMIT,
+  rankOf,
+  SIZE,
+  sideOf,
+  soldiers,
+  TRAP,
+  type View,
+  walks,
+} from './rules';
 
 export default defineSummary<View>((v, { result }) => {
   if (!v.ready[0] || !v.ready[1]) return { note: result ? undefined : 'Arranging armies' };
   const last = v.recent[v.recent.length - 1];
   const cells = v.board.map((p, i): SketchCell => {
+    if (p === LAKE) return { tint: 'accent' };
     const seat = sideOf(p);
     const r = rankOf(p);
     return {
@@ -24,6 +36,6 @@ export default defineSummary<View>((v, { result }) => {
     scores: soldiers(v.lost),
     unit: 'soldiers left',
     note: !result && left <= 12 ? `Draw in ${left} move${left === 1 ? '' : 's'}` : undefined,
-    board: { rows: SIZE, cols: SIZE, look: 'framed', cells },
+    board: { rows: SIZE, cols: SIZE, look: 'framed', accent: 'sea', cells },
   };
 });

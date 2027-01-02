@@ -4,10 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { APP_ICONS, APP_PAGES } from 'zolvery/platform';
 import {
   type Aws,
+  brandedEmail,
   CLIENT,
   clientSpec,
+  EMAIL_LIMIT,
+  EMAIL_LOGO,
+  type Options,
   POOL,
   poolSpec,
   provision,
@@ -40,6 +45,7 @@ function described() {
     SchemaAttributes: [{ Name: 'email' }],
     LambdaConfig: {},
     EmailVerificationSubject: 'Your Zolvery code',
+    EmailVerificationMessage: spec.VerificationMessageTemplate.EmailMessage,
     AdminCreateUserConfig: { AllowAdminCreateUserOnly: false, UnusedAccountValidityDays: 7 },
     EmailConfiguration: BUILT_IN,
     AcrConfiguration: { Level1: { AcrValue: 'urn:cognito:loa:1' } },
@@ -88,6 +94,14 @@ function fake() {
           Object.entries(db.pool).filter(([k]) => !(k in withSettings(db.pool, {}))),
         );
         db.pool = { ...kept, ...rest, LastModifiedDate: '2027-01-01T00:00:00Z' };
+        // Cognito repeats the template in its older fields.
+        const t = rest.VerificationMessageTemplate;
+        if (t?.EmailMessage) {
+          if (rest.EmailVerificationMessage && rest.EmailVerificationMessage !== t.EmailMessage)
+            throw new Error('InvalidParameterException: conflicting messages');
+          db.pool.EmailVerificationMessage = t.EmailMessage;
+          db.pool.EmailVerificationSubject = t.EmailSubject;
+        }
         db.tamper(db.pool);
         return {};
       }
@@ -153,7 +167,20 @@ function fake() {
     db.identity.DkimAttributes.Status = 'SUCCESS';
     db.identity.MailFromAttributes.MailFromDomainStatus = 'SUCCESS';
   };
-  return { db, writes, out, run, verify };
+  const email = (branded: boolean, apply = true, more: Partial<Options> = {}) => {
+    out.length = 0;
+    return provision({
+      origins: [SITE],
+      region: REGION,
+      apply,
+      aws,
+      log: (l) => out.push(l),
+      branded,
+      served: async () => true,
+      ...more,
+    });
+  };
+  return { db, writes, out, run, verify, email };
 }
 
 async function ready() {
@@ -300,6 +327,104 @@ it('reports settings that changed along with email', async () => {
   await expect(f.run({ confirmed: true })).rejects.toThrow(/AccountRecoverySetting/);
 });
 
+it('writes a branded email within Cognito limits', () => {
+  const html = brandedEmail(SITE);
+  // The code that replaces the placeholder is no longer than it.
+  expect(html.length).toBeLessThanOrEqual(EMAIL_LIMIT);
+  expect(html).toMatch(
+    /^[\p{L}\p{M}\p{S}\p{N}\p{P} \t\n]*\{####\}[\p{L}\p{M}\p{S}\p{N}\p{P} \t\n]*$/u,
+  );
+  expect(html).toMatch(/^[\x20-\x7e\n]+$/);
+  expect(html.split('{####}')).toHaveLength(2);
+  // Cognito sends the body unencoded, where mail limits a line to 998 characters.
+  for (const line of html.split('\n')) expect(line.length).toBeLessThan(900);
+  expect(EMAIL_LOGO).toBe(APP_ICONS.small);
+  expect(html).toContain(`src="${SITE}${APP_ICONS.small}"`);
+  expect(html).toContain(`href="${SITE}${APP_PAGES.support}"`);
+  expect(html).not.toMatch(/<script|url\(|@import/);
+});
+
+it('applies the branded email alone, keeps other settings, and undoes it', async () => {
+  const f = fake();
+  Object.assign(f.db.pool, {
+    EmailConfiguration: SES,
+    LambdaConfig: { PreSignUp: 'arn:trigger' },
+    IssuerConfiguration: { Type: 'ORIGINAL' },
+  });
+  f.db.pool.VerificationMessageTemplate.SmsMessage = 'Code {####}';
+  const before = structuredClone(f.db.pool);
+
+  expect((await f.email(true, false)).changes).toBe(1);
+  expect(f.writes).toEqual([]);
+  expect(f.out.join('\n')).toContain('Dry run');
+
+  await f.email(true);
+  expect(f.writes).toEqual(['update-user-pool']);
+  const html = brandedEmail(SITE);
+  expect(f.db.pool).toEqual({
+    ...before,
+    VerificationMessageTemplate: { ...before.VerificationMessageTemplate, EmailMessage: html },
+    EmailVerificationMessage: html,
+    LastModifiedDate: '2027-01-01T00:00:00Z',
+  });
+  expect((await f.email(true)).changes).toBe(0);
+  expect((await f.run(undefined)).changes).toBe(0);
+  expect(f.db.pool.EmailVerificationMessage).toBe(html);
+
+  // An earlier version of the branded email is replaced.
+  f.db.pool.VerificationMessageTemplate.EmailMessage = html.replace('Zolvery', 'Old');
+  f.db.pool.EmailVerificationMessage = f.db.pool.VerificationMessageTemplate.EmailMessage;
+  expect((await f.email(true)).changes).toBe(1);
+
+  await f.email(false);
+  expect(f.db.pool).toEqual({ ...before, LastModifiedDate: '2027-01-01T00:00:00Z' });
+  expect((await f.email(false)).changes).toBe(0);
+
+  await f.email(true);
+  await f.run(false);
+  expect(f.db.pool).toEqual({
+    ...before,
+    EmailConfiguration: BUILT_IN,
+    LastModifiedDate: '2027-01-01T00:00:00Z',
+  });
+});
+
+it('refuses to apply the branded email unsafely', async () => {
+  const f = fake();
+  await expect(f.email(true)).rejects.toThrow(/needs Amazon SES/);
+  f.db.pool.EmailConfiguration = SES;
+  await expect(f.email(true, true, { served: async () => false })).rejects.toThrow(/logo/);
+  await expect(f.email(true, true, { ses: false })).rejects.toThrow(/run of its own/);
+  await expect(f.email(true, true, { origins: [SITE, 'https://b.example'] })).rejects.toThrow(
+    /exactly one/,
+  );
+  await expect(f.email(true, true, { origins: ['http://localhost:5173'] })).rejects.toThrow(
+    /https/,
+  );
+  f.db.pool.LambdaConfig = { CustomMessage: 'arn:other' };
+  await expect(f.email(true)).rejects.toThrow(/custom message/);
+  f.db.pool.LambdaConfig = {};
+  const mine = f.db.pool.VerificationMessageTemplate;
+  for (const other of [
+    { ...mine, EmailMessage: 'Someone else wrote {####}' },
+    { ...mine, EmailSubject: 'Hello' },
+    { DefaultEmailOption: 'CONFIRM_WITH_LINK', EmailMessageByLink: '{##Go##}' },
+  ]) {
+    f.db.pool.VerificationMessageTemplate = other;
+    await expect(f.email(true)).rejects.toThrow(/didn't make/);
+    await expect(f.email(false)).rejects.toThrow(/didn't make/);
+  }
+  f.db.pool.VerificationMessageTemplate = mine;
+  expect(f.writes).toEqual([]);
+
+  f.db.tamper = (p) => {
+    p.EmailConfiguration = BUILT_IN;
+  };
+  await expect(f.email(true)).rejects.toThrow(/EmailConfiguration/);
+  f.db.pool = undefined;
+  await expect(f.email(true)).rejects.toThrow(POOL);
+});
+
 it('keeps settings it does not know and custom level names', () => {
   const update = withSettings(
     {
@@ -362,6 +487,9 @@ esac
       );
       expect(run('--delivery-confirmed')).toContain('need --ses');
       expect(run('--ses', 'zolvery.com', '--no-ses')).toContain('either --ses or --no-ses');
+      expect(run('--branded-email')).toContain('needs Amazon SES');
+      expect(run('--plain-email')).toBe('');
+      expect(run('--branded-email', '--plain-email')).toContain('either --branded-email');
       expect(run('--no-ses')).toContain('unexpected cognito-idp list-user-pool-clients');
     } finally {
       rmSync(bin, { recursive: true, force: true });

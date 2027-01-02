@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { type Actor, GUEST, profilePath } from 'zolvery/platform';
 import { auth, signIn } from '../auth/testing';
-import { tokenActor } from '../core/auth';
 import { testServer } from '../core/testing';
 import { arena } from '../matches/testing';
 import flags, { devFlags, flagsFeature } from '.';
@@ -99,7 +98,7 @@ it('lists flags with lasting names and a review date', () => {
     expect(RETIRED).not.toContain(name);
     expect(f.review).toMatch(/^\d{4}-\d\d-\d\d$/);
     expect(Date.parse(f.review) - Date.now()).toBeLessThanOrEqual(90 * 86_400_000);
-    expect(f.owner && f.about).toBeTruthy();
+    expect(f.owner && f.title && f.about).toBeTruthy();
   }
 });
 
@@ -111,7 +110,7 @@ it('is off without a source', async () => {
   expect((await s.call('/api/flags', undefined, mod.headers)).body).toMatchObject({
     source: null,
     checked: null,
-    flags: [{ name: F, mode: 'off' }],
+    flags: Object.keys(FLAGS).map((name) => ({ name, mode: 'off' })),
   });
 });
 
@@ -140,7 +139,6 @@ it('follows rules for some and for everyone', async () => {
     false,
     false,
   ]);
-  expect(s.on(tokenActor(mod.actor, 'drafts'))).toBe(true);
   expect([s.flags.anyone(F), s.flags.everyone(F)]).toEqual([true, false]);
   expect((await s.call('/api/session', undefined, ann.headers)).body.flags).toBeUndefined();
   expect(logged.join('\n')).toContain(`some ${MODS} accounts=1`);
@@ -285,7 +283,11 @@ it('tells the browser about flags meant for it and marks overdue reviews', async
     list: { [F]: { ...FLAGS[F], client: true, review: '2020-01-01' } },
   });
   expect((await s.call('/api/session')).body.flags).toEqual([F]);
-  expect((await s.status()).flags[0]).toMatchObject({ overdue: true, mode: 'all' });
+  expect((await s.status()).flags[0]).toMatchObject({
+    title: FLAGS[F].title,
+    overdue: true,
+    mode: 'all',
+  });
   expect(s.flags.on('zolvery-unknown' as FlagName, s.flags.subject(GUEST))).toBe(false);
   expect(s.flags.subject(null as unknown as Actor).account).toBeNull();
 });

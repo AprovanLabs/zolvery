@@ -38,6 +38,20 @@ final class SiteTests: XCTestCase {
     XCTAssertTrue(Site.isIssuer(URL(string: "https://z.auth.us-east-2.amazoncognito.com/login")!))
     XCTAssertFalse(Site.isIssuer(URL(string: "https://amazoncognito.com.evil.test/")!))
   }
+
+  func testAcceptsTheCustomSignInDomain() {
+    func issuer(_ s: String) -> Bool { Site.isIssuer(URL(string: s)!) }
+    XCTAssertTrue(issuer("https://auth.zolvery.com/oauth2/authorize?client_id=x"))
+    XCTAssertTrue(issuer("https://AUTH.zolvery.com/login"))
+    for other in [
+      "http://auth.zolvery.com/login", "https://evil.auth.zolvery.com/", "https://xauth.zolvery.com/",
+      "https://auth.zolvery.com.evil.test/", "https://other.zolvery.com/",
+      "https://auth.zolvery.com@evil.test/",
+    ] {
+      XCTAssertFalse(issuer(other), other)
+    }
+  }
+
   func testPages() {
     XCTAssertEqual(Site.table(inPath: "/t/abc"), "abc")
     XCTAssertEqual(Site.table(inPath: "/t/abc/x1"), "abc")
@@ -158,8 +172,7 @@ final class CatalogTests: XCTestCase {
     XCTAssertEqual(c.games.map(\.slug), ["chess", "hearts", "sudoku"])
     XCTAssertEqual(c.pages.support, "/help")
     XCTAssertEqual(c.pages.terms, "/terms")
-    XCTAssertEqual(c.forChat(2).map(\.slug), ["chess", "hearts"])
-    XCTAssertEqual(c.forChat(3).map(\.slug), ["hearts", "chess"])
+    XCTAssertEqual(c.shelves.map { $0.games.map(\.slug) }, [["chess", "hearts"]])
     let hearts = try XCTUnwrap(c.game("hearts"))
     XCTAssertEqual(hearts.chat?.size(for: 3), 3)
     XCTAssertEqual(hearts.chat?.size(for: 9), 4)
@@ -169,6 +182,20 @@ final class CatalogTests: XCTestCase {
     XCTAssertEqual(c.game("chess")?.facts, "2 players · Over 20 min")
     XCTAssertEqual(c.games.filter { $0.matches("classic CHESS") }.count, 1)
     XCTAssertEqual(c.name("naval-battle"), "Naval Battle")
+  }
+
+  func testShelves() throws {
+    func game(_ slug: String, _ more: String = "") -> String {
+      #"{"slug":"\#(slug)","name":"\#(slug)","path":"/play/\#(slug)",\#(more)"chat":{"players":2,"sizes":[2],"start":"/chat/\#(slug)"}}"#
+    }
+    let games = [game("go", #""favorite":true,"#), game("chess"), game("hex")].joined(separator: ",")
+    let json = #"{"v":1,"terms":5,"games":[\#(games)],"#
+      + #""sections":[{"id":"favorites","title":"Favorites","games":["go"]},{"id":"recent","title":"Recently played","games":["gone"]},"#
+      + #"{"id":7},{"id":"popular","title":"Most popular","games":["hex","go","chess"]}]}"#
+    let c = try JSONDecoder().decode(Catalog.self, from: Data(json.utf8))
+    XCTAssertEqual(c.shelves.map(\.title), ["Favorites", "Most popular"])
+    XCTAssertEqual(c.shelves.map { $0.games.map(\.slug) }, [["go"], ["hex", "chess"]])
+    XCTAssertEqual(c.games.filter { $0.favorite == true }.map(\.slug), ["go"])
   }
 
   func testActor() throws {
@@ -238,8 +265,8 @@ private struct FixedAge: AgeSource {
 final class AgeTests: XCTestCase {
   let vault = Vault(site: Site(origin: URL(string: "https://age.test")!))
 
-  private func check(_ s: Surface, _ source: FixedAge?) async -> Age.State {
-    let gate = AgeGate(surface: s, vault: vault, source: source)
+  private func check(_ s: Age.Place, _ source: FixedAge?) async -> Age.State {
+    let gate = AgeGate(s, vault: vault, source: source)
     await gate.run()
     return gate.state
   }
@@ -254,7 +281,7 @@ final class AgeTests: XCTestCase {
 
   func testGate() async {
     vault.write(Age.fallback, nil)
-    let gate = AgeGate(surface: .app, vault: vault, source: FixedAge(answer: .range(lower: 18)))
+    let gate = AgeGate(.app, vault: vault, source: FixedAge(answer: .range(lower: 18)))
     var through = 0
     gate.passed = { through += 1 }
     XCTAssertFalse(gate.open)
@@ -285,6 +312,62 @@ final class AgeTests: XCTestCase {
     _ = await check(.app, FixedAge(answer: .range(lower: nil)))
     let third = await check(.chat, broken)
     XCTAssertEqual(third, .needsApp)
+    vault.write(Age.fallback, nil)
+  }
+
+  func testWidgetWaitsForTheApp() async {
+    vault.write(Age.fallback, nil)
+    // A widget never asks, even where an answer would be ready.
+    let adult = FixedAge(answer: .range(lower: 18))
+    let silent = FixedAge(on: false, answer: .failed)
+    let free = await check(.widget, silent)
+    XCTAssertEqual(free, .passed)
+    XCTAssertNil(vault.read(Age.fallback))
+
+    let first = await check(.widget, adult)
+    XCTAssertEqual(first, .needsApp)
+    let unsure = await check(.widget, silent)
+    XCTAssertEqual(unsure, .needsApp, "What the app found still holds")
+
+    let app = AgeGate(.app, vault: vault, source: adult)
+    var told = 0
+    app.changed = { told += 1 }
+    await app.run()
+    XCTAssertEqual(told, 1)
+    let second = await check(.widget, adult)
+    XCTAssertEqual(second, .passed)
+
+    _ = await check(.app, FixedAge(answer: .range(lower: nil)))
+    let third = await check(.widget, silent)
+    XCTAssertEqual(third, .needsApp)
+
+    // Once the check no longer applies, the app forgets it.
+    _ = await check(.app, silent)
+    XCTAssertNil(vault.read(Age.fallback))
+  }
+
+  func testAppAnswersForAnInstalledWidget() async {
+    vault.write(Age.fallback, nil)
+    let young = AgeGate(.app, vault: vault, source: FixedAge(answer: .range(lower: nil)))
+    young.awaited = { true }
+    await young.run()
+    let held = await check(.widget, FixedAge(on: false, answer: .failed))
+    XCTAssertEqual(held, .needsApp)
+
+    vault.write(Age.fallback, nil)
+    let app = AgeGate(.app, vault: vault, source: FixedAge(answer: .range(lower: 18)))
+    app.awaited = { true }
+    await app.run()
+    let open = await check(.widget, FixedAge(answer: .failed))
+    XCTAssertEqual(open, .passed)
+
+    // A widget added while the app was already running.
+    vault.write(Age.fallback, nil)
+    let running = AgeGate(.app, vault: vault, source: FixedAge(answer: .range(lower: 18)))
+    await running.run()
+    _ = await check(.widget, FixedAge(answer: .failed))
+    running.answerWaiting()
+    XCTAssertEqual(vault.read(Age.fallback), Age.done)
     vault.write(Age.fallback, nil)
   }
 }

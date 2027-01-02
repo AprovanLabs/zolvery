@@ -73,7 +73,8 @@ export interface Hollow {
   within: number[][][];
 }
 
-function hollow(rows: string[]): Hollow {
+function hollow(text: string): Hollow {
+  const rows = text.split('/');
   const widest = Math.max(...rows.map((r) => r.length));
   const { hex, marks, find: of } = hexMap(rows, '#');
   const mark = (i: number) => marks[i];
@@ -100,11 +101,21 @@ function hollow(rows: string[]): Hollow {
   };
 }
 
-const built: Record<number, Hollow> = {};
-export function mapOf(seats: number): Hollow {
-  if (!built[seats]) built[seats] = hollow(forTable(MAPS, seats));
-  return built[seats];
+/** The maps made for a table of this size. */
+export const mapsFor = (seats: number) => MAPS[Math.min(seats, MAPS.length) - 1];
+
+const built = new Map<string, Hollow>();
+/** Reads a map, remembering the few in use. */
+export function hollowOf(text: string): Hollow {
+  let m = built.get(text);
+  if (!m) {
+    if (built.size >= 8) built.clear();
+    m = hollow(text);
+    built.set(text, m);
+  }
+  return m;
 }
+export const mapOf = (s: State) => hollowOf(s.map);
 
 /** The cell itself and every cell within `n` steps. */
 export function around(m: Hollow, i: number, n: number): number[] {
@@ -146,6 +157,8 @@ export interface Night {
 
 export interface State {
   level: string;
+  /** The hollow this match is played in, written as in `MAPS`. */
+  map: string;
   claims: (KeeperId | null)[];
   keepers: Keeper[];
   turns: number;
@@ -190,7 +203,7 @@ export interface Use {
   seat: Seat;
 }
 const me = (u: Use) => u.s.keepers[u.seat];
-const map = (u: Use) => mapOf(seatsOf(u.s));
+const map = (u: Use) => mapOf(u.s);
 
 function melt(s: State, at: number, n: number) {
   if (!s.frost[at]) return;
@@ -325,7 +338,7 @@ function land(s: State, at: number, n: number) {
 
 /** What the frost does when the hour ends. Changes `s`. */
 export function advance(s: State): Night {
-  const m = mapOf(seatsOf(s));
+  const m = mapOf(s);
   const night: Night = { lost: 0, blocked: 0, paths: [], hit: [] };
   const order = m.hex.cells.filter((i) => s.frost[i] > 0).sort((a, b) => m.far[a] - m.far[b]);
   const moved = s.frost.slice();
@@ -355,7 +368,7 @@ export function advance(s: State): Night {
 
 /** Warmth the hollow loses if the hour ended now. */
 export function danger(s: State): number {
-  const m = mapOf(seatsOf(s));
+  const m = mapOf(s);
   let lost = 0;
   for (const h of m.homes) {
     let n = 0;
@@ -369,7 +382,7 @@ export function danger(s: State): number {
 function wave(s: State, hour: number, random: Random): Fall[] {
   const w = WAVES[hour];
   if (!w) return [];
-  const m = mapOf(seatsOf(s));
+  const m = mapOf(s);
   const high = hour ? 4 : 3;
   const band = m.hex.cells.filter((i) => m.far[i] >= 2 && m.far[i] <= high);
   const order = random.shuffle(band);
@@ -390,13 +403,19 @@ function wave(s: State, hour: number, random: Random): Fall[] {
 
 // Flow
 
-export function start(seats: number, level: string, random: Random): State {
-  const m = mapOf(seats);
+export function start(
+  seats: number,
+  level: string,
+  random: Random,
+  map = random.pick(mapsFor(seats)),
+): State {
+  const m = hollowOf(map);
   const l = LEVELS[level] ?? LEVELS.medium;
   const table = forTable(TABLES, seats);
   const most = l.warmth + table.warmth;
   const s: State = {
     level,
+    map,
     claims: Array(seats).fill(null),
     keepers: [],
     turns: 0,
@@ -432,7 +451,7 @@ export function pick(s: State, seat: Seat, id: unknown, random: Random) {
   claimOne(s.claims, seat, KEEPER_IDS, id);
   fresh(s, { by: seat, did: 'pick' });
   if (picking(s) >= 0) return;
-  const m = mapOf(seatsOf(s));
+  const m = mapOf(s);
   s.keepers = s.claims.map((c, i) => ({
     ...loadout<CardId>(KEEPERS[c!].cards),
     id: c!,
@@ -481,7 +500,7 @@ export function learn(s: State, seat: Seat, id: unknown) {
 export function walks(s: State, seat: Seat): number[] {
   const k = s.keepers[seat];
   if (!k || k.walked || s.offer.length || s.over) return [];
-  const m = mapOf(seatsOf(s));
+  const m = mapOf(s);
   return routes({ size: m.hex.size, neighbors: (i) => m.near[i] }, k.at, {
     most: defOf(k).walk,
     open: (i) => !s.frost[i],
@@ -492,7 +511,7 @@ export function walk(s: State, seat: Seat, to: unknown) {
   const k = acting(s, seat);
   if (k.walked) refuse('You have walked this hour');
   if (!walks(s, seat).includes(to as number)) refuse("You can't walk there");
-  const m = mapOf(seatsOf(s));
+  const m = mapOf(s);
   fresh(s, { by: seat, did: 'walk', at: to as number });
   s.path = [
     routes({ size: m.hex.size, neighbors: (i) => m.near[i] }, to as number, {

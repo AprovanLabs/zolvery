@@ -1,0 +1,43 @@
+.sunloan .z-cells.z-push[data-ground][data-look] > .z-push-cell:not(.z-push-wall) {
+  box-shadow: none;
+}
+.sol-beam > path {
+  fill: none;
+}
+.sol-lines {
+  stroke: var(--z-rule);
+  stroke-width: 0.02;
+}
+.sol-beam-glow {
+  stroke: #fff3c9;
+  stroke-width: 0.56;
+}
+.sol-beam-edge {
+  stroke: #e0a800;
+  stroke-width: 0.26;
+}
+.sol-beam-core {
+  stroke: var(--z-gold);
+  stroke-width: 0.18;
+}
+.sol-mirror .sol-beam-edge {
+  stroke-width: 12.5;
+}
+.sol-mirror .sol-beam-core {
+  stroke-width: 8.6;
+}
+.sunloan .z-figure.sol-sun {
+  --z-fig: calc(var(--z-c) * 0.9);
+}
+.sunloan .z-figure.sol-walker {
+  --z-fig: calc(var(--z-c) * 0.86);
+}
+.sunloan .z-push-floor:has(.sol-under) + .z-push-piece .sol-walker {
+  --z-fig: calc(var(--z-c) * 0.66);
+}
+.sunloan .z-figure.sol-flower {
+  --z-fig: calc(var(--z-c) * 0.88);
+}
+.sunloan .z-figure.sol-under {
+  --z-fig: calc(var(--z-c) * 0.98);
+}

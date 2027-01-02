@@ -124,6 +124,7 @@ export const usageFeature = ({
       const pace = limiter(L.ratingsPerMinute, 60_000);
 
       let order = new Map<string, number>();
+      let measured = { scores: new Map<string, number>(), players: 0 };
       let liked = new Map<string, number>();
 
       // ---- Counting
@@ -425,6 +426,7 @@ export const usageFeature = ({
             }
           });
         order = new Map(arrange(candidates, scores, PRIOR, joined.size, now).map((s, i) => [s, i]));
+        measured = { scores, players: joined.size };
       }
 
       // One run at a time, so an older one can't replace a newer one's order.
@@ -460,6 +462,14 @@ export const usageFeature = ({
       app.services.provide(USAGE, {
         ratings,
         recompute,
+        rank: (slugs, prior) =>
+          arrange(
+            slugs.map((slug) => ({ slug, ownerId: null, since: 0 })),
+            measured.scores,
+            prior,
+            measured.players,
+            Date.now(),
+          ),
         async together(least, each) {
           const rows = await pages<{ game: string; player: string; last: string }>((after, limit) =>
             store.all(
@@ -534,6 +544,7 @@ export const usageFeature = ({
         firstSeen.forget();
         store.afterCommit(() => {
           order.delete(slug);
+          measured.scores.delete(slug);
           liked.delete(slug);
         });
       });

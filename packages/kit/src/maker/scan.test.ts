@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { beforeAll, expect, it } from 'vitest';
 import { buildKit, type GameSource, type KitBuild, packGame } from '../compile';
+import { prepareTurn } from '../runtime/ahead';
 import { ExecError, replayMoves, sandboxRules } from '../runtime/rules';
 import { newSeed } from '../runtime/seed';
 import { checkGame, readPlaythrough, type ScanOptions } from './index';
@@ -66,7 +67,6 @@ export default function View() { return null; }`,
 
 it('replays a playthrough of a game without a bot', async () => {
   expect((await scan(game(''))).of('playthrough')).toBe('fail');
-  expect((await scan(game(''), { known: false })).of('playthrough')).toBe('warn');
   expect((await scan(game(''), { playthrough: { config, moves } })).of('playthrough')).toBe('pass');
   const wrong = [{ seat: 0, move: ['nope'] as [string] }];
   expect((await scan(game(''), { playthrough: { config, moves: wrong } })).ok).toBe(false);
@@ -87,7 +87,6 @@ it('looks at daily puzzles', async () => {
   expect((await scan(daily('({ day }) => day'))).of('daily')).toBe('pass');
   expect((await scan(daily('() => 1'))).of('daily')).toBe('warn');
   expect((await scan(daily("'authored'"))).of('daily')).toBe('fail');
-  expect((await scan(daily("'authored'"), { known: false })).of('daily')).toBe('skip');
   const content = [{ day: '2026-03-01', content: 5 }];
   expect((await scan(daily("'authored'"), { content })).of('daily')).toBe('pass');
 });
@@ -119,6 +118,60 @@ it('replays many moves in few sandbox runs', async () => {
   most = 10;
   const part = await replayMoves(rules, start, [...all.slice(0, 40), { seat: 0, move: ['nope'] }]);
   expect(part).toMatchObject({ played: 40, match: { seq: 40 }, refused: 'Unknown move' });
+});
+
+it('runs a move and the answer to it in one sandbox run', async () => {
+  const duel = game(
+    "seats: 2, turn: (s) => s.n % 2, bot: (s, { random }) => ['inc', random.int(1, 9)],",
+  );
+  duel['game.tsx'] = String(duel['game.tsx'])
+    .replace('inc(s) { s.n++; }', 'inc(s, k) { s.n++; s.c = k ?? 0; }')
+    .replace('s.n >= 3', 's.n >= 5');
+  const { rules: program } = await packGame(duel, kit, box);
+  let runs = 0;
+  let tight = false;
+  const rules = sandboxRules(
+    {
+      run(p, args) {
+        runs++;
+        if (tight && args.length === 3) throw new ExecError('budget', 'Long');
+        return box.run(p, args);
+      },
+    },
+    program,
+  );
+  const start = await rules.call('start', {
+    ...config,
+    seats: [...config.seats, { name: 'Bo', bot: 'easy' }],
+  });
+  const round = async (given: typeof rules, match = start, bots = 0) => {
+    const r = await prepareTurn(given, { match, move: { seat: 0, move: ['inc'] }, bots });
+    const step = await r.call('move', { match, seat: 0, move: ['inc'] });
+    if (!step.ok) throw new Error(step.reason);
+    const move = (await r.call('bot', { match: { ...step.match }, seat: 1 }))!;
+    const back = await r.call('move', { match: step.match, seat: 1, move });
+    if (!back.ok) throw new Error(back.reason);
+    return back.match;
+  };
+  const plain = await round(rules);
+  runs = 0;
+  expect(await round(rules, start, 1)).toEqual(plain);
+  expect(runs).toBe(1);
+  const tried = async (match: typeof start, name: string) =>
+    (await prepareTurn(rules, { match, move: { seat: 0, move: [name] }, bots: 1 })).call('move', {
+      match,
+      seat: 0,
+      move: [name],
+    });
+  expect(await tried(start, 'nope')).toMatchObject({ ok: false });
+  const later = await round(rules, plain, 1);
+  expect(later).toEqual(await round(rules, plain));
+  expect(await tried(later, 'inc')).toMatchObject({ match: { result: { winners: [0] } } });
+  tight = true;
+  expect(await round(rules, start, 1)).toEqual(plain);
+  runs = 0;
+  expect(await round(rules, start, 1)).toEqual(plain);
+  expect(runs).toBe(3);
 });
 
 it('warns about audio of its own', async () => {

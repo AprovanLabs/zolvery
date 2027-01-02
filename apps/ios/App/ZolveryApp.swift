@@ -30,6 +30,9 @@ final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
+    #if ZOLVERY_WATCH
+      WatchLink.shared.start(.shared)
+    #endif
     return true
   }
 
@@ -115,6 +118,9 @@ struct RootView: View {
     .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { a in
       if let url = a.webpageURL { model.open(link: url) }
     }
+    #if ZOLVERY_WATCH
+      .watchLinked()
+    #endif
   }
 }
 
@@ -125,7 +131,7 @@ private struct Tabs: View {
 
   var body: some View {
     TabView(selection: $model.tab) {
-      stack(.games) { GamesView(model: model) }
+      stack(.games) { GamesView(model: model, browser: model.browser) }
         .tabItem { Label("Games", systemImage: "square.grid.2x2") }.tag(Tab.games)
       stack(.turns) { TurnsView(model: model, push: model.push) }
         .tabItem { Label("Your turn", systemImage: "hourglass") }.tag(Tab.turns)
@@ -144,7 +150,10 @@ private struct Tabs: View {
       }
     }
     .onChange(of: phase) { _, now in
-      if now == .background { away = true }
+      if now == .background {
+        away = true
+        model.away()
+      }
       if now == .active, away {
         away = false
         model.resume()

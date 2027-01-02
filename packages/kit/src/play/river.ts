@@ -5,6 +5,7 @@ import { type EdgeCost, type EdgeNet, edgeNet, type NetPath } from './edges';
 import { flood, routes } from './flood';
 import { alongPath, type Bounds, distanceToPath } from './generate';
 import { type Dir, type GridShape, ORTHO } from './grid';
+import { buildJourney, type Journey, plainJourney } from './journey';
 import type { Point } from './physics';
 import { budget } from './search';
 import { type Solutions, solutions } from './sheet';
@@ -18,6 +19,8 @@ export interface River {
   at: [x: number, y: number][];
   /** Each channel as [upstream point, downstream point]. */
   channels: [from: number, to: number][];
+  /** Bends along each channel between its ends, where a `journey` river has them. */
+  bends?: [x: number, y: number][][];
 }
 
 /** Which way water leaves a fork: an index into `below(point)` for each point, or a function that returns one of those channels. */
@@ -73,6 +76,15 @@ export interface RiverNet extends EdgeNet {
   above(point: number): readonly number[];
   /** The channels water follows from `from`, by default the first spring, down to a mouth. */
   flow(choice?: RiverChoice, from?: number): number[];
+  /**
+   * A value for every point, worked back up from the mouths. `mouth` values
+   * each mouth and `join` combines the values at the far ends of the channels
+   * below a point, in the order of `below(point)`, which it also receives.
+   */
+  reckon<T>(
+    mouth: (point: number) => T,
+    join: (below: T[], point: number, channels: readonly number[]) => T,
+  ): T[];
   /** Every point downstream of `point`, nearest first. */
   downstream(point: number): number[];
   /** Every point upstream of `point`, nearest first. */
@@ -95,7 +107,7 @@ const riverRound = (v: number) => Math.round(v * 1000) / 1000;
  * downstream, so that each channel runs to a higher number.
  */
 export function riverNet(river: River): RiverNet {
-  const { at, channels } = river;
+  const { at, channels, bends } = river;
   const net = edgeNet(at, channels);
   const below: number[][] = net.cells.map(() => []);
   const above: number[][] = net.cells.map(() => []);
@@ -105,6 +117,7 @@ export function riverNet(river: River): RiverNet {
     above[b].push(e);
   });
   // Orders the ways out of a fork from left to right, facing the way they lead.
+  const ahead = (e: number) => bends?.[e]?.[0] ?? at[channels[e][1]];
   for (const i of net.cells) {
     const out = below[i];
     if (out.length < 2) continue;
@@ -112,11 +125,11 @@ export function riverNet(river: River): RiverNet {
     let dx = 0;
     let dy = 0;
     for (const e of out) {
-      dx += at[channels[e][1]][0] - x;
-      dy += at[channels[e][1]][1] - y;
+      dx += ahead(e)[0] - x;
+      dy += ahead(e)[1] - y;
     }
     const turn = (e: number) => {
-      const p = at[channels[e][1]];
+      const p = ahead(e);
       return dx * (p[1] - y) - dy * (p[0] - x);
     };
     out.sort((e, f) => turn(e) - turn(f) || e - f);
@@ -177,6 +190,21 @@ export function riverNet(river: River): RiverNet {
         i = channels[e][1];
       }
       return way;
+    },
+    reckon<T>(
+      mouth: (point: number) => T,
+      join: (below: T[], point: number, channels: readonly number[]) => T,
+    ) {
+      const out: T[] = new Array(net.size);
+      for (let i = net.size - 1; i >= 0; i--)
+        out[i] = below[i].length
+          ? join(
+              below[i].map((e) => out[channels[e][1]]),
+              i,
+              below[i],
+            )
+          : mouth(i);
+      return out;
     },
     downstream: (i) => flood(down, i, always),
     upstream: (i) => flood(up, i, always),
@@ -282,12 +310,65 @@ export interface RiverOptions {
    * same number of choices whichever way it goes. Defaults to two mouths.
    */
   even?: boolean;
+  /**
+   * Makes a journey from one spring to two mouths where every choice counts.
+   * Each point on the way forks in two, both mouths stay in reach from every
+   * fork, and the two ways out of a fork never meet again at once. `length`
+   * is then the most forks on a way down, at least 4. `true` takes the usual
+   * settings.
+   */
+  journey?: boolean | JourneyOptions;
   /** How unevenly points sit, from 0 for a tidy lattice to 1. Defaults to 0.5. */
   wobble?: number;
   /** The way water flows. Defaults to `down`. */
   toward?: 'down' | 'up' | 'left' | 'right';
   /** The area to fit the points in. By default neighbors sit about 1 apart. */
   bounds?: Bounds;
+}
+
+/** How a `journey` river runs. */
+export interface JourneyOptions {
+  /**
+   * Fewest forks on any way down. At most about half of `length` plus one can
+   * be met. Defaults to half of `length`.
+   */
+  shortest?: number;
+  /** How often an outer channel runs straight to its mouth, from 0 to 1. Defaults to 0.5. */
+  exits?: number;
+  /** Leans those early exits toward one mouth, from -1 to 1. Defaults to 0. */
+  lean?: number;
+  /** How often a channel runs on a while without forking, from 0 to 1. Defaults to 0.5. */
+  skips?: number;
+}
+
+function riverJourney(random: Random, o: RiverOptions): River {
+  const plan = { ...(o.journey === true ? {} : (o.journey as JourneyOptions)) };
+  const want = { ...plan, length: Math.max(4, Math.min(16, Math.round(o.length ?? 6))) };
+  let made: Journey | null = null;
+  for (let t = 0; t < 20 && !made; t++) made = buildJourney(want, random);
+  const { forks, length } = made ?? plainJourney(want);
+  const toward = o.toward ?? 'down';
+  const flat = toward === 'left' || toward === 'right';
+  const [l, t, r, b] = o.bounds ?? [0, 0, flat ? length : 3, flat ? 3 : length];
+  const place = (x: number, row: number): [number, number] => {
+    const u = x / 100;
+    const v = row / length;
+    const along = toward === 'up' || toward === 'left' ? 1 - v : v;
+    const side = toward === 'up' || toward === 'right' ? 1 - u : u;
+    return [
+      riverRound(l + (r - l) * (flat ? along : side)),
+      riverRound(t + (b - t) * (flat ? side : along)),
+    ];
+  };
+  const channels: [number, number][] = [];
+  const bends: [number, number][][] = [];
+  forks.forEach((f, i) => {
+    f.down.forEach((d, k) => {
+      channels.push([i, d]);
+      bends.push((f.via?.[k] ?? []).map(([x, row]) => place(x, row)));
+    });
+  });
+  return { at: forks.map((f) => place(f.x, f.row)), channels, bends };
 }
 
 type Links = [number, number][];
@@ -372,6 +453,7 @@ function riverGather(random: Random, m: number, n: number): Links {
  * Wrap the call in `generate` to insist on a shape.
  */
 export function makeRiver(random: Random, o: RiverOptions = {}): River {
+  if (o.journey) return riverJourney(random, o);
   const even = !!o.even;
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
   const springs = clamp(o.springs ?? 1, 1, 12);

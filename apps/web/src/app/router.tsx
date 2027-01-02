@@ -5,6 +5,8 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
+import { untilTouched } from './scroll';
+import type { WebOnly } from './shell';
 
 export type Params = Record<string, string>;
 
@@ -14,8 +16,15 @@ export interface Route {
   component: ComponentType<{ params: Params }>;
   /** Routes with the same `keep` share one mounted page as the address moves between them. */
   keep?: string;
-  /** True for a page phone apps leave out. */
-  webOnly?: boolean;
+  /** The API path the page reads first, asked for alongside the session when the app opens here. */
+  reads?: (params: Params) => string;
+  /**
+   * What the server puts in this page's HTML for readers that run no scripts, such as
+   * crawlers. The build renders it for a signed-out reader, and browsers never show it.
+   */
+  prerender?: ComponentType;
+  /** A page phone apps leave out, or keep only for moderators. */
+  webOnly?: WebOnly;
 }
 
 /** Another address for a page, such as a short link. Returns where it leads, or null. */
@@ -62,20 +71,18 @@ export function keepPlace(key: string, at: number) {
 }
 export const placeKept = (key: string): number | undefined => places[key] ?? kept().places?.[key];
 
-let restoring = 0;
+let letGo = () => {};
 /** Scrolls back once the page has loaded enough to reach `y`. */
 function restore(y: number) {
-  cancelAnimationFrame(restoring);
-  const until = performance.now() + 1500;
-  const stop = () => cancelAnimationFrame(restoring);
-  for (const e of ['wheel', 'touchstart', 'keydown'])
-    window.addEventListener(e, stop, { once: true, passive: true });
+  letGo();
+  let frame = 0;
+  letGo = untilTouched(() => cancelAnimationFrame(frame), 1500);
   const step = () => {
     window.scrollTo(0, y);
-    if (Math.abs(window.scrollY - y) > 2 && performance.now() < until)
-      restoring = requestAnimationFrame(step);
+    if (Math.abs(window.scrollY - y) > 2) frame = requestAnimationFrame(step);
+    else letGo();
   };
-  restoring = requestAnimationFrame(step);
+  frame = requestAnimationFrame(step);
 }
 
 let returning = false;
@@ -101,7 +108,7 @@ export function diverting(fn: (to: string) => boolean) {
  */
 export function navigate(to: string, replace = false, stay = false, deeper = false) {
   if (divert(to)) return;
-  cancelAnimationFrame(restoring);
+  letGo();
   const { from, places: before, depth } = kept();
   const left = { ...before, ...places };
   places = {};
@@ -179,6 +186,17 @@ export function useStepBack(go: (() => void) | null) {
   }, [on]);
 }
 
+/**
+ * Goes to `to` in place of this page. When this page was opened from one that
+ * `from` accepts, steps back there first, so that choosing leaves no extra step.
+ */
+export function returnTo(to: string, from: (path: string) => boolean) {
+  const came = kept().from;
+  if (!came || !from(pathOf(came.to))) return navigate(to, true);
+  addEventListener('popstate', () => navigate(to, true), { once: true });
+  history.go(-came.steps);
+}
+
 /** Whether there is somewhere to go back to since the first page opened here. */
 export const canGoBack = () => !!inner || !!kept().depth;
 
@@ -219,8 +237,16 @@ export function Link({
   to,
   steps,
   deeper,
+  away,
   ...rest
-}: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; steps?: number; deeper?: boolean }) {
+}: AnchorHTMLAttributes<HTMLAnchorElement> & {
+  to: string;
+  steps?: number;
+  deeper?: boolean;
+  /** Loads `to` afresh, so that an app showing this page can catch it. */
+  away?: boolean;
+}) {
+  if (away) return <a href={to} {...rest} />;
   return (
     <a
       href={to}

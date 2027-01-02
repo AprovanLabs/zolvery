@@ -1,6 +1,9 @@
-import type { Game, Json } from '../api';
+import type { Game, Json, Seat } from '../api';
+import type { Mini, MiniRoom } from '../mini';
 import { checkTrace } from '../realtime/trace';
 import type { Summarizer, Summary } from '../summary';
+import type { Widget } from '../widget';
+import { AHEAD, batchAhead, type PreparedRules, type TurnPlan } from './ahead';
 import {
   check,
   checkExamples,
@@ -14,10 +17,11 @@ import {
   isObject,
 } from './check';
 import { checkWanted, gather, type LoadData } from './data';
-import { createGuest } from './engine';
+import type { Draft } from './drafts';
 import { checkEntry, checkEntryGroup, checkJudged, checkSecret } from './entry';
 import { checkGroup, isRegroup, joinedAfter } from './group';
 import { normalizeManifest } from './manifest';
+import { checkMini, createMini, type MiniShown, miniInput } from './mini/check';
 import {
   LIMITS,
   type LoggedMove,
@@ -26,18 +30,53 @@ import {
   type Operations,
   type Step,
 } from './protocol';
-import { checkSummary, createSummary, splitSummary, summaryInput } from './summary';
+import { withSquad } from './squad';
+import { createSquadGuest } from './squad-engine';
+import {
+  checkSummary,
+  createSummary,
+  hasMini,
+  hasWidget,
+  onlyMini,
+  splitSummary,
+  summaryInput,
+} from './summary';
+import { checkWidget, createWidget, type WidgetShown, widgetInput } from './widget';
 
 /** The host's handle on one game's rules. */
 export interface Rules {
   call<K extends Operation>(op: K, input: Operations[K]['in']): Promise<Operations[K]['out']>;
   /** Plays several moves in one run, when these rules can. See `replayMoves`. */
   replay?(match: Match, moves: readonly LoggedMove[], before?: () => void): Promise<Replayed>;
+  /** Works out a turn's calls in one run, when these rules can. See `prepareTurn`. */
+  ahead?(plan: TurnPlan): Promise<PreparedRules>;
   /**
    * The game's own summary of a match, when it has one. `view` is what a
    * spectator sees of `match`, and is all of its state the summary reads.
    */
   summarize?(match: Match, view: Json): Promise<Summary | null>;
+  /**
+   * The game's widget for seat `me`, when it has one. `view` is what that
+   * seat sees. `setup` adds what stays the same through every match. With
+   * `watch`, `view` is what spectators see and no moves come back.
+   */
+  widget?(
+    match: Match,
+    view: Json,
+    me: Seat,
+    setup?: boolean,
+    watch?: boolean,
+  ): Promise<WidgetShown>;
+  /** The game's mini view for seat `me`, when it has one. As `widget`, for a `room`. */
+  mini?(
+    match: Match,
+    view: Json,
+    me: Seat,
+    room?: MiniRoom,
+    setup?: boolean,
+    watching?: boolean,
+    draft?: Draft,
+  ): Promise<MiniShown>;
 }
 
 /** How far a replay got. */
@@ -121,7 +160,7 @@ function keep(before: Match, after: any, seq: number, step: number, regrouped = 
 type Guard<K extends Operation> = (out: any, input: Operations[K]['in']) => Operations[K]['out'];
 
 const guards: { [K in Operation]: Guard<K> } = {
-  describe: normalizeManifest,
+  describe: (out) => withSquad(normalizeManifest(out), out.squad),
   start: (out, c) => {
     check(isObject(out) && isObject(out.settings), 'The rules returned no match');
     const base: Match = {
@@ -209,28 +248,48 @@ function answer<T>(reply: unknown, guard: (value: any) => T): T {
   }
 }
 
-function rules(
-  send: (op: Operation, input: unknown) => unknown,
-  summarize?: (input: unknown) => unknown,
-  load?: LoadData,
-): Rules {
-  const out: Rules = {
+/** The content a starting match asked for. */
+async function wanted(reply: unknown, load?: LoadData): Promise<{ content: Json } | undefined> {
+  if (!load || !isObject(reply) || reply.ok === true || !reply.data) return undefined;
+  const asked = answer({ ok: true, value: reply.data }, checkWanted);
+  const values = await Promise.all(asked.keys.map((k) => load(k)));
+  return { content: answer({ ok: true, value: values }, (v) => gather(asked, v)) };
+}
+
+const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
+
+function rules(send: (op: Operation, input: unknown) => unknown, load?: LoadData): Rules {
+  return {
     async call(op, input) {
       let reply = await send(op, input);
-      if (load && op === 'start' && isObject(reply) && reply.ok !== true && reply.data) {
-        const asked = reply.data;
-        const wanted = answer({ ok: true, value: asked }, checkWanted);
-        const values = await Promise.all(wanted.keys.map((k) => load(k)));
-        const content = answer({ ok: true, value: values }, (v) => gather(wanted, v));
-        reply = await send(op, { ...input, content });
-      }
+      const more = op === 'start' ? await wanted(reply, load) : undefined;
+      if (more) reply = await send(op, { ...input, ...more });
       return answer(reply, (v) => (guards[op] as Guard<typeof op>)(v, input));
     },
   };
-  if (summarize)
+}
+
+/** Adds the summary, widget, and mini view that `summarize` runs. */
+function withSides(
+  out: Rules,
+  summarize: (input: unknown) => unknown,
+  widget: boolean,
+  mini: false | 'also' | 'only',
+): Rules {
+  if (mini !== 'only')
     out.summarize = async (match, view) =>
       answer(await summarize(summaryInput(match, view)), (v) =>
         checkSummary(v, match.seats.length),
+      );
+  if (widget)
+    out.widget = async (match, view, me, setup = false, watch = false) =>
+      answer(await summarize(widgetInput(match, view, me, setup)), (v) =>
+        checkWidget(v, match, me, setup, watch),
+      );
+  if (mini)
+    out.mini = async (match, view, me, room = 'square', setup = false, watching = false, draft) =>
+      answer(await summarize(miniInput(match, view, me, room, setup, watching, draft)), (v) =>
+        checkMini(v, match, me, setup, watching, view),
       );
   return out;
 }
@@ -238,14 +297,23 @@ function rules(
 /** Runs a compiled rules bundle in an executor. `load` supplies the game's data. */
 export function sandboxRules(executor: Executor, whole: string, load?: LoadData): Rules {
   const { rules: program, summary } = splitSummary(whole);
-  const one = rules(
-    (op, input) => executor.run(program, [op, input]),
-    summary === null ? undefined : (input) => executor.run(summary, [input]),
-    load,
-  );
+  const one = rules((op, input) => executor.run(program, [op, input]), load);
+  if (summary !== null)
+    withSides(
+      one,
+      (input) => executor.run(summary, [input]),
+      hasWidget(whole),
+      hasMini(whole) ? (onlyMini(whole) ? 'only' : 'also') : false,
+    );
   // Only programs the compiler made expose the entry that batches wrap.
   if (!program.endsWith(';globalThis.__run;')) return one;
-  let batch: string | undefined;
+  // Joined for each run, since keeping the result would hold the program twice.
+  const batch = () => program + BATCH;
+  batchAhead(one, {
+    run: (args) => executor.run(batch(), args),
+    guard: (op, value, input) => (guards[op] as Guard<Operation>)(value, input),
+    content: (reply) => wanted(reply, load),
+  });
   let size = 32;
   one.replay = async (start, moves, before) => {
     let match = start;
@@ -254,8 +322,7 @@ export function sandboxRules(executor: Executor, whole: string, load?: LoadData)
       const part = moves.slice(at, at + size);
       let out: any;
       try {
-        batch ??= program + REPLAY;
-        out = await executor.run(batch, [match, part]);
+        out = await executor.run(batch(), [match, part]);
       } catch (e) {
         const kind = (e as { kind?: string } | null)?.kind;
         if ((kind === 'budget' || kind === 'memory') && part.length > 1) {
@@ -281,9 +348,10 @@ export function sandboxRules(executor: Executor, whole: string, load?: LoadData)
   return one;
 }
 
-// Plays several moves inside one sandbox run, which saves reparsing the program.
-const REPLAY = `;(function (run) {
-  return function (match, moves) {
+// Answers several calls inside one sandbox run, which saves reparsing the program.
+const BATCH = `;(function (run, ahead) {
+  return function (match, moves, plan) {
+    if (plan !== undefined) return ahead(run, match, moves, plan);
     for (var i = 0; i < moves.length; i++) {
       var r = run('move', { match: match, seat: moves[i].seat, move: moves[i].move });
       if (!r.ok) return { match: match, error: String(r.error).slice(0, 300), played: i };
@@ -292,7 +360,7 @@ const REPLAY = `;(function (run) {
     }
     return { match: match };
   };
-})(globalThis.__run);`;
+})(globalThis.__run, ${AHEAD});`;
 
 /**
  * Plays moves in order until one doesn't go through. `before` runs ahead of
@@ -343,16 +411,34 @@ export function attachData<G>(game: G | null, files: () => DataFiles): G {
 export const attachedData = (game?: object): DataFiles =>
   ((game && attached.get(game)) || shared)?.() ?? {};
 
-/** Runs trusted rules in this realm, with the same JSON boundary as the sandbox. */
-export function directRules(game: Game, summary?: Summarizer, data?: DataFiles): Rules {
+/**
+ * Runs trusted rules in this realm, with the same JSON boundary as the
+ * sandbox. Apart from `directRules`, so tests that only play matches compile
+ * without the code for summaries, widgets, and mini views.
+ */
+export function plainRules(game: Game, data?: DataFiles): Rules {
   const files = data ?? (game?.data !== undefined ? attachedData(game) : {});
-  const guest = createGuest(game, Object.keys(files).sort());
-  const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
-  const sum = summary && createSummary(summary);
-  return rules(
-    (op, input) => clone(guest(op, clone(input))),
-    sum && ((input) => clone(sum(clone(input)))),
-    loaderOf(files),
+  const guest = createSquadGuest(game, Object.keys(files).sort());
+  return rules((op, input) => clone(guest(op, clone(input))), loaderOf(files));
+}
+
+/** Runs trusted rules in this realm, with the same JSON boundary as the sandbox. */
+export function directRules(
+  game: Game,
+  summary?: Summarizer,
+  data?: DataFiles,
+  widget?: Widget,
+  mini?: Mini,
+): Rules {
+  const out = plainRules(game, data);
+  const own = summary && (widget ? createWidget(summary, widget) : createSummary(summary));
+  const sum = mini ? createMini(mini, summary, own) : own;
+  if (!sum) return out;
+  return withSides(
+    out,
+    (input) => clone(sum(clone(input))),
+    !!widget,
+    mini ? (summary ? 'also' : 'only') : false,
   );
 }
 

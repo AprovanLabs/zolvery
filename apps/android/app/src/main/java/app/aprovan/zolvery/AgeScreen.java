@@ -38,15 +38,19 @@ final class AgeScreen {
 
     /** The same picture the browser's splash screen shows next. */
     void waiting() {
+        present(logo());
+    }
+
+    private ImageView logo() {
         ImageView logo = new ImageView(context);
         logo.setImageResource(R.drawable.splash);
         logo.setScaleType(ImageView.ScaleType.CENTER);
         logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         logo.setBackgroundColor(context.getColor(R.color.backgroundColor));
-        present(logo);
+        return logo;
     }
 
-    void show(AgeCheck.Outcome outcome) {
+    private LinearLayout box() {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
@@ -59,6 +63,42 @@ final class AgeScreen {
         LinearLayout.LayoutParams mark = new LinearLayout.LayoutParams(dp(56), dp(56));
         mark.bottomMargin = dp(20);
         box.addView(logo, mark);
+        return box;
+    }
+
+    /** A page of the site's, filling the screen. Returns the waiting picture covering it. */
+    View page(View page) {
+        FrameLayout all = new FrameLayout(context);
+        all.setBackgroundColor(context.getColor(R.color.backgroundColor));
+        // A WebView sized to its content misjudges the height of the viewport.
+        all.addView(page, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        ImageView cover = logo();
+        all.addView(cover);
+        inset(all);
+        present(all);
+        ViewCompat.requestApplyInsets(all);
+        return cover;
+    }
+
+    /** Says something went wrong and offers another try. */
+    void failed(int title, int text) {
+        LinearLayout box = box();
+        words(box, title, text);
+        button(box, R.string.age_retry, true, retry);
+        frame(box);
+    }
+
+    /** Says something and offers to close. */
+    void told(int title, int text) {
+        LinearLayout box = box();
+        words(box, title, text);
+        button(box, R.string.age_close, true, activity::finishAndRemoveTask);
+        frame(box);
+    }
+
+    void show(AgeCheck.Outcome outcome) {
+        LinearLayout box = box();
 
         switch (outcome) {
             case TOO_YOUNG:
@@ -93,20 +133,28 @@ final class AgeScreen {
                 words(box, R.string.age_failed_title, R.string.age_failed_text);
                 button(box, R.string.age_retry, true, retry);
         }
+        frame(box);
+    }
 
+    private void frame(LinearLayout box) {
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(context.getColor(R.color.backgroundColor));
         scroll.addView(box, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-        ViewCompat.setOnApplyWindowInsetsListener(scroll, (v, insets) -> {
-            Insets i = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+        inset(scroll);
+        present(scroll);
+        ViewCompat.requestApplyInsets(scroll);
+    }
+
+    private static void inset(View view) {
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout()
+                    | WindowInsetsCompat.Type.ime());
             v.setPadding(i.left, i.top, i.right, i.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
-        present(scroll);
-        ViewCompat.requestApplyInsets(scroll);
     }
 
     private void present(View view) {

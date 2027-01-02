@@ -3,6 +3,9 @@ import type { Actor } from 'zolvery/platform';
 import { serviceKey } from '../core/app';
 
 export interface FlagInfo {
+  /** What it releases, in a few plain words. */
+  title: string;
+  /** What changes for players while it is on. */
   about: string;
   /** The project that answers for it. */
   owner: string;
@@ -15,10 +18,36 @@ export interface FlagInfo {
 /** Temporary release switches. Each is read by the one feature it releases. */
 export const FLAGS = {
   'zolvery-billing': {
-    about: 'Paid plans: /plans, checkout, archive gating, and daily limits',
+    title: 'Paid plans',
+    about:
+      'Opens the plans page and checkout. The full archive needs a paid plan, and daily play limits apply.',
     owner: 'zolvery',
     review: '2027-03-31',
     client: false,
+  },
+  'zolvery-widget-matches': {
+    title: 'Matches in widgets',
+    about:
+      "Lets home screen widgets show and play a player's turn-based matches. Guests get it only when it is on for everyone.",
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: false,
+  },
+  'zolvery-mini-mode': {
+    title: 'Mini mode',
+    about:
+      'Offers games with a mini view in widgets that draw free layouts. Widgets against the computer get them only when it is on for everyone.',
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: false,
+  },
+  'zolvery-voice': {
+    title: 'Voice control',
+    about:
+      'Lets signed-in players play supported games by speaking. Each command is sent to a decision model and costs a little.',
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: true,
   },
 } as const satisfies Record<`zolvery-${string}`, FlagInfo>;
 export type FlagName = keyof typeof FLAGS;

@@ -65,6 +65,33 @@ class UICase: XCTestCase {
     }
   }
 
+  /// Scrolls the page until `e` is on screen and has stopped moving, then taps it.
+  func scrollAndTap(_ app: XCUIApplication, _ e: XCUIElement, line: UInt = #line) async {
+    wait(e, line: line)
+    let page = app.webViews.firstMatch
+    var last = CGRect.null
+    for _ in 0..<20 {
+      let view = page.frame.insetBy(dx: -2, dy: -2)
+      let at = e.frame
+      if view.contains(at) && e.isHittable {
+        if at == last { return e.tap() }
+        last = at
+        await pause(0.4)
+      } else {
+        last = .null
+        if at.midY < view.minY {
+          page.swipeDown()
+        } else {
+          page.swipeUp()
+        }
+      }
+    }
+    if e.isHittable { return e.tap() }
+    shot("failed-\(line)")
+    print(app.debugDescription)
+    XCTFail("Can't scroll to \(e)", line: line)
+  }
+
   /// Waits on a timer, since XCTest sometimes cancels the task a test runs in.
   func pause(_ s: Double = 1) async {
     await withCheckedContinuation { c in

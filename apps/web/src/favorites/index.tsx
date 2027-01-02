@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react';
+import { browsePath } from 'zolvery/browse';
 import { isPublic } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
+import { host } from '../app/host';
 import { usePath } from '../app/router';
 import { BarButton, RowButton, RowLink, Toast } from '../app/ui';
-import { browsePath } from '../home/shelves';
 import { favorites, keeper, useFavorites } from './use';
 
 const hint = (on: boolean) => (on ? 'Remove from favorites' : 'Add to favorites');
@@ -13,10 +14,13 @@ function InTools({ game }: Slots['game.tools']) {
   const known = useMemo(() => [game], [game]);
   const f = useFavorites(known);
   if (!isPublic(game)) return null;
+  // A chat's list of games knows only the favorites an account keeps.
+  if (host.talk && !f.who) return null;
   const on = f.has(game.slug);
   return (
     <BarButton
       icon="heart"
+      data-replay="hide"
       label="Favorite"
       title={hint(on)}
       filled={on}
@@ -33,6 +37,7 @@ function InRow({ game }: Slots['home.actions']) {
   return (
     <RowButton
       icon="heart"
+      data-replay="hide"
       label={`Favorite ${game.manifest.name}`}
       hint={hint(on)}
       filled={on}

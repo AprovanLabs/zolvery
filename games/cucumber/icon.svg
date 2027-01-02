@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Cucumber</title>
+  <rect x="28" y="30" width="112" height="156" rx="16" transform="rotate(-12 84 108)"/>
+  <path d="M196 62c26 10 34 44 22 84-14 46-52 82-96 84-30 1-44-18-34-38 8-16 30-20 48-42 18-22 20-52 30-72 7-14 18-20 30-16z" fill="#7ccf6e"/>
+  <path d="M190 112l-6 14M172 160l-10 12M138 198l-12 6" fill="none" stroke-width="11"/>
+  <path d="M204 62l10-26" fill="none"/>
+</svg>

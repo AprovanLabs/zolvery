@@ -12,10 +12,12 @@ export const clockScript = () => readFileSync(`${KIT}/capture/clock.js`, 'utf8')
 /** Adds members to a recorder, keeping its getters. */
 export const extend = <A extends object, B extends object>(a: A, b: B) => Object.defineProperties(a, Object.getOwnPropertyDescriptors(b)) as A & B;
 
-export async function grabber(page: Page, scale: number, quality = 93) {
+/** `follows` keeps the clip in the viewport of a page that scrolls. */
+export async function grabber(page: Page, scale: number, quality = 93, follows = false) {
   const cdp = await page.context().newCDPSession(page);
   const grab = async (clip: Rect, type: 'jpeg' | 'png' = 'jpeg') => {
-    const r = await cdp.send('Page.captureScreenshot', { format: type, ...(type === 'jpeg' ? { quality } : {}), clip: { ...clip, scale }, optimizeForSpeed: true } as any);
+    const down = follows ? (await cdp.send('Page.getLayoutMetrics')).cssVisualViewport.pageY : 0;
+    const r = await cdp.send('Page.captureScreenshot', { format: type, ...(type === 'jpeg' ? { quality } : {}), clip: { ...clip, y: clip.y + down, scale }, optimizeForSpeed: true } as any);
     return Buffer.from(r.data, 'base64');
   };
   return { grab, close: () => cdp.detach() };
@@ -32,12 +34,18 @@ type Options = {
   rest?: [number, number];
   /** Regions may be measured before the next take starts. */
   keepRegions?: boolean;
+  /** Always shows the whole viewport, whatever crop a script asks for. */
+  whole?: boolean;
+  /** The page scrolls, and the clip stays with the viewport. */
+  scrolls?: boolean;
+  /** Keys are shortcuts only, so no focus ring stays behind. */
+  unfocused?: boolean;
   settleMs?: [number, number];
 };
 
 export async function recorder(page: Page, o: Options) {
   const { w, h, clock } = o;
-  const { grab } = await grabber(page, o.dpr);
+  const { grab } = await grabber(page, o.dpr, 93, o.scrolls);
   let take = '', n = 0, frozen = false;
   let clip: Rect = { x: 0, y: 0, width: w, height: h };
   const marks: Record<string, number> = {};
@@ -66,7 +74,7 @@ export async function recorder(page: Page, o: Options) {
     },
     async box(t: Target) { return (await find(t).boundingBox())!; },
     async mid(t: Target) { const b = await r.box(t); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; },
-    setClip(c: Rect) { r.cropped = true; clip = { x: Math.round(c.x), y: Math.round(c.y), width: Math.round(c.width), height: Math.round(c.height) }; },
+    setClip(c: Rect) { r.cropped = true; if (o.whole) return; clip = { x: Math.round(c.x), y: Math.round(c.y), width: Math.round(c.width), height: Math.round(c.height) }; },
     /** The box around several elements, padded and kept inside the viewport. */
     async bounds(sels: Target[], pad = 10, extra = 0, full = false): Promise<Rect> {
       const bs = await Promise.all(sels.map((s) => r.box(s)));
@@ -121,8 +129,12 @@ export async function recorder(page: Page, o: Options) {
       else { await page.mouse.click(p.x, p.y); await page.mouse.move(...(o.rest ?? [1, 1])); }
       await r.settle();
     },
-    async key(k: string) { await page.keyboard.press(k); await r.settle(); },
-    async still(name: string, c?: Rect) { await shoot(stillFile(name), 'png', c); },
+    async key(k: string) {
+      await page.keyboard.press(k);
+      if (o.unfocused) await o.scope.evaluate(() => (document.activeElement as any)?.blur?.());
+      await r.settle();
+    },
+    async still(name: string, c?: Rect) { await shoot(stillFile(name), 'png', o.whole ? clip : c); },
   };
   return r;
 }

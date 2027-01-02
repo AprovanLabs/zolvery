@@ -1,0 +1,195 @@
+/* Scorecard */
+.bowl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bowl-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bowl-who {
+  display: flex;
+  flex: none;
+}
+.bowl-row ol {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr)) minmax(0, 1.45fr);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  list-style: none;
+}
+.bowl-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 18px 24px;
+  min-width: 0;
+}
+.bowl-frame + .bowl-frame {
+  border-left: 1.5px solid var(--z-ink);
+}
+.bowl-frame[data-now] {
+  background: color-mix(in srgb, var(--seat) 35%, #fff);
+}
+.bowl-frame small {
+  align-self: center;
+  padding-left: 4px;
+  color: var(--z-muted);
+  font: 600 11px / 1 var(--z-body);
+}
+.bowl-marks {
+  display: flex;
+  border-bottom: 1.5px solid var(--z-faint);
+  border-left: 1.5px solid var(--z-faint);
+}
+.bowl-marks i {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  font: 700 12px / 1 var(--z-body);
+  font-style: normal;
+}
+.bowl-marks i + i {
+  border-left: 1.5px solid var(--z-faint);
+}
+.bowl-marks i[data-mark="x"] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.bowl-marks i[data-mark="s"] {
+  background: var(--z-hold);
+}
+.bowl-frame b {
+  grid-column: 1 / -1;
+  align-self: center;
+  text-align: center;
+  font: 800 16px / 1 var(--z-display);
+}
+.bowl-total {
+  flex: none;
+  min-width: 48px;
+  text-align: center;
+  font: 800 26px / 1 var(--z-display);
+}
+/* Ten frames: the number moves aside when boxes get narrow. */
+@container (max-width: 640px) {
+  .bowl-card[data-long] .bowl-frame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 13px 17px 21px;
+  }
+  .bowl-card[data-long] .bowl-frame small {
+    padding: 0;
+    text-align: center;
+    font-size: 10px;
+  }
+  .bowl-card[data-long] .bowl-marks {
+    border-left: 0;
+    border-top: 1px solid var(--z-rule);
+  }
+  .bowl-card[data-long] .bowl-marks i {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    font-size: 11px;
+  }
+  .bowl-card[data-long] .bowl-frame b {
+    font-size: 14px;
+  }
+}
+@container (max-width: 440px) {
+  .bowl-card[data-long] ol {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .bowl-card[data-long] .bowl-frame:nth-child(6) {
+    border-left: 0;
+  }
+  .bowl-card[data-long] .bowl-frame:nth-child(n + 6) {
+    border-top: 1.5px solid var(--z-ink);
+  }
+  .bowl-card[data-long] .bowl-frame {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 16px 20px;
+  }
+  .bowl-card[data-long] .bowl-frame small {
+    padding-left: 3px;
+    text-align: left;
+  }
+  .bowl-card[data-long] .bowl-marks {
+    border-top: 0;
+    border-left: 1.5px solid var(--z-rule);
+  }
+  .bowl-card[data-long] .bowl-marks i {
+    flex: none;
+    width: 15px;
+  }
+}
+
+/* The lane */
+.bowl-hook-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-shots:not([data-turned]) .bowl-hook-icon {
+  rotate: 90deg;
+}
+.bowl .z-shots-tools .z-choice {
+  flex: none;
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  height: 40px;
+}
+.bowl .z-shots-tools .z-choice button {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0 10px;
+}
+.z-shots[data-beside] .z-shots-tools .z-choice {
+  flex-direction: column;
+  padding: 0;
+}
+.z-shots[data-beside] .z-shots-tools .z-choice button {
+  height: 42px;
+  padding: 0;
+}
+.z-shots[data-beside] .z-shots-tools .z-choice button + button {
+  border-left: 0;
+  border-top: var(--z-line-thin) solid var(--z-ink);
+}
+.bowl-call {
+  fill: var(--z-ink);
+  stroke: var(--z-paper);
+  stroke-width: 8px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 800 30px / 1 var(--z-display);
+}
+.bowl-call[data-big] {
+  font-size: 40px;
+}
+.bowl-call[data-quiet] {
+  fill: var(--z-muted);
+}
+.z-shots[data-turned] .bowl-call {
+  font-size: 24px;
+}
+.z-shots[data-turned] .bowl-call[data-big] {
+  font-size: 30px;
+}

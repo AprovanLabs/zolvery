@@ -1,0 +1,144 @@
+.cloverknot.z-board {
+  gap: 10px;
+}
+.ck-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ck-picked {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font: 700 12px / 1 var(--z-body);
+}
+.cloverknot .z-cells.z-cross .z-cell.z-cross-open.ck-clover:not([data-selected]) {
+  background: var(--z-tint);
+}
+.ck-clover > .z-figure {
+  --z-fig: calc(var(--z-c) * 0.74);
+  stroke-width: 3.2;
+}
+
+.ck-facts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding-inline: 4px;
+}
+.ck-round {
+  display: grid;
+  justify-items: center;
+  color: var(--z-muted);
+  font: 600 12px / 16px var(--z-body);
+}
+.ck-round b {
+  color: var(--z-ink);
+  font: 800 15px / 18px var(--z-display);
+}
+.ck-scale {
+  display: flex;
+  gap: 2px;
+}
+.ck-scale div {
+  display: grid;
+  justify-items: center;
+  min-width: 30px;
+  padding: 3px 2px;
+  border-radius: 8px;
+  color: var(--z-muted);
+  transition: background var(--z-speed);
+}
+.ck-scale div[data-on] {
+  background: var(--z-tint);
+  color: var(--z-ink);
+}
+.ck-scale dt {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  font: 600 12px / 1 var(--z-body);
+  white-space: nowrap;
+}
+.ck-scale dd {
+  color: var(--z-ink);
+  font: 800 15px / 18px var(--z-display);
+}
+.ck-scale .ck-key {
+  justify-items: end;
+  padding-right: 6px;
+}
+.ck-scale .ck-key dd {
+  color: var(--z-muted);
+  font: 600 12px / 18px var(--z-body);
+}
+
+.ck-controls {
+  gap: 10px;
+}
+.ck-controls .z-status {
+  min-height: 44px;
+}
+.ck-controls .z-actions {
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+}
+.ck-controls .z-actions .ck-play {
+  flex: 1 1 auto;
+  max-width: 200px;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .cloverknot.z-board {
+    gap: 8px;
+    padding-block: 6px 10px;
+  }
+  .cloverknot .z-seats[data-compact] .z-seat {
+    padding-block: 10px 4px;
+  }
+  .cloverknot .z-seats[data-compact] .z-seat-score {
+    font-size: 19px;
+  }
+  .ck-controls {
+    gap: 4px;
+  }
+  .ck-controls .z-actions {
+    gap: 6px;
+    padding-inline: 4px;
+  }
+  .ck-controls .z-actions .z-button:not(.z-cross-tool) {
+    padding-inline: 12px;
+  }
+}
+@container (min-width: 860px) {
+  .cloverknot .z-beside-side {
+    gap: 20px;
+  }
+  .ck-scale {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .ck-scale div {
+    flex: 1;
+    padding: 6px 2px;
+  }
+  .ck-scale .ck-key,
+  .ck-round {
+    flex: none;
+  }
+  .ck-scale div:not(.ck-key) dd,
+  .ck-round b {
+    font-size: 18px;
+    line-height: 22px;
+  }
+  .ck-scale .ck-key dd {
+    line-height: 22px;
+  }
+  .cloverknot .z-beside-main {
+    max-width: none;
+  }
+}

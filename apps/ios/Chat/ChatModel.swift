@@ -55,6 +55,10 @@ final class ChatModel: ObservableObject {
   /// The bubble last handed to Messages.
   private var offered: Bubble?
   private var dispatchedEarly = false
+  /// The session `catalog` was arranged for.
+  private var catalogOwner: String?
+  /// Whether `catalog` came from the server since this started.
+  private var fetched = false
   /// A table chosen before the age check was over.
   private var held: (id: String, path: String?)?
 
@@ -62,7 +66,8 @@ final class ChatModel: ObservableObject {
     self.api = api
     self.store = store ?? .default()
     catalog = api.cachedCatalog
-    age = AgeGate(surface: .chat, vault: api.vault)
+    catalogOwner = api.credential?.token
+    age = AgeGate(.chat, vault: api.vault)
     age.prepare = { [weak self] in
       guard let self, !expanded else { return }
       conversation?.expand()
@@ -92,7 +97,7 @@ final class ChatModel: ObservableObject {
 
   private var style: String { expanded ? "expanded" : "compact" }
   var people: Int { max(2, conversation?.people ?? 2) }
-  var games: [Game] { catalog?.forChat(people) ?? [] }
+  var shelves: [Catalog.Shelf] { catalog?.shelves ?? [] }
 
   var game: Game? {
     if case .start(let g) = screen { return catalog?.game(g) }
@@ -115,12 +120,16 @@ final class ChatModel: ObservableObject {
   }
 
   func refresh() async {
+    WidgetKeys.shared.check(api.vault)
     guard age.open else { return }
     Task { await Install.shared.link(api) }
     do {
       async let list = api.tables()
-      let c = try await api.catalog()
+      let c = try await api.catalog(people: people)
       catalog = c
+      catalogOwner = api.credential?.token
+      fetched = true
+      keyWidgets()
       let mine = recent
       func rank(_ t: TableSummary) -> Int {
         (mine.contains(t.id) ? 0 : 2) + (t.myTurn ? 0 : 1)
@@ -130,8 +139,15 @@ final class ChatModel: ObservableObject {
         .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
       offline = false
     } catch let e as APIError {
+      if catalogOwner != api.credential?.token { catalog = api.cachedCatalog }
       offline = e.offline || catalog == nil
     } catch {}
+  }
+
+  private func keyWidgets() {
+    WidgetKeys.shared.check(api.vault)
+    guard age.open, fetched, let catalog else { return }
+    Task { await WidgetKeys.shared.sync(api, catalog) }
   }
 
   func pick(_ game: Game) {
@@ -183,6 +199,7 @@ final class ChatModel: ObservableObject {
       if Site.isOutside(url) { self?.conversation?.open(Site.outsideLink(url)) }
     }
     h.onCall = { [weak self] call in await self?.answer(call) ?? .failure(.failed) }
+    h.session.changed = { [weak self] in self?.keyWidgets() }
     host = h
     h.load(path)
   }
@@ -245,10 +262,12 @@ final class ChatModel: ObservableObject {
       }
     case .session:
       Task { await Install.shared.link(api) }
+      keyWidgets()
     case .table(let t):
       take(t)
     case .turnDone(let why, let t):
       take(t)
+      WidgetKeys.shared.nudge(api.vault)
       return outcome(await deliver(t, tapped: false, stay: why == .over))
     case .share(let s):
       if let id = s.table, let t = table, t.id == id {

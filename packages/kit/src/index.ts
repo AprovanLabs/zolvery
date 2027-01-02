@@ -1,6 +1,11 @@
 // Everything a game may import from "zolvery".
 export type * from './api';
 export { defineGame, refuse } from './core';
+export type * from './mini';
+export { courseSummary, defineMini, miniCourse } from './mini';
+export * from './mini/bidding';
+export * from './mini/helpers';
+export * from './mini/push';
 export * from './play';
 export {
   type Glide,
@@ -29,3 +34,15 @@ export { useMatch } from './view/context';
 export { useData } from './view/data';
 export { useRoom } from './view/room';
 export { useAwake, useTilt } from './view/tilt';
+export {
+  defineWidget,
+  type PieceArt,
+  type PieceLayer,
+  type Widget,
+  type WidgetBoard,
+  type WidgetCell,
+  type WidgetContext,
+  type WidgetMove,
+  type WidgetPiece,
+  type WidgetView,
+} from './widget';

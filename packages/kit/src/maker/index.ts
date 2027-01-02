@@ -1,4 +1,4 @@
-// Node-side tooling shared by the server and the CLI.
+// Node-side tooling for making games.
 import { type GameSource, type KitBuild, type PackedGame, packGame } from '../compile';
 import type { Failed } from '../platform/editor';
 import type { Executor } from '../runtime/rules';
@@ -25,4 +25,5 @@ export async function previewGame(
 }
 export * from '../realtime/crosscheck';
 export * from '../realtime/native';
+export * from './clock';
 export * from './topics';

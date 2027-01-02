@@ -28,6 +28,8 @@ def appVersionCode = (env('ANDROID_VERSION_CODE') ?: twa.appVersionCode).toStrin
 def appVersionName = env('ANDROID_VERSION_NAME') ?: twa.appVersionName
 // Debug builds may open another host for testing. Release builds always open the real one.
 def debugHost = env('ANDROID_HOST')
+// Debug builds may fetch widget boards from another server, such as http://10.0.2.2:3700.
+def debugWidgets = env('ANDROID_WIDGET_ORIGIN')
 def keystore = env('KEYSTORE_FILE')
 
 def twaManifest = [
@@ -91,6 +93,7 @@ android {
         // The hostname is used when building the intent-filter, so the TWA is able to
         // handle Intents to open host url of the application.
         resValue "string", "hostName", twaManifest.hostName
+        resValue "string", "widgetOrigin", debugWidgets ?: "https://${twaManifest.hostName}"
 
         // This attribute sets the status bar color for the TWA. It can be either set here or in
         // `res/values/colors.xml`. Setting in both places is an error and the app will not
@@ -177,8 +180,10 @@ android {
         unitTests {
             includeAndroidResources = true
             all {
-                // Set to a folder to have the tests draw the age check's screens there.
+                // Set to a folder to have the tests draw the age check's screens and the widget there.
                 systemProperty 'zolvery.shots', env('ANDROID_SHOTS') ?: ''
+                // Set to a running server to have the tests play a real game in the widget.
+                systemProperty 'zolvery.server', env('ANDROID_WIDGET_SERVER') ?: ''
             }
         }
     }
@@ -190,6 +195,7 @@ android {
 tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
     doFirst {
         if (debugHost) throw new GradleException('ANDROID_HOST is only for debug builds')
+        if (debugWidgets) throw new GradleException('ANDROID_WIDGET_ORIGIN is only for debug builds')
         def missing = ['KEYSTORE_FILE', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD'].findAll { !env(it) }
         if (missing) throw new GradleException("Release builds need ${missing.join(', ')}")
     }

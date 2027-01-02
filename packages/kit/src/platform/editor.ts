@@ -5,9 +5,11 @@ import type { Manifest, ManifestBoard } from '../runtime/protocol';
 export type SourceFile = string | { base64: string };
 export type SourceFiles = Record<string, SourceFile>;
 
-/** Limits on a game made through the editor or CLI. They keep server compiles small. */
+/** Limits on a game made through the editor. They keep server compiles small. */
 export const SOURCE_LIMITS = {
   files: 40,
+  /** `.svg` and `.png` pictures in `art/`, counted apart from other files. */
+  artFiles: 64,
   pathChars: 100,
   /** Scripts and styles together. */
   codeBytes: 160 * 1024,
@@ -78,8 +80,11 @@ export function sourceProblem(files: unknown): string | null {
   if (typeof files !== 'object' || files === null || Array.isArray(files))
     return 'Send the files of the game';
   const list = Object.entries(files as Record<string, any>);
-  if (list.length > SOURCE_LIMITS.files)
+  const art = list.filter(([path]) => /^art\/[^/]+\.(svg|png)$/.test(path)).length;
+  if (list.length - art > SOURCE_LIMITS.files)
     return `A game can have at most ${SOURCE_LIMITS.files} files`;
+  if (art > SOURCE_LIMITS.artFiles)
+    return `A game has at most ${SOURCE_LIMITS.artFiles} pictures in art/`;
   let code = 0;
   let total = 0;
   for (const [path, f] of list) {
@@ -166,8 +171,6 @@ export interface Draft extends MakerGame {
   /** Grows with every save. */
   seq: number;
   files: SourceFiles;
-  /** True when `zolvery dev` serves this draft from a local folder. */
-  local?: boolean;
   /** The board definitions current results were recorded under. See `boardChange`. */
   boards?: ManifestBoard[];
 }
@@ -204,6 +207,8 @@ export type PreviewResult =
       frame: string;
       /** Rules program for local play through `previewRules`. */
       rules: string;
+      /** Where the server plays the game's mini view, when it has one. */
+      mini?: string;
       /** How long the server keeps `frame`, when it expires. */
       keepMs?: number;
     };

@@ -9,7 +9,7 @@ const Review = later(() => import('./Supply').then((m) => m.Review));
 
 export default defineFeature({
   webOnly: true,
-  routes: [{ path: '/moderation/puzzles/:slug', component: Review }],
+  routes: [{ path: '/moderation/puzzles/:slug', component: Review, webOnly: 'staff' }],
   moderation: [
     {
       area: 'puzzles',

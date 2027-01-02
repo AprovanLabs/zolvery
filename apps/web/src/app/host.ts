@@ -3,11 +3,13 @@
 // host, such as an iMessage app, takes over with `setHost` or announces itself
 // in `window.__zolveryHost`.
 import {
+  type BridgeEvents,
   type BridgeShareOutcome,
   type BridgeSurface,
   type ChatTable,
   type GoneReason,
   type Haptic,
+  type ListenState,
   type PushState,
   type SendOutcome,
   type TurnReason,
@@ -45,10 +47,13 @@ export type AlertsState = 'on' | 'off' | 'install' | 'blocked' | 'none';
 export interface Alerts {
   /** Whether they were on when last seen, without asking anyone. */
   known(): boolean;
-  state(): Promise<AlertsState>;
+  /** Whether player `who` chose them on this device, so that `state` registers it again. */
+  wanted?(who: string): boolean;
+  /** `who` is the signed-in player, for hosts that remember each player's choice. */
+  state(who?: string): Promise<AlertsState>;
   /** Call straight from a tap. False when the player declined. */
-  enable(): Promise<boolean>;
-  disable(): Promise<void>;
+  enable(who?: string): Promise<boolean>;
+  disable(who?: string): Promise<void>;
   /** Clears what this device holds once nobody is signed in. */
   forget?(): Promise<void>;
   /** Shows how many turns are waiting on the app's icon. */
@@ -69,6 +74,15 @@ export interface ChatHost {
   send(table: ChatTable, url: string): Promise<BridgeShareOutcome>;
   /** Hears that a staged bubble was sent or taken back. */
   on(fn: (table: string, sent: boolean) => void): () => void;
+}
+
+/** Speech recognition a native app does itself. */
+export interface Ear {
+  /** Whether this version of the app has it. */
+  offered(): Promise<boolean>;
+  /** `off` after asking to listen means the app failed to start. */
+  listen(on: boolean, hints?: string[]): Promise<ListenState>;
+  on(fn: (heard: BridgeEvents['heard']) => void): () => void;
 }
 
 export interface Host {
@@ -99,6 +113,8 @@ export interface Host {
   turns?(on: boolean): void;
   /** Buzzes the device. False leaves it to the browser. */
   feel?(kind: Haptic): boolean;
+  /** Present inside a native app, whose web view must not listen by itself. */
+  ear?: Ear;
   /** An address that opens the device's messaging app with this, where one is known to exist. */
   message?(s: Shared): string | null;
 }
@@ -148,7 +164,8 @@ function nativeAlerts(b: Bridge): Alerts {
     state: async () => pushOf(await b.call('pushState', {})),
     async enable() {
       const r = await b.call('enablePush', {});
-      if (!r) throw new Error("Couldn't turn on notifications. Try again.");
+      // A refusal leaves them blocked. Still off means the app couldn't register.
+      if (!r || r.state === 'off') throw new Error("Couldn't turn on notifications. Try again.");
       return r.state === 'on';
     },
     async disable() {
@@ -220,6 +237,17 @@ function native(b: Bridge): Host {
     },
     ready: () => void b.call('ready', { path: location.pathname + location.search }),
     turns: chat ? undefined : (turns) => void b.call('orientation', { turns }),
+    ear: {
+      async offered() {
+        await b.ready;
+        return !chat && b.can('listen');
+      },
+      async listen(on, hints) {
+        const r = await b.call('listen', hints?.length ? { on, hints } : { on });
+        return r && ['on', 'off', 'blocked', 'none'].includes(r.state) ? r.state : 'off';
+      },
+      on: (fn) => b.on('heard', (d) => void fn(d)),
+    },
     feel(kind) {
       if (!b.can('haptic')) return false;
       void b.call('haptic', { kind });
@@ -282,6 +310,9 @@ export const host: Host = {
   ready: () => current.ready?.(),
   turns: (on) => current.turns?.(on),
   feel: (kind) => current.feel?.(kind) ?? false,
+  get ear() {
+    return current.ear;
+  },
 };
 
 /** Replaces parts of the browser's behavior. Null restores it. */

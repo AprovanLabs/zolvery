@@ -1,6 +1,16 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { APP_LINKS } from 'zolvery/platform';
+import { GROUPS_PATH } from 'zolvery/browse';
+import {
+  ALERT_SHELL,
+  APP_LINKS,
+  APP_PAGES,
+  BILLING_TERMS_PATH,
+  PLANS_PATH,
+  SHELL_PARAM,
+  WIDGET_CONTRACT,
+  WIDGET_PAIRING,
+} from 'zolvery/platform';
 
 const manifest = readFileSync('apps/android/app/src/main/AndroidManifest.xml', 'utf8').replace(
   /<!--[\s\S]*?-->/g,
@@ -24,11 +34,15 @@ function claimed(filter: string) {
   };
 }
 
+const filters = [...manifest.matchAll(/<intent-filter\b[^>]*>[\s\S]*?<\/intent-filter>/g)]
+  .map(([f]) => f)
+  .filter((f) => f.includes('android.intent.category.BROWSABLE'));
+
+const java = (name: string) =>
+  readFileSync(`apps/android/app/src/main/java/app/aprovan/zolvery/${name}.java`, 'utf8');
+
 it('opens the same links in the Android app as in every phone app', () => {
-  const filters = [...manifest.matchAll(/<intent-filter\b[^>]*>[\s\S]*?<\/intent-filter>/g)]
-    .map(([f]) => f)
-    .filter((f) => f.includes('android.intent.category.BROWSABLE'));
-  expect(filters).toHaveLength(1);
+  expect(filters).toHaveLength(2);
   const [filter] = filters;
   expect(filter).toContain('android:autoVerify="true"');
   expect(filter).toContain('android.intent.action.VIEW');
@@ -36,5 +50,42 @@ it('opens the same links in the Android app as in every phone app', () => {
   const { schemes, hosts, paths } = claimed(filter);
   expect(schemes).toEqual(['https']);
   expect(hosts).toEqual(['@string/hostName']);
-  expect(paths.sort()).toEqual([...APP_LINKS].sort());
+  const claims = (p: string) =>
+    paths.some((c) => (c.endsWith('*') ? p.startsWith(c.slice(0, -1)) : p === c));
+  // Chrome delegates notifications only for claimed addresses, so every page is claimed.
+  const routed = globSync('apps/web/src/**/*.tsx').flatMap((f) =>
+    [...readFileSync(f, 'utf8').matchAll(/\bpath: '(\/[^']*)'/g)].map((m) => m[1]!),
+  );
+  expect(routed).toContain('/account');
+  for (const p of [
+    ...APP_LINKS,
+    ...Object.values(APP_PAGES),
+    BILLING_TERMS_PATH,
+    PLANS_PATH,
+    GROUPS_PATH,
+    WIDGET_CONTRACT.pickPath,
+    WIDGET_PAIRING.page,
+    ...routed,
+  ])
+    expect(claims(p), p).toBe(true);
+  // Chrome requests a link before handing it to the app, which would spend a sign-in.
+  expect(claims('/api/auth/callback')).toBe(false);
+  const links = /LINKS = Pattern\.compile\("\/\((.+)\)\(\[/.exec(java('AppLinks'))![1]!;
+  expect(
+    links
+      .split('|')
+      .map((l) => `/${l.replace('.+', '*')}`)
+      .sort(),
+  ).toEqual([...APP_LINKS].sort());
+  expect(java('AppLinks')).toContain(`ALERT = "${ALERT_SHELL}"`);
+  expect(java('AppLinks')).toContain(`getQueryParameter("${SHELL_PARAM}")`);
+});
+
+it('returns widget pairings to the Android app', () => {
+  const { schemes, hosts } = claimed(filters[1]!);
+  expect(schemes.map((s, i) => `${s}://${hosts[i]}`)).toEqual([WIDGET_PAIRING.callback]);
+  const key = java('WidgetKey');
+  for (const s of [WIDGET_PAIRING.page, WIDGET_PAIRING.claimPath, WIDGET_PAIRING.mark])
+    expect(key).toContain(`"${s}"`);
+  expect(key).toContain(`SCHEME = "${schemes[0]}", HOST = "${hosts[0]}"`);
 });

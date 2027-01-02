@@ -105,7 +105,7 @@ function AccountLink() {
 
 function Footer() {
   const { actor, offline } = useSession();
-  if (!billingOn(actor) || offline) return null;
+  if (!billingOn(actor) || !sells(SHELL) || offline) return null;
   return <Link to={PLANS_PATH}>Zolvery Pro</Link>;
 }
 
@@ -196,12 +196,12 @@ export default defineFeature({
     'plan.link': [{ component: PlanLink }],
     'account.links': [{ order: -10, component: AccountLink }],
     'account.delete': [{ component: Deleting }],
-    'home.footer': [{ order: 90, sells: true, component: Footer }],
+    'home.footer': [{ order: 90, component: Footer }],
     'privacy.section': [{ component: Privacy }],
     'profile.section': [
       {
         order: 90,
-        webOnly: true,
+        webOnly: 'staff',
         component: ({ profile }) =>
           useModerates() && !profile.guest ? <GiftFor key={profile.id} profile={profile} /> : null,
       },

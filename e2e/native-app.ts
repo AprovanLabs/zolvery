@@ -31,7 +31,7 @@ export async function nativeApp(
   calls = CALLS,
 ) {
   const heard: Call[] = [];
-  const says = { turnDone: 'sent', share: 'sent', push: 'off', transaction: '' };
+  const says = { turnDone: 'sent', share: 'sent', push: 'off', enable: 'on', transaction: '' };
   await page.exposeFunction('__answer', (json: string) => {
     const m: Call = JSON.parse(json);
     heard.push(m);
@@ -39,8 +39,9 @@ export async function nativeApp(
     if (m.call === 'hello') return reply({ v: 2, capabilities: calls, style: 'expanded' });
     if (m.call === 'turnDone') return reply({ outcome: says.turnDone });
     if (m.call === 'share') return reply({ outcome: says.share });
+    if (m.call === 'listen') return reply({ state: m.args.on ? 'on' : 'off' });
     if (m.call === 'appTransaction') return reply({ jws: says.transaction || null });
-    if (m.call === 'enablePush') says.push = 'on';
+    if (m.call === 'enablePush') says.push = says.enable;
     if (m.call === 'disablePush') says.push = 'off';
     if (m.call.endsWith('Push') || m.call === 'pushState') return reply({ state: says.push });
     return reply({});

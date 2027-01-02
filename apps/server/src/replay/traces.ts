@@ -10,7 +10,7 @@ import { REPLAY_LIMITS as L } from './meter';
 
 /**
  * Adds the cross-engine check to publishing. Makers' code never runs natively
- * here, so the editor or the CLI records the native side and hands it in.
+ * here, so the editor records the native side and hands it in.
  */
 export function addCrossCheck(app: App) {
   const publishing = app.services.get(PUBLISHING);
@@ -19,7 +19,7 @@ export function addCrossCheck(app: App) {
   const limit = limiter(L.perMinute, 60_000);
 
   publishing.addCheck(
-    crossCheck(app.rules, (game, _config, owner) => {
+    crossCheck((game, _config, owner) => {
       const h = owner === undefined ? undefined : held.get(owner);
       return h && h.rules === fingerprint(game.rules)
         ? (JSON.parse(h.text) as Recorded)
@@ -43,6 +43,6 @@ export function addCrossCheck(app: App) {
       held.set(who, { rules, text });
       return { ok: true };
     },
-    { allow: 'game.create', token: true, bodyBytes: L.bodyBytes },
+    { allow: 'game.create', bodyBytes: L.bodyBytes },
   );
 }

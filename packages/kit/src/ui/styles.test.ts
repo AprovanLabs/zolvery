@@ -16,7 +16,7 @@ function defined(css: string): Set<string> {
   return found;
 }
 
-// Every game loads every kit stylesheet, so a later one would override an earlier one.
+// A game may load several kit stylesheets, so a later one would override an earlier one.
 it('defines each kit class in one stylesheet', () => {
   const owners = new Map<string, string[]>();
   for (const sheet of sheets)

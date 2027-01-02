@@ -14,11 +14,11 @@ This feature calls `LISTINGS.gate()` from [publishing](../publish/README.md). A 
 
 ## Unlisted games
 
-Moderators unlist and relist any listed game from **About** on its page, and find unlisted games at `/moderation/catalog`, where they can open and relist them and search for a game to unlist. See [decision 0075](../../../../docs/decisions/0075-unlisting-games.md). An unlisted game is `private` and `unlisted`, and `ACCESS` admits no invited players to it. `GET /api/unlisted` lists such games for moderators. `GET /api/shared`, which feeds the home page, leaves out every game a moderator unlisted or hid, so no one's home page shows them or their tables. Makers still find their own at `/make`. See [the decision on where they appear](../../../../docs/decisions/2026-12-31-unlisted-games-in-moderation.md).
+Moderators unlist any listed game with **Unlist** beside the player count on its setup screen, or in its top bar during a match (under **More** on phones), and relist it from the notice above the game. They find unlisted games at `/moderation/catalog`, where they can open and relist them and search for a game to unlist. See [decision 0075](../../../../docs/decisions/0075-unlisting-games.md). An unlisted game is `private` and `unlisted`, and `ACCESS` admits no invited players to it. `GET /api/unlisted` lists such games for moderators. `GET /api/shared`, which feeds the home page, leaves out every game a moderator unlisted or hid, so no one's home page shows them or their tables. Makers still find their own at `/make`. See [the decision on where they appear](../../../../docs/decisions/2026-12-31-unlisted-games-in-moderation.md).
 
 ## Checks
 
-`scanGame` in `packages/kit/src/maker/scan.ts` is the stricter tier of `checkGame`, turned on with `scan`. Throw `warn()` from a check to advise without blocking. `known: false` suits a dry run that can't see uploads or playthroughs.
+`scanGame` in `packages/kit/src/maker/scan.ts` is the stricter tier of `checkGame`, turned on with `scan`. Throw `warn()` from a check to advise without blocking.
 
 `packages/kit/src/view/probe.ts` measures layout inside a frame built with `probe`. `apps/web/src/review/layout.ts` runs it at 360 and 900 pixels, at the start and mid-game. On the phone it also plays the first moves one by one and `packages/kit/src/view/shift.ts` judges whether the main parts stay put. It compares the `Token` and `Figure` pieces of different seats, so a new kind of piece belongs in its list. Findings from the maker's browser are advice only.
 

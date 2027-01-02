@@ -48,6 +48,7 @@ export const game = defineGame({
   description: 'Skate three on three, pass across the ice, and beat the goalie.',
   seats: [2, 6],
   teams: 2,
+  squad: sport.squad,
   settings: {
     goal: {
       type: 'choice',
@@ -60,7 +61,8 @@ export const game = defineGame({
       ],
     },
   },
-  setup: ({ settings, random, seats }) => start(Number(settings.goal) || 5, random, seats),
+  setup: ({ settings, random, seats, squad }) =>
+    start(Number(settings.goal) || 5, random, seats, squad),
   moves: {},
   realtime: {
     rate: RATE,

@@ -31,7 +31,7 @@ const back = () =>
 function Support() {
   return (
     <Page narrow title="Support" back={back()}>
-      <main className="column privacy support prose">
+      <main className="column privacy support prose" data-replay="show">
         <h2>Help with Zolvery</h2>
         <p>Answers to common questions about playing in your browser or the app.</p>
 
@@ -79,7 +79,8 @@ function Support() {
           Notifications are off until you turn them on. They tell you about invitations and when
           it's your turn in turn-based games. Turn them on or off on{' '}
           <Link to={APP_PAGES.account}>your account page</Link> or in a turn-based table's settings.
-          The app may also have its own switch. You need an account or a guest name first.
+          The app may also have its own switch. You need an account or a guest name first. If you
+          sign out and back in on the same device, they come back on.
         </p>
         <p>
           If notifications are blocked, allow them for Zolvery in your phone's settings or your
@@ -142,7 +143,7 @@ function GameIndex() {
   const catalog = useApi<AppCatalog>('/app/catalog');
   return (
     <Page narrow title="Game index" back={back()}>
-      <main className="column privacy support">
+      <main className="column privacy support" data-replay="show">
         <h2>All games</h2>
         <Load of={catalog}>
           {(c) =>

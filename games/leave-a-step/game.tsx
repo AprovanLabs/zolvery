@@ -1,12 +1,11 @@
-import type { CSSProperties } from 'react';
 import {
   Board,
   type Cell,
   defineGame,
+  Figure,
   Grid,
   Seats,
   Status,
-  seatColor,
   Tower,
   useDraft,
   useMove,
@@ -63,21 +62,11 @@ const BLOCKS = [0, 1, 2, 3, 4].map((n) => SHADES.slice(0, n).map((color) => ({ c
 /** Each seat's climber has a head of its own shape. */
 function Climber({ seat, small }: { seat: number; small?: boolean }) {
   return (
-    <svg
+    <Figure
+      art={seat === 0 ? 'climber-round' : 'climber-square'}
+      seat={seat}
       className={small ? 's-climber s-small' : 's-climber'}
-      data-piece={small ? undefined : `climber${seat}`}
-      viewBox="0 0 40 44"
-      style={{ '--seat': seatColor(seat) } as CSSProperties}
-      aria-hidden="true"
-    >
-      <path d="M7 41c0-5 3-7 6-9 2-3 3-6 3-10h8c0 4 1 7 3 10 3 2 6 4 6 9z" />
-      {seat === 0 ? (
-        <circle cx="20" cy="12.5" r="10.5" />
-      ) : (
-        <rect x="10" y="2.5" width="20" height="19.5" rx="4" />
-      )}
-      <path d="M12 23h16" />
-    </svg>
+    />
   );
 }
 

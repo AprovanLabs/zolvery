@@ -59,7 +59,6 @@ import {
   toActor,
   token,
 } from './players';
-import { bearer, createTokens } from './tokens';
 
 const redirect = (to: string) =>
   new Reply(
@@ -164,10 +163,11 @@ export default defineFeature({
     const holdExchange = app.clientGauge(BUDGET.auth.exchangesPerClient);
 
     const allowed = (req: IncomingMessage) => !dev || isLocal(req);
+    const ours = (p: PlayerRow | undefined) =>
+      p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
     const current = async (req: IncomingMessage) => {
       if (!allowed(req)) return undefined;
-      const p = await players.session(jar.get(req, 'session'));
-      return p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
+      return ours(await players.session(jar.get(req, 'session')));
     };
     /** The player others may know of. A visitor passes for someone without an id. */
     const known = async (req: IncomingMessage) => {
@@ -175,13 +175,19 @@ export default defineFeature({
       return p && !isVisitor(p) ? p : undefined;
     };
     const visitor = async (req: IncomingMessage) => {
-      const p = bearer(req) ? undefined : await current(req);
+      const p = await current(req);
       return p && isVisitor(p) && p.guest! > Date.now() ? p : undefined;
     };
     app.services.provide(SESSIONS, {
       ...players.sessions,
-      of: async (req) =>
-        !bearer(req) && (await known(req)) ? hash(jar.get(req, 'session')!) : null,
+      of: async (req) => ((await known(req)) ? hash(jar.get(req, 'session')!) : null),
+      async holder(id, req) {
+        if (req && !allowed(req)) return null;
+        const s = await players.holder(id);
+        const p = ours(s?.player);
+        if (!s || !p || isVisitor(p)) return null;
+        return { actor: await billing(app).entitle(toActor(p)), expires: s.expires };
+      },
     });
     const G = BUDGET.guests;
     const HOUR = 3600_000;
@@ -277,14 +283,7 @@ export default defineFeature({
       },
     });
 
-    const tokens = createTokens(app.store);
     app.identify = async (req, res) => {
-      const secret = bearer(req);
-      if (secret)
-        return tokens.identify(
-          secret,
-          (p) => allowed(req) && p.subject.startsWith(FAKE_PREFIX) === dev,
-        );
       const p = await current(req);
       // Guests from before their time could grow hold shorter cookies.
       if (res && p?.guest && req.url === '/api/session')
@@ -350,7 +349,7 @@ export default defineFeature({
     const agent = (req: IncomingMessage) => req.headers['user-agent'] ?? '';
     const canHand = (req: IncomingMessage) => agent(req).split(' ').includes(HANDOFF.agent);
     /** Whether this phone app signs in through the system's browser sheet. */
-    const hands = (req: IncomingMessage) => offered() && canHand(req);
+    const hands = (req: IncomingMessage) => (offered() || !!app.issuer?.handoff) && canHand(req);
     /**
      * A phone app that can't open that sheet stays with the issuer, also after outside
      * providers are turned off. Its web view sends other sites to the browser.
@@ -701,26 +700,6 @@ export default defineFeature({
           return { to: '/signin?done=guest' };
         }
         return { to: begin(ctx, { next: '/', remove: p.id }, p.email) };
-      },
-      small,
-    );
-
-    route('GET /api/tokens', async (ctx) => tokens.list(self(ctx)));
-    route(
-      'POST /api/tokens',
-      async (ctx) => {
-        self(ctx);
-        return tokens.create(ctx.actor, await fields(ctx));
-      },
-      small,
-    );
-    route(
-      'POST /api/tokens/:id/revoke',
-      async (ctx) => {
-        const id = self(ctx);
-        await fields(ctx);
-        await tokens.revoke(id, ctx.params.id);
-        return { ok: true };
       },
       small,
     );

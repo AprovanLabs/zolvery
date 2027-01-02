@@ -100,6 +100,11 @@ export interface HostSource extends Source {
    * reads the rules, while no match or clock may run. Without it, `open` starts a new match.
    */
   ahead?(game: GameDetail, request: Pick<OpenRequest, 'fresh' | 'query'>): Promise<Ahead>;
+  /**
+   * Downloads what `open` will need, without starting a match or recording
+   * anything. Failures are left for `open` to report.
+   */
+  prepare?(game: GameDetail): void;
   open(game: GameDetail, request: OpenRequest): Promise<Opened>;
 }
 

@@ -17,7 +17,16 @@ import { BACK } from '../play/layout';
 import { Questions, Reach, usePrivacy } from './policy';
 
 function Privacy() {
-  const { contact, plans: paid, emailStays } = usePrivacy();
+  const {
+    contact,
+    plans: paid,
+    widgets,
+    watch,
+    emailStays,
+    voice,
+    voiceTotals,
+    analytics,
+  } = usePrivacy();
   const { actor } = useSession();
   const plans = billingOn(actor, 'table.private');
   return (
@@ -43,7 +52,8 @@ function Privacy() {
           We don't sell your information or use it for advertising. Apart from what other people
           see, as described below, it goes only to the services that help us run Zolvery, such as
           our hosting provider, the sign-in service, and the push services that deliver
-          notifications.
+          notifications
+          {analytics ? ', and the service described under Website analytics' : ''}.
         </p>
 
         <h3>The Zolvery app</h3>
@@ -52,30 +62,40 @@ function Privacy() {
           the website, so what this page says about your browser applies to the app too. Some things
           described here, such as making games, private games, and AI help, are available only on
           the website.
+          {analytics && ' The app never uses the website analytics described below.'}
         </p>
         <p>
           The app doesn't read your contacts or your messages. When you play inside a chat in a
           messaging app, Zolvery puts a link to the table in that chat, with the game's name, the
           players' names, whose turn it is or who won, and the same picture a link preview shows.
           Everyone in the chat can see it, and the messaging app may keep it after the table is
-          gone. Games played inside a chat always run on our server. The app may remember on your
-          device which tables belong to which chat, and doesn't send that to us. When you send such
-          a link, our server hears that it went out, so we can skip a duplicate notification. We
-          hold that in memory for a few seconds.
+          gone. Games played inside a chat always run on our server. The list of games there starts
+          with your favorites and the games from your recent matches, which we already keep, and the
+          app remembers that list on your device for your current sign-in. The app may remember on
+          your device which tables belong to which chat, and doesn't send that to us. When you send
+          such a link, our server hears that it went out, so we can skip a duplicate notification.
+          We hold that in memory for a few seconds.
         </p>
         <p>
           The app keeps your sign-in on your device so that its parts, such as the one inside a
           messaging app, share it. Signing out or deleting your account or guest data ends that
           sign-in. The app may also keep a copy of the list of games on your device.
         </p>
+        <p>
+          When you search the app's list of games, what you type goes to our server, which finds the
+          matching games. We use it only to answer that search and don't store it.
+        </p>
 
         <h3>Playing without an account</h3>
         <p>
-          You can play without an account. Apart from daily games, games you play on your own run on
-          your device, and we don't keep your moves or scores, except for any feedback you choose to
-          send. To limit abuse, our server holds your IP address in memory, usually for up to a day,
-          and doesn't store it or use it to work out where you are. Our hosting provider may keep
+          You can play without an account. Apart from daily games and home screen widgets, games you
+          play on your own run on your device, and we don't keep your moves or scores, except for
+          any feedback you choose to send
+          {analytics && ' and, while website analytics is on, which games you start and finish'}. To
+          limit abuse, our server holds your IP address in memory, usually for up to a day, and
+          doesn't store it or use it to work out where you are. Our hosting provider may keep
           ordinary server logs, such as IP addresses.
+          {analytics && ' Website analytics, described below, handles IP addresses separately.'}
         </p>
         <p>
           Daily games run on our server, so everyone gets the same one. When you start one without
@@ -88,6 +108,59 @@ function Privacy() {
           for a vote. Such an entry joins that vote under your account when you return to the game
           after signing in and accepting the terms.
         </p>
+
+        <h3>Home screen widgets</h3>
+        <p>
+          {widgets ? 'Games against the computer' : 'Games'} in a home screen widget,
+          {watch && ' in the Apple Watch app,'} and in the widget preview on the website, run on our
+          server. Each tap sends us which game it is, where you tapped, and an encrypted copy of the
+          game. We use them only to play your move and draw the board, and send back the picture and
+          an updated copy. We don't store {widgets || watch ? 'these games' : 'widget games'}, link
+          them to an account, or count them in statistics or popularity. Our server holds a few
+          recent boards and a count of recent taps only in memory, to answer faster and to limit
+          abuse, and holds your IP address as described above.
+        </p>
+        <p>
+          Your device keeps the widget's game. Anyone who can see your screen can see the board.
+          Starting a new game replaces the old one. Depending on your device, removing the widget
+          deletes it or leaves it in the app until you delete the app.
+          {watch && ' The Apple Watch app keeps its games on your watch until you delete the app.'}{' '}
+          On the website, clearing this site's data deletes it.
+        </p>
+        {widgets && (
+          <>
+            <p>
+              A widget can also show your turn-based matches with other people. For that, the app
+              gets a separate key for your widgets. The key can list those matches, show your board,
+              play a move the widget offers, and ask for a rematch. It can't do anything else with
+              your account. We store a scrambled form of the key, linked to your sign-in on that
+              device, with when it was made and when it expires. It lasts up to 30 days and ends
+              sooner when you sign out or delete your account or guest data. The widget preview on
+              the website uses your sign-in in that browser.
+              {watch &&
+                ' Your iPhone can share that key with the Apple Watch app, where it works the same way and ends at the same time.'}
+            </p>
+            <p>
+              Moves you make in such a widget count like any other move in the match, as described
+              under Matches. The widget shows the board, the other players' names and profile
+              pictures, whose turn it is, and the result, and anyone who can see your screen can see
+              them. Your device keeps the latest picture and an encrypted note of which match it
+              shows until the widget updates, you sign out, or, depending on your device, you remove
+              the widget. We hold recent pictures and a count of requests in memory for a short
+              while.
+            </p>
+            <p>
+              Where your device supports it, such as on iOS 26 and later, the widget gives us a push
+              token so we can tell it to update when one of those matches changes. This works
+              whether or not you turned on notifications. We store the token, and whether it belongs
+              to a test version of the app, with the widget key. The message only says to update and
+              holds nothing about you or your matches. It travels the same way as notifications sent
+              with a push token, described under Notifications. We delete the token with the key, or
+              sooner when the push service stops accepting it. We count recent messages in memory to
+              limit them.
+            </p>
+          </>
+        )}
 
         <h3>Playing as a guest</h3>
         <p>
@@ -138,6 +211,11 @@ function Privacy() {
           Apple gives us a forwarding address, which gets a separate account.
         </p>
         <p>
+          We use the information we get from Apple or Google only to sign you in, to confirm it's
+          you, and to keep one Zolvery account for you. We share it only with the services that host
+          Zolvery and handle sign-in.
+        </p>
+        <p>
           Deleting your Zolvery account removes that identifier from Cognito. If your account is
           connected to Apple, we ask you to confirm with Apple and then tell Apple to end the
           connection. We use the token Apple gives us for that once and never store it. In some
@@ -158,9 +236,10 @@ function Privacy() {
           Replacing or removing your picture in your account settings deletes the old one, and
           deleting your account deletes it too. Browsers that showed it may keep a copy for up to 10
           minutes, and other people may have saved their own. A messaging app may keep a link
-          preview that includes it for longer. If a moderator removes your picture, we keep it out
-          of public view so a moderator can review or restore it, and you can't add another until
-          then.
+          preview that includes it for longer.
+          {widgets && " Another player's widget may keep it until that widget next updates."} If a
+          moderator removes your picture, we keep it out of public view so a moderator can review or
+          restore it, and you can't add another until then.
         </p>
 
         <h3>What other people see</h3>
@@ -190,6 +269,8 @@ function Privacy() {
           <li>
             Your profile picture also appears beside your name in invitations, among the people
             someone has played with, and in the list of players of a private game you joined.
+            {widgets &&
+              ` When someone you play a turn-based match with follows it in a home screen widget${watch ? ' or the Apple Watch app' : ''}, your name and profile picture appear there.`}{' '}
             Players who blocked you don't see it.
           </li>
           <li>
@@ -325,10 +406,10 @@ function Privacy() {
         <p>
           Notifications are off until you turn them on. When you do, we store what lets us send
           notifications to that device: in a browser, an address and keys from the browser, and in
-          an app that uses Apple's push service, a push token for that device and whether it belongs
-          to a test version of the app. We link them to your sign-in there and to when you turned
-          them on. We use them only to tell you about invitations and about what happens at
-          turn-based tables, such as when it's your turn.
+          an app, a push token for that device and whether it belongs to a test version of the app.
+          We link them to your sign-in there and to when you turned them on. We use them only to
+          tell you about invitations and about what happens at turn-based tables, such as when it's
+          your turn.
         </p>
         <p>
           A notification can include the game's name, players' names, the result, a link to the
@@ -339,17 +420,40 @@ function Privacy() {
         <p>
           Notifications sent through a browser travel encrypted through the push service of the
           browser's maker, such as Google, Apple, Mozilla, or Microsoft. That service can't read
-          them, though it sees when we send one to your device. Notifications sent with a push token
-          travel through the Apple Push Notification service. Apple receives the token and the
-          content of each notification to deliver it, under Apple's own privacy policy.
+          them, though it sees when we send one to your device.{' '}
+          {widgets ? (
+            <>
+              Notifications sent with a push token, and the messages that tell widgets to update,
+              travel through the Apple Push Notification service. Apple receives the token and the
+              content of each message to deliver it, and sees when we send one to your device, under
+              Apple's own privacy policy.
+            </>
+          ) : (
+            <>
+              Notifications sent with a push token travel through the Apple Push Notification
+              service. Apple receives the token and the content of each notification to deliver it,
+              under Apple's own privacy policy.
+            </>
+          )}
         </p>
         <p>
-          Turn notifications off with the Turn notifications switch on your{' '}
+          Turn notifications off with the Notifications switch on your{' '}
           <Link to="/account">account page</Link>, at a table, or in the app's own settings where it
           has them. We delete the address and keys or the push token when you do, when you sign out,
           within about an hour after your sign-in expires, when the push service stops accepting
           them, or when your account or guest data is deleted. Blocking notifications only in your
           device's settings leaves them stored until one of those happens.
+        </p>
+        <p>
+          Your device remembers that you turned notifications on. When you sign in on it again, it
+          turns them back on for you and we store a new address and keys or push token. Turn them
+          off to stop that.
+        </p>
+        <p>
+          To find problems, we count in our server logs how often notifications are turned on and
+          off, sent, or missed because a player had no device set up, and how often our server
+          couldn't accept a request to turn them on and why. These counts don't include who you are,
+          your device's address, or which game it was.
         </p>
 
         <h3>Statistics for makers</h3>
@@ -438,8 +542,7 @@ function Privacy() {
         <h3>Making games</h3>
         <p>
           Drafts are private to you. Previews of drafts stay on our server for up to an hour, and
-          are removed sooner if you delete the game or your account. Access tokens for the command
-          line tool are stored in hashed form.
+          are removed sooner if you delete the game or your account.
         </p>
         <p>
           A game you publish starts private. Only you, the people you invite, and moderators can
@@ -481,24 +584,32 @@ function Privacy() {
           We keep them as long as other reports.
         </p>
 
-        <Slot name="privacy.section" props={{ plans: paid || billingOn(actor), emailStays }} />
+        <Slot
+          name="privacy.section"
+          props={{ plans: paid || billingOn(actor), emailStays, voice, voiceTotals, analytics }}
+        />
 
         <h3>On your device</h3>
         <p>
           Your browser remembers recently played games, games whose rules you have seen, favorites
           you marked without an account, links to entries that authors shared with you, your game
-          settings, suggestions you dismissed, whether you turned on notifications, and whether you
-          dismissed an offer to create an account or turn them on. It uses your favorites, recent
-          games, and dismissed suggestions to suggest games to you. Recent games, the games whose
-          rules you have seen, and dismissed suggestions aren't sent to us. It also stores copies of
-          games so you can play offline. Manage those in <Link to="/offline">Offline games</Link>,
-          or clear this site's data in your browser. Zolvery uses no advertising or third-party
-          tracking.
+          settings, suggestions you dismissed, whether you turned on notifications, which tables you
+          recently invited someone to or were offered notifications at, and whether you dismissed an
+          offer to create an account or turn them on. It uses your favorites, recent games, and
+          dismissed suggestions to suggest games to you. Recent games, the games whose rules you
+          have seen, and dismissed suggestions aren't sent to us
+          {analytics && ', though website analytics notes each game as you play it'}. It also stores
+          copies of games so you can play offline. Manage those in{' '}
+          <Link to="/offline">Offline games</Link>, or clear this site's data in your browser.{' '}
+          {analytics
+            ? 'Zolvery uses no advertising. The only outside service that measures visits in your browser is the website analytics described above.'
+            : 'Zolvery uses no advertising or third-party tracking.'}
         </p>
         <p>
-          Searching for a game happens on your device, and we don't keep what you type. A few games
-          can use motion, such as tilting your phone, once you allow it. Your device reads the
-          motion and tells the game only which way you tilted. We don't receive the motion readings.
+          On the website, searching for a game happens on your device, and we don't keep what you
+          type. A few games can use motion, such as tilting your phone, once you allow it. Your
+          device reads the motion and tells the game only which way you tilted. We don't receive the
+          motion readings.
         </p>
 
         <h3>Deleting your account</h3>
@@ -548,7 +659,7 @@ const Footer = () => <Link to="/privacy">Privacy</Link>;
 const AccountLink = () => <RowLink to="/privacy">Privacy</RowLink>;
 
 export default defineFeature({
-  routes: [{ path: '/privacy', component: Privacy }],
+  routes: [{ path: '/privacy', component: Privacy, prerender: Privacy }],
   slots: {
     'home.footer': [{ order: 100, component: Footer }],
     'signin.footer': [{ component: Footer }],

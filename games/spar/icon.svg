@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Spar</title>
+  <rect x="30" y="44" width="120" height="170" rx="18" transform="rotate(-14 90 129)"/>
+  <rect x="92" y="36" width="132" height="184" rx="18" fill="#ffb340" transform="rotate(8 158 128)"/>
+  <g transform="rotate(8 158 128)" fill="none" stroke-width="18">
+    <path d="M180 84c-30-8-50 18-50 56"/>
+    <circle cx="158" cy="146" r="28"/>
+  </g>
+</svg>

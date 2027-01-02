@@ -91,3 +91,33 @@
   padding-left: 20px;
   color: var(--z-muted);
 }
+.lattaque .z-cells[data-look] .z-cell.la-lake {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.lattaque .z-cells[data-look] .z-cell.la-lake[data-selected] {
+  border-color: var(--z-ink);
+}
+.la-lake > .la-water {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 38%;
+  background: color-mix(in srgb, var(--z-seat-5) 55%, white);
+  fill: none;
+  stroke: #137584;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.la-lake > .la-water[data-join="down"] {
+  height: calc(100% + 8px);
+  border-radius: calc(var(--z-c) * 0.38) calc(var(--z-c) * 0.38) 0 0;
+}
+.la-lake > .la-water[data-join="up"] {
+  top: auto;
+  height: calc(100% + 8px);
+  border-radius: 0 0 calc(var(--z-c) * 0.38) calc(var(--z-c) * 0.38);
+}

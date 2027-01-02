@@ -28,6 +28,9 @@ export type BridgeShareOutcome = 'sent' | 'staged' | 'cancelled' | 'failed';
 export type GoneReason = 'closed' | 'barred' | 'removed' | 'notInApp' | 'offline';
 export type PushState = 'on' | 'off' | 'blocked' | 'none';
 export type Haptic = 'tap' | 'success' | 'warning';
+export type ListenState = 'on' | 'off' | 'blocked' | 'none';
+/** Most phrases a `listen` call hints at, and the longest of them. */
+export const HINTS = { count: 40, length: 80 } as const;
 
 /** Longest texts a bubble carries. */
 export const CAPTIONS = { caption: 80, subcaption: 80, summary: 160 } as const;
@@ -84,6 +87,8 @@ export interface BridgeCalls {
   orientation: [{ turns: boolean }, None];
   /** StoreKit's signed `AppTransaction`, or null when there is none. */
   appTransaction: [None, { jws: string | null }];
+  /** Turns the app's speech recognition on or off. `hints` are phrases likely to be said. */
+  listen: [{ on: boolean; hints?: string[] }, { state: ListenState }];
 }
 export type BridgeCall = keyof BridgeCalls;
 export type BridgeArgs<C extends BridgeCall> = BridgeCalls[C][0];
@@ -99,6 +104,8 @@ export interface BridgeEvents {
   navigate: { path: string };
   back: None;
   push: { state: PushState };
+  /** Words heard so far, or a whole phrase with `final`. `stopped` says listening ended. */
+  heard: { text?: string; final?: boolean; stopped?: ListenState };
 }
 export type BridgeEvent = keyof BridgeEvents;
 

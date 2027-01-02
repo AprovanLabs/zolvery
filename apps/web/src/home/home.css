@@ -196,7 +196,7 @@
 .topic-head {
   margin-bottom: 18px;
 }
-.topic-head h2 {
+.topic-head :is(h1, h2) {
   font-size: 24px;
   font-weight: 650;
   line-height: 1.2;
@@ -216,6 +216,10 @@
 .topic .filter-open {
   margin-right: -10px;
   padding: 0 10px;
+}
+.topic .finder .filter-open {
+  margin-right: 0;
+  padding: 0 14px;
 }
 .topic .row:has(.row-about) {
   align-items: flex-start;
@@ -450,4 +454,13 @@
 }
 .topic .featured {
   margin-top: 6px;
+}
+.foot > .home-about {
+  max-width: 400px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
 }

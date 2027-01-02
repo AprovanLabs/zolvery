@@ -1,6 +1,17 @@
 // Ways from one game to others like it, for any screen that shows a game.
 import { useMemo, useState } from 'react';
 import {
+  browsePath,
+  byline,
+  kinds,
+  offers,
+  pagePath,
+  roots,
+  sharedTag,
+  similar,
+  tagCounts,
+} from 'zolvery/browse';
+import {
   CATEGORIES,
   type GameSummary,
   isCategory,
@@ -16,8 +27,6 @@ import { recentGames } from '../app/memory';
 import { Link } from '../app/router';
 import { ChipLinks, Section } from '../app/ui';
 import { useFavorites } from '../favorites/use';
-import { browsePath, byline, pagePath } from '../home/shelves';
-import { kinds, offers, roots, sharedTag, similar, tagCounts } from './model';
 import { GameRows } from './rows';
 import { useCatalog, useTaste } from './taste';
 import './discovery.css';
@@ -110,7 +119,9 @@ export function useRelated(
 
 /** A game's tags and category as links. Draws nothing when it has none to offer. */
 export function TagLinks({ game }: { game: GameSummary }) {
-  return <ChipLinks label="More like this" links={useRelated(game, { most: 0 }).links} />;
+  return (
+    <ChipLinks replay="show" label="More like this" links={useRelated(game, { most: 0 }).links} />
+  );
 }
 
 /** One fresh game to try after a match, and the tags that lead to more. */

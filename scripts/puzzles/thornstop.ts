@@ -1,7 +1,15 @@
 // Generates gardens for Thornstop. A garden is kept when the brambles take
 // many stones to stop, planning beats simpler players, and only a few first
 // stones lead to the target.
-import { generate, type Random, routes, type Strength, scatter, turnBoard } from 'zolvery';
+import {
+  generate,
+  makeLandforms,
+  type Random,
+  routes,
+  type Strength,
+  scatter,
+  turnBoard,
+} from 'zolvery';
 import {
   BED,
   BEDS,
@@ -21,7 +29,6 @@ import {
 } from '../../games/thornstop/garden';
 import { fill } from './bank';
 import { type Line, likely, plan, simple } from './thornstop-solve';
-import { strips } from './thornstop-terrain';
 
 interface Level {
   /** After how many stones each seed sprouts. */
@@ -72,10 +79,12 @@ const LEVELS: Record<Strength, Level> = {
 
 function lay(r: Random, L: Level): number[] | null {
   const count = r.int(3, 4);
-  const ponds = strips(g, r, { count, length: [3, 5], edge: 0.6, straight: 0.55 });
-  if (ponds.length < count) return null;
-  const cells = g.fill(GRASS);
-  for (const p of ponds) for (const i of p) cells[i] = POND;
+  const made = makeLandforms(r, g, {
+    ground: GRASS,
+    forms: [{ kind: POND, shape: 'ridge', count, size: [3, 5], edge: 0.6, wander: 0.6 }],
+  });
+  if (!made) return null;
+  const cells = made.tiles;
   const land = g.cells.filter((i) => cells[i] === GRASS);
   const roomy = land.filter(
     (i) => BOARD.neighbors(i).filter((j) => cells[j] === GRASS).length >= 3,

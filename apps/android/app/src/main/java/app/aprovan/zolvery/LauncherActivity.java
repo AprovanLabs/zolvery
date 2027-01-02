@@ -15,8 +15,15 @@
  */
 package app.aprovan.zolvery;
 
+import android.app.ActivityManager;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.browser.customtabs.CustomTabsCallback;
 
 public class LauncherActivity
@@ -25,6 +32,12 @@ public class LauncherActivity
     private static final String SHELL = "shell";
     private static final String ANDROID = "android";
 
+    /** The longest a link waits for this activity to appear before going to the browser. */
+    static final long SETTLE_MS = 5000;
+
+    private final Handler later = new Handler(Looper.getMainLooper());
+    /** A link on its way to the browser. */
+    private Intent elsewhere;
     private AgeCheck check;
     private AgeScreen screen;
     /** Null until the check answers. Kept only while this activity lives. */
@@ -39,12 +52,90 @@ public class LauncherActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Uri called = getIntent().getData();
+        if (WidgetKey.calls(called)) {
+            // Keeps the library from opening this again in a task of its own.
+            setIntent(new Intent(getIntent()).setData(null).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            super.onCreate(savedInstanceState);
+            if (savedInstanceState == null) answer(called);
+            finish();
+            return;
+        }
+        elsewhere = AppLinks.keeps(this, called) ? null : AppLinks.inBrowser(this, called);
+        if (elsewhere != null) {
+            boolean waits = AppLinks.handedOver(getReferrer(), elsewhere);
+            // Keeps the library from opening this again in a task of its own, or from
+            // closing it at once while the site is open.
+            setIntent(new Intent(getIntent()).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            super.onCreate(savedInstanceState);
+            if (savedInstanceState != null) {
+                elsewhere = null;
+                finish();
+            } else if (waits) {
+                // Chrome steps back after handing over a redirected link. Android 14 applies
+                // that late, so a link returned at once would leave the browser hidden.
+                later.postDelayed(this::sendOn, SETTLE_MS);
+            } else {
+                sendOn();
+            }
+            return;
+        }
         super.onCreate(savedInstanceState);
         // The library finishes at once when it has nothing to open.
         if (isFinishing()) return;
         check = AgeSource.create(this);
         screen = new AgeScreen(this, this::runCheck);
         screen.waiting();
+    }
+
+    @Override
+    public void onEnterAnimationComplete() {
+        super.onEnterAnimationComplete();
+        sendOn();
+    }
+
+    private void sendOn() {
+        Intent next = elsewhere;
+        if (next == null) return;
+        elsewhere = null;
+        later.removeCallbacksAndMessages(null);
+        try {
+            startActivity(next);
+        } catch (ActivityNotFoundException e) {
+            WidgetFailure.warn("Couldn't open the browser", e);
+        }
+        finish();
+    }
+
+    /** A call from the page that connects widgets. `WidgetSetupActivity` runs the age check. */
+    private void answer(Uri called) {
+        boolean ends = WidgetKey.ends(this, called);
+        Intent next = WidgetKey.answer(this, called);
+        if (next != null) startActivity(next);
+        if (ends) leave();
+    }
+
+    /** Closes the site, so that the home screen is what shows next. */
+    private void leave() {
+        ActivityManager all = getSystemService(ActivityManager.class);
+        if (all == null) return;
+        try {
+            for (ActivityManager.AppTask task : all.getAppTasks()) {
+                ComponentName root = task.getTaskInfo().baseIntent.getComponent();
+                if (root != null && root.getClassName().equals(LauncherActivity.class.getName()))
+                    task.finishAndRemoveTask();
+            }
+        } catch (RuntimeException e) {
+            WidgetFailure.warn("Couldn't close the site", e);
+        }
+    }
+
+    /** Opens a page of the site, through the age check. */
+    static Intent opening(Context context, String path) {
+        return new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://" + context.getString(R.string.hostName) + path))
+                .setClass(context, LauncherActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
     @Override
@@ -73,7 +164,15 @@ public class LauncherActivity
     }
 
     @Override
+    protected void onRestart() {
+        super.onRestart();
+        if (launched) GameWidget.refresh(this);
+    }
+
+    @Override
     protected void onDestroy() {
+        elsewhere = null;
+        later.removeCallbacksAndMessages(null);
         if (check != null) check.cancel();
         super.onDestroy();
     }
@@ -84,8 +183,12 @@ public class LauncherActivity
         screen.waiting();
         check.run(o -> {
             outcome = o;
-            if (o != AgeCheck.Outcome.PASSED) screen.show(o);
-            else if (resumed) launch();
+            if (o != AgeCheck.Outcome.PASSED) {
+                screen.show(o);
+                return;
+            }
+            WidgetGate.passed();
+            if (resumed) launch();
         });
     }
 
@@ -97,18 +200,35 @@ public class LauncherActivity
 
     @Override
     protected Uri getLaunchingUrl() {
-        Uri uri = super.getLaunchingUrl();
+        return marked(super.getLaunchingUrl());
+    }
 
-        // Tells the site it runs inside this app, which sells nothing and offers only the
-        // phone apps' games. Links opened from elsewhere arrive without the mark.
-        if (uri == null || uri.isOpaque() || ANDROID.equals(uri.getQueryParameter(SHELL))) return uri;
-        return uri.buildUpon().appendQueryParameter(SHELL, ANDROID).build();
+    /**
+     * Tells the site it runs inside this app, which sells nothing and offers only the
+     * phone apps' games, and that the app can connect its widgets. Links opened from
+     * elsewhere arrive without the marks.
+     */
+    static Uri marked(Uri uri) {
+        if (uri == null || uri.isOpaque()) return uri;
+        boolean shell = ANDROID.equals(uri.getQueryParameter(SHELL));
+        boolean pairs = uri.getQueryParameter(WidgetKey.MARK) != null;
+        if (shell && pairs) return uri;
+        Uri.Builder b = uri.buildUpon();
+        if (!shell) b.appendQueryParameter(SHELL, ANDROID);
+        if (!pairs) b.appendQueryParameter(WidgetKey.MARK, "1");
+        return b.build();
     }
 
     @Override
     protected CustomTabsCallback getCustomTabsCallback() {
         // The default crashes the app when a page can't load, such as on a first start
         // without a connection. The browser's own error page lets the player try again.
-        return new CustomTabsCallback();
+        return new CustomTabsCallback() {
+            @Override
+            public void onNavigationEvent(int event, Bundle extras) {
+                // The player may have moved in the app.
+                if (event == TAB_HIDDEN) GameWidget.refresh(getApplicationContext());
+            }
+        };
     }
 }

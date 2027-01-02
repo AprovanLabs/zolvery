@@ -89,11 +89,36 @@ export function Points({
       aria-hidden="true"
     >
       <path d={links.map(([a, b]) => `M${at(a)}L${at(b)}`).join('')} />
-      {plan && ground && (
-        <g transform={flip ? `rotate(180 ${plan.width / 2} ${plan.height / 2})` : undefined}>
-          {ground}
-        </g>
+      {ground && (
+        <g transform={turned(flip, plan?.width ?? cols, plan?.height ?? rows)}>{ground}</g>
       )}
+    </svg>
+  );
+}
+
+const turned = (flip: boolean | undefined, w: number, h: number) =>
+  flip ? `rotate(180 ${w / 2} ${h / 2})` : undefined;
+
+/** Drawing beneath the cells of a board of rows and columns, one unit per cell. */
+export function Ground({
+  rows,
+  cols,
+  flip,
+  children,
+}: {
+  rows: number;
+  cols: number;
+  flip?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <svg
+      className="z-backdrop"
+      viewBox={`0 0 ${cols} ${rows}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <g transform={turned(flip, cols, rows)}>{children}</g>
     </svg>
   );
 }

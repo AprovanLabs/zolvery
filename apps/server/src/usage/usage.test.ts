@@ -87,6 +87,17 @@ it('counts one day per account and game, leaving out makers, guests, and forfeit
   expect(await days()).toEqual([{ game: 'one', player: s.ids.ann, served: 1, testing: 0 }]);
 });
 
+it('ranks some games from a hand-set order of their own', async () => {
+  const { s, svc } = await start([], usageFeature({ shortest: 0 }));
+  await svc.recompute();
+  expect(svc.rank(['one', 'two'], ['two', 'one'])).toEqual(['two', 'one']);
+  await s.play('ann', 'one', ['win']);
+  await s.play('bo', 'one', ['win']);
+  await svc.recompute();
+  const crowd = Array.from({ length: 40 }, (_, i) => `x${i}`);
+  expect(svc.rank(['one', ...crowd], [...crowd, 'one']).indexOf('one')).toBeLessThan(40);
+});
+
 it('neither counts nor asks guests who joined with a name', async () => {
   const { s } = await start([moderation, tables]);
   const ann = s.as('ann');

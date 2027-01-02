@@ -3,6 +3,7 @@ package app.aprovan.zolvery;
 import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.play.agesignals.AgeSignalsAccessRequest;
@@ -45,7 +46,9 @@ final class AgeCheck {
         /** Google Play services is missing or too old. */
         SERVICES,
         /** This build's library is no longer supported. */
-        UPDATE
+        UPDATE,
+        /** The check applies and needs a screen to go on. Only a check without one says this. */
+        ASK
     }
 
     interface Done {
@@ -66,6 +69,7 @@ final class AgeCheck {
     /** Play has said the check applies. Trying again can't skip it. */
     private boolean applies;
 
+    /** Without an `activity`, as in a widget, the check stops at {@link Outcome#ASK}. */
     AgeCheck(AgeSignalsManager manager, Activity activity, boolean fromPlay) {
         this.manager = manager;
         this.activity = activity;
@@ -95,7 +99,10 @@ final class AgeCheck {
                         settle(Outcome.PASSED);
                     }
                 },
-                code -> settle(Outcome.PASSED));
+                code -> {
+                    Log.w("ZolveryAge", "Play didn't say whether the check applies: " + code);
+                    settle(Outcome.PASSED);
+                });
     }
 
     void cancel() {
@@ -105,6 +112,10 @@ final class AgeCheck {
     }
 
     private void access() {
+        if (activity == null) {
+            settle(Outcome.ASK);
+            return;
+        }
         ask(
                 () -> manager.requestAgeSignalsAccess(
                         AgeSignalsAccessRequest.builder().setActivity(activity).build()),

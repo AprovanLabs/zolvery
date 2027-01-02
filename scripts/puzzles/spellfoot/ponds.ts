@@ -1,6 +1,13 @@
 // Ponds for a small valley that is crossed from bottom to top. Inlets from
-// alternate sides bend the way up, which the kit's `terrain` doesn't shape.
-import { type GridShape, generate, landmasses, type Random, routes, scatter } from 'zolvery';
+// alternate sides bend the way up.
+import {
+  type GridShape,
+  generate,
+  type Landform,
+  makeLandforms,
+  type Random,
+  routes,
+} from 'zolvery';
 
 export interface PondPlan {
   /** Long ponds that reach in from a side and leave a way round. */
@@ -20,66 +27,33 @@ export interface Ponds {
   climb: readonly number[];
 }
 
-function lay(g: GridShape, plan: PondPlan, random: Random): boolean[] {
-  const water = g.fill(() => false);
-  const dry = (i: number) => i >= 0 && !water[i];
+function lay(g: GridShape, plan: PondPlan, random: Random): boolean[] | null {
   // Inlets alternate sides, spread down the middle rows.
-  let left = random.next() < 0.5;
+  const left = random.next() < 0.5;
   const span = g.rows - 3;
+  const forms: Landform<boolean>[] = [];
   for (let k = 0; k < plan.inlets; k++) {
     const lo = 1 + Math.floor((k * span) / plan.inlets);
     const hi = Math.max(lo, Math.floor(((k + 1) * span) / plan.inlets));
-    let row = random.int(lo, hi);
-    const len = random.int(plan.reach[0], plan.reach[1]);
-    for (let n = 0; n < len; n++) {
-      const col = left ? n : g.cols - 1 - n;
-      water[g.at(row, col)] = true;
-      // Now and then the shore bends.
-      if (n > 0 && n < len - 1 && random.next() < 0.2) {
-        const to = row + (random.next() < 0.5 ? -1 : 1);
-        if (to >= 1 && to <= g.rows - 2) {
-          row = to;
-          water[g.at(row, col)] = true;
-        }
-      }
-    }
-    left = !left;
+    const col = (k % 2 === 0) === left ? 0 : g.cols - 1;
+    const from: number[] = [];
+    for (let r = lo; r <= hi; r++) from.push(g.at(r, col));
+    forms.push({ kind: true, shape: 'ridge', size: plan.reach, lay: 'across', wander: 0.2, from });
   }
-  const wet = g.cells.filter((i) => water[i]);
-  const seeds = scatter(random, plan.pools, {
-    from: g.cells,
-    gap: 3,
-    apart: g.distance,
-    taken: wet,
+  forms.push({ kind: true, size: plan.size, count: plan.pools, optional: true });
+  const made = makeLandforms(random, g, {
+    forms,
+    ground: false,
+    room: 2,
     fits: (i) => g.row(i) >= 1 && g.row(i) <= g.rows - 2,
   });
-  for (const seed of seeds) {
-    const pool = [seed];
-    water[seed] = true;
-    const size = random.int(plan.size[0], plan.size[1]);
-    for (let t = 0; t < 12 && pool.length < size; t++) {
-      const j = random.pick(g.neighbors(random.pick(pool)));
-      if (!dry(j) || g.row(j) < 1 || g.row(j) > g.rows - 2) continue;
-      if (g.neighbors(j).some((n) => water[n] && !pool.includes(n))) continue;
-      water[j] = true;
-      pool.push(j);
-    }
-  }
-  return water;
-}
-
-/** Whether all dry land joins up and no square is boxed in. */
-function open(g: GridShape, water: boolean[]): boolean {
-  const land = landmasses(g, (i) => !water[i]);
-  if (land.length !== 1) return false;
-  return land[0].every((i) => g.neighbors(i).filter((j) => !water[j]).length >= 2);
+  return made?.tiles ?? null;
 }
 
 /** Lays out ponds that leave every dry square reachable. */
 export function ponds(g: GridShape, plan: PondPlan, random: Random): Ponds {
   const water = generate(random, {
     make: (r) => lay(g, plan, r),
-    playable: (w) => open(g, w),
     tries: 30,
     fallback: () => g.fill(() => false),
   });

@@ -2,24 +2,7 @@
   gap: 12px;
 }
 .l-art {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  fill: none;
-  stroke: var(--z-ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  overflow: visible;
-}
-.l-art .f {
-  fill: var(--z-accent);
-}
-.l-art .w {
-  fill: var(--z-paper);
-}
-.l-art .k {
-  fill: var(--z-ink);
+  --z-fig: 30px;
 }
 .l-cast {
   display: grid;
@@ -144,7 +127,8 @@ button.l-bare::before {
 .l-print {
   position: absolute;
   inset: 14%;
-  fill: var(--z-paper);
+  width: 72%;
+  height: 72%;
   opacity: 0.8;
 }
 .l-age b {

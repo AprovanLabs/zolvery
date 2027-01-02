@@ -80,7 +80,7 @@ Every variable in this file reaches the server.
 | `APPLE_SIGNIN_CLIENT_ID`                     | unset                           | Services ID for Sign in with Apple. With the two settings below and `APPLE_TEAM_ID`, deleting an account ends its Apple connection.                                                                                                                                                                      |
 | `APPLE_SIGNIN_KEY_ID`                        | unset                           | Id of the Sign in with Apple key.                                                                                                                                                                                                                                                                        |
 | `APPLE_SIGNIN_PRIVATE_KEY`                   | unset                           | Contents of that key's `.p8` file, in the same form as `APNS_PRIVATE_KEY`.                                                                                                                                                                                                                               |
-| `COGNITO_DOMAIN`                             | unset                           | The pool's login domain, such as `https://name.auth.us-east-2.amazoncognito.com`.                                                                                                                                                                                                                        |
+| `COGNITO_DOMAIN`                             | unset                           | The pool's login domain, such as `https://name.auth.us-east-2.amazoncognito.com` or `https://auth.example.com`.                                                                                                                                                                                          |
 | `COGNITO_ADMIN_DELETE`                       | unset                           | `1` lets the server [remove the Cognito users of expired suspensions](../apps/server/src/auth/README.md#removing-cognito-users-without-their-owners). Needs AWS credentials allowed `cognito-idp:ListUsers` and `cognito-idp:AdminDeleteUser` on the pool. Stays off without them.                       |
 | `ZOLVERY_MODERATOR`                          | unset                           | Verified email of the account that becomes the first moderator.                                                                                                                                                                                                                                          |
 | `PRIVACY_CONTACT`                            | unset                           | Email address or https link shown on `/support`, `/privacy`, and `/terms` for help and private questions. App stores expect one. When unset, those pages point only to GitHub issues.                                                                                                                    |
@@ -110,8 +110,15 @@ Every variable in this file reaches the server.
 | `ZOLVERY_GENERATE_GAMES`                     | all                             | Comma-separated slugs of the games to generate for, such as `crossword`.                                                                                                                                                                                                                                 |
 | `ZOLVERY_GENERATE_APPROVAL`                  | `0`                             | `1` holds every generated puzzle until a moderator approves it.                                                                                                                                                                                                                                          |
 | `ZOLVERY_BACKFILL_BUDGET`                    | `0`                             | Dollars that may ever be spent generating [past days](../apps/server/src/generate/README.md#past-days) for the archive, up to 25. Separate from the daily budget and needs it on.                                                                                                                        |
+| `ZOLVERY_VOICE_KEY`                          | `OPENROUTER_API_KEY`            | Separate key for [voice control](../apps/server/src/voice/README.md). With `ZOLVERY_VOICE_URL` it is sent to that server only.                                                                                                                                                                           |
+| `ZOLVERY_VOICE_MODEL`                        | `google/gemini-decision-2`      | Decision model for voice control. `typesafe/jev-1.16` is the other known one.                                                                                                                                                                                                                            |
+| `ZOLVERY_VOICE_PRICE`                        | known for those two             | Dollars per million input tokens of another model.                                                                                                                                                                                                                                                       |
+| `ZOLVERY_VOICE_URL`                          | unset                           | Address of a self-hosted decisions endpoint for voice control, used in place of OpenRouter.                                                                                                                                                                                                              |
 | `POSTHOG_SECRET_KEY`                         | none                            | PostHog project secret API key (`phs_`) with `feature_flag:read`, for [release flags](../apps/server/src/flags/README.md) such as `zolvery-billing`. Without it every flag is off.                                                                                                                       |
 | `POSTHOG_HOST`                               | `https://us.i.posthog.com`      | PostHog API host. `https://eu.i.posthog.com` is also accepted.                                                                                                                                                                                                                                           |
+| `POSTHOG_PROJECT_TOKEN`                      | none                            | PostHog project token (`phc_`) for sending anonymous totals of [voice control](../apps/server/src/voice/README.md#monitoring) use and spend, and for [website analytics](../apps/server/src/analytics/README.md). Alone it turns on no analytics in browsers.                                            |
+| `ZOLVERY_ANALYTICS`                          | `off`                           | Turns on [website analytics](../apps/server/src/analytics/README.md) through PostHog. `ask` waits for each visitor's consent. `notice` starts on for visitors in US time zones and asks elsewhere. Needs `POSTHOG_PROJECT_TOKEN`. Ignored in development and on localhost.                               |
+| `ZOLVERY_ANALYTICS_REPLAY`                   | `0.5`                           | Share of website sessions recorded, from `0` to `1`.                                                                                                                                                                                                                                                     |
 | `STRIPE_SECRET_KEY`                          | none                            | Secret or restricted Stripe key for paid plans. Opening paid plans to everyone needs a live key. Only test keys work while the subscription terms are a draft.                                                                                                                                           |
 | `STRIPE_WEBHOOK_SECRET`                      | none                            | Signing secret of the Stripe webhook endpoint.                                                                                                                                                                                                                                                           |
 | `STRIPE_PRICES`                              | none                            | Stripe price for each offer, such as `pro-month=price_a,pro-year=price_b,max-month=price_c,max-year=price_d`.                                                                                                                                                                                            |
@@ -133,11 +140,13 @@ Set all three `STRIPE_*` values or none. [Billing](../apps/server/src/billing/RE
 
 Set all three of `COGNITO_POOL_ID`, `COGNITO_CLIENT_ID`, and `COGNITO_DOMAIN` or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin https://zolvery.com` creates a pool used only by Zolvery and prints the values. It needs Node 24.2 or later and AWS CLI v2, and fails if it can't read from AWS. Its client allows the callback `https://zolvery.com/api/auth/callback` and the sign-out address `https://zolvery.com/`. See [accounts](../apps/server/src/auth/README.md). Sign-in needs no AWS credentials. [Apple and Google sign-in](../apps/server/src/auth/README.md#apple-and-google-sign-in) adds a second client and stays off until `SIGN_IN_PROVIDERS` is set.
 
-Cognito's built-in email sender allows 50 emails a day, shared by every pool in the AWS account. Before wide public sign-up, [move to Amazon SES](../apps/server/src/auth/README.md#email-through-amazon-ses) with `provision.ts --ses zolvery.com`. The switch keeps the pool and needs no server settings.
+Cognito's built-in email sender allows 50 emails a day, shared by every pool in the AWS account. Before wide public sign-up, [move to Amazon SES](../apps/server/src/auth/README.md#email-through-amazon-ses) with `provision.ts --ses zolvery.com`. The switch keeps the pool and needs no server settings. `--branded-email` then [adds the logo](../apps/server/src/auth/README.md#branded-email) to the emails.
 
 AI help spends at most `ZOLVERY_AI_BUDGET` a day across moderators and makers and half of that per maker, tracked in the database. Subscribers spend separately through `ZOLVERY_AI_PAID_KEY`. Give each key its own credit limit at OpenRouter as a second safeguard, since restoring a backup forgets later spending. OpenRouter also limits the spending in progress across a whole account with a low balance, so heavy use of another key on that account can delay or refuse AI help. If OpenRouter raises a model's price above `ZOLVERY_AI_PRICE`, calls fail until that setting is raised.
 
 Generated dailies spend separately, up to `ZOLVERY_GENERATE_BUDGET` a day. Without a key the `ZOLVERY_GENERATE_*` settings are ignored. Give `ZOLVERY_GENERATE_KEY` its own credit limit too.
+
+Voice control spends up to $5 a day from `OPENROUTER_API_KEY` once its flag is on. Moderators change that ceiling on `/moderation/settings`.
 
 ### Fixed by the image or Compose
 
@@ -150,7 +159,7 @@ Generated dailies spend separately, up to `ZOLVERY_GENERATE_BUDGET` a day. Witho
 | `MALLOC_ARENA_MAX`         | `2`               | Limits glibc arenas to save memory.                                 |
 | `GOMEMLIMIT`, `GOMAXPROCS` | `30MiB`, `1`      | Set by the server for the compiler. Leave them alone.               |
 
-`ZOLVERY_TOKEN` and `ZOLVERY_SERVER` belong to the [command line](../packages/cli/README.md) on a maker's machine. `API` is for `pnpm dev`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model and is ignored without `ZOLVERY_DEV`. So is `ZOLVERY_FLAGS`, a comma-separated list of [flags](../apps/server/src/flags/README.md) to turn on.
+`API` is for `pnpm dev`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model, for voice control too, and is ignored without `ZOLVERY_DEV`. So is `ZOLVERY_FLAGS`, a comma-separated list of [flags](../apps/server/src/flags/README.md) to turn on.
 
 ### Database tests
 
@@ -212,7 +221,7 @@ The server takes its public scheme and host from `ORIGIN` and ignores `X-Forward
 
 With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`. With Sign in with Apple on, it needs `appleid.apple.com`. With AI help on, it also needs `openrouter.ai`. With release flags on, it needs `us.i.posthog.com`. With Stripe payments on, it needs `api.stripe.com`, and Stripe must reach `POST /api/billing/webhook`. With email on, it needs `email.<region>.amazonaws.com`. With files in S3, it needs `<bucket>.s3.<region>.amazonaws.com`. With the database on DSQL, it needs TCP port 5432 to `ZOLVERY_DSQL_ENDPOINT`. `zolvery-backup` needs the same access.
 
-[Turn notifications](../apps/server/src/notifications/README.md) need no settings. The server makes its own signing key and keeps it in the database. It posts over HTTPS to `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`, and gives those services `PRIVACY_CONTACT`, or `ORIGIN` when that is unset, as a contact.
+[Notifications](../apps/server/src/notifications/README.md) need no settings. The server makes its own signing key and keeps it in the database. It posts over HTTPS to `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`, and gives those services `PRIVACY_CONTACT`, or `ORIGIN` when that is unset, as a contact.
 
 ## Limits
 
@@ -225,7 +234,7 @@ With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognit
 | One client address    | 1500 requests a minute, 32 in flight, 20 WebSockets.     |
 | Logs                  | Three files of 10 MB.                                    |
 
-The CPU ceiling bounds bursts. A much lower one makes publishing exceed its time limits. When overloaded, the server answers 503. A client over its own limits gets 429 with `Retry-After`. An IPv6 /64 counts as one client, and a response nobody reads for 30 seconds is dropped. The limits are in `BUDGET.client` in `apps/server/src/core/config.ts`.
+The CPU ceiling bounds bursts. A much lower one makes publishing exceed its time limits. When overloaded, the server answers 503. A client over its own limits gets 429 with `Retry-After`. Before that, up to 48 of its requests (64 across all clients) wait as long as 2 seconds for a slot, and 8 of its 32 slots are kept for API calls so that a burst of icons can't hold up a table. An IPv6 /64 counts as one client, and a response nobody reads for 30 seconds is dropped. The limits are in `BUDGET.client` in `apps/server/src/core/config.ts`.
 
 The container runs as user 1000 with a read-only root filesystem, no capabilities, and no privilege escalation. Only `/data` and a 16 MB `/tmp` are writable. Docker checks `/health` every 30 seconds. Plain Docker marks a failing container unhealthy and restarts it only if the process exits.
 
@@ -322,6 +331,26 @@ Aprovan runs every production rollout, so ask for each one. Merging to `main` de
 
 Stop the old container before starting the new one. `docker compose up -d --wait` does that. Migrations run at startup, or through `zolvery-backup migrate --yes` on DSQL, and only go forward. An older image refuses a database that a newer one has migrated, so roll back by restoring the backup taken before the rollout.
 
+## App review accounts
+
+`scripts/seed-review-account.mjs` prepares the accounts given to app store reviewers. It signs in as them through the normal sign-in page and uses only the public API. It puts the opponent on the Yacht Dice leaderboard and leaves casual Reversi and Four in a Row matches waiting on the review account, which the Latest game widget can play. Rerunning it is safe.
+
+Keep the accounts' addresses in a file outside the repository:
+
+```sh
+REVIEW_EMAIL=reviewer@example.com
+PARTNER_EMAIL=opponent@example.com
+DELETE_EMAIL=deletion@example.com
+REVIEW_SSM=/example/review-{n}-password
+```
+
+```sh
+node --env-file=review.env scripts/seed-review-account.mjs         # prints the plan
+node --env-file=review.env scripts/seed-review-account.mjs --yes
+```
+
+`REVIEW_SSM` names the SSM parameters that hold the passwords, with `{n}` standing for 1 to 3. `REVIEW_PASSWORD`, `PARTNER_PASSWORD`, and `DELETE_PASSWORD` work too. Turn `zolvery-widget-matches` on for the review account first, or pass `--no-widget` to leave a single Mancala match. The top of the script lists the other options. `e2e/seed-review-account.spec.ts` runs it against a local server.
+
 ## Moving zolvery.com from GitHub Pages
 
 The previous site was served by GitHub Pages. This repository no longer deploys there.
@@ -334,4 +363,4 @@ The previous site was served by GitHub Pages. This repository no longer deploys 
 
 ## Test
 
-`deploy/smoke.sh` builds the image, runs it under these limits, publishes a game, plays matches, opens a WebSocket, applies load, and restores a backup. CI runs it on every pull request.
+`deploy/smoke.sh` builds the image, runs it under these limits, publishes a game, plays matches, opens a WebSocket, applies load, and restores a backup. CI runs it on every pull request. It fails when the server restarts or its processes hold more than 165 MB (`anon` in the cgroup's `memory.stat`, which leaves out file cache). After any failure it prints the restart count and out-of-memory events.

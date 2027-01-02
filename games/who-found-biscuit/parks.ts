@@ -85,11 +85,48 @@ export interface Ground {
   exits: number[];
 }
 
-const cache: Record<number, Ground> = {};
+/** A park: its number in `PARKS`, or one written out as `<Name_Here>:<map>` with `.` for empty ground. */
+export type ParkId = number | string;
 
-export function ground(id: number): Ground {
-  if (cache[id]) return cache[id];
-  const { name, map } = PARKS[id];
+export const packPark = (p: Park) =>
+  `${p.name.replaceAll(' ', '_')}:${p.map.join('/').replaceAll(' ', '.')}`;
+
+const cache = new Map<ParkId, Ground>();
+const KEPT = 64;
+
+/** Reads a written-out park, or throws saying what is wrong with it. */
+function unpack(text: string): Park {
+  const m = /^([A-Za-z][A-Za-z_'-]{1,23}):([A-Za-z.*~|/-]+)$/.exec(text);
+  if (!m) throw new Error('Write a park like: Mill_Green:O-l-f/|.|.|/s-C.g');
+  const map = m[2].replaceAll('.', ' ').split('/');
+  if (map.length % 2 === 0 || map.length < 3 || map.length > 7 || map.some((r) => r.length !== 5))
+    throw new Error('A park is three places wide and two to four tall');
+  const spot = (r: number, c: number) => /[a-z]/i.test(map[r]?.[c] ?? ' ');
+  const kinds = new Set<string>();
+  map.forEach((row, r) => {
+    [...row].forEach((ch, c) => {
+      let ok = ch === ' ';
+      if (r % 2 === 0 && c % 2 === 0) {
+        const k = ch.toLowerCase();
+        if (spot(r, c)) {
+          if (!Object.hasOwn(KINDS, k) || kinds.has(k))
+            throw new Error(`The park can't hold the place ${ch}`);
+          kinds.add(k);
+          ok = true;
+        } else ok ||= ch === '~' || ch === '*';
+      } else if (r % 2 === 0) ok ||= ch === '-' && spot(r, c - 1) && spot(r, c + 1);
+      else if (c % 2 === 0) ok ||= ch === '|' && spot(r - 1, c) && spot(r + 1, c);
+      if (!ok) throw new Error(`The park has a stray ${ch}`);
+    });
+  });
+  if (kinds.size < 4 || kinds.size > 9) throw new Error('A park has four to nine places');
+  return { name: m[1].replaceAll('_', ' '), map };
+}
+
+export function ground(id: ParkId): Ground {
+  const known = cache.get(id);
+  if (known) return known;
+  const { name, map } = typeof id === 'number' ? PARKS[id] : unpack(id);
   const rows = (map.length + 1) / 2;
   const cols = 3;
   const places: Place[] = [];
@@ -125,8 +162,12 @@ export function ground(id: number): Ground {
     for (let i = 0; i < n; i++)
       for (let j = 0; j < n; j++)
         if (far[i][k] + far[k][j] < far[i][j]) far[i][j] = far[i][k] + far[k][j];
-  cache[id] = { name, rows, cols, places, paths, scenery, far, exits };
-  return cache[id];
+  if (typeof id === 'string' && far.some((row) => row.some((d) => d > 9)))
+    throw new Error('Every place in a park needs a path to the rest');
+  const g = { name, rows, cols, places, paths, scenery, far, exits };
+  if (cache.size >= KEPT) cache.delete(cache.keys().next().value!);
+  cache.set(id, g);
+  return g;
 }
 
 /** The places on one shortest walk from a to b. */

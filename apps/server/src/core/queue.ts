@@ -8,6 +8,7 @@ import {
 } from '@aprovan/rules-sandbox/host';
 import { ExecError, type Executor, type LoadData, type Rules, sandboxRules } from 'zolvery/runtime';
 import { BUDGET } from './config';
+import { slots } from './limit';
 
 export type { WorkerHandle };
 
@@ -15,23 +16,88 @@ export type { WorkerHandle };
 export interface RulesQueue extends Executor {
   run(program: string, args: readonly unknown[], limits?: { ticks?: number }): Promise<unknown>;
   rules(program: string, load?: LoadData): Rules;
+  /**
+   * The same worker for work that can wait, such as publish checks. Other runs
+   * go first, though this work keeps a share of the time. `spent` is how long
+   * its own runs took, in milliseconds, leaving out the wait.
+   */
+  behind(): Behind;
   stats: SupervisedWorker['stats'];
   close(): void;
 }
 
-type Options = Pick<WorkerOptions, 'queue' | 'waitMs' | 'timeoutMs' | 'idleMs'>;
+export interface Behind extends Executor {
+  run: RulesQueue['run'];
+  spent(): number;
+}
+
+type Options = Pick<WorkerOptions, 'queue' | 'waitMs' | 'timeoutMs' | 'idleMs'> &
+  Partial<Pick<typeof BUDGET.rules, 'behind'>>;
 
 export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.rules): RulesQueue {
-  const { queue, waitMs, timeoutMs, idleMs } = o;
-  const worker = createWorker(spawn, { queue, waitMs, timeoutMs, idleMs });
+  const { queue = 64, waitMs = 5000, timeoutMs, idleMs, behind = BUDGET.rules.behind } = o;
+  // When the latest worker finished starting, which no run is charged for.
+  let ready = 0;
+  const worker = createWorker(
+    () => {
+      const w = spawn();
+      void w.ready?.then(() => {
+        ready = performance.now();
+      });
+      return w;
+    },
+    { queue, waitMs, timeoutMs, idleMs },
+  );
+  const busy = () => new ExecError('busy', 'The worker is busy');
+  const turn = slots(1, queue, busy, waitMs, {
+    share: { least: behind.share, mostMs: behind.mostMs },
+  });
+  const waiting = new Set<() => void>();
+  let closed = false;
+  const onWait = (leave: () => void) => {
+    waiting.add(leave);
+    return () => void waiting.delete(leave);
+  };
+  const live = { urgent: true, onWait };
+  const later = { waitMs: behind.waitMs, onWait };
+
+  const run = (
+    program: string,
+    args: readonly unknown[],
+    limits: { ticks?: number } | undefined,
+    charge?: (ms: number) => void,
+  ): Promise<unknown> => {
+    if (closed) return Promise.reject(new ExecError('busy', 'The worker is closed'));
+    return turn(
+      async () => {
+        const began = performance.now();
+        try {
+          return await worker.run(program, args, limits);
+        } catch (e) {
+          throw isSandboxError(e) ? new ExecError(e.kind, e.message) : e;
+        } finally {
+          charge?.(Math.max(0, performance.now() - Math.max(began, ready)));
+        }
+      },
+      charge ? later : live,
+    );
+  };
   const rules: RulesQueue = {
-    run: (program, args, limits) =>
-      worker.run(program, args, limits).catch((e) => {
-        throw isSandboxError(e) ? new ExecError(e.kind, e.message) : e;
-      }),
+    run: (program, args, limits) => run(program, args, limits),
     rules: (program, load) => sandboxRules(rules, program, load),
-    stats: worker.stats,
-    close: worker.close,
+    behind() {
+      let spent = 0;
+      const charge = (ms: number) => {
+        spent += ms;
+      };
+      return { run: (p, a, l) => run(p, a, l, charge), spent: () => spent };
+    },
+    stats: () => ({ ...worker.stats(), waiting: waiting.size }),
+    close() {
+      closed = true;
+      for (const leave of [...waiting]) leave();
+      worker.close();
+    },
   };
   return rules;
 }

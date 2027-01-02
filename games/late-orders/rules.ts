@@ -2,11 +2,14 @@ import {
   awaitingVotes,
   type Ballot,
   castVote,
+  generate,
   grid,
+  makeLandforms,
   privateVotes,
   type Random,
   type Result,
   refuse,
+  symmetry,
   votesBySeat,
 } from 'zolvery';
 
@@ -19,11 +22,10 @@ export const WOODS = 1;
 export const HILL = 2;
 /** Pieces per side. The first is the commander. */
 export const EACH = 4;
-export const FLAGS = [g.at(3, 1), g.at(3, 3), g.at(3, 5)];
 
 export const sideOf = (p: number) => (p < EACH ? 0 : 1);
 export const isCommander = (p: number) => p % EACH === 0;
-const turn = (i: number) => g.size - 1 - i;
+const twin = symmetry(g, 'half-turn');
 
 const FAR = new Uint8Array(g.size * g.size);
 for (const a of g.cells)
@@ -43,34 +45,51 @@ const NEAR: number[][] = g.cells.map((i) => g.neighbors(i));
 export const near = (i: number) => NEAR[i];
 
 const START = [g.at(6, 3), g.at(6, 1), g.at(5, 3), g.at(6, 5)];
-export const HOMES = [...START, ...START.map(turn)];
+export const HOMES = [...START, ...START.map(twin.twin)];
 
-// The lower half of each map, from the middle row down. The upper half mirrors it.
-// `^` is a hill and `T` woods.
-const MAPS = [
-  ['T......', '..^.T..', '.....T.', '.......'],
-  ['.......', 'T...^..', 'T.T....', '.......'],
-  ['..T....', '.....^.', '.T..T..', '.......'],
-  ['.......', '.^..TT.', '......T', '.......'],
-  ['......T', '...T.^.', 'T......', '.......'],
-  ['.......', 'T.^....', '....T.T', '.......'],
-];
-
-export function makeMap(random: Random): number[] {
-  const map = g.fill(OPEN);
-  const rows = random.pick(MAPS);
-  const mirror = random.next() < 0.5;
-  rows.forEach((row, r) => {
-    for (let c = 0; c < SIZE; c++) {
-      const kind = row[c] === 'T' ? WOODS : row[c] === '^' ? HILL : OPEN;
-      if (!kind) continue;
-      const i = g.at(3 + r, mirror ? SIZE - 1 - c : c);
-      map[i] = kind;
-      map[turn(i)] = kind;
-    }
-  });
-  return map;
+export interface Ground {
+  map: number[];
+  /** Left to right. */
+  flags: number[];
 }
+
+const MIDDLE = g.at(3, 3);
+/** Where one side flag may stand. Its twin stands across the middle. */
+const FLANKS = [g.at(3, 0), g.at(3, 1), g.at(4, 0), g.at(4, 1)];
+
+const flagsWith = (flank: number) => twin.both([MIDDLE, flank]).sort((a, b) => g.col(a) - g.col(b));
+
+function lay(random: Random): Ground | null {
+  const flags = flagsWith(random.pick(FLANKS));
+  const made = makeLandforms(random, g, {
+    ground: OPEN,
+    symmetry: 'half-turn',
+    // The home edges, where beaten pieces return, stay open.
+    fits: (i) => g.row(i) < SIZE - 1 && !flags.includes(i) && !HOMES.includes(i),
+    forms: [
+      {
+        kind: HILL,
+        shape: 'ridge',
+        size: 2,
+        passable: true,
+        fits: (i) => flags.some((f) => gap(f, i) <= 2),
+      },
+      { kind: WOODS, size: [1, 3], cover: random.int(3, 4), passable: true },
+    ],
+  });
+  return made && { map: made.tiles, flags };
+}
+
+function known(): Ground {
+  const map = g.fill(OPEN);
+  for (const i of twin.both([g.at(4, 2), g.at(4, 3)])) map[i] = HILL;
+  for (const i of twin.both([g.at(3, 0), g.at(4, 4), g.at(5, 5)])) map[i] = WOODS;
+  return { map, flags: flagsWith(g.at(3, 1)) };
+}
+
+/** Ridges, woods, and flags, the same for both sides after half a turn. */
+export const makeMap = (random: Random): Ground =>
+  generate(random, { tries: 12, make: lay, fallback: known });
 
 /** An order: which of your pieces (0 to 3) goes where. `piece` -1 gives no order. */
 export interface Order {
@@ -81,6 +100,8 @@ export const HOLD: Order = { piece: -1, to: -1 };
 
 /** The moving parts of a match, shared by the rules and the bot's guesses. */
 export interface Field {
+  /** The three squares to hold. They never change. */
+  flags: number[];
   at: number[];
   /** Where each piece is walking, or -1. */
   goal: number[];
@@ -118,6 +139,7 @@ export interface State extends Field {
 }
 
 export const copyField = (f: Field): Field => ({
+  flags: f.flags,
   at: f.at.slice(),
   goal: f.goal.slice(),
   late: f.late.slice(),
@@ -162,13 +184,13 @@ export function startOf(f: { at: number[]; goal: number[]; late: number[] }, p: 
   return going >= 0 && going !== f.at[p] ? nextStep(f.at[p], going) : f.at[p];
 }
 
-export function holders(at: readonly number[]): number[] {
+export function holders(flags: readonly number[], at: readonly number[]): number[] {
   const out = [-1, -1, -1];
   for (let p = 0; p < at.length; p++) {
     const i = at[p];
-    if (i === FLAGS[0]) out[0] = sideOf(p);
-    else if (i === FLAGS[1]) out[1] = sideOf(p);
-    else if (i === FLAGS[2]) out[2] = sideOf(p);
+    if (i === flags[0]) out[0] = sideOf(p);
+    else if (i === flags[1]) out[1] = sideOf(p);
+    else if (i === flags[2]) out[2] = sideOf(p);
   }
   return out;
 }
@@ -179,7 +201,8 @@ export function tally(held: readonly number[]): number[] {
   return n;
 }
 
-export const onFlag = (i: number) => i === FLAGS[0] || i === FLAGS[1] || i === FLAGS[2];
+export const onFlag = (flags: readonly number[], i: number) =>
+  i === flags[0] || i === flags[1] || i === flags[2];
 
 /** Whether `side` can see into square `i`. */
 export function sees(map: readonly number[], at: readonly number[], side: number, i: number) {
@@ -351,7 +374,7 @@ export function advance(f: Field, orders: readonly (Order | null)[]) {
     at[p] = end[p];
     if (goal[p] === at[p]) goal[p] = -1;
   }
-  const held = tally(holders(at));
+  const held = tally(holders(f.flags, at));
   f.streak[0] = held[0] >= 2 ? f.streak[0] + 1 : 0;
   f.streak[1] = held[1] >= 2 ? f.streak[1] + 1 : 0;
   f.round++;
@@ -363,7 +386,7 @@ export function verdict(f: Field): number {
   if (f.streak[0] >= 2) return 0;
   if (f.streak[1] >= 2) return 1;
   if (f.round < ROUNDS) return -1;
-  const [a, b] = tally(holders(f.at));
+  const [a, b] = tally(holders(f.flags, f.at));
   return a > b ? 0 : b > a ? 1 : 2;
 }
 
@@ -371,7 +394,7 @@ export function outcome(s: State): Result | null {
   const v = verdict(s);
   if (v < 0) return null;
   if (v === 2) return { winners: [], label: 'Flags level after 12 rounds' };
-  const [a, b] = tally(holders(s.at));
+  const [a, b] = tally(holders(s.flags, s.at));
   return {
     winners: [v],
     label:
@@ -385,7 +408,7 @@ export function start(random: Random): State {
   const at = HOMES.slice();
   const none = () => at.map(() => -1);
   return {
-    map: makeMap(random),
+    ...makeMap(random),
     at,
     goal: none(),
     late: none(),
@@ -403,7 +426,7 @@ export const waiting = (s: State) => awaitingVotes(s.orders, [0, 1]);
 
 /** Whether the other side sees piece `p`. Whoever holds a flag is known to both. */
 export const visible = (s: State, p: number) =>
-  onFlag(s.at[p]) || sees(s.map, s.at, 1 - sideOf(p), s.at[p]);
+  onFlag(s.flags, s.at[p]) || sees(s.map, s.at, 1 - sideOf(p), s.at[p]);
 
 export function order(s: State, seat: number, o: Order) {
   if (!o || typeof o !== 'object') refuse('Choose a piece and a square');
@@ -436,6 +459,7 @@ export function order(s: State, seat: number, o: Order) {
 export function forecast(v: View, o: Order | null) {
   const own = (p: number) => sideOf(p) === v.me;
   const f: Field = {
+    flags: v.flags,
     // The other side waits off the map.
     at: v.at.map((i, p) => (own(p) ? i : -1 - p)),
     goal: v.goal.map((i, p) => (own(p) ? i : -1)),
@@ -464,6 +488,7 @@ export function forecast(v: View, o: Order | null) {
 export interface View {
   me: number;
   map: number[];
+  flags: number[];
   round: number;
   at: number[];
   goal: number[];
@@ -487,13 +512,14 @@ export function look(s: State, seat: number | null): View {
   return {
     me: seat ?? -1,
     map: s.map,
+    flags: s.flags,
     round: s.round,
     at: only(s.at, known),
     goal: only(s.goal, mine),
     late: only(s.late, mine),
     seen: only(s.seen, theirs),
     when: only(s.when, theirs),
-    held: holders(s.at),
+    held: holders(s.flags, s.at),
     streak: s.streak,
     order: privateVotes(s.orders, seat)[0]?.vote ?? null,
     clashes: seat !== null || over ? s.frames[s.frames.length - 1].clashes : [],

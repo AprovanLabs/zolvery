@@ -1,4 +1,5 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createServer, IncomingMessage, type Server, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
 import { join } from 'node:path';
 import {
   type Actor,
@@ -7,6 +8,7 @@ import {
   type PaidPlan,
   type Plan,
   type SignInProvider,
+  type WebAnalytics,
 } from 'zolvery/platform';
 import { ExecError, RulesError } from 'zolvery/runtime';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
@@ -30,11 +32,11 @@ import {
   send,
   type Upgrade,
 } from './http';
-import { clientKey, gauge, limiter, tooMany } from './limit';
+import { clientKey, gauge, limiter, slotsPerKey, tooMany } from './limit';
 import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking } from './ranking';
-import { type Dress, serveStatic } from './static';
+import { type Dress, dressAll, serveStatic } from './static';
 import { type Blobs, openStorage, storageAt } from './storage';
 import { isStoreError, type Store } from './store';
 
@@ -105,8 +107,8 @@ export interface Players {
   /** Runs inside the transaction that hides or restores a player. Suspension counts as hiding. */
   onHide(hook: (id: string, hidden: boolean) => Promise<void>): void;
   /**
-   * Shuts a player out, or lets them back in. Suspending ends their sessions and
-   * API tokens, refuses sign-in, and hides them. Lifting it leaves a moderator's
+   * Shuts a player out, or lets them back in. Suspending ends their sessions,
+   * refuses sign-in, and hides them. Lifting it leaves a moderator's
    * hiding in place, and stays lifted after a restore from an older backup.
    * Moderators are never suspended. False when there is no such player or a
    * moderator was to be suspended.
@@ -186,6 +188,14 @@ export interface Sessions {
   of(req: IncomingMessage): Promise<string | null>;
   /** The player a session belongs to, or null once it has ended. */
   player(id: string): Promise<string | null>;
+  /**
+   * Who a live session signs in, under the checks its cookie passes, and when
+   * it ends. Pass the request acting for it, or null for work in the background.
+   */
+  holder(
+    id: string,
+    req: IncomingMessage | null,
+  ): Promise<{ actor: Actor; expires: number } | null>;
   /** Runs when a player signs out. Sessions that expire or are pushed out end silently. */
   onEnd(hook: (id: string) => Promise<void>): void;
   /**
@@ -261,6 +271,11 @@ export const VISIBLE_FLAGS = serviceKey<(actor: Actor) => string[]>('visible-fla
 export const OFFERED_PROVIDERS =
   serviceKey<(req: IncomingMessage) => SignInProvider[]>('offered-providers');
 
+/** Website analytics and the outside origins browsers reach for it, offered by the analytics feature. */
+export const WEB_ANALYTICS = serviceKey<{ config: WebAnalytics; connect: string[] }>(
+  'web-analytics',
+);
+
 /** Paid plans, offered by the billing feature. Ask `can()` about an actor's entitlements. */
 export interface Billing {
   /** True while paid plans are on for everyone. */
@@ -335,8 +350,11 @@ export interface App {
   clientGauge(max: number): (req: IncomingMessage) => (() => void) | null;
   /** Registers a handler for `"GET /api/things/:id"`. */
   route(spec: string, handler: Handler, options?: RouteOptions): void;
-  /** Lets a feature rewrite the app's page for each address, whoever asks. */
-  dress(fn: (url: URL) => Dress): void;
+  /**
+   * Lets features rewrite the app's page for each address, whoever asks. Each builds on the
+   * last. `read` answers a GET route as it would for a signed-out visitor.
+   */
+  dress(fn: (url: URL, read: <T>(path: string) => Promise<T>) => Dress): void;
   /** Registers a WebSocket upgrade handler. */
   upgrade(path: string, handler: Upgrade): void;
   /** Runs once every feature is set up, before the server takes requests. */
@@ -405,7 +423,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const upgrades = new Map<string, Upgrade>();
   const closers: (() => void | Promise<void>)[] = [];
   const starters: (() => void | Promise<void>)[] = [];
-  let dress: ((url: URL) => Dress) | undefined;
+  const dresses: Parameters<App['dress']>[0][] = [];
   const frameHost = config.frameOrigin ? new URL(config.frameOrigin).host : null;
   const limited = !config.dev || !!over.limitClients;
   const keyOf = (req: IncomingMessage) => clientKey(app.clientIp(req));
@@ -454,10 +472,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       seen.add(key);
       routes.push(compileRoute(spec, handler, options));
     },
-    dress: (fn) => {
-      if (dress) throw new Error('Pages are already dressed');
-      dress = fn;
-    },
+    dress: (fn) => void dresses.push(fn),
     upgrade: (path, handler) => void upgrades.set(path, handler),
     onStart: (fn) => void starters.push(fn),
     every(ms, fn) {
@@ -499,8 +514,57 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   let inFlight = 0;
   let healthy = 0;
   const pace = app.clientLimit(BUDGET.client.perMinute, 60_000);
-  const hold = app.clientGauge(BUDGET.client.inFlight);
+  const C = BUDGET.client;
+  const admit = limited
+    ? slotsPerKey(C.inFlight, C.queue, C.queueInAll, tooMany, C.waitMs, { reserve: C.forApi })
+    : null;
   const holdSocket = app.clientGauge(BUDGET.client.sockets);
+
+  async function answer(
+    r: Route,
+    m: RegExpExecArray,
+    url: URL,
+    req: IncomingMessage,
+    res: ServerResponse,
+    actor: Actor,
+  ) {
+    if (r.options.shown && !r.options.shown(actor)) throw new HttpError(404, 'Not found');
+    if (r.options.allow) requireCan(actor, r.options.allow);
+    let params: Record<string, string>;
+    try {
+      params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+    } catch {
+      throw new HttpError(400, 'Bad address');
+    }
+    const ctx: Ctx = {
+      req,
+      res,
+      url,
+      params,
+      actor,
+      body: () => readJson(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
+      raw: () => readRaw(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
+      require: (action, resource) => requireCan(actor, action, resource),
+    };
+    return r.handler(ctx);
+  }
+
+  /** What a GET route tells a signed-out visitor. */
+  async function read<T>(path: string): Promise<T> {
+    const url = new URL(path, config.origin);
+    for (const r of routes) {
+      const m = r.method === 'GET' ? r.pattern.exec(url.pathname) : null;
+      if (!m) continue;
+      const req = new IncomingMessage(new Socket());
+      req.method = 'GET';
+      req.url = path;
+      const actor = await billing(app).entitle(GUEST);
+      const out = await answer(r, m, url, req, new ServerResponse(req), actor);
+      if (out instanceof Reply) throw new Error(`${path} answers with no plain value`);
+      return out as T;
+    }
+    throw new HttpError(404, 'Not found');
+  }
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
     const url = URL.parse(req.url ?? '/', config.origin);
@@ -527,27 +591,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (method !== 'GET' && !sameOrigin(req))
         throw new HttpError(403, 'Cross-site request refused');
       const actor: Actor = await billing(app).entitle(await app.identify(req, res));
-      if (r.options.shown && !r.options.shown(actor)) throw new HttpError(404, 'Not found');
-      if (actor.scope !== undefined && !r.options.token)
-        throw new HttpError(403, "API tokens can't be used here");
-      if (r.options.allow) requireCan(actor, r.options.allow);
-      let params: Record<string, string>;
-      try {
-        params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-      } catch {
-        throw new HttpError(400, 'Bad address');
-      }
-      const ctx: Ctx = {
-        req,
-        res,
-        url,
-        params,
-        actor,
-        body: () => readJson(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
-        raw: () => readRaw(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
-        require: (action, resource) => requireCan(actor, action, resource),
-      };
-      const out = await r.handler(ctx);
+      const out = await answer(r, m, url, req, res, actor);
       if (res.headersSent || res.writableEnded) return;
       return send(res, out instanceof Reply ? out : json(out));
     }
@@ -555,7 +599,44 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     // Paths under /f/ never fall through to the app, which isn't sandboxed.
     if (method !== 'GET' || path.startsWith('/api/') || path.startsWith('/f/'))
       throw new HttpError(404, 'Not found');
-    send(res, await serveStatic(config, path, dress?.(url)));
+    send(
+      res,
+      await serveStatic(
+        config,
+        path,
+        dresses.length ? dressAll(dresses.map((d) => d(url, read))) : undefined,
+        app.services.find(WEB_ANALYTICS)?.connect,
+      ),
+    );
+  }
+
+  function serve(req: IncomingMessage, res: ServerResponse) {
+    inFlight++;
+    // The slot is held until the work is done and the response has left.
+    const sent = new Promise((r) => res.once('finish', r).once('close', r));
+    return handle(req, res)
+      .catch((e) => (res.headersSent ? res.destroy() : send(res, toReply(e))))
+      .then(() => {
+        // Only now, since handling a request may take longer than this.
+        if (!res.writableFinished && !res.destroyed) {
+          res.setTimeout(BUDGET.stallMs, () => res.destroy());
+          return sent.then(() => res.setTimeout(0));
+        }
+        return sent;
+      })
+      .finally(() => {
+        inFlight--;
+      });
+  }
+
+  function busy(res: ServerResponse) {
+    res.setHeader('retry-after', '2');
+    send(res, json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503));
+  }
+
+  function refuse(res: ServerResponse, e: unknown) {
+    res.setHeader('retry-after', '10');
+    send(res, toReply(e));
   }
 
   const server: Server = createServer(
@@ -566,38 +647,36 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       keepAliveTimeout: 5_000,
     },
     (req, res) => {
-      if (inFlight >= BUDGET.inFlight && req.url !== '/health') {
-        res.setHeader('retry-after', '2');
-        return send(res, json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503));
+      if (req.url === '/health') return void serve(req, res);
+      if (inFlight >= BUDGET.inFlight) return busy(res);
+      try {
+        pace(req);
+      } catch (e) {
+        return refuse(res, e);
       }
-      let release: (() => void) | null = () => {};
-      if (req.url !== '/health') {
-        try {
-          pace(req);
-          release = hold(req);
-          if (!release) throw tooMany();
-        } catch (e) {
-          res.setHeader('retry-after', '10');
-          return send(res, toReply(e));
-        }
-      }
-      inFlight++;
-      // The slot is held until the work is done and the response has left.
-      const sent = new Promise((r) => res.once('finish', r).once('close', r));
-      handle(req, res)
-        .catch((e) => (res.headersSent ? res.destroy() : send(res, toReply(e))))
-        .then(() => {
-          // Only now, since handling a request may take longer than this.
-          if (!res.writableFinished && !res.destroyed) {
-            res.setTimeout(BUDGET.stallMs, () => res.destroy());
-            return sent.then(() => res.setTimeout(0));
+      if (!admit) return void serve(req, res);
+      let waited = false;
+      admit(
+        keyOf(req),
+        async () => {
+          // Whoever waited may have left, or others may have filled the server meanwhile.
+          if (waited) {
+            if (res.destroyed || req.socket.destroyed) return;
+            if (inFlight >= BUDGET.inFlight) return busy(res);
           }
-          return sent;
-        })
-        .finally(() => {
-          inFlight--;
-          release!();
-        });
+          await serve(req, res);
+        },
+        {
+          urgent: !!req.url?.startsWith('/api/'),
+          onWait(leave) {
+            waited = true;
+            res.once('close', leave);
+            return () => res.off('close', leave);
+          },
+        },
+      ).catch((e) => {
+        if (!res.destroyed) refuse(res, e);
+      });
     },
   );
   server.maxConnections = BUDGET.connections;
@@ -614,7 +693,6 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (!release) return socket.destroy();
       socket.once('close', release);
       const actor = await billing(app).entitle(await app.identify(req));
-      if (actor.scope !== undefined) return socket.destroy();
       await handler(req, socket, head, actor);
     } catch {
       socket.destroy();

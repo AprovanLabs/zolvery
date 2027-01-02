@@ -74,3 +74,13 @@ it('draws sticks and scores them', () => {
   expect(html).toContain('Sticks, total 5');
   expect(html.match(/data-stick=/g)).toHaveLength(4);
 });
+
+it('draws ground beneath rows and columns', () => {
+  const html = renderToStaticMarkup(
+    <Grid columns={3} rows={2} flip ground={<circle r={0.5} />} cell={() => ({})} />,
+  );
+  expect(html).toContain('data-ground');
+  expect(html).toContain('viewBox="0 0 3 2"');
+  expect(html).toContain('rotate(180 1.5 1)');
+  expect(html.indexOf('<circle')).toBeLessThan(html.indexOf('data-cell='));
+});

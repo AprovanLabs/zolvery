@@ -19,14 +19,18 @@ const TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-/** The app's own policy. `frame-src` keeps game frames from navigating away. */
-export function appPolicy(config: Config, path: string): string {
+/**
+ * The app's own policy. `frame-src` keeps game frames from navigating away.
+ * `connect` adds outside origins the app may reach. It is the same on every
+ * page, since the service worker compares policies across pages.
+ */
+export function appPolicy(config: Config, path: string, connect: readonly string[] = []): string {
   return [
     "default-src 'self'",
     "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "connect-src 'self'",
+    ["connect-src 'self'", ...connect].join(' '),
     "worker-src 'self'",
     `frame-src ${config.frameOrigin ?? "'self'"}`,
     "object-src 'none'",
@@ -36,10 +40,36 @@ export function appPolicy(config: Config, path: string): string {
   ].join('; ');
 }
 
+export const escapeHtml = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
+
 /** Rewrites the app's page for one address. */
 export type Dress = (html: string) => Promise<{ html: string; headers?: Record<string, string> }>;
 
-export async function serveStatic(config: Config, path: string, dress?: Dress): Promise<Reply> {
+/** Applies each rewrite in turn. */
+export const dressAll =
+  (all: Dress[]): Dress =>
+  async (html) => {
+    let out: Awaited<ReturnType<Dress>> = { html };
+    for (const dress of all) {
+      const next = await dress(out.html);
+      out = {
+        html: next.html,
+        headers: out.headers ? { ...out.headers, ...next.headers } : next.headers,
+      };
+    }
+    return out;
+  };
+
+export async function serveStatic(
+  config: Config,
+  path: string,
+  dress?: Dress,
+  connect?: readonly string[],
+): Promise<Reply> {
   const root = join(config.distDir, 'web');
   let file: string;
   try {
@@ -62,7 +92,7 @@ export async function serveStatic(config: Config, path: string, dress?: Dress): 
     ...more,
     'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
     'cache-control': immutable ? IMMUTABLE : 'no-cache',
-    'content-security-policy': appPolicy(config, path),
+    'content-security-policy': appPolicy(config, path, connect),
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'same-origin',
   });

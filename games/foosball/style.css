@@ -1,0 +1,10 @@
+.foos .foos-grab {
+  inset: 0;
+  cursor: ew-resize;
+}
+.foos .z-arena[data-beside] .z-arena-pads {
+  justify-content: flex-start;
+}
+.foos .z-arena[data-beside] .z-arena-pad {
+  flex: 0 1 120px;
+}

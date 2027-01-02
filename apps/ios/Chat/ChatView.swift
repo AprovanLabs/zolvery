@@ -61,32 +61,56 @@ private struct Chooser: View {
             }
             Divider()
           }
-          Text(model.tables.isEmpty ? "Choose a game" : "New game")
-            .font(.headline).foregroundStyle(Color.ink)
-          LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4),
-            spacing: 16
-          ) {
-            ForEach(model.games) { g in
-              Button { model.pick(g) } label: {
-                VStack(spacing: 6) {
-                  GameIcon(game: g, size: 64)
-                    .opacity(model.opening == g.id ? 0.4 : 1)
-                    .overlay { if model.opening == g.id { ProgressView() } }
-                  Text(g.name).font(.caption.weight(.medium)).foregroundStyle(Color.ink)
-                    .lineLimit(2).multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-              }
-              .buttonStyle(Pressed())
-              .accessibilityIdentifier("game-\(g.id)")
-            }
+          let shelves = model.shelves
+          ForEach(shelves) { shelf in
+            Text(shelves.count > 1 ? shelf.title : model.tables.isEmpty ? "Choose a game" : "New game")
+              .font(.headline).foregroundStyle(Color.ink)
+              .padding(.top, shelf.id == shelves.first?.id ? 0 : 8)
+              .accessibilityAddTraits(.isHeader)
+              .accessibilityIdentifier("shelf-\(shelf.id)")
+            grid(shelf.games)
           }
         }
         .padding(16)
       }
       .refreshable { await model.refresh() }
     }
+  }
+
+  private func grid(_ games: [Game]) -> some View {
+    LazyVGrid(
+      columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4),
+      spacing: 16
+    ) {
+      ForEach(games) { g in
+        Button { model.pick(g) } label: {
+          VStack(spacing: 6) {
+            GameIcon(game: g, size: 64)
+              .overlay(alignment: .topTrailing) {
+                if g.favorite == true { FavoriteMark().offset(x: 5, y: -5) }
+              }
+              .opacity(model.opening == g.id ? 0.4 : 1)
+              .overlay { if model.opening == g.id { ProgressView() } }
+            Text(g.name).font(.caption.weight(.medium)).foregroundStyle(Color.ink)
+              .lineLimit(2).multilineTextAlignment(.center)
+          }
+          .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(Pressed())
+        .accessibilityValue(g.favorite == true ? "Favorite" : "")
+        .accessibilityIdentifier("game-\(g.id)")
+      }
+    }
+  }
+}
+
+private struct FavoriteMark: View {
+  var body: some View {
+    Image(systemName: "star.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+      .frame(width: 20, height: 20)
+      .background(Circle().fill(Color.ink))
+      .overlay(Circle().stroke(Color.white, lineWidth: 2))
+      .accessibilityHidden(true)
   }
 }
 

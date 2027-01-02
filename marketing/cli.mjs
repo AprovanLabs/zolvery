@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Zolvery marketing toolkit. Run `pnpm marketing help`. See README.md.
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { basename, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,32 +9,34 @@ const HELP = `pnpm marketing <command> [targets] [options]
 
   setup                  Check tools, build the checkout if needed, download music samples
   list                   Every video and still, by set
-  games                  Every game and whether it has a single-game spec
+  games [group:<name>]   Every game and whether it has a single-game spec
   render <target...>     Record missing takes, then render
   preview <target...>    Record missing takes, then write review sheets only
   capture <target|take...>  Record takes only
   shots <target...>      List the device captures a store set needs
-  new <slug>             Start specs/games/<slug>.ts
+  new <slug>             Start specs/games/<slug>.ts, or specs/widget-games/<slug>.ts for widget-games/<slug>
   new <set>/<name>       Start a trailer in specs/<set>/
-  tool <name> [args]     Run tools/<name>.ts: scout, seeds, find
+  deliver <target...> --to <dir> [--review <dir>]  Copy rendered single-game videos that passed every check
+  tool <name> [args]     Run tools/<name>.ts: scout, seeds, minis, or find <slug> [name] from a game's spec
   music <name...>        Render a music track or style to MP3
   overview <target...>   One sheet of everything rendered for these targets
   report                 Write captions and warnings of rendered media to report.csv
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, themes, ai-beta, app-store, play-store, games), an id (launch/trailer), a unique
-short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>,
-cat:<category> for draft videos of a whole category, or all (without store sets, unless --captures is given).
+Targets: a set (launch, themes, ai-beta, app-store, play-store, watch, watch-games, widget-games, games), an id (launch/trailer), a unique
+short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>, widget-games/<any mini game>,
+group:<name> or cat:<category> for every game in one, or all (without store sets, unless --captures is given).
 
 Options:
   --games <n>            Catalog size shown in copy
   --stores ios|both|off  Store badges on end cards: App Store only, with Google Play, or none
-  --captures <dir>       Folder of device screenshots and recordings for app-store
+  --captures <dir>       Folder of device screenshots and recordings for app-store or watch
   --draft                Stand in for missing device captures and mark the output as a draft
   --recapture            Record takes again even when cached
   --only videos|stills   Limit a set to one kind
   --resume               Skip outputs that already exist
+  --accept               With deliver, copy videos that have warnings too
   --jobs <n>             Captures to run at once (default 3)
   --out <dir>            Where finished files go (default .data/marketing/out)`;
 
@@ -51,6 +53,7 @@ if (out) process.env.MARKETING_OUT = resolve(process.env.INIT_CWD ?? '.', out);
 const captures = flag('captures');
 if (captures) process.env.MARKETING_CAPTURES = resolve(process.env.INIT_CWD ?? '.', captures);
 if (has('draft')) process.env.MARKETING_DRAFT = '1';
+const to = flag('to'), reviewTo = flag('review'), accept = has('accept');
 const only = flag('only'), jobs = +(flag('jobs') ?? 3), force = has('recapture'), resume = has('resume');
 const [cmd = 'help', ...rest] = args;
 if (cmd === 'help' || has('help')) { console.log(HELP); process.exit(0); }
@@ -59,10 +62,8 @@ const { KIT, REPO, WORK, OUT, dir, ff, json, probe, catalog } = await import('./
 const B = await import('./kit/bundle.mjs');
 if (stores) await import('./kit/brand.mjs').catch((e) => die(e.message));
 
-/** Games left out of marketing: unpromoted ones, then those the mobile apps don't carry. */
-const SKIP = ['mafia', 'reversi', 'blackjack', 'lettered', 'hop',
-  'doodles-astray', 'dusty-placard', 'evenly-torn', 'fib-almanac', 'poetry-slam', 'riddlewright', 'stolen-rhymes', 'twine-and-tacks', 'twins-out'];
-const listing = (slug) => { const f = `${REPO}/games/${slug}/listing.json`; return existsSync(f) ? json(f) : {}; };
+const { SKIP, LATER, GROUPS, members, series } = await import('./kit/series.mjs');
+const inGroup = (g) => (GROUPS.includes(g) ? members('group', g) : die(`Groups: ${GROUPS.join(', ')}`));
 const userPath = (p) => resolve(process.env.INIT_CWD ?? '.', p);
 
 async function load() {
@@ -77,6 +78,7 @@ async function load() {
     }
   }
   for (const slug of B.gameSpecs()) items.set(`games/${slug}`, gameItem(slug));
+  for (const id of B.setVideos()) items.set(id, { id, kind: 'videos', slug: id, gifs: [] });
   return items;
 }
 const gameItem = (slug) => ({ id: `games/${slug}`, kind: 'videos', slug, gifs: [] });
@@ -93,10 +95,18 @@ function select(items, targets) {
   for (const raw of targets) {
     const t = raw.replace(/\/$/, '');
     let hit = t === 'all' ? all.filter((i) => !i.device || i.device.ready) : items.has(t) ? [items.get(t)] : all.filter((i) => i.id.startsWith(t + '/'));
-    if (!hit.length) hit = all.filter((i) => basename(i.id) === t);
+    // A game's own video keeps its short name when another set has one of the same game.
+    if (!hit.length) hit = all.filter((i) => basename(i.id) === t && !(i.slug && i.slug.includes('/')));
     if (hit.length > 1 && t !== 'all' && !hit[0].id.startsWith(t + '/')) die(`${t} could be ${hit.map((i) => i.id).join(' or ')}`);
-    if (!hit.length && t.startsWith('cat:')) hit = [...known].filter((s) => !SKIP.includes(s) && listing(s).category === t.slice(4)).map(gameItem);
+    if (!hit.length && t.startsWith('cat:')) hit = members('category', t.slice(4)).filter((s) => known.has(s)).map(gameItem);
+    if (!hit.length && t.startsWith('group:')) hit = inGroup(t.slice(6)).filter((s) => known.has(s)).map(gameItem);
     const slug = t.replace(/^games\//, '');
+    if (!hit.length && t.startsWith('widget-games/')) {
+      const s = t.slice(13);
+      if (SKIP.includes(s)) die(`${s} is left out of marketing`);
+      if (!catalog().some((g) => g.slug === s && g.mini)) die(`${s} has no mini game. pnpm marketing tool minis lists them`);
+      hit = [{ id: t, kind: 'videos', slug: t, gifs: [] }];
+    }
     if (!hit.length && known.has(slug)) { if (SKIP.includes(slug)) die(`${slug} is left out of marketing`); hit = [gameItem(slug)]; }
     if (!hit.length) die(`Nothing matches ${t}. See pnpm marketing list`);
     for (const i of hit) if (!only || i.kind === only) picked.set(i.id, i);
@@ -125,7 +135,7 @@ async function produce(mode) {
   const { renderVideo, renderStill, timeline } = await import('./compose/render.mjs');
   const failed = [];
   list = list.filter((i) => { const e = i.slug && ix.plans[i.slug].error; if (e) { console.error(e); failed.push(i.id); } return !e; });
-  const needs = (i) => (i.slug ? ix.plans[i.slug].takes.map((t) => `${i.slug}.${t}`) : discover(() => { const s = i.make(); if (i.kind === 'videos') timeline(s); }));
+  const needs = (i) => (i.slug ? ix.plans[i.slug].takes.map((t) => `${ix.plans[i.slug].id}.${t}`) : discover(() => { const s = i.make(); if (i.kind === 'videos') timeline(s); }));
   const wants = new Map(list.map((i) => [i.id, needs(i)]));
   const missing = new Set(await B.capture([...wants.values()].flat(), ix, { jobs, force }));
   // A spec that stopped early on a missing take may ask for more now.
@@ -170,10 +180,13 @@ const commands = {
     console.log(`\nCatalog count ${GAMES}+, store badges ${STORES}. Music: ${(await import('./audio/music.mjs')).MUSIC.join(', ')}`);
   },
   games() {
-    const specced = new Set(B.gameSpecs());
-    const rows = catalog().filter((g) => !SKIP.includes(g.slug) && g.root.startsWith(REPO + '/dist')).map(({ slug, manifest: m }) =>
-      [listing(slug).category ?? '?', slug, specced.has(slug) ? 'spec' : m.realtime ? 'draft:realtime' : m.hasBot && !m.group ? 'draft:bot' : 'needs-spec']).sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]));
-    for (const r of rows) console.log(r.map((x, i) => x.padEnd([8, 26, 0][i])).join(' '));
+    const specced = new Set(B.gameSpecs()), want = rest[0] && new Set(inGroup(rest[0].replace(/^group:/, '')));
+    const rows = catalog().filter((g) => !SKIP.includes(g.slug) && g.root.startsWith(REPO + '/dist') && (!want || want.has(g.slug))).map(({ slug, manifest: m }) => {
+      const S = series(slug, m.name);
+      return [S.group, S.category, S.format, slug, LATER.includes(slug) ? 'later' : specced.has(slug) ? 'spec' : m.realtime ? 'draft:realtime' : m.hasBot && !m.group ? 'draft:bot' : 'needs-spec'];
+    }).sort((a, b) => a.join(' ').localeCompare(b.join(' ')));
+    for (const r of rows) console.log(r.map((x, i) => x.padEnd([12, 6, 11, 22, 0][i])).join(' '));
+    console.log(`${rows.length} games, ${rows.filter((r) => r[4] === 'spec').length} with a spec`);
   },
   async shots() {
     const list = shotsFor(select(await load(), rest));
@@ -184,7 +197,10 @@ const commands = {
   render: () => produce('render'),
   preview: () => produce('preview'),
   async capture() {
-    const ix = await B.index();
+    const items = await load(), known = new Set(catalog().map((g) => g.slug));
+    const target = (t) => t === 'all' || /^(cat|group):/.test(t) || known.has(t.replace(/^games\//, '')) || [...items.keys()].some((id) => id === t || id.startsWith(t + '/') || basename(id) === t);
+    if (rest.some(target)) return produce('capture');
+    const ix = await B.index(rest.filter((t) => t.includes('.')).map((t) => t.split('.')[0]));
     const raw = rest.filter((t) => ix.makes[t] || Object.values(ix.makes).includes(t));
     if (!raw.length) return produce('capture');
     const names = Object.keys(ix.makes).filter((n) => raw.includes(n) || raw.includes(ix.makes[n]));
@@ -197,6 +213,12 @@ const commands = {
     if (!t) die('Usage: pnpm marketing new <slug> | <set>/<name>');
     const write = (f, text) => { if (existsSync(f)) die(`${f} exists`); dir(dirname(f)); writeFileSync(f, text); console.log('wrote', f); };
     const tpl = (n) => readFileSync(`${KIT}/templates/${n}`, 'utf8');
+    if (t.startsWith('widget-games/')) {
+      const g = catalog().find((x) => x.slug === t.slice(13) && x.mini);
+      if (!g) die(`${t.slice(13)} has no mini game`);
+      if (SKIP.includes(g.slug)) die(`${g.slug} is left out of marketing`);
+      return write(`${KIT}/specs/${t}.ts`, tpl('widget.ts.txt').replaceAll('$NAME', g.manifest.name).replaceAll('$SLUG', g.slug));
+    }
     if (t.includes('/') && !t.startsWith('games/')) {
       const [set, name] = t.split('/');
       write(`${KIT}/specs/${set}/${name}.mjs`, tpl('trailer.mjs.txt').replaceAll('$NAME', name).replaceAll('$SET', set));
@@ -206,10 +228,35 @@ const commands = {
     const slug = t.replace(/^games\//, ''), g = catalog().find((x) => x.slug === slug);
     if (!g) die(`No game named ${slug}`);
     if (SKIP.includes(slug)) die(`${slug} is left out of marketing`);
-    write(`${KIT}/specs/games/${slug}.ts`, tpl('game.ts.txt').replaceAll('$NAME', g.manifest.name).replaceAll('$SLUG', slug));
+    const S = series(slug, g.manifest.name);
+    write(`${KIT}/specs/games/${slug}.ts`, tpl(S.think ? 'playalong.ts.txt' : g.manifest.realtime ? 'realtime.ts.txt' : 'game.ts.txt').replaceAll('$NAME', g.manifest.name).replaceAll('$SLUG', slug).replaceAll('$FORMAT', S.format));
+  },
+  async deliver() {
+    if (!to) die('Usage: pnpm marketing deliver <target...> --to <dir> [--review <dir>]');
+    const dest = dir(userPath(to)), rev = reviewTo && dir(userPath(reviewTo)), held = [];
+    let n = 0;
+    for (const i of select(await load(), rest).filter((i) => i.slug)) {
+      const base = `${WORK}/review/${i.id.replaceAll('/', '-')}`, r = existsSync(base + '.json') ? json(base + '.json') : null, name = basename(i.id);
+      const why = !r?.rendered || !existsSync(r.file) ? 'not rendered' : r.draft ? 'a draft without a spec' : r.warn.length && !accept ? r.warn.join('; ') : '';
+      if (why) { console.error(`held ${i.slug}: ${why}`); held.push(i.slug); continue; }
+      copyFileSync(r.file, `${dest}/${name}.mp4`);
+      if (rev) {
+        copyFileSync(base + '.jpg', `${rev}/${name}.jpg`);
+        const { id, file, review, rendered, draft, ...keep } = r;
+        writeFileSync(`${rev}/${name}.json`, JSON.stringify(keep, null, 1) + '\n');
+      }
+      n++;
+    }
+    console.log(`Delivered ${n} to ${dest}${held.length ? `, held ${held.length}` : ''}`);
+    return held.length ? 1 : 0;
   },
   async tool() {
     const [name, ...a] = rest;
+    if (name === 'find') {
+      if (!B.gameSpecs().includes(a[0]) && !B.setVideos().includes(a[0])) die('Usage: pnpm marketing tool find <slug> [name] [args], for a game with a spec');
+      await B.bundle([a[0]]);
+      return B.node('run', ['find', ...a]);
+    }
     if (!existsSync(`${KIT}/tools/${name}.ts`)) die(`Tools: ${readdirSync(`${KIT}/tools`).map((f) => f.slice(0, -3)).join(', ')}`);
     await B.bundle();
     return B.node(`tool-${name}`, a);

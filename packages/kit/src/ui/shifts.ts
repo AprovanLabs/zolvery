@@ -38,12 +38,14 @@ type Board = readonly (Held | null | undefined)[];
 /**
  * Moves that follow the given paths. A piece knocked off its place goes
  * wherever a piece like it turned up, and whatever else left was taken.
- * Null when the paths don't fit the change.
+ * Null when the paths don't fit the change. With `together` every path is
+ * travelled at once, so pieces may trade places.
  */
 export function follow(
   before: Board,
   after: Board,
   paths: readonly (readonly number[])[],
+  together = false,
 ): Shifts | null {
   const out = none();
   const left = Array.from(after, (_, i) => before[i]?.count ?? 0);
@@ -83,6 +85,7 @@ export function follow(
       const at = path[j];
       const there = before[at];
       if (
+        !together &&
         there &&
         there.kind !== kind &&
         kinds[at] === there.kind &&

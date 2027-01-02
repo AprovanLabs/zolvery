@@ -1,8 +1,17 @@
 // A server with in-process games and players signed in by name.
 
-import { createGuest, createSummary } from 'zolvery/guest';
+import { createGuest, createMini, createSummary, createWidget } from 'zolvery/guest';
 import type { GameDetail } from 'zolvery/platform';
-import { directRules, type Game, type Summarizer, withSummary } from 'zolvery/runtime';
+import {
+  directRules,
+  type Game,
+  type Mini,
+  markMini,
+  markWidget,
+  type Summarizer,
+  type Widget,
+  withSummary,
+} from 'zolvery/runtime';
 import { auth, cookieFrom, signIn, visit } from '../auth/testing';
 import boards from '../boards';
 import type { Feature } from '../core/app';
@@ -22,14 +31,27 @@ export async function arena(
 ) {
   const guests = new Map<string, ReturnType<typeof createGuest>>();
   const list = new Map<string, GameDetail>();
-  const summaries = new Map<string, ReturnType<typeof createSummary>>();
+  const summaries = new Map<string, (input: any) => unknown>();
+  const widgets = new Set<string>();
+  const minis = new Map<string, boolean>();
   let n = 0;
   const ids: Record<string, string> = {};
   const cookies: Record<string, string> = {};
-  const publish = async (slug: string, game: Game, summary?: Summarizer) => {
+  const publish = async (
+    slug: string,
+    game: Game,
+    summary?: Summarizer,
+    widget?: Widget,
+    mini?: Mini,
+  ) => {
     const version = (++n).toString(16).padStart(32, '0');
     guests.set(version, createGuest(game));
-    if (summary) summaries.set(version, createSummary(summary));
+    const own = summary && (widget ? createWidget(summary, widget) : createSummary(summary));
+    if (mini) {
+      summaries.set(version, createMini(mini, summary, own));
+      minis.set(version, !summary);
+    } else if (own) summaries.set(version, own);
+    if (widget) widgets.add(version);
     const detail: GameDetail = {
       slug,
       version,
@@ -44,6 +66,7 @@ export async function arena(
     list.set(slug, detail);
     return detail;
   };
+  const marked = (v: string, s: string) => (minis.has(v) ? markMini(s, minis.get(v)) : s);
   const catalog: Catalog = {
     list: async () => [...list.values()],
     get: async (slug) => list.get(slug) ?? null,
@@ -51,7 +74,10 @@ export async function arena(
       !guests.has(v)
         ? null
         : summaries.has(v)
-          ? withSummary(`${v};globalThis.__run;`, `summary:${v}`)
+          ? withSummary(
+              `${v};globalThis.__run;`,
+              marked(v, widgets.has(v) ? markWidget(`summary:${v}`) : `summary:${v}`),
+            )
           : v,
     frame: async () => null,
     icon: async () => null,
@@ -67,7 +93,7 @@ export async function arena(
       run: (p, args) =>
         clone(
           args.length === 1
-            ? summaries.get(p.slice(8))!(clone(args[0]))
+            ? summaries.get(p.slice(-32))!(clone(args[0]))
             : guests.get(p.slice(0, 32))!(args[0] as any, clone(args[1])),
         ),
     },

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { isJoined, landmasses } from 'zolvery';
+import { chance } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { game } from './game';
-import { CATCH, g, HOMES, left, open, ROCK, remaining, TURNS } from './rules';
+import { CATCH, g, HOMES, left, makeReefs, open, ROCK, remaining, TURNS } from './rules';
 
 async function at(boats: number[], fish: Record<number, number> = {}, more = {}) {
   const m = await play(game);
@@ -17,11 +19,27 @@ describe('tandem sails', () => {
       const m = await play(game, { seed });
       const { sea, boats } = m.state;
       expect(boats).toEqual(HOMES);
-      expect(sea.filter((v) => v === ROCK)).toHaveLength(4);
+      expect(sea.filter((v) => v === ROCK)).toHaveLength(6);
       expect(sea.filter((v) => v > 0).sort()).toEqual(CATCH);
       expect(open(m.state).length).toBeGreaterThan(3);
     }
     expect((await play(game)).manifest.shared).toBe(true);
+  });
+
+  it('mirrors reefs and keeps the harbors open', () => {
+    const random = chance('ab'.repeat(32));
+    const seen = new Set<string>();
+    for (let k = 0; k < 200; k++) {
+      const sea = makeReefs(random);
+      const rock = (i: number) => sea[i] === ROCK;
+      expect(sea.filter((v) => v === ROCK)).toHaveLength(6);
+      expect(sea.every((v, i) => v === sea[g.size - 1 - i])).toBe(true);
+      expect(isJoined(g, (i) => !rock(i))).toBe(true);
+      expect(landmasses(g, rock)[0].length).toBeGreaterThan(1);
+      for (const h of HOMES) expect([h, ...g.neighbors(h)].some(rock)).toBe(false);
+      seen.add(sea.join());
+    }
+    expect(seen.size).toBeGreaterThan(50);
   });
 
   it('moves both boats and gives each what it crosses', async () => {

@@ -129,7 +129,7 @@ export function Entry({
 
   return (
     <div className="entry">
-      <header className="entry-head">
+      <header className="entry-head" data-replay="show">
         <GameIcon src={game.icon} name={manifest.name} size={64} />
         <div>
           <h2>{manifest.name}</h2>
@@ -137,13 +137,14 @@ export function Entry({
           <div className="entry-meta">
             <small>{playersOf(manifest).label}</small>
             <Slot name="setup.actions" props={slot} off={offline} />
+            <Slot name="game.staff" props={slot} off={offline} />
           </div>
         </div>
       </header>
       <Slot name="setup.tags" props={slot} off={offline} />
 
       {left.length > 0 && (
-        <Section title="Continue">
+        <Section title="Continue" replay="show">
           <div className="entry-left">
             {left.map((w, i) => {
               const was = choicesOf(manifest, w.setup);
@@ -185,7 +186,7 @@ export function Entry({
       ))}
 
       {ways.length > 0 && (
-        <Section title={title} implied={title === 'New game'}>
+        <Section title={title} implied={title === 'New game'} replay="show">
           <div className="entry-new">
             {ways.length > 1 && (
               <Tabs
@@ -208,6 +209,7 @@ export function Entry({
                 settings={
                   <SettingsForm
                     fold
+                    manifest={manifest}
                     defs={manifest.settings}
                     value={choices.settings}
                     onChange={(settings) => choose({ ...choices, settings })}
@@ -240,6 +242,7 @@ export function Entry({
                         }}
                       />
                     )}
+                    <Slot name="game.preferences" props={slot} off={offline} />
                   </div>
                   <Button kind={kind} onClick={() => enter(slug, host.id, true)}>
                     {practice ? 'Start practice' : 'Start game'}

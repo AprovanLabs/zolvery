@@ -187,6 +187,12 @@ it('validates source folders', () => {
   expect(sourceProblem({ 'a.ts': 'x'.repeat(300_000) })).toMatch(/larger/);
   expect(sourceProblem({ 'a.png': 'text' })).toMatch(/invalid/);
   expect(sourceProblem([])).toBeTruthy();
+  const many = (n: number, name: (i: number) => string) =>
+    Object.fromEntries(Array.from({ length: n }, (_, i) => [name(i), 'x']));
+  const code = many(40, (i) => `f${i}.ts`);
+  expect(sourceProblem({ ...code, ...many(64, (i) => `art/p${i}.svg`) })).toBeNull();
+  expect(sourceProblem({ ...code, 'art/more.ts': 'x' })).toMatch(/40 files/);
+  expect(sourceProblem(many(65, (i) => `art/p${i}.svg`))).toMatch(/64 pictures/);
   expect(guessName({ 'game.tsx': game() })).toBe('T');
 });
 
@@ -240,4 +246,149 @@ it('sums', async () => { const m = await play(game); await m.move(['inc']); expe
   expect(late.report.problems[0].message).toContain('summary.ts');
   const old = await packGame({ ...files, 'summary.ts': 'export const x = 1;' }, kit, box);
   expect(old.rules).toBe(plain.rules);
+});
+
+it('carries a widget with the summary and checks its moves', async () => {
+  const files = (move: string, name = 'widget') => ({
+    'game.tsx': game("bot: () => ['inc']"),
+    'summary.ts': `import { defineSummary, defineWidget } from 'zolvery';
+export default defineSummary(() => ({ board: { rows: 1, cols: 1, cells: [null] } }));
+export const ${name} = defineWidget({ view: () => ({ moves: [{ to: 0, move: ['${move}'] }] }) });`,
+    'game.test.ts': `import { expect, it } from 'vitest'; import { play } from 'zolvery/test';
+import { game } from './game'; import summary, * as side from './summary';
+it('shows', async () => { const m = await play(game); expect((await m.widget(Object.values(side).find((v) => v !== summary) as any, summary)).moves).toHaveLength(1); });`,
+  });
+  const r = await run(files('inc'));
+  expect(r.report.problems).toEqual([]);
+  const rules = sandboxRules(box, r.game!.rules);
+  const m = await play(rules);
+  expect((await rules.widget!(m.match, await m.view(0), 0)).moves).toEqual([
+    { to: 0, move: ['inc'] },
+  ]);
+  expect(await rules.summarize!(m.match, await m.view(null))).toMatchObject({
+    board: { rows: 1 },
+  });
+  const bad = await run(files('nope'));
+  expect(bad.report.problems[0].message).toContain('summary.ts');
+  const lost = await run(files('inc', 'other'));
+  expect(lost.report.problems[0].message).toContain('`widget`');
+});
+
+it('carries a mini view beside the rules and checks it', async () => {
+  const mini = (move: string, cell = "{ piece: { seat: 0 }, a11y: 'Stone' }") => ({
+    'game.tsx': game("bot: () => ['inc']"),
+    'mini.ts': `import { defineMini, miniGrid } from 'zolvery';
+export default defineMini({ view: () => ({ parts: [miniGrid(1, 1, () => (${cell}))], moves: [{ to: 0, move: ['${move}'] }] }) });`,
+  });
+  const r = await run({
+    ...mini('inc'),
+    'game.test.ts': `import { expect, it } from 'vitest'; import { play } from 'zolvery/test';
+import { game } from './game'; import mini from './mini';
+it('shows', async () => { const m = await play(game); expect((await m.mini(mini)).taps).toHaveLength(1); });`,
+  });
+  expect(r.report.problems).toEqual([]);
+  expect(status(r, 'mini')).toBe('pass');
+  const plain = await packGame({ 'game.tsx': mini('inc')['game.tsx'] }, kit, box);
+  expect(splitSummary(r.game!.rules).rules).toBe(plain.rules);
+  const rules = sandboxRules(box, r.game!.rules);
+  expect(rules.summarize).toBeUndefined();
+  const m = await play(rules);
+  expect((await rules.mini!(m.match, await m.view(0), 0)).taps).toHaveLength(1);
+
+  const both = await packGame(
+    {
+      ...mini('inc'),
+      'summary.ts': `import { defineSummary, defineWidget } from 'zolvery';
+export default defineSummary(() => ({ board: { rows: 1, cols: 1, cells: [null] } }));
+export const widget = defineWidget({ view: () => ({ moves: [{ to: 0, move: ['inc'] }] }) });`,
+    },
+    kit,
+    box,
+  );
+  const all = sandboxRules(box, both.rules);
+  expect(await all.summarize!(m.match, await m.view(null))).toMatchObject({ board: { rows: 1 } });
+  expect((await all.widget!(m.match, await m.view(0), 0)).moves).toHaveLength(1);
+  expect((await all.mini!(m.match, await m.view(0), 0)).taps).toHaveLength(1);
+
+  expect((await run(mini('nope'))).report.problems[0].message).toContain('mini.ts');
+  const mute = await run(mini('inc', '{ piece: { seat: 0 } }'));
+  expect(status(mute, 'mini')).toBe('warn');
+  expect(mute.report.checks.find((c) => c.id === 'mini')?.detail).toContain('a11y');
+});
+
+it('plays a widget from every seat and across table settings', async () => {
+  const files = (view: string) => ({
+    'game.tsx': game(
+      `seats: 2, turn: (s) => s.n % 2, bot: () => ['inc'],
+       settings: { big: { type: 'toggle', label: 'Big', default: false } }`,
+    ),
+    'summary.ts': `import { defineSummary, defineWidget } from 'zolvery';
+export default defineSummary(() => ({ board: { rows: 1, cols: 1, cells: [null] } }));
+export const widget = defineWidget({ view: (s, { me, settings }) => ${view} });`,
+  });
+  const good = "{ moves: [{ to: 0, move: ['inc'] }] }";
+  const bad = "{ moves: [{ to: 0, move: ['nope'] }] }";
+  expect(status(await run(files(good)), 'widget')).toBe('pass');
+  const second = await run(files(`me === 1 ? ${bad} : ${good}`));
+  expect(status(second, 'widget')).toBe('fail');
+  expect(second.report.problems[0].message).toContain('seat 1');
+  const other = await run(files(`settings.big ? ${bad} : ${good}`));
+  expect(other.report.problems[0].message).toContain('big = true');
+  const unfit = await run(files(`settings.big ? { board: { rows: 0 } } : ${good}`));
+  expect(status(unfit, 'widget')).toBe('warn');
+  expect(unfit.report.ok).toBe(true);
+});
+
+/** An executor whose every run is said to take `cost` ms, after waiting `wait` ms. */
+const metered = (cost: number, wait = 0) => {
+  let spent = 0;
+  return {
+    spent: () => spent,
+    async run(p: string, a: readonly unknown[]) {
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      spent += cost;
+      return box.run(p, a);
+    },
+  };
+};
+const long = game(`bot: () => ['inc'],`).replace('s.n >= 3', 's.n >= 40');
+
+it('charges a game only for its own time', async () => {
+  const files = { 'game.tsx': long };
+  const r = await checkGame(files, kit, metered(1, 10), { limits: { ms: 30, waitMs: 10_000 } });
+  expect(r.report.problems).toEqual([]);
+  const slowGame = await checkGame(files, kit, metered(100), { limits: { ms: 500 } });
+  expect(slowGame.report.problems[0].message).toMatch(/Self-play took too long/);
+});
+
+it('reports a long wait for other work as busy', async () => {
+  const limits = { ms: 20, waitMs: 30 };
+  const files = { 'game.tsx': long };
+  await expect(checkGame(files, kit, metered(0, 10), { limits })).rejects.toMatchObject({
+    kind: 'busy',
+  });
+  const testExecutor = metered(0, 50);
+  const tested = { ...files, 'game.test.ts': `import { it } from 'vitest'; it('a', () => {});` };
+  await expect(checkGame(tested, kit, metered(0), { limits, testExecutor })).rejects.toBeInstanceOf(
+    ExecError,
+  );
+});
+
+it('eases self-play off hard bots only once a match grows costly', async () => {
+  const files = { 'game.tsx': long };
+  const levels = async (cost: number) => {
+    const seen: unknown[] = [];
+    const e = metered(cost);
+    const r = await checkGame(files, kit, {
+      spent: e.spent,
+      run(p, a) {
+        if (a.length === 3 && typeof a[1] === 'string' && seen.at(-1) !== a[1]) seen.push(a[1]);
+        return e.run(p, a);
+      },
+    });
+    expect(r.report.checks.find((c) => c.id === 'selfplay')?.detail).toBe('40 moves');
+    return seen;
+  };
+  expect(await levels(1)).toEqual(['hard']);
+  expect(await levels(350)).toEqual(['hard', 'medium', 'easy']);
 });

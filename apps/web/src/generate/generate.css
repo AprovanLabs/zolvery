@@ -13,3 +13,17 @@
   color: var(--muted-strong);
   font-size: 13px;
 }
+.gen-ask {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.gen-text {
+  overflow-wrap: anywhere;
+}
+.gen-failures {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

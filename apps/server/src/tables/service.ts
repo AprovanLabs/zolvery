@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
 import {
   type Actor,
   BOT_STRENGTHS,
@@ -57,7 +58,7 @@ import type { LiveSocket } from '../core/socket';
 import { inBatches, insertRows, isStoreError } from '../core/store';
 import { MATCHES, type MatchRecord, type Player, vacantSeats } from '../matches/service';
 import { LISTINGS } from '../publish/service';
-import { type Happening, type TableEvent, type Tables, upNow } from './events';
+import { type Happening, type RecentTable, type TableEvent, type Tables, upNow } from './events';
 import { createInvites, INVITE_LIMITS } from './invites';
 import { createPeers, type Endpoint } from './peers';
 
@@ -88,6 +89,8 @@ export const TABLE_LIMITS = {
   watchers: 10,
   /** Tables deleted in one transaction, since each takes its players and invitations along. */
   batch: 20,
+  /** Most tables `recent` lists. */
+  recent: 50,
 };
 
 export const TABLES_SQL = `
@@ -225,6 +228,13 @@ export async function createTables(app: App, now = () => Date.now()) {
   const paceOf = (unhurried: boolean) => (unhurried ? L.unhurried : L);
   const guestOpens = limiter(G.opensPerHour, 60 * MINUTE);
   const guestMatches = limiter(G.onlyMatchesPerHour, 60 * MINUTE);
+  const acts = limiter(90, MINUTE);
+  const guestActs = app.clientLimit(G.actionsPerClient, MINUTE);
+  /** Counts an action against the player's limits, and with `req` a guest's address. */
+  const pace = (actor: Actor, req?: IncomingMessage) => {
+    acts(actor.id!);
+    if (actor.guest && req) guestActs(req);
+  };
   const paced = (t: Row) => (t.unhurried ? { pace: 'unhurried' as const } : {});
 
   /** A table and who sits at it, read together. */
@@ -1525,6 +1535,82 @@ export async function createTables(app: App, now = () => Date.now()) {
       throw e;
     });
 
+  /** The match `recent` may list at `t` for `me`. */
+  function listable(t: Row, me: string): MatchRecord | null {
+    const r = t.record;
+    if (!t.unhurried || !r?.match || r.direct || r.mode !== 'live') return null;
+    if (r.status !== 'open' && r.status !== 'finished') return null;
+    return t.players.some((p) => p.id === me) && r.seats.some((s) => s.player === me) ? r : null;
+  }
+  /** Whether `me` and anyone else in the match blocked each other. Whoever blocks leaves. */
+  const apartIn = (r: MatchRecord, me: string) =>
+    sequential.some(
+      r.seats,
+      async (s) => !!s.player && s.player !== me && blocks.apart(me, s.player),
+    );
+  /** Whether the next match here is of the kind and settings of the one that ended. */
+  function repeats(t: Row, game: GameDetail, r: MatchRecord) {
+    if (t.status !== 'over' || t.casual !== r.casual) return false;
+    const next = settingsFor(game, t.settings);
+    const was = settingsFor(game, r.match!.settings ?? {});
+    return Object.keys(next).every((k) => next[k] === was[k]);
+  }
+  async function offersRematch(t: Row, game: GameDetail, r: MatchRecord, actor: Actor) {
+    const n = t.players.length;
+    return (
+      repeats(t, game, r) &&
+      !t.players.find((p) => p.id === actor.id)!.ready &&
+      can(actor, 'table.join', at(t, game)) &&
+      hasTables(game.manifest) &&
+      n >= peopleNeeded(game.manifest, botsOf(t, game), n) &&
+      n <= game.manifest.seats.max &&
+      (await left(t.host))?.left !== 0
+    );
+  }
+  const recent: Tables['recent'] = async (actor, { endedSince, limit }) => {
+    const me = actor.id;
+    const most = Math.min(Math.floor(limit), L.recent);
+    if (!me || !(most > 0) || (await accounts.get(me))?.hidden) return [];
+    const rows = await store.all<{ id: string }>(
+      `SELECT t.id FROM table_players p JOIN tables t ON t.id = p.tbl
+       WHERE p.player = ? AND t.unhurried = 1 AND t.match IS NOT NULL
+       ORDER BY t.touched DESC LIMIT 100`,
+      me,
+    );
+    const found: { t: Row; r: MatchRecord; at: number }[] = [];
+    for (const { id } of rows) {
+      const t = await get(id);
+      const r = t && listable(t, me);
+      if (!r) continue;
+      const when = r.endedAt ?? r.touchedAt;
+      if (r.status === 'open' || when >= endedSince) found.push({ t: t!, r, at: when });
+    }
+    found.sort((a, b) => b.at - a.at);
+    const games = new Map<string, GameDetail | null>();
+    const out: RecentTable[] = [];
+    for (const { t, r, at: when } of found) {
+      if (out.length >= most) break;
+      if (!games.has(t.game))
+        games.set(
+          t.game,
+          await gameFor(app, actor, t.game).catch((e) => {
+            if (e instanceof HttpError) return null;
+            throw e;
+          }),
+        );
+      const game = games.get(t.game);
+      if (!game || (await barred(t, me)) || (await apartIn(r, me))) continue;
+      out.push({
+        brief: await brief(t, game),
+        game,
+        ranked: !r.casual,
+        ended: r.status === 'open' ? null : when,
+        rematch: await offersRematch(t, game, r, actor),
+      });
+    }
+    return out;
+  };
+
   /** Guests host only casual, unhurried tables, which run on the server. */
   function guestKind(casual: unknown, direct: unknown, pace: unknown) {
     if (casual === false) throw new HttpError(403, 'Create an account to host ranked games');
@@ -1544,6 +1630,50 @@ export async function createTables(app: App, now = () => Date.now()) {
   const playable = (game: GameDetail) => {
     if (!hasTables(game.manifest)) throw new HttpError(400, "This game can't be played online");
   };
+
+  /** Runs an action. With `still`, does nothing once that no longer holds. */
+  function perform<T>(
+    actor: Actor,
+    id: string,
+    action: TableAction,
+    o: object,
+    then: (t: Row, game: GameDetail) => Promise<T>,
+    still?: (t: Row, game: GameDetail) => Promise<boolean>,
+  ) {
+    return serial(id, async () => {
+      if (!actor.id) throw new HttpError(401, 'Sign in first');
+      const game = await gameFor(app, actor, (await need(id)).game);
+      const seated = async () =>
+        !!(await store.get(
+          'SELECT 1 FROM table_players WHERE tbl = ? AND player = ?',
+          id,
+          actor.id,
+        ));
+      const before = await seated();
+      acting.set(id, actor.id);
+      try {
+        for (let tries = 0; ; tries++) {
+          try {
+            const t = await admit(await need(id), actor.id);
+            if (still && !(await still(t, game))) return null;
+            await act(t, game, actor, action, o);
+            break;
+          } catch (e) {
+            // `change` is the first write of an action, so deciding again is safe.
+            if (!(e instanceof Shifted) || tries >= 2) throw e;
+          }
+        }
+        changed(id);
+      } catch (e) {
+        // An action that failed partway may still have changed something.
+        if (before || (await seated())) changed(id);
+        throw e;
+      } finally {
+        acting.delete(id);
+      }
+      return action === 'leave' ? null : then(await admit(await need(id), actor.id), game);
+    });
+  }
 
   const tables = {
     /** Throws unless a new guest could open this table now. */
@@ -1699,40 +1829,10 @@ export async function createTables(app: App, now = () => Date.now()) {
       }));
     },
 
+    pace,
+
     act: (actor: Actor, id: string, action: TableAction, o: object) =>
-      serial(id, async () => {
-        if (!actor.id) throw new HttpError(401, 'Sign in first');
-        const game = await gameFor(app, actor, (await need(id)).game);
-        const seated = async () =>
-          !!(await store.get(
-            'SELECT 1 FROM table_players WHERE tbl = ? AND player = ?',
-            id,
-            actor.id,
-          ));
-        const before = await seated();
-        acting.set(id, actor.id);
-        try {
-          for (let tries = 0; ; tries++) {
-            try {
-              await act(await admit(await need(id), actor.id), game, actor, action, o);
-              break;
-            } catch (e) {
-              // `change` is the first write of an action, so deciding again is safe.
-              if (!(e instanceof Shifted) || tries >= 2) throw e;
-            }
-          }
-          changed(id);
-        } catch (e) {
-          // An action that failed partway may still have changed something.
-          if (before || (await seated())) changed(id);
-          throw e;
-        } finally {
-          acting.delete(id);
-        }
-        return action === 'leave'
-          ? null
-          : look(await admit(await need(id), actor.id), game, actor.id);
-      }),
+      perform(actor, id, action, o, (t, game) => look(t, game, actor.id)),
 
     /** Throws unless a new guest could sit down now. */
     async expectsGuest(actor: Actor, id: string) {
@@ -1953,8 +2053,30 @@ export async function createTables(app: App, now = () => Date.now()) {
       telling = false;
     },
   };
+  const rematch: Tables['rematch'] = async (actor, req, id, match) => {
+    requireCan(actor, 'table.join', { casual: true });
+    pace(actor, req);
+    await perform(
+      actor,
+      id,
+      'rematch',
+      {},
+      async () => {},
+      async (t, game) => {
+        const me = actor.id!;
+        const mine = t.players.find((p) => p.id === me);
+        if (!mine) throw new HttpError(403, "You're not at this table");
+        const r = listable(t, me);
+        return (
+          !!r && r.id === match && !mine.ready && repeats(t, game, r) && !(await apartIn(r, me))
+        );
+      },
+    );
+  };
   const service: Tables = {
     read,
+    recent,
+    rematch,
     told: async () => {
       await told;
     },

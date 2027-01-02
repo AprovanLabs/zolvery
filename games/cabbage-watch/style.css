@@ -1,10 +1,6 @@
 .cabbage {
-  --cb-leaf: var(--z-accent);
-  --cb-heart: #d4f0d6;
   --cb-calm: #8a8a93;
   --cb-track: var(--z-soft);
-  --cb-coat: var(--z-ink);
-  --cb-hat: var(--z-used);
 }
 .cabbage .z-cells {
   border-radius: var(--z-radius);
@@ -50,13 +46,6 @@
 .cb-goat text {
   font-family: var(--z-display);
   font-weight: 800;
-}
-.cb-piece[data-spent] {
-  --cb-coat: var(--z-faint);
-  --cb-hat: var(--z-paper);
-}
-.cb-piece[data-spent] .z-figure {
-  stroke: var(--z-muted);
 }
 .cb-piece[data-away] > .z-figure {
   opacity: 0.25;

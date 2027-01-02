@@ -1,5 +1,6 @@
 #!/bin/bash
 # Writes Zolvery.xcodeproj from project.yml, fetching a pinned XcodeGen if none is installed.
+# ZOLVERY_WATCH=1 adds the Apple Watch app from watch.yml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 gen=$(command -v xcodegen || true)
@@ -12,4 +13,6 @@ if [ -z "$gen" ]; then
     unzip -qo build/xcodegen.zip -d build
   fi
 fi
-"$gen" generate --quiet
+spec=project.yml
+[ "${ZOLVERY_WATCH:-}" != 1 ] || spec=watch.yml
+"$gen" generate --quiet --spec "$spec"

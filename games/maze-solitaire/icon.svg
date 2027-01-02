@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Maze Solitaire</title>
+  <rect x="22" y="22" width="84" height="108" rx="18"/>
+  <path d="M64 54l18 22-18 22-18-22z" fill="#111" stroke-width="6"/>
+  <rect x="150" y="22" width="84" height="108" rx="18" stroke-dasharray="20 20"/>
+  <rect x="22" y="158" width="84" height="78" rx="18" fill="#6fd3e0"/>
+  <path d="M134 198h58v-42M172 174l20-20 20 20" fill="none"/>
+</svg>

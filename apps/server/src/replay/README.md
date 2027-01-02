@@ -76,7 +76,7 @@ Duration on boards is the time simulated.
 
 ## Cross-engine check
 
-`crossCheck` is registered with `PUBLISHING.addCheck`. The server never runs a maker's code natively, so the editor records the sample run in a hidden frame and the CLI records it in a restricted child process. The server replays that run and compares a fingerprint of the state after every 600 steps. It also requires each chunk to fit a small work budget. `pnpm build` and `zolvery test` run both sides locally.
+`crossCheck` is registered with `PUBLISHING.addCheck`. The server never runs a maker's code natively, so the editor records the sample run in a hidden frame. The server replays that run and compares a fingerprint of the state after every 600 steps. It also requires each chunk to fit a small work budget. `pnpm build` runs both sides locally.
 
 Without a recorded run, as when `PUBLISHING.check` tries proposed files, the check replays a run recorded on the server and says so.
 

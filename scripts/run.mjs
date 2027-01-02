@@ -14,6 +14,8 @@ export async function run(entry) {
     platform: 'node',
     format: 'esm',
     logLevel: 'warning',
+    // Lets a script load a game, whose `.txt` data is text and whose styles don't matter.
+    loader: { '.txt': 'text', '.css': 'empty' },
     plugins: [
       {
         name: 'external',

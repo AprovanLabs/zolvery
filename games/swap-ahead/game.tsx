@@ -6,6 +6,7 @@ import {
   countLots,
   Dice,
   defineGame,
+  Figure,
   Grid,
   type Race,
   raceStart,
@@ -165,10 +166,7 @@ const Glyph = ({ d, turn = 0 }: { d: string; turn?: number }) => (
   </svg>
 );
 const WAY = 'M10 7l5 5-5 5';
-const WAVES = 'M3 7c3-3 6 3 9 0s6 3 9 0M3 12c3-3 6 3 9 0s6 3 9 0M3 17c3-3 6 3 9 0s6 3 9 0';
-const FLOWER =
-  'M12 18c-4-4-4-9 0-14 4 5 4 10 0 14zM12 18c-5 0-8-3-9-8 3 0 5 1 6.5 2.5M12 18c5 0 8-3 9-8-3 0-5 1-6.5 2.5M7 21h10';
-const FLAG = 'M6 21V4M6 4h12l-3 4.5 3 4.5H6';
+const Sign = ({ art }: { art: string }) => <Figure art={art} still className="sa-glyph" />;
 
 const spaces = (n: number) => (n === 1 ? '1 square' : `${n} squares`);
 
@@ -266,7 +264,7 @@ export default function View({ state, move, result, me }: ViewProps<typeof game>
         mark: target ? 'dot' : undefined,
         won: !!result && arrived >= 0,
         disabled,
-        content: arrived >= 0 && !target ? <Token seat={arrived} marked /> : <Glyph d={FLAG} />,
+        content: arrived >= 0 && !target ? <Token seat={arrived} marked /> : <Sign art="finish" />,
       };
     }
 
@@ -290,9 +288,9 @@ export default function View({ state, move, result, me }: ViewProps<typeof game>
       );
     const glyph =
       i === WATER ? (
-        <Glyph d={WAVES} />
+        <Sign art="waves" />
       ) : i === LOTUS ? (
-        <Glyph d={FLOWER} />
+        <Sign art="lotus" />
       ) : holder < 0 && !target ? (
         <Glyph d={WAY} turn={HEADING[i]} />
       ) : null;

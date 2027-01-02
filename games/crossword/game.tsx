@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Board,
   type Cell,
@@ -12,6 +12,7 @@ import {
   Keypad,
   refuse,
   solved,
+  useDraft,
   useEdits,
   type ViewProps,
 } from 'zolvery';
@@ -19,12 +20,14 @@ import {
   advance,
   apply,
   type Edit,
+  type Entry,
   entryAt,
   layout,
   nameOf,
   type Sheet,
   type Spot,
   skip,
+  spell,
 } from './crossword';
 import { banked, count, forDay, read, recall } from './puzzles';
 import './style.css';
@@ -36,6 +39,8 @@ interface State extends Sheet {
   clues: string[];
   /** Checks and reveals used. */
   hints: number;
+  /** The entry being answered, once whole answers are given as in mini mode. */
+  at?: number;
 }
 
 /** The most edits one move carries. */
@@ -70,6 +75,31 @@ export const game = defineGame({
         if (!g.isCell(i) || s.grid[i] === '#') refuse('There is no such cell');
         if (typeof k !== 'string' || !/^[a-zA-Z.]$/.test(k)) refuse('Use a letter from A to Z');
         write(s, [i, k.toLowerCase()]);
+      }
+    },
+    // Chooses entry `k`, or fills it with a whole word and goes on to the next with a gap.
+    answer(s, given: [entry: number, word?: string]) {
+      if (!Array.isArray(given)) refuse('Choose a clue');
+      const [k, word] = given;
+      const { entries } = layout(s.grid, s.rows, s.cols);
+      const e = Number.isInteger(k) ? entries[k] : undefined;
+      if (!e) refuse('Choose a clue');
+      if (word === undefined) {
+        s.at = k;
+        return;
+      }
+      if (typeof word !== 'string' || !/^[a-zA-Z]+$/.test(word)) refuse('Use letters from A to Z');
+      if (word.length !== e.cells.length) refuse(`${nameOf(e)} has ${e.cells.length} letters`);
+      e.cells.forEach((i, n) => {
+        write(s, [i, word[n].toLowerCase()]);
+      });
+      s.at = (k + 1) % entries.length;
+      for (let n = 1; n < entries.length; n++) {
+        const j = (k + n) % entries.length;
+        if (entries[j].cells.some((i) => s.grid[i] === '.')) {
+          s.at = j;
+          break;
+        }
       }
     },
     check(s) {
@@ -112,14 +142,66 @@ const ARROWS: Record<string, Dir> = {
   ArrowRight: [0, 1],
 };
 
+/** A clue chosen here or by voice, as `mini.ts` reads it. */
+interface Chosen {
+  k: number;
+  at: number;
+  was: string;
+  hints: number;
+}
+
+/** The entry a draft chose, or -1 once a whole answer has moved on from it. */
+function chosenIn(d: Chosen | null, s: Seen, entries: Entry[]): number {
+  if (!d || !Number.isInteger(d.k) || !entries[d.k] || d.at !== (s.at ?? -1)) return -1;
+  const now = spell(s.grid, entries[d.k]);
+  return now !== d.was && !now.includes('.') && d.hints === s.hints ? -1 : d.k;
+}
+
+const spotIn = (e: Entry, letters: string): Spot => ({
+  at: e.cells.find((i) => letters[i] === '.') ?? e.cells[0],
+  down: e.down,
+});
+
 export default function View({ state: sent, move, myTurn, result }: ViewProps<typeof game>) {
   const edits = useEdits<Seen, Edit>(apply, (list) => move('fill', list), MOST);
   const s = edits.state;
   const [{ g, numbers, entries }] = useState(() => layout(sent.grid, sent.rows, sent.cols));
-  const [spot, setSpot] = useState<Spot>(() => {
-    const e = entries.find((x) => x.cells.some((i) => sent.grid[i] === '.')) ?? entries[0];
-    return { at: e.cells.find((i) => sent.grid[i] === '.') ?? e.cells[0], down: e.down };
-  });
+  // The chosen clue is shared with voice control.
+  const [shared, share] = useDraft<Chosen | null>(null, 'clue', 'clue');
+  const chosen = chosenIn(shared, sent, entries);
+  const usual =
+    sent.at !== undefined && entries[sent.at]
+      ? sent.at
+      : Math.max(
+          0,
+          entries.findIndex((x) => x.cells.some((i) => sent.grid[i] === '.')),
+        );
+  const [spot, setSpot] = useState<Spot>(() =>
+    spotIn(entries[chosen >= 0 ? chosen : usual], sent.grid),
+  );
+  // Letters typed here never count as an answer given by voice.
+  const typed = useRef(false);
+  const put = (e: Edit) => {
+    typed.current = true;
+    edits.add(e);
+  };
+  const tag = JSON.stringify(shared);
+  const [heard, setHeard] = useState({ tag, chosen, at: sent.at });
+  if (heard.tag !== tag || heard.chosen !== chosen || heard.at !== sent.at) {
+    setHeard({ tag, chosen, at: sent.at });
+    const answered =
+      heard.at !== sent.at ||
+      (!typed.current && heard.tag === tag && heard.chosen >= 0 && chosen < 0);
+    const to = answered
+      ? entries[sent.at ?? -1]
+        ? sent.at!
+        : -1
+      : heard.tag !== tag
+        ? chosen
+        : -1;
+    if (to >= 0 && (answered || to !== entryAt(entries, spot.at, spot.down)))
+      setSpot(spotIn(entries[to], sent.grid));
+  }
   const [checked, setChecked] = useState<{ grid: string; hints: number } | null>(null);
 
   const k = entryAt(entries, spot.at, spot.down);
@@ -127,6 +209,18 @@ export default function View({ state: sent, move, myTurn, result }: ViewProps<ty
   const { at } = spot;
   const down = entry.down;
   const here = { at, down };
+
+  useEffect(() => {
+    if (!myTurn || s.grid !== sent.grid) return;
+    typed.current = false;
+    const want: Chosen = {
+      k,
+      at: sent.at ?? -1,
+      was: spell(sent.grid, entries[k]),
+      hints: sent.hints,
+    };
+    if (chosen < 0 ? k !== usual : JSON.stringify(want) !== tag) share(want);
+  });
 
   const go = (i: number, d = down) =>
     setSpot({ at: i, down: entries[entryAt(entries, i, d)].down });
@@ -156,19 +250,19 @@ export default function View({ state: sent, move, myTurn, result }: ViewProps<ty
       return true;
     }
     if (key === 'Delete') {
-      if (s.grid[at] !== '.') edits.add([at, '.']);
+      if (s.grid[at] !== '.') put([at, '.']);
       return true;
     }
     if (key === 'Backspace') {
       const p = entry.cells.indexOf(at);
       const i = s.grid[at] === '.' && p > 0 ? entry.cells[p - 1] : at;
-      if (s.grid[i] !== '.') edits.add([i, '.']);
+      if (s.grid[i] !== '.') put([i, '.']);
       go(i);
       return true;
     }
     if (!/^[a-zA-Z]$/.test(key)) return false;
     const e: Edit = [at, key.toLowerCase()];
-    if (s.grid[at] !== e[1]) edits.add(e);
+    if (s.grid[at] !== e[1]) put(e);
     setSpot(advance(entries, apply(s, e).grid, here));
     return true;
   };

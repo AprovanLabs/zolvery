@@ -1,4 +1,15 @@
-import { flood, grid, type Random, type Result, refuse } from 'zolvery';
+import {
+  flood,
+  generate,
+  grid,
+  type Landform,
+  makeLandforms,
+  type Random,
+  type Result,
+  refuse,
+  routes,
+  type SymmetryKind,
+} from 'zolvery';
 
 export const SIZE = 6;
 export const G = grid(SIZE);
@@ -15,12 +26,22 @@ export const ARMY = [6, 5, 4, 3, 2, 1, TRAP, TRAP, FLAG];
 export const QUIET_LIMIT = 40;
 
 export const NEAR = G.cells.map((i) => G.neighbors(i));
-/** Steps between two cells, at `a * 36 + b`. */
-export const DIST: number[] = [];
-for (const a of G.cells)
-  for (const b of G.cells) DIST.push(Math.abs(G.row(a) - G.row(b)) + Math.abs(G.col(a) - G.col(b)));
 
-// A cell holds 0, or a rank plus 16 for seat 1.
+/** A cell of water, which no piece can enter. */
+export const LAKE = -1;
+
+/** Steps between two cells around the lakes, at `a * 36 + b`. */
+export function distances(board: readonly number[]): number[] {
+  const out: number[] = [];
+  const open = (i: number) => board[i] !== LAKE;
+  for (const a of G.cells) {
+    const far = open(a) ? routes(G, a, { open }).steps : null;
+    for (const b of G.cells) out.push(far ? far[b] : -1);
+  }
+  return out;
+}
+
+// A cell holds 0, `LAKE`, or a rank plus 16 for seat 1.
 export const piece = (seat: number, rank: number) => seat * 16 + rank;
 export const sideOf = (p: number) => p >> 4;
 export const rankOf = (p: number) => p & 15;
@@ -144,9 +165,36 @@ export function place(s: State, seat: number, l: Layout) {
 export const layoutOf = (board: number[], seat: number): Layout =>
   HOME[seat].map((i) => rankOf(board[i]));
 
+// Two squares of water bend the way across without stalling the game.
+const LAKES: [SymmetryKind, Landform<number>][] = [
+  ['up-down', { kind: LAKE, size: 2, middle: true }],
+  ['half-turn', { kind: LAKE, size: 1 }],
+];
+
+/** One or two lakes in the two middle rows, fair to both sides. */
+export function makeLakes(random: Random): number[] {
+  return generate(random, {
+    tries: 10,
+    make: (r) => {
+      const [symmetry, lake] = r.pick(LAKES);
+      return (
+        makeLandforms(r, G, {
+          ground: 0,
+          symmetry,
+          // The outer columns stay open, so traps alone decide whether a flag is walled in.
+          inset: 1,
+          fits: (i) => G.row(i) === 2 || G.row(i) === 3,
+          forms: [lake],
+        })?.tiles ?? null
+      );
+    },
+    fallback: () => G.fill((i) => ([14, 20].includes(i) ? LAKE : 0)),
+  });
+}
+
 export function start(random: Random): State {
   const s: State = {
-    board: G.fill(0),
+    board: makeLakes(random),
     shown: G.fill(0),
     steps: G.fill(0),
     lost: [[], []],
@@ -175,9 +223,9 @@ export function legalMoves(board: number[], seat: number): Step[] {
   const out: Step[] = [];
   for (let i = 0; i < 36; i++) {
     const p = board[i];
-    if (!p || sideOf(p) !== seat || !walks(rankOf(p))) continue;
+    if (p <= 0 || sideOf(p) !== seat || !walks(rankOf(p))) continue;
     for (const j of NEAR[i])
-      if (!board[j] || sideOf(board[j]) !== seat) out.push({ from: i, to: j });
+      if (!board[j] || (board[j] > 0 && sideOf(board[j]) !== seat)) out.push({ from: i, to: j });
   }
   return out;
 }
@@ -207,9 +255,10 @@ export function advance(s: State, seat: number, m: Step) {
   const { from, to } = m;
   const a = s.board[from];
   const d = s.board[to];
-  if (!a || sideOf(a) !== seat) refuse('Pick one of your pieces');
+  if (a <= 0 || sideOf(a) !== seat) refuse('Pick one of your pieces');
   if (!walks(rankOf(a))) refuse(rankOf(a) === FLAG ? 'The flag never moves' : 'Traps never move');
   if (!NEAR[from].includes(to)) refuse('Move one square up, down, left, or right');
+  if (d === LAKE) refuse('No piece can enter a lake');
   if (d && sideOf(d) === seat) refuse('One of your pieces is already there');
 
   const o = apply(s.board, from, to);
@@ -247,7 +296,7 @@ export function look(s: State, seat: number | null): View {
   if (s.over) return s;
   const placing = !s.ready[0] || !s.ready[1];
   const board = s.board.map((p, i) => {
-    if (!p || sideOf(p) === seat || s.shown[i]) return p;
+    if (p <= 0 || sideOf(p) === seat || s.shown[i]) return p;
     return placing ? 0 : piece(sideOf(p), HIDDEN);
   });
   return { ...s, board };

@@ -21,14 +21,18 @@ import {
   resolvePreset,
   TERMS_VERSION,
 } from 'zolvery/platform';
+import { cookieFrom } from '../auth/testing';
 import { builtCatalog } from '../core/catalog';
 import { appleTeam } from '../core/jwt';
 import { testServer } from '../core/testing';
+import favorites from '../favorites';
+import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import tables from '../tables';
 import { rally } from '../tables/testing';
 import mobile from '.';
+import { appCatalog, RECENT } from './catalog';
 
 const group = defineGame({
   ...rally,
@@ -54,7 +58,7 @@ const admit = (slug: string, app: AppListing, more: Partial<GameDetail> = {}) =>
   Object.assign(games[slug], { ownerId: null, app }, more);
 
 beforeEach(async () => {
-  a = await arena({}, ['ann'], [tables, moderation, mobile]);
+  a = await arena({}, ['ann', 'bo'], [tables, moderation, favorites, mobile]);
   for (const [slug, g] of Object.entries({ rally, group, solo, outside: rally, made: rally }))
     games[slug] = await a.publish(slug, g);
   admit('rally', { chat: { order: 2 } }, { meta: { category: 'board', length: 'quick' } });
@@ -91,6 +95,7 @@ it('lists admitted first-party games for the app', async () => {
     daily: false,
     realtime: false,
     featured: true,
+    detail: '1 player',
   });
   expect(c.games[1].invite).toBe('/play/rally?mode=online');
   expect(c.games[1].chat).toEqual({
@@ -106,12 +111,85 @@ it('lists admitted first-party games for the app', async () => {
 it('lists chat games in their order and for a number of people', async () => {
   expect(slugs((await catalog('?for=chat')).games)).toEqual(['group', 'rally']);
   const three = await catalog('?for=chat&players=3');
+  expect(three.games[0].detail).toBeUndefined();
   expect(three.games.map((g) => g.chat)).toEqual([
     { players: 3, sizes: [2, 3], firstMove: false, start: '/chat/group?players=3' },
   ]);
   expect((await catalog('?for=chat&players=9')).games).toEqual([]);
-  for (const q of ['?for=tv', '?players=x', '?players=0'])
+  expect(slugs((await catalog('?for=chat&people=2')).games)).toEqual(['group', 'rally']);
+  admit('group', { chat: { sizes: [3], order: 1 } });
+  expect(slugs((await catalog('?for=chat&people=2')).games)).toEqual(['rally', 'group']);
+  for (const q of ['?for=tv', '?players=x', '?players=0', '?people=x'])
     expect((await a.as(null)(`/app/catalog${q}`)).status).toBe(400);
+});
+
+it("leads a chat's list with the player's favorites and recent games", async () => {
+  for (const [i, slug] of ['third', 'fourth'].entries()) {
+    games[slug] = await a.publish(slug, rally);
+    admit(slug, { chat: { order: 3 + i } });
+  }
+  const ann = a.as('ann');
+  const mine = async (who: string | null = 'ann'): Promise<AppCatalog> =>
+    (await a.as(who)('/app/catalog?for=chat')).body;
+  const parts = (c: AppCatalog) => c.sections!.map((s) => [s.title, ...s.games]);
+  const everyone = [['Most popular', 'group', 'rally', 'third', 'fourth']];
+  expect(parts(await mine())).toEqual(everyone);
+
+  const matches = a.app.services.get(MATCHES);
+  const play = (slug: string, player = a.ids.ann) =>
+    matches.create({
+      game: games[slug],
+      casual: true,
+      seats: [
+        { player, name: 'One' },
+        { player: a.ids.mod, name: 'Two' },
+      ],
+    });
+  for (const slug of ['third', 'fourth', 'third', 'rally', 'outside']) await play(slug);
+  await ann('/favorites/rally', { account: a.ids.ann, on: true });
+  await ann('/favorites/solo', { account: a.ids.ann, on: true });
+
+  const c = await mine();
+  expect(parts(c)).toEqual([
+    ['Favorites', 'rally'],
+    ['Recently played', 'third', 'fourth'],
+    ['Most popular', 'group'],
+  ]);
+  expect(slugs(c.games)).toEqual(['rally', 'third', 'fourth', 'group']);
+  expect(slugs(c.games.filter((g) => g.favorite))).toEqual(['rally']);
+  expect(parts(await mine('bo'))).toEqual(everyone);
+  expect(parts(await mine(null))).toEqual(everyone);
+  expect((await ann('/app/catalog')).body.sections).toBeUndefined();
+
+  const res = await fetch(`${a.url}/api/tables/guest`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ game: 'fourth', preset: 'chat', name: 'Gus', terms: TERMS_VERSION }),
+  });
+  a.cookies.gus = cookieFrom(res, 'session')!;
+  expect(parts(await mine('gus'))[0]).toEqual(['Recently played', 'fourth']);
+});
+
+it('ranks chat games by popularity and caps recent ones', () => {
+  const many = Array.from({ length: RECENT + 3 }, (_, i) => ({
+    ...games.rally,
+    slug: `g${i}`,
+    app: { chat: { order: i } },
+  }));
+  const all = slugs(many);
+  let asked: string[] = [];
+  const c = appCatalog(many, new URLSearchParams('for=chat'), {
+    rank: (list, prior) => {
+      asked = prior;
+      return [...list].reverse();
+    },
+    recent: all,
+  });
+  expect(asked).toEqual(all);
+  expect(c.sections!.map((s) => s.games)).toEqual([
+    all.slice(0, RECENT),
+    all.slice(RECENT).reverse(),
+  ]);
 });
 
 it('filters the ordinary catalog when the app asks', async () => {

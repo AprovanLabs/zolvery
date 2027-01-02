@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_card">#FFFFFF</color>
+    <color name="widget_ink">#161616</color>
+    <color name="widget_gold">#FFD84D</color>
+    <dimen name="widget_pad">10dp</dimen>
+    <dimen name="widget_radius">24dp</dimen>
+    <!-- The bar's 36dp and the 4dp above it. -->
+    <dimen name="widget_foot">40dp</dimen>
+
+    <string name="widget_name">Zolvery game</string>
+    <string name="widget_about">Play a board game from your home screen</string>
+    <string name="widget_loading">Setting up the board…</string>
+    <string name="widget_locked">Tap to play</string>
+    <string name="widget_locked_hint">Opens Zolvery</string>
+    <string name="widget_offline">Can\'t reach Zolvery</string>
+    <string name="widget_is_offline">You\'re offline</string>
+    <string name="widget_busy">Zolvery is busy</string>
+    <string name="widget_stopped">This game stopped</string>
+    <string name="widget_short_offline">Offline</string>
+    <string name="widget_short_unreachable">Can\'t connect</string>
+    <string name="widget_short_busy">Try again soon</string>
+    <string name="widget_short_stopped">Game stopped</string>
+    <string name="widget_retry">Tap to try again</string>
+    <string name="widget_battery">Battery Saver is on</string>
+    <string name="widget_short_battery">Battery Saver</string>
+    <string name="widget_battery_hint">Turn it off to play</string>
+    <string name="widget_data">Data Saver is on</string>
+    <string name="widget_short_data">Data Saver</string>
+    <string name="widget_data_hint">Turn it off or use Wi-Fi</string>
+    <string name="widget_restricted">Battery use is restricted</string>
+    <string name="widget_short_restricted">Restricted</string>
+    <string name="widget_restricted_hint">Allow background use for Zolvery in Settings</string>
+    <string name="widget_none">No games right now</string>
+    <string name="widget_none_hint">Tap to open Zolvery</string>
+    <string name="widget_you_won">You won</string>
+    <string name="widget_computer_won">Computer won</string>
+    <string name="widget_draw">Draw</string>
+    <string name="widget_stuck">No moves left</string>
+    <string name="widget_again">New game</string>
+    <string name="widget_play_again">Play again</string>
+    <string name="widget_choose">Choose a game</string>
+    <string name="widget_unpaired">Couldn\'t connect your widget</string>
+    <string name="widget_unpaired_hint">That took too long or was interrupted. Try again.</string>
+    <string name="widget_paired">Your widget is connected</string>
+    <string name="widget_paired_hint">Touch and hold your home screen, tap Widgets, and add Zolvery game.</string>
+    <string name="widget_open">%1$s. %2$s. Opens %1$s in Zolvery</string>
+
+    <style name="WidgetWords">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">14dp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">11.2dp</item>
+        <item name="android:autoSizeMaxTextSize">14dp</item>
+        <item name="android:autoSizeStepGranularity">0.2dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="WidgetWords.Strong">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- A clear picture whose shape sets one length from the other. -->
+    <style name="WidgetShape">
+        <item name="android:adjustViewBounds">true</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="WidgetShape.Down">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+    <style name="WidgetShape.Across">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+    </style>
+</resources>

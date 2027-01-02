@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type {
   Actor,
+  AnalyticsConsent,
   BackfillBatch,
   Draft,
   Entitlement,
@@ -14,6 +15,7 @@ import type {
   SourceFiles,
   Standing,
   Table,
+  VoiceReader,
   VoteEntry,
 } from 'zolvery/platform';
 import type {
@@ -31,7 +33,7 @@ import type {
 } from 'zolvery/runtime';
 import type { IconName } from './icons';
 import type { Alias, Route } from './router';
-import type { Reach } from './shell';
+import type { WebOnly } from './shell';
 import type { HostSource, LobbySource } from './sources';
 
 /** One way to play a game: a source, or local play with the id `local`. */
@@ -53,6 +55,14 @@ export interface GameSlot {
   modes: Mode[];
   /** Switches to another mode, such as from the daily match to ordinary play. */
   setMode: (id: string) => void;
+}
+
+/** A match on a game page, for another way of playing it. */
+export interface MatchSlot extends GameSlot {
+  /** The version the match runs on. */
+  version: string;
+  /** Starts another match, when the player may. */
+  again?: () => void;
 }
 
 /** Who sits at a table and how the game is set up. */
@@ -85,6 +95,12 @@ export interface Slots {
    * Save offline. A game with no setup screen shows it in the top bar with `game.tools`.
    */
   'setup.actions': GameSlot;
+  /**
+   * A `BarButton` moderators use on a game, such as Unlist. It sits beside
+   * `setup.actions` on the setup screen and with `game.tools` everywhere else
+   * on the game's page. Tables leave it out.
+   */
+  'game.staff': GameSlot;
   /** `ChipLinks` under a game's name on its setup screen. */
   'setup.tags': GameSlot;
   /** A `Section` at the top of a game's setup screen, for games waiting for the player. */
@@ -105,6 +121,16 @@ export interface Slots {
   'game.tools': { game: GameDetail };
   /** Takes the place of Share for a private game. `table` is set at an online table. */
   'game.share': { game: GameDetail; table?: string; primary?: boolean };
+  /** A `BarButton` for another way to play the match. It stays in the top bar on phones. */
+  'match.bar': MatchSlot;
+  /** A strip of fixed height under the match, kept through restarts. Tables leave it out. */
+  'match.dock': MatchSlot;
+  /**
+   * Rows, such as a `SwitchRow` or `ModeBar`, for choices the player makes for every game.
+   * They sit among the choices on the setup screen and under Preferences in a
+   * match's details dialog. Tables leave it out.
+   */
+  'game.preferences': GameSlot;
   /** A `Strip` above the game, such as the day's status. */
   'game.banner': GameSlot;
   /** Leaderboards in a game's Scores dialog. */
@@ -121,6 +147,8 @@ export interface Slots {
     /** Starts another match that deals this entry. */
     play: (entry: NonNullable<MatchConfig['dealt']>[number]) => void;
   };
+  /** The mini view of a draft in the editor. `path` is where the server plays it. */
+  'preview.mini': { path: string; name: string };
   /** Somewhere else to play, last under the result on a game page. Tables leave it out. */
   'game.next': GameSlot;
   /** A `Section` at the end of a game's details dialog, such as similar games. */
@@ -172,10 +200,19 @@ export interface Slots {
   };
   /**
    * Shown under the game to a player seated at a table while a match is played.
-   * One that appears only at times can keep room ahead with a hidden child marked
-   * `data-keep`, the height in pixels it adds, so the game keeps its size.
+   * One marked `data-keep` stands under the row kept for controls. Hiding it until
+   * it is due keeps its room ahead, so the game keeps its size.
+   * `sent` says the player sent an invitation to this table.
    */
-  'table.below': { table: Table };
+  'table.below': { table: Table; sent?: boolean };
+  /**
+   * A short offer to a player seated at a table, in its lobby and under a result.
+   * A lobby has two places for it: `late: false` among its parts for an offer due
+   * as it opens, and `late: true` in the bar at its foot for one that comes due later.
+   */
+  'table.offer': { table: Table; sent: boolean; late?: boolean };
+  /** Shown under the list of a player's invitations and tables. */
+  'tables.beside': Record<string, never>;
   /** A control among a table's settings, for a player seated there. */
   'table.settings': { table: Table };
   /**
@@ -200,6 +237,11 @@ export interface Slots {
    * otherwise leads to where they manage their plan. Empty without a plan to manage.
    */
   'plan.link': { action: Entitlement };
+  /**
+   * Choices above the links on the account page, each an `.options` list.
+   * `alone` asks for a `Section` around them, where no section holds them.
+   */
+  'account.choices': { alone: boolean };
   /** Links on the account page, each a `RowLink`. */
   'account.links': Record<string, never>;
   /** Links below the sign-in button. */
@@ -212,6 +254,11 @@ export interface Slots {
     plans: boolean;
     /** True when the sign-in service keeps the email of an account deleted without its owner. */
     emailStays: boolean;
+    /** Who reads spoken commands, while voice control is offered. */
+    voice?: VoiceReader;
+    voiceTotals?: boolean;
+    /** How visitors come to take part in website analytics, while it is offered. */
+    analytics?: AnalyticsConsent;
   };
   /** Controls at the top of the Profile section on the account page. */
   'account.profile': Record<string, never>;
@@ -288,9 +335,11 @@ export interface OtherBuild {
   actions?: { label: string; primary?: boolean; run: () => void }[];
 }
 
-export type SlotEntry<K extends keyof Slots> = Reach & {
+export type SlotEntry<K extends keyof Slots> = {
   order?: number;
   component: ComponentType<Slots[K]>;
+  /** What phone apps leave out, or keep only for moderators. */
+  webOnly?: WebOnly;
 };
 
 /** A top-level destination. Shown in the top bar, or along the bottom on phones. */
@@ -301,6 +350,8 @@ export interface NavItem {
   order?: number;
   /** Hides the item from players who can't use it. */
   show?: (actor: Actor) => boolean;
+  /** A destination phone apps leave out, or keep only for moderators. */
+  webOnly?: WebOnly;
 }
 
 /** The parts of the moderation page. Each has an address under `/moderation`. */
@@ -324,11 +375,13 @@ export interface MatchWatch {
   fail?(from: 'rules' | 'view', error: Error, host: MatchHost | null): void;
 }
 
-/**
- * The default export of `src/<feature>/index.tsx`. Mark a feature phone apps
- * leave out, such as making games, `webOnly`.
- */
-export interface Feature extends Reach {
+/** The default export of `src/<feature>/index.tsx`. */
+export interface Feature {
+  /**
+   * True for a feature phone apps leave out, such as making games. Its
+   * `moderation` parts, and routes and slots marked `'staff'`, still reach moderators.
+   */
+  webOnly?: boolean;
   routes?: Route[];
   /** Short or former addresses of this feature's pages. */
   alias?: Alias;

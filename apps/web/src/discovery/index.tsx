@@ -70,11 +70,11 @@ export default defineFeature({
     'game.about': [
       { order: 5, component: (p) => isPublic(p.game) && p.game.meta && <Facts {...p} /> },
     ],
-    'game.actions': [{ order: 150, component: CurateAction, webOnly: true }],
+    'game.actions': [{ order: 150, component: CurateAction, webOnly: 'staff' }],
     'editor.panel': [
       {
         order: -10,
-        component: ({ draft }) => !draft.local && <Mine key={draft.id} draft={draft} />,
+        component: ({ draft }) => <Mine key={draft.id} draft={draft} />,
       },
     ],
     'review.submit': [{ component: ({ draft }) => <Mine key={draft.id} draft={draft} /> }],

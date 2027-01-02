@@ -142,7 +142,7 @@ export default function View({
 }: ViewProps<typeof game>) {
   const table = useTable();
   const n = seatsOf(s);
-  const m = mapOf(n);
+  const m = mapOf(s);
   const choosing = picking(s) >= 0;
   const turn = turnOf(s);
   const hour = hourOf(s);

@@ -2,21 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { flood, type Settings, type Strength } from 'zolvery';
 import { play } from 'zolvery/test';
 import { choose, suspicion } from './bot';
-import { game } from './game';
-import {
-  type Assault,
-  cutOff,
-  FORTS,
-  HOME,
-  isle,
-  NEAR,
-  type Role,
-  type State,
-  tableFor,
-  taken,
-  targets,
-  WILDS,
-} from './rules';
+import { COASTS, game } from './game';
+import { FIELDS, isleOf, mirror, SHORE } from './island';
+import { type Assault, FORTS, type Role, type State, setup, tableFor, taken } from './rules';
+
+/** The hand-drawn island these tests were written on. */
+const CLASSIC = '.../..../...../..../...../....';
+const { hex: isle, near: NEAR, home: HOME, wilds: WILDS, cutOff, targets } = isleOf(CLASSIC);
 
 const ROLES: Role[] = ['raider', 'warden', 'warden', 'warden'];
 const FORT = 16;
@@ -27,7 +19,7 @@ const start = (settings: Settings = {}, more: Partial<State> = {}) =>
     {
       ...game,
       setup: (ctx: any): State => ({
-        ...game.setup(ctx),
+        ...setup(ctx.seats, ctx.settings, ctx.random, CLASSIC),
         roles: ROLES,
         forts: isle.fill((c) => (c === FORT ? 1 : 0)),
         seen: [WILDS.slice(), [FORT, 17], [18], []],
@@ -60,10 +52,11 @@ describe('crooked front', () => {
     expect(WILDS).toHaveLength(21);
     for (const n of [4, 5, 6]) {
       const m = await play(game, { seats: n, seed: `deal${n}` });
-      const { roles, forts, seen } = m.state;
+      const { roles, forts, seen, coast } = m.state;
+      const { hex, home, wilds } = isleOf(coast);
       expect(roles.filter((r) => r === 'raider')).toHaveLength(tableFor(n).raiders);
-      expect(WILDS.filter((c) => forts[c])).toHaveLength(FORTS);
-      expect(flood(isle, HOME, (c) => !forts[c]).length).toBeGreaterThanOrEqual(14);
+      expect(wilds.filter((c) => forts[c])).toHaveLength(FORTS);
+      expect(flood(hex, home, (c) => !forts[c]).length).toBeGreaterThanOrEqual(14);
       roles.forEach((r, i) => {
         if (r === 'raider') expect(seen[i]).toHaveLength(21);
         else {
@@ -72,6 +65,44 @@ describe('crooked front', () => {
         }
       });
     }
+  });
+
+  it('keeps islands of 25 fields with a shore along the south', () => {
+    const many = COASTS.count('medium');
+    expect(many).toBeGreaterThan(20);
+    let necks = 0;
+    for (let k = 0; k < many; k++) {
+      const coast = COASTS.get('medium', k);
+      const made = isleOf(coast);
+      expect(made.hex.size).toBe(FIELDS);
+      expect(made.wilds.every((c) => made.far[c] > 0)).toBe(true);
+      const south = made.hex.row(FIELDS - 1);
+      expect(made.hex.cells.filter((c) => made.hex.row(c) === south)).toEqual(made.home);
+      expect(made.home).toHaveLength(SHORE);
+      expect(Math.max(...made.neck)).toBeLessThanOrEqual(8);
+      const across = made.hex.cells.map((c) => 2 * made.hex.col(c) + made.hex.row(c));
+      expect(Math.max(...across) - Math.min(...across)).toBeLessThanOrEqual(10);
+      if (made.neck.some((cut) => cut >= 2)) necks++;
+      const other = isleOf(mirror(coast));
+      expect(other.far.slice().sort()).toEqual(made.far.slice().sort());
+      expect(other.neck.slice().sort()).toEqual(made.neck.slice().sort());
+    }
+    expect(necks).toBeGreaterThan(many / 3);
+  });
+
+  it('raises a different island from war to war', async () => {
+    const coasts = new Set<string>();
+    for (let k = 0; k < 8; k++) {
+      const m = await play(game, { seats: 5, seed: `isle${k}` });
+      const { coast, forts, land } = m.state;
+      coasts.add(coast);
+      const made = isleOf(coast);
+      expect(taken(land)).toBe(0);
+      expect(made.home.every((c) => land[c] === 1)).toBe(true);
+      expect(made.wilds.some((c) => forts[c] && made.neck[c] >= 2)).toBe(false);
+      expect((await m.view(null)).coast).toBe(coast);
+    }
+    expect(coasts.size).toBeGreaterThan(4);
   });
 
   it('keeps secrets hidden', async () => {

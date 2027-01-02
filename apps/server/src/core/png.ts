@@ -12,13 +12,22 @@ export function pngChunk(type: string, data: Buffer) {
   return out;
 }
 
-/** An opaque 8-bit RGB PNG of rows that each start with their filter byte. Holds nothing else. */
-export function encodePng(width: number, height: number, rows: Buffer, level = 3): Buffer {
+/**
+ * An 8-bit RGB PNG, or RGBA with `alpha`, of rows that each start with their filter byte.
+ * Holds nothing else.
+ */
+export function encodePng(
+  width: number,
+  height: number,
+  rows: Buffer,
+  level = 3,
+  alpha = false,
+): Buffer {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(width, 0);
   head.writeUInt32BE(height, 4);
   head[8] = 8;
-  head[9] = 2;
+  head[9] = alpha ? 6 : 2;
   return Buffer.concat([
     SIGNATURE,
     pngChunk('IHDR', head),
@@ -118,9 +127,10 @@ export function decodeSquare(data: Buffer, side: number): Buffer | null {
 /** A PNG of square RGB pixels, filtered row by row so that photos stay small. */
 export const encodeSquare = (px: Buffer, side: number): Buffer => encodePixels(px, side, side);
 
-/** The same for RGB pixels of any shape. */
-export function encodePixels(px: Buffer, width: number, height: number): Buffer {
-  const stride = width * 3;
+/** The same for RGB pixels of any shape, or RGBA with `alpha`. */
+export function encodePixels(px: Buffer, width: number, height: number, alpha = false): Buffer {
+  const depth = alpha ? 4 : 3;
+  const stride = width * depth;
   const rows = Buffer.alloc((stride + 1) * height);
   const tries = [0, 1, 2, 3, 4].map(() => Buffer.alloc(stride));
   for (let y = 0; y < height; y++) {
@@ -131,9 +141,9 @@ export function encodePixels(px: Buffer, width: number, height: number): Buffer 
       const t = tries[f];
       let cost = 0;
       for (let i = 0; i < stride; i++) {
-        const a = i >= 3 ? px[from + i - 3] : 0;
+        const a = i >= depth ? px[from + i - depth] : 0;
         const b = y ? px[from + i - stride] : 0;
-        const c = y && i >= 3 ? px[from + i - stride - 3] : 0;
+        const c = y && i >= depth ? px[from + i - stride - depth] : 0;
         const v = (px[from + i] - predict(f, a, b, c)) & 255;
         t[i] = v;
         cost += v < 128 ? v : 256 - v;
@@ -146,17 +156,21 @@ export function encodePixels(px: Buffer, width: number, height: number): Buffer 
     rows[y * (stride + 1)] = best;
     tries[best].copy(rows, y * (stride + 1) + 1);
   }
-  return encodePng(width, height, rows, 6);
+  return encodePng(width, height, rows, 6, alpha);
 }
 
 /** Square RGB pixels as one deflated stream, which `unpackPixels()` reads with no decoding. */
 export const packPixels = (px: Buffer): Buffer => deflateSync(px);
 
-/** The pixels of a square `side` pixels wide that `packPixels()` stored. Throws on anything else. */
-export function unpackPixels(data: Buffer, side: number): Buffer {
-  const size = side * side * 3;
-  const px = inflateSync(data, { maxOutputLength: size });
-  if (px.length !== size) throw new Error('Wrong number of pixels');
+/**
+ * The pixels of a square `side` pixels wide that `packPixels()` stored, with
+ * `depth` bytes each or else `other`. Throws on anything else.
+ */
+export function unpackPixels(data: Buffer, side: number, depth = 3, other = depth): Buffer {
+  const size = side * side;
+  const px = inflateSync(data, { maxOutputLength: size * depth });
+  if (px.length !== size * depth && px.length !== size * other)
+    throw new Error('Wrong number of pixels');
   return px;
 }
 
@@ -173,31 +187,59 @@ function coverage(side: number, to: number) {
   });
 }
 
-/** Square RGB pixels averaged over the area each new pixel covers, at side `to`. */
-export function resizeSquare(px: Buffer, side: number, to: number): Buffer {
-  if (to === side) return px;
+/** Room for the rows `resizeSquare()` works on, kept so that resizing needs little new memory. */
+let spare = new Float32Array(0);
+/** Most numbers kept that way. */
+const SPARE = 16 * 1024;
+
+/**
+ * Square RGB pixels averaged over the area each new pixel covers, at side `to`.
+ * With a larger `depth`, pixels whose colors are already multiplied by their alpha.
+ * Writes into `into` when given.
+ */
+export function resizeSquare(
+  px: Buffer,
+  side: number,
+  to: number,
+  depth = 3,
+  into?: Buffer,
+): Buffer {
+  if (to === side) {
+    if (!into) return px;
+    px.copy(into);
+    return into;
+  }
   const cover = coverage(side, to);
-  // Across first, then down.
-  const wide = new Float32Array(to * side * 3);
-  for (let y = 0; y < side; y++)
+  const stride = to * depth;
+  const need = stride * 2;
+  if (spare.length < need && need <= SPARE) spare = new Float32Array(need);
+  const room = need <= SPARE ? spare : new Float32Array(need);
+  const wide = room.subarray(0, stride);
+  const row = room.subarray(stride, need);
+  let at = -1;
+  // Across for one source row, then down.
+  const across = (y: number) => {
+    if (at === y) return;
+    at = y;
+    wide.fill(0);
     for (let x = 0; x < to; x++) {
       const { first, weights } = cover[x];
-      const o = (y * to + x) * 3;
+      const o = x * depth;
       for (let j = 0; j < weights.length; j++) {
-        const i = (y * side + first + j) * 3;
-        for (let c = 0; c < 3; c++) wide[o + c] += px[i + c] * weights[j];
+        const i = (y * side + first + j) * depth;
+        for (let c = 0; c < depth; c++) wide[o + c] += px[i + c] * weights[j];
       }
     }
-  const out = Buffer.allocUnsafe(to * to * 3);
-  const row = new Float32Array(to * 3);
+  };
+  const out = into ?? Buffer.allocUnsafe(to * stride);
   for (let y = 0; y < to; y++) {
     const { first, weights } = cover[y];
     row.fill(0);
     for (let j = 0; j < weights.length; j++) {
-      const i = (first + j) * to * 3;
-      for (let n = 0; n < row.length; n++) row[n] += wide[i + n] * weights[j];
+      across(first + j);
+      for (let n = 0; n < stride; n++) row[n] += wide[n] * weights[j];
     }
-    for (let n = 0; n < row.length; n++) out[y * to * 3 + n] = Math.min(255, Math.round(row[n]));
+    for (let n = 0; n < stride; n++) out[y * stride + n] = Math.min(255, Math.round(row[n]));
   }
   return out;
 }

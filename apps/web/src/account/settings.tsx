@@ -12,7 +12,8 @@ import { useApi, useSession } from '../app/api';
 import { host } from '../app/host';
 import { Slot } from '../app/registry';
 import { Link, useSearch } from '../app/router';
-import { PLATFORM } from '../app/shell';
+import { useHeldInView } from '../app/scroll';
+import { admits, PLATFORM } from '../app/shell';
 import { Button, Detail, Load, Problem, RowLink, Section } from '../app/ui';
 import { CreateAccount } from '../guest';
 import { Reach, useContact } from '../privacy/policy';
@@ -87,14 +88,8 @@ function Details({ account }: { account: Account }) {
   useEffect(() => {
     if (asked) setConfirming(true);
   }, [asked]);
-  useEffect(() => {
-    if (!asked || !confirming) return;
-    // Sections above load late and push this down.
-    const show = () => confirm.current?.scrollIntoView({ block: 'center' });
-    show();
-    const t = setTimeout(show, 600);
-    return () => clearTimeout(t);
-  }, [asked, confirming]);
+  // Sections above load late and push this down.
+  useHeldInView(confirm, asked && confirming);
   const code = query('error');
   const returned = code
     ? Object.hasOwn(ERRORS, code)
@@ -149,13 +144,15 @@ function Details({ account }: { account: Account }) {
         </Section>
       )}
 
+      {guest && <Slot name="account.choices" props={{ alone: true }} />}
       {guest && <Slot name="account.section" props={{}} />}
 
       <Section title={guest ? 'About' : 'Account'}>
         {!guest && <Detail label="Email">{account.email}</Detail>}
+        {!guest && <Slot name="account.choices" props={{ alone: false }} />}
         <div className="acct-links">
           {!guest && <RowLink to={profilePath(account.id)}>View public profile</RowLink>}
-          {can(actor, 'moderate') && !PLATFORM && (
+          {can(actor, 'moderate') && admits('staff', actor) && (
             <RowLink to="/account/makers">Makers and invites</RowLink>
           )}
           <Slot name="account.links" props={{}} />

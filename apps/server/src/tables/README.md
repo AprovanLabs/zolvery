@@ -29,6 +29,7 @@ A game that declares `teams` seats players by team: seat `n` plays for team `n %
 - `TeamSwitcher` in `apps/web/src/table/teams.tsx` shows the teams and changes them.
 - Each player in a `Table` has a `team`. Newcomers join the smallest. `team` with `{ team }` moves the caller, the host adds `player` to move someone else or sends `{ shuffle: true }`, and `with` names whom to trade places with on a full team.
 - `lineup` works out the seats. At casual tables of a game with bots, bots fill every empty seat and teams grow to fit. Elsewhere only even numbers of people can start.
+- In a game with a `squad`, `lineup` takes only the seats people need, and the lobby shows each side's full size and lets the host choose how computer teammates play ([decision](../../../../docs/decisions/2027-01-01-squads.md)).
 - A full table waits for the host to start it, except an invitation. Rematches keep teams, and changing them withdraws requests for a rematch.
 - A forfeit gives the win to the other teams. Teammates can't claim one.
 
@@ -47,6 +48,8 @@ Where `movesAhead` holds and the host has the first turn, the match begins at on
 ## Other features
 
 List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`, one event at a time and in order, and `told` waits until listeners have heard what happened so far. `here` says whether a player has the table in sight. `words.ts` puts a brief into words.
+
+`recent(actor, { endedSince, limit })` lists the unhurried tables where a player has a seat in a server-run match, going on or ended since `endedSince`, newest move first and without running rules. It leaves out matches with anyone either side blocked, including someone who left. `rematch(actor, req, id, match)` asks for a rematch with the checks and limits of the API, and does nothing once the table has moved on to another match, kind, or settings.
 
 ## Direct play
 

@@ -28,6 +28,7 @@ import {
   G,
   HIDDEN,
   HOME,
+  LAKE,
   type Last,
   type Layout,
   layoutOf,
@@ -140,6 +141,15 @@ function Piece({
   );
 }
 
+/** One square of a lake. `join` is the side where the lake goes on. */
+function Lake({ join }: { join?: 'up' | 'down' }) {
+  return (
+    <svg className="la-water" data-join={join} viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M13 20q5.5-5 11 0t11 0M17 30q3.5-3.5 7 0t7 0" />
+    </svg>
+  );
+}
+
 /** Why two home squares can't trade places, or ''. */
 function blocked(l: Layout, a: number, b: number) {
   if (a === b) return 'same';
@@ -160,7 +170,7 @@ export default function View({ state: v, me, move, result, seq }: ViewProps<type
   const send = useSend();
   const placing = !v.ready[0] || !v.ready[1];
   const arranging = placing && table.active && me !== null;
-  const [draft, setDraft] = useDraft<Layout | null>(null, 'setup');
+  const [draft, setDraft] = useDraft<Layout | null>(null, 'setup', 'army');
   const [held, setHeld] = useDraft(-1, 'setup');
   const [why, setWhy] = useDraft('', 'setup');
   const [peek, setPeek] = useDraft(-1);
@@ -230,6 +240,7 @@ export default function View({ state: v, me, move, result, seq }: ViewProps<type
 
   const about = (i: number) => {
     const p = v.board[i];
+    if (p === LAKE) return 'No piece can enter a lake.';
     const r = rankOf(p);
     const seat = sideOf(p);
     if (r === HIDDEN) {
@@ -271,6 +282,19 @@ export default function View({ state: v, me, move, result, seq }: ViewProps<type
   else hint = `${table.turnOf(v.turn)} Choose a piece.`;
 
   const cell = (i: number): Cell => {
+    if (v.board[i] === LAKE) {
+      const down = table.bottom === 1 ? -SIZE : SIZE;
+      const join =
+        v.board[i + down] === LAKE ? 'down' : v.board[i - down] === LAKE ? 'up' : undefined;
+      return {
+        label: `${G.name(i)}, lake`,
+        className: 'la-lake',
+        piece: false,
+        disabled: !!result || placing,
+        selected: peek === i || undefined,
+        content: <Lake join={join} />,
+      };
+    }
     if (arranging) {
       const k = HOME[mine].indexOf(i);
       if (k < 0) return { disabled: true, label: `${G.name(i)}, empty` };
@@ -431,6 +455,7 @@ export default function View({ state: v, me, move, result, seq }: ViewProps<type
           <li>A 1 that attacks the 6 wins.</li>
           <li>Traps (×) never move and stop every attacker.</li>
           <li>The flag hides in the back row. Capture it to win.</li>
+          <li>No piece can enter a lake.</li>
           <li>A pale ? has moved, so it can't be a flag or a trap.</li>
           <li>An eye marks a piece of yours that has been seen.</li>
         </ul>

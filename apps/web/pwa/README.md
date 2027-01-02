@@ -42,7 +42,7 @@ Pages load from the network, so a fresh visit gets the current build. A new work
 
 ## Notifications
 
-The worker shows pushed [notifications](../../server/src/notifications/README.md) in browsers that don't show declarative web push themselves, sets the badge on the app's icon, and opens the table on a tap. `alerts.ts` turns them on and off. Turning them on first replaces a worker too old to show them.
+The worker shows pushed [notifications](../../server/src/notifications/README.md) in browsers that don't show declarative web push themselves, sets the badge on the app's icon, and opens the table on a tap. A new window it opens carries `shell=alert`, which lets the [Android app](../../../docs/app-contract.md#inside-the-apps) keep its limits there. `alerts.ts` turns them on and off. Turning them on first replaces a worker too old to show them. It remembers which players turned them on in this browser and registers again when one of them signs back in. Changes and checks run one at a time across tabs. A refusal that comes back too fast for anyone to have answered shows an error. Failures on the device aren't reported to the server. `apps/web/src/notifications` decides when to offer them.
 
 ## For other features
 

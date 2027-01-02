@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Dhumbal</title>
+  <rect x="30" y="70" width="104" height="146" rx="18" fill="#f2a65a" transform="rotate(-18 82 143)"/>
+  <rect x="122" y="70" width="104" height="146" rx="18" fill="#f2a65a" transform="rotate(18 174 143)"/>
+  <rect x="70" y="40" width="116" height="168" rx="20"/>
+  <path d="M128 82v76M98 130l30 30 30-30" fill="none"/>
+</svg>

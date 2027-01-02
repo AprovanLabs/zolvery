@@ -22,8 +22,8 @@ Write `rules.md` for someone about to play for the first time, who should be rea
 - Give a new game one clear idea a player gets in seconds. When the request is vague or short, design a complete, original game with a meaningful choice on every turn and one small twist. Never settle for pure luck, such as a high-card duel or a coin toss.
 - Keep games short. A solo puzzle takes one to five minutes. A game for several players ends in about 40 moves in all, or 100 for a card game. Lower targets, start players closer together, and add a round limit with a tiebreak so play can't stall.
 - Make the goal visible at a glance and every legal move obvious. Hide or disable moves that aren't allowed.
-- A solo puzzle is a daily puzzle unless the maker says otherwise. Give it variety across days: generate positions, or ship at least 30 hand-made ones. Rank by what the maker named, such as fewest moves with `order: 'asc'`, and by time only when they named nothing else.
-- Use original names, art, and text, even for a variation on a known game. Keep everything family-friendly.
+- A solo puzzle is a daily puzzle unless the maker says otherwise. Generate each day's position from `ctx.random` so it never repeats. Ship at least 30 hand-made ones only when generation can't work. Rank by what the maker named, such as fewest moves with `order: 'asc'`, and by time only when they named nothing else.
+- Use original names, art, and text, even for a variation on a known game. Unless the maker named it, choose a distinctive name of one to three words, in the spirit of Sourcomb or Crooked Front. Keep everything family-friendly.
 
 ## Rules
 
@@ -43,7 +43,6 @@ Write `rules.md` for someone about to play for the first time, who should be rea
 - Keep labels and options to a few words, so the chosen one fits beside its label on a phone.
 - When someone new to the game may not know what a setting does, add a `description`: `opening: { type: 'toggle', label: 'Quiet night', description: 'Nobody is taken out on the first night.', default: false }`. It shows under the label and works on `choice`, `number`, and `toggle` settings.
 - Write one plain sentence of at most 160 characters. Say what turning it on does, or how the options differ. Leave it out for obvious settings such as difficulty, board size, or the number of rounds.
-- Put the explanation in the description and keep the label to a few words.
 
 ## Speed and bots
 
@@ -57,11 +56,11 @@ One rules call, including `setup`, a move, or a bot move, gets about 50 ms in a 
 
 ## Look
 
-A game is one centered widget: thick ink outlines, flat color, and a hard shadow under what can be pressed. Build the view from kit components, which already look finished. Write custom CSS only for what they can't draw.
+A game is one centered widget: thick ink outlines, flat color, and a hard shadow under what can be pressed. Keep everything flat 2D, seen from above in sports and action games. No 3D perspective and no pixel art. Build the view from kit components, which already look finished. Write custom CSS only for what they can't draw.
 
 Lay out `<Board accent="..." width={480}>` from top to bottom:
 
-1. Scores. `<Seats scores notes>` with one short number per seat for several players, or `<Stats>` with one to three `<Stat>` for one.
+1. Scores. `<Seats scores notes>` with one short number per seat for several players, or `<Stats>` with one to three `<Stat>` for one. When the first to a score wins, give `<Seats>` that `goal`.
 2. The play area, the largest thing on screen.
 3. One line of guidance in `<Status>` or `<Controls status>`, then the buttons.
 
@@ -70,7 +69,8 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Prefer to use the screen. With an `accent`, `Grid`, cards, dice, and tiles grow by themselves into spare space, so keep `width`, `maxCell`, and card sizes modest and don't add fixed heights, `vh` units, or measuring code. For a play area you draw yourself, give its outer element `className="z-grow"`, an `aspect-ratio`, and a `max-width`, or multiply its sizes by `var(--z-grow, 1)`, which is between 1 and 1.5.
 - Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
 - Show only what helps the player decide. Leave out filler stats, badges that restate the rules, and anything shown twice.
-- Draw pieces with `<Figure name seat>`. Use `<Token seat marked>` for abstract pieces. Avoid emoji and Unicode symbols. When no figure truly fits the theme, such as a frog or an island, draw the main piece yourself with `<Figure layers seat>`: SVG paths on a 48 by 48 canvas, each led by a letter for its paint (`b` body, `p` paper, `k` ink, `g` gold, `l` leaf, `w` wood, `s` line), such as `['bM8 40 24 8l16 32z', 'kM22 30h4v4h-4z']`. One or two well-drawn custom pieces give a game its character.
+- Draw pieces with `<Figure name seat>`. Use `<Token seat marked>` for abstract pieces. Avoid emoji and Unicode symbols. Use a figure whenever one shows the thing, and when you choose the theme yourself, pick animals that have figures. Only when the maker asked for something no figure shows, draw it simply with `<Figure layers seat>`: SVG paths on a 48 by 48 canvas, each led by a letter for its paint (`b` body, `p` paper, `k` ink, `g` gold, `l` leaf, `w` wood, `s` line), such as `['bM8 40 24 8l16 32z', 'kM22 30h4v4h-4z']`.
+- Draw animals with `<Animal name="fox" mood="happy" />`: a bear, duck, fox, goat, mouse, owl, rabbit, or turtle that looks `calm`, `happy`, or `sad`. Each has its own colors. Add `seat` or `color` when the fur should tell players apart.
 - Each player keeps `seatColor(seat)`. Where two players' pieces would otherwise look alike, give each its own shape or figure.
 - Offer choices as `<Tile>`s in a `<Row>`, with a `figure` and a `caption`. A game without a board still needs a play area: build it from large `<Tile>`s, `<Meter>`s, and one `<Panel>`. Group related things in a `<Panel>`, left untinted unless the tint means something. List scores in a `<Scorecard>`. Use `<Heading>` for a prompt or a round, with a `detail` sentence when players need to know what to do or what counts as a good answer, and never repeat the game's name.
 - Set any other words with `<Text>` in place of a bare `<p>` or styled `<span>`: `look="quiet"` for an aside, `"label"` for a few words over a group, `"title"` for a short name, `"number"` for a figure. Give it a `tone` only for an outcome. Stack a label over its group with `<Column gap="tight">`. Plain headings, paragraphs, and lists in a `Board` already take the house type and no margins, so don't restyle them. Keep text at 12px or more and let long words wrap.
@@ -78,10 +78,10 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Use `useTable()` for turn wording, and `const send = useSend(); send(() => move('go', 1))` to send moves. `<Status turn={me}>` highlights the player's turn.
 - Don't show a disabled primary button for most of the game.
 - Show what just happened: `last` on the cell, a `<Badge>`, or the status line. Don't add event logs, move histories, or paragraphs of rules.
-- Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
+- Lay the game out upright for a 360px-wide phone. Avoid fixed widths over 320px, and put at most three short buttons in a row.
 - The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
-- Label cells and pieces for screen readers.
-- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `var(--z-font-body)` for sentences, `var(--z-font-label)` for labels, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-hidden` hides text visually.
+- Give every `Grid` cell and icon-only control a `label` saying what is there, such as "Red tower, 3 high". Say what a color means in words or with a mark too.
+- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `var(--z-font-body)` for sentences, `var(--z-font-label)` for labels, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. Draw boards flat from above or the side, without perspective. `z-hidden` hides text visually.
 
 ## Steady layout
 
@@ -112,19 +112,19 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - When pieces follow a track or jump, keep the latest move in state and pass it as `paths` on `Grid`, such as `[[from, 7, to]]`. Give a piece you drew yourself a `piece` name on its cell, and a counted stack its `count`.
 - `motion="drop"` suits falling pieces. `motion="place"` suits boards where pieces appear and vanish but never travel. `motion="glide"` slides pieces smoothly along long `paths`.
 - Set `won` on the cells of a winning line, and show the outcome in `<Status done>`.
-- On a board you draw yourself, call `useBoardMotion(ref, paths)` and mark places and pieces with `data-place` and `data-piece`. Add `{ together: true }` to carry several pieces along at once. Elsewhere the classes `z-appear`, `z-bump`, `z-shake`, and `z-rise` animate an element once; change its `key` to replay. Use them sparingly.
+- On a board you draw yourself, call `useBoardMotion(ref, paths)` and mark places and pieces with `data-place` and `data-piece`. Add `{ together: true }` to carry several pieces along at once. Elsewhere give the one or two moments that matter a class: `z-appear` for something new, `z-bump` for a gain, `z-shake` for a miss, `z-rise` for a reveal. Each plays once; change the element's `key` to replay.
 - Players choose how fast computer players move, and the host spaces their moves. In a game where what others did needs words, such as bids, trades, or accusations, tell each move with `const beat = useBeat(state, (was, now, { by }) => ...)`. Return `{ by, at, text, detail, mark, hit, tone }` or a short list, or nothing. `text` is one short sentence naming who acted, `at` is whom it happened to, `detail` says what came of it, and `long: true` holds big news longer. Pass `beat={beat}` to `Seats` and to `Status`, `Controls`, or `Heading`, and hold moves back with `myTurn && !beat.busy`. At the fastest speed nothing is told, so keep the latest news in the view too.
 - The result under the game and its sound wait while `useBeat`, `useReveal`, `useTrick`, `usePace`, or `useReplay` is still showing the last moves, for up to ten seconds. To let a final moment sink in, add one step to what you pass `useReveal`. For a look back over the whole match after it ends, pass `{ recap: true }` to `useReplay`, so the result shows at once.
 - To drag your own pieces onto targets, call `useDragDrop(ref, (piece, target) => ...)` and mark them with `data-grab` and `data-drop`. Keep an `onClick` so tapping and keyboards work too.
 
 ## Sound
 
-The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and the end of a match. Don't repeat those.
+The kit plays sounds by itself for pieces in a `Grid`, cards, dice, presses, refusals, and the end of a match. Don't repeat those. Add sounds for the rest.
 
-- Set `material` on `Board` when pieces are `glass`, `stone`, `metal`, `paper`, or `soft`. `wood` is usual.
+- Give a new game's `Board` the `material` its pieces would be made of: `glass` for gems, `stone`, `metal` for coins, `paper`, `soft`, or `wood`.
 - `Status` and beats with `tone="good"` or `tone="bad"` sound on their own, and a beat may name another `sound`.
-- For a moment the kit can't see, call `useSound(state.score, (was, now) => (now > was ? 'good' : null))` in the view, or `playSound('nope')` from a press. `force` from 0 to 1 softens a sound and `pitch` shifts it in semitones.
-- Use few sounds. The app has one sound switch for every game, so never add a sound setting, a mute button, or audio of your own, and always show on screen what a sound means.
+- For each key moment the kit can't see, such as scoring, a reveal, or a move on a board you drew, call `useSound(state.score, (was, now) => (now > was ? 'good' : null))` in the view, or `playSound('nope')` from a press. `force` from 0 to 1 softens a sound and `pitch` shifts it in semitones.
+- Use two or three. The app has one sound switch for every game, so never add a sound setting, a mute button, or audio of your own, and always show on screen what a sound means.
 
 ## Recipes
 
@@ -154,31 +154,82 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - `starts` are far apart with similar surroundings, and joined by land unless the map is islands. `home: ['forest', 'plain']` promises every start those neighbors. Pass `dirs: ALL_DIRS` when pieces move diagonally.
 - For your own kinds of land, give `water: 'sea'` and `biomes: [{ id: 'peak', share: 0.1, on: 'high', blocked: true }, { id: 'snow', share: 0.2, on: 'cold' }, { id: 'grass' }]`. The last fills what is left and holds the starts. `worth` says how valuable a kind is near a start.
 - To build a map yourself, `noiseField(random, g, { scale: 5 })` gives smooth values from 0 to 1, `landmasses(g, isLand)` lists separate islands, and `fairStarts(random, g, seats, { fits, worth, open })` picks balanced starts.
+- For fog of war, keep `fogOver(g)` per seat in state and update it with `explore(fog, sightFrom(g, cell, 1, ALL_DIRS))`. In `view`, send `hideInFog(fog, tiles, '?')`, only the pieces on cells where `isExplored(fog, cell)`, and trim rival moves with `pathInFog`. Let units walk only onto explored cells, and have bots head for unexplored ones. Show the whole map when the match ends.
 - Draw ground with a pale `color` on each cell and keep seat colors for pieces. `routes(g, from, { most, open, halt })` finds where a unit can walk, and `halt` stops it on rough ground. Keep maps near 10 by 10 so they fit a phone, and let bots join small steps into one move.
+
+### Landforms on small boards
+
+- To scatter lakes, woods, rocks, and ridges over a `grid` or `hexGrid` each match, call `makeLandforms` from the `make` of `generate` and keep its `tiles` in state: `makeLandforms(random, g, { ground: 'grass', forms: [{ kind: 'lake', size: [3, 5] }, { kind: 'hill', shape: 'ridge', size: 5, gaps: 1 }, { kind: 'wood', size: 3, count: 2, passable: true }] })`. Forms stay apart and all open ground stays joined. It returns null when a form finds no room. `fits` keeps homes clear, `inset` keeps forms off the edge, `edge: 0.5` lets some reach in from it, `cover` asks for a total of cells, and `room: 2` rules out dead ends.
+- For a duel, add `symmetry: 'half-turn'`, `'up-down'`, or `'left-right'`. Counts are then per half, and `middle: true` puts one form astride the middle. `const s = symmetry(g)` pairs cells yourself: `s.half` lists one side, `s.twin(i)` finds the match, and `s.both([flag])` places both.
+- `makeBarrier(random, g, { lay: 'across', crossings: 2, at: 0.5 })` draws a river, wall, or range from edge to edge. `cells` block, `crossings` lead through, and `side` says which side each cell is on. Pass its `cells` as `taken` to `makeLandforms`. `growPatch(random, g, from, size)` and `makeRidge(random, g, { length, gaps })` make one shape each.
+- `makeIsland(random, hexGrid(5), { size: 25, shape: ['neck', 'cape', 'bay', 'round'], keep })` returns exactly that many joined cells. Build a board of just those with `hexGrid(cells.map((i) => [h.row(i), h.col(i)]))`. `chokepoints(g, isLand, { least: 3 })` lists cells whose loss cuts others off, and `isJoined(g, open)` checks that open cells connect.
+- `heightMap(random, g, { low: 1, high: 5, peaks: 2 })` gives whole-number heights. `shape: 'slope'` falls one way, `cliff: 1` limits steps, and `drains: true` fills hollows. Pass the result as `height` to `makeStream`. `spreadKinds(random, g, [10, 8, 6], { clump: 0.7 })` deals exact numbers of kinds in patches.
+- For towns and roads, `linkCells(random, g, cells, { loops: 2, most: 3 })` joins neighboring cells into one network. `divideNet(random, net, { crossings: 2 })` runs a river or ridge through an `edgeNet`: drop the `closed` edges and draw `line`. `placeNames(random, 12, { kind: 'coast', longest: 8 })` invents names.
+- Use two or three kinds of ground, each with one plain effect. Keep a hand-made `fallback` and check in `playable` that the way between goals is neither too short nor too long.
+
+### Chess games and puzzles
+
+- `chessPosition(fen)` reads a position with every rule of movement. Keep only the FEN in state: `const pos = chessPosition(s.fen)`, refuse when `!pos.move(name)`, then `pos.play(name)` and `s.fen = pos.fen()`. `CHESS_START` is the opening. Check a FEN from outside with `readChessFen`.
+- `pos.mated()`, `pos.stalemated()`, and `pos.bare()` tell how a game ends. `pos.mates()` lists moves that mate at once and `pos.forcing(2, { limit: 1 })` finds a forced mate in two. Give it few `nodes` inside a bot.
+- Draw it with `<Chessboard fen={s.fen} last={s.last} flip={side === 1} onMove={myTurn ? (m) => send(() => move('go', m.name)) : undefined} />`. It handles picking, promotion, and check. Pass `moves` to allow only some, and `marks` to tint single squares by cell. `chessCell('e4')` and `chessSquare(cell)` convert.
+- `<ChessPiece kind="knight" side={1} />` draws one piece anywhere. For a bot, prefer `bestOf(pos.moves(), score, random)` over a deep search.
+
+### Blocks that cover several cells
+
+- Describe shapes with `blockShape(1, 3)` for a bar or `blockShape('#./##')` for any shape. `turnBlock`, `flipBlock`, and `blockTurns` turn them and keep each cell in its place in the list, so a domino's halves stay apart.
+- Create `const layout = blockLayout(g, { slide: 'along' })` once at the top of a file. Each block is `{ shape, at }`, where `at` is the cell under its top left corner and -1 is off the board. A move is `[block, to]`. Check it with `layout.legal(blocks, move)` and apply it with `layout.apply(blocks, move)`.
+- `slide` is `along` (end to end), `straight`, `around` (bending corners), `lift` (to any spot it fits), or `none`. `gates: [{ cell: 2, dir: [-1, 0], only: [0] }]` opens the top edge, and a block that slides up to an open gate leaves in the same move. `walls` blocks cells.
+- Draw it with `<BlockBoard layout={layout} blocks={blocks} onMove={(m) => ...} look={(i) => ({ label: 'Crate', color: 'var(--z-wood)' })} />`. Players drag, tap a block and then a spot, or use the keys. `look` also takes `text` per cell, `seams`, and `art` in SVG. `hint` outlines a suggested move.
+- For fitting pieces into a frame, use `slide: 'lift', liftOff: true` and start every block at -1. They wait in a tray beneath the board. Pass `onTurn={(i, shape, at) => ...}` and `flips` to add Turn and Flip, also on the T and F keys. `walls="open"` cuts the board to any outline.
+- For a sliding puzzle, use `stepPuzzle` with `fewest` and store each step as one number, such as `block * 64 + to + 1`. `joinBlockMoves` merges several nudges of one block into one move. Keep boards near 5 by 6 and ship a few hand-checked layouts, since searching for a solution in the rules is slow.
 
 ### Logic puzzles
 
 - For a logic puzzle where the player fills cells to reach one solution, write `export const game = defineGame(sheetPuzzle({ name, description, make, solve, most }))`. It supplies the daily puzzle, difficulty, hints, bot, and leaderboard. Count solutions with `solutions({ choices, play, undo, answer }, 2, 500)` and return `onlySolution(...)` from `solve`. In the view call `const sheet = useSheet(move)` and render `<SheetHeader sheet={sheet} />`, a `<Grid motion="place">` whose `onCell` calls `sheet.fill([[i, value]])`, and `<SheetControls sheet={sheet} status="..." />`.
 - For a puzzle solved by a sequence of moves, such as drawing a path, use `stepPuzzle({ name, description, make, solve, problem, done })` and `useSteps(move)` with the same header and controls. Add `fewest: 'Fewest moves'` to rank by the number of steps; a solve longer than the shortest then waits for `finish()`. To rank by any other score, give `ranked: { title: 'Most points', score: (s) => points(s) }`, with `order: 'asc'` when lower wins and `reveal: true` to show the best solution as `answer` at the end.
+- When the player walks one piece around a board, give the `Grid` `onSteer={(dir) => ...}` and `motion="step"`, add `<SteerPad onSteer={...} />`, and pass `reset` to `SheetControls`. If answers are stored in a bank as `<puzzle>=<answer>`, `storedAnswers` supplies `read` and `solve`.
+- To draw across cells, such as joined walls or a road, give the `Grid` a `ground` of SVG, one unit per cell. `cellOutline(rows, cols, (i) => solid[i], { round: 0.25, inset: 0.07 })` traces touching cells as one rounded path.
 - These suit puzzles with one exact solution. For a looser puzzle, such as flipping lights or a tap game, write your own `defineGame`.
+
+### Block pushing puzzles
+
+- For a puzzle where one walker pushes blocks, call `const board = pushBoard({ won })` once at the top of the file and export `defineGame(board.game({ name, description, bank }))`. A board is rows split by `/`, like `"#..../.@b.o/#...."`, where `#` is a wall, `.` floor, `@` the walker, `b` a block, and `o` a target. The bank holds one board per line, with blank lines between easy, medium, and hard. Add the answer after `=` as `urdl` steps for boards too large to solve during play.
+- Give it one twist. Name your own `blocks`, `floors`, and `solid` characters, read a goal after the board with `extra`, and decide the win in `won(room, pos)`. `push` replaces a push, as for merging or sliding, `enter` and `walk` close cells, and `after` adjusts the position after each step. Return new positions and never change one in place.
+- In the view, call `const play = usePush(board, move)` and put `<SheetHeader sheet={play} label="Pushes" value={play.pushed} max={10} />`, `<PushGrid play={play} walker={...} block={...} floor={...} cell={...} />`, and `<SheetControls sheet={play} reset />` straight inside `Board`. It handles swipes, taps, arrow keys, and arrow buttons. Label cells through `cell`.
+- To make boards in `setup`, keep them small. `pushFloor(random, rows, cols, { walls })` scatters walls, `board.write` spells a board, and `board.rules().solve` finds an answer. Pass `make`, `...board.rules()`, and the rest to `stepPuzzle`.
+- `solvePuzzle(start, space, { nodes: 400 })` finds the fewest moves in any puzzle described by `{ moves, apply, key, solved }`. `explorePuzzle` lists every reachable position, `beamSearch` handles larger ones, and `trialWins` measures how often random or greedy play wins, so dull puzzles can be dropped.
 
 ### Word games
 
-- There is no shared word list. For a word game, write 100 to 200 common, family-friendly words into `words.txt` (no violent, sexual, grim, or offensive ones) and put them several to a line, read it as a string with `import words from './words.txt'` (no `?raw`), and rotate with `dayNumber(day)`. Look words up with `wordList(words).has(word)`.
-- Prefer play that needs only the words you ship, such as building, unscrambling, or finding them. Where players guess freely, accept any letters of the right length, or ship a generous list.
-- Show letters as tiles with `<Keypad>`, `<Grid>`, or `<LetterRack>`, and avoid a bare text field.
+- Use the built-in dictionary: `const words = sharedWords()` at the top of the file. It holds about 10,000 English words of 3 to 7 letters. Check guesses with `words.has(guess)`, choose answers with `words.pick(5, ctx.random)`, and find what a rack spells with `words.spelled(rack)`. Bots choose from `words.common` or `spelled`. Don't call `all()` in a move or a bot.
+- Only for a theme or for longer words, write 100 to 200 family-friendly words into `words.txt`, read it with `import list from './words.txt'` (no `?raw`), and look them up with `wordList(list)`.
+- Show letters as tiles with `<Keypad>`, `<Grid>`, or `<LetterRack>`, and avoid a bare text field. For typed guesses use `<Keypad enter listen onKey={...} />`, which sends lowercase letters, `'Enter'`, and `'Backspace'`, and put no extra Submit or Delete buttons beside it. Keep other buttons to one short row.
 - To spell words from letter tiles, check that a rack holds a word's letters with `tilesFor(rack, word)`. In the view, `const s = useSpelling(rack, { onEnter: (w) => send(() => move('play', w)) })` handles typing, and `<LetterRack spelling={s} />` draws the tiles. `s.shuffle()` and `s.clear()` suit buttons.
+
+### Crossword tile games
+
+- Make the board once at the top of a file: `const cw = crossword(10, 9)`, or `crossword(['#...#', '.....'])` for another shape. Keep to about 11 columns. The board in state is one string that starts as `cw.blank`.
+- Deal from `letterBag({ a: 9, e: 12, t: 6 }, random)` with `dealLetters(bag, seats, 8, { fewest: 3, most: 4, copies: 2 })`, top up with `refillRack`, and trade with `swapLetters`. Hide other players' racks and the bag in `view`.
+- Use `const words = sharedWords()`. Leave rare letters out of the bag so that most racks can make something.
+- A play is a list of `[cell, letter]`. In the move, `const p = cw.play(s.board, tiles, words, { rack })` checks it. Refuse with `p.problem`, then score `p.words` and keep `p.board`. Where each player builds freely, judge the whole board with `cw.check(board, words)`.
+- Bots take the first of `findPlays(cw, board, rack, words.common, { accept: words, nodes: 3000, score: (p) => points(p), random })`. Give weaker bots fewer `nodes` or a play further down, and swap when none is found.
+- In the view, `const d = useCrossword(cw, board, rack, { words, key: turns, listen: active, onEnter: play })` handles tapping, dragging, and typing. Draw `<CrosswordBoard draft={d} cell={(i, letter) => ...} />` and `<LetterRack spelling={d} />`, add `<CrosswordTool draft={d} tool="shuffle" />` and `tool="clear"`, and show `d.problem` or the score of `d.play` in the status line. `line: false` lets tiles go anywhere.
+- Invent your own name, board, bonuses, and scoring. Don't copy a commercial game's board, letter values, or multipliers.
 
 ### Card games
 
 - A card is a string such as `'TH'` or `'AS'`. Use `deck('standard', random)`, `deal`, `draw`, and `sortHand`.
+- End after one hand or a few, within about 100 moves. Deal 5 to 7 cards, draw at most once a turn, and when the stock runs out end the hand and let the fewest cards or points win.
 - For cards on the table that players pick, as in fishing games, use `<CardField groups onPick>` inside the table, and find combinations with `sumsTo` and `splitSums`.
 - Order: `<Seats scores notes compact>`, an optional `<TableBar>` for facts such as the round or the suit in play, a `<CardTable>`, `<Status turn>`, then `<Hand cards onPlay playable group={suitOf}>`.
 - Fill the table with cards. Show piles, lanes, and scores on the table as cards, such as `<Spread>` or `<Pile>` with a `note`, and keep `<Tile>`s and `<Panel>`s off it.
 - Inside the table, put the stock and discard in `<Piles>`: `<Pile count={n} label="Draw pile" note={n + ' left'} onPick={draw} />` and `<Pile cards={[top]} label="Discard" />`. Tapping the stock draws, so it needs no extra button. Keep the table itself for cards, and use `<CardTable>` for them, never a `<Panel>`.
-- For tricks, keep the latest finished trick in the view as `{ plays, winner }`, call `const t = useTrick(plays, last, id, { rules: {} })`, render `<Trick {...t.trick} />` in `<CardTable steady>`, and hold input back while `t.busy`.
+- For tricks, keep the latest finished trick in the view as `{ plays, winner }`, call `const t = useTrick(plays, last, id, { rules: {} })`, render `<Trick {...t.trick} />` in `<CardTable steady>`, and hold input back while `t.busy`. `<Trick>` seats up to eight. Where suits don't count, use `rankRules({ power, ties })` or `matchRules(['7'])` and find the winner with `judgeTrick`. A tied trick has a null `winner`, and `deep` on `<Trick>` makes room for several cards from one seat.
 - Show suits with `<SuitMark suit>` and a card in text with `<CardChip card>`. Choose several cards with `usePick`. Cards animate by themselves.
 - Lay melds and discards out with `<Spread cards>`. For tiles or your own cards, pass `faces={{ draw, name }}` to `<Hand>` and `<Spread>`, use `layout="rack"` for tiles, and `confirm` where a stray press is costly. `usePace(plays, key)` shows a growing list of plays one by one. Pass `true` as its fourth argument when a `useBeat` tells those plays.
+- For games where each turn draws and discards, extend `DrawTable` in state and run turns with `drawTurns({ first, take, most, auto, hold, reshuffles, check, onDiscard })`. Start from its `deal`, call `draw`, `discard`, `play`, or `swap` in moves, and return its `see` from `view`. `lastRound` gives everyone one more turn after a knock.
+- For bids, put `<BidPicker bids={bidRange(0, 13)} onBid={myTurn ? (n) => move('bid', n) : undefined} />` in the table above the hand and check the move with `readBid`. Add `suits` to bid a suit too. For an auction, keep `openAuction(seats, bids)` in state, call `raiseBid` and `passBid`, and pass `open={(n) => openBids(a).includes(n)}` with `onPass`.
+- After each hand, show `<HandRecap title columns rows onNext />` in the table, one row per player or side with `values`, `change`, and `total`.
 
 ### Dominoes and tiles
 
@@ -187,25 +238,36 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 
 ### Dice games
 
-- `<Dice>` tumbles on each throw. `sticks` draws throwing sticks that show 0 or 1, `kernels` draws kernels, and `total` can be a function that scores the throw, such as `countLots`, which counts a blank throw as one more than the dice.
+- `<Dice>` tumbles on each throw. `sticks` draws throwing sticks that show 0 or 1, `kernels` draws kernels, `cowries` draws shells, `long` draws long dice, and `total` can be a function that scores the throw, such as `countLots`, which counts a blank throw as one more than the dice.
 - Put `<Dice values count>` or `<Die>`s inside a `<Panel>`, with the turn total as `<Stat big>` and progress in a `<Meter>`.
 - Keep the last throw in state so players see what a computer player rolled.
 - Give each `<Die>` a `roll` that changes with every throw, such as `roll={state.rolls}`, and leave it out for kept dice. Give `<Dice values>` a `roll` too.
 - Players choose whether rolls happen by themselves or by hand. For a race, extend `Race` in state, start from `raceStart()`, and run turns with `raceTurns({ roll, canMove, auto: true })`: `start` in `setup`, `ready` and `done` in the move, and a `roll` move that calls its `roll`. In the view call `const r = useRoll(state, () => send(() => move('roll')))`. Read `r.race.dice` and `r.race.passed` in place of the state's, and render `<Dice {...r.dice} />`, which adds the Roll button and the switch.
 - For any other step that needs no decision, such as the first roll of a turn, call `useAuto(myTurn && !rolled && roll)` and put `<AutoSwitch />` under the buttons. Never automate a real choice, such as whether to roll again.
+- Where players keep some dice and roll the rest, create `const r = rerollTurn({ dice: 5, rolls: 3 })` once, keep `r.start()` in state, and call `r.roll(s.turn, keep, random)`, `r.keep(s.turn, keep)`, and `r.reset(s.turn)`. Add `lock: true` when kept dice stay kept. Bots weigh `r.choices(s.turn)` and `rerollOdds`. In the view call `const k = useReroll(s.turn, (keep) => move('roll', keep))` and render `<RerollDice {...k.dice} />`, `<RollButton {...k.button} />`, and `<DiceFoot auto={false} />`. `<DiceRanking>` folds the order of rolls away. `miniReroll` and `miniKeep` do the same for a mini view.
+- Run a short match of rounds with `startRounds(seats, { rounds: 5, scoring: 'penalties' })`, or `scoring: 'lives'` or `'points'`. Call `penalize`, `reward`, or `handOver`, then `endTurn` after each seat or `closeRound` after a round, and return `roundsResult(t)` from `end`. Nobody is knocked out: `stop` ends the match after the round in which a score reaches it. Show `<RoundBar tally>`, `<RivalChoice>`, and `<RoundSheet tally>`, and use `roundsSummary`, `ROUND_WINS`, and `miniRival`.
+- Hide dice under `<DiceCup dice open roll seat onPress />`.
+
+### Race games
+
+- For a race around a shared track, describe it once with `raceCourse({ routes, each, lane, safe, enter, stack, capture, block })`. Each route lists the squares one player visits, and routes meet wherever they share a square. `courseRing` and `courseLap` build routes, and `courseFor` keeps one course for each table size.
+- Run turns, extra throws, and bots with `const race = courseRace({ course, roll, played, bot: { odds: diceTotals(2) } })`. Extend `CourseState`, return `race.start(seats, rest, random)` from `setup`, and spread `...race.game` into `defineGame`. Return true from `played` to earn another throw. `split` plays dice one by one.
+- Place the squares, bases, and homes with `courseLayout(squares, { bases, homes })` and draw everything with `<CourseBoard race={race} state={state} move={move} layout={layout} turn="face"><Seats compact scores={race.scores(state)} goal={each} /></CourseBoard>`. `spot` marks squares and `piece` draws your own pieces.
+- `courseCountSetting` and `courseCount` let players choose how many pieces each has. For a race with rules of its own, use `raceCourse` alone and `chooseRaceMove` for bots.
 
 ### Aiming games
 
 - For balls or pucks that roll and collide, such as billiards, putting, or curling, create `const a = arena({ width, height, radius, walls, posts, holes, zones })` once at the top of the file. Keep resting places in state as `spots`.
 - A move takes a `Shot`. Check it with `checkShot(args)`, call `a.roll(s.spots, body, shot)`, and judge the result from `first`, `hits`, and `drops`. Start `s.replays` with `replays()` and keep each shot with `remember(s.replays, { seat, from, shot, body })`.
 - In the view call `const shots = useShots(state.replays, a)` and render `<ShotTable {...shots.table} arena={a} spots={state.spots} onShoot={myTurn && !shots.busy ? shoot : undefined} />` inside `<Board width={900}>`. Pass `turn={shots.lit}` to `<Seats>`. Use `gesture="pull"` and `guide="path"` for putting, `gesture="push"` with `arc` and `range` for sliding pucks down a lane, and `gesture="flick"` with `place` for discs placed along a line and aimed with care. Add `freehand` to aim without snapping to targets and `guide="half"` to leave distance to the player's judgment. `turn={n}` turns the table `n` quarters counterclockwise to bring a player's side to the bottom. A wide table stands upright on portrait screens and sizes itself to fit, so make `width` larger than `height` and leave out `tall`. SVG children draw the ground in table units, `pins` stay upright over a point, and `ghosts` show other players' balls faintly. `linger` in `useShots` holds the view after a shot that ends a round. For thrown balls, draw your own aim with `preview`, your own ball with `art`, and hear taps on the table with `onTap`.
+- For a throwing surface `ShotTable` doesn't suit, spread `useThrow({ live, onSkip, onPress, onMove, onRelease, onKey }).bind` on your own `<svg>` and call its `fired()` when a throw leaves. For an unsteady aim, on any surface, keep `const drift = useDrift()`, draw the mark inside `<Drifting drift={drift}>{(at) => ...}</Drifting>`, and read `drift.now()` on release.
 - Bots aim with `toShot`, `a.cast`, `a.clear`, and `a.powerFor`, try a few shots, bound the work by adding up `cost`, and add error with `wobble`.
 - For any other play that unfolds over time, `useReplay(replays, make)` shows each one in turn. Give its clip `sounds: [{ t: 0, sound: 'throw' }, { t: 0.4, sound: 'thunk' }]`.
 - `useShots` sounds launches, hits, and drops. Change them with `sounds: { launch: 'slide', out: 'splash' }` and add one for the result with `outcome: (play) => (play.sunk ? 'good' : null)`.
 
 ### Hidden-role games
 
-- Give each side an opposing goal and say in one short sentence how it wins. The hidden side works against the others. Avoid cooperative secret helpers. Show both sides' progress toward winning.
+- Give each side an opposing goal and say in one short sentence how it wins. Balance both sides at every table size: a lone saboteur needs cover, such as honest failures, noise, or a second chance, and the others need real clues. The hidden side works against the others. Avoid cooperative secret helpers. Show both sides' progress toward winning.
 - Give a social deduction game a `view` that keeps roles secret. Zolvery decides where online matches run, the same way for every game. In a secret phase let every seat act, since whose turn it is stays public. Keep talk to fixed choices and use no free text or timers.
 - Declare roles once with `const cast = hiddenRoles({ sides: { spy: 'bad', guard: 'good' }, sees: (viewer, other, side) => ... })`. Deal with `cast.deal(seats, ['spy'], 'guard', random)`, fill `view` from `cast.see(roles, seat, over)`, and end with `cast.win(roles, side, label)`. Size sides with `forTable({ 5: 1, 7: 2 }, seats)`. Use `boards: { wins: SIDE_WINS }`.
 - Collect simultaneous secret choices as `Ballot`s with `castVote`, return `awaitingVotes` from `turn`, and show `privateVotes` in `view`. Reveal them with `votesBySeat`, or with `anonymousVotes(ballots, random)` when nobody should learn who chose what. Decide with `hasMajority` or `mostVotes`.
@@ -259,7 +321,13 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 
 ### Real-time games
 
-- A real-time game declares `realtime` with one seat, or two to six seats and `realtime.bot`, `moves: {}`, and no view, bot, or turn. Keep everything `tick()` needs in state, avoid `Intl`, locale methods, and browser globals in rules, and keep view-only code in functions the rules don't call. The view calls `useRealtime<typeof game>()`. With several seats, `inputs[seat]` is what that seat holds, state stays under 4,000 characters, and there are no boards or daily matches. Draw with `<Playfield onInput={run.input}>`, read inputs with `readPad`, answer from `realtime.bot` with `toPad`, move bodies with `arena().fly()`, and smooth motion with `useRealtime({ glide })`. For a second action, such as passing beside shooting, give `Playfield` an `altButton` and `readPad` a list of `alts`. `controls="steer"` suits team sports. `swapButton` and `picks` switch whom a player controls, heard through `swaps`, and `showKeys` labels the buttons with their keys. `hud` lays a menu or readout over the field. The field is neutral grey, so draw players in `seatColor(seat)`. Since nobody takes turns, give `<Seats>` `turn={[]}` while play goes on, so no wide score panel stays filled, and name a role such as the server in `notes`.
+- Declare `realtime` with one seat, or two to six seats and `realtime.bot`, `moves: {}`, and no view, bot, or turn. With several seats, `inputs[seat]` is what that seat holds, state stays under 4,000 characters, and there are no boards or daily matches.
+- Keep everything `tick()` needs in state. Avoid `Intl`, locale methods, and browser globals in rules, and keep view-only code in functions the rules don't call.
+- The view calls `useRealtime<typeof game>()`. Draw with `<Playfield onInput={run.input}>`, read inputs with `readPad`, answer from `realtime.bot` with `toPad`, move bodies with `arena().fly()`, and smooth motion with `useRealtime({ glide })`.
+- Draw the field flat and from above. It is neutral grey, so draw players in `seatColor(seat)`. `hud` lays a menu or readout over it. Show any time limit counting down with `<Meter bar label="Seconds left" value={left} max={limit} />`.
+- For a second action, such as passing beside shooting, give `Playfield` an `altButton` and `readPad` a list of `alts`. `controls="steer"` suits team sports. `swapButton` and `picks` switch whom a player controls, heard through `swaps`, and `showKeys` labels the buttons with their keys.
+- For gestures of your own, such as pulling back a sling, pass `grab={{ label, down, move, up }}`, hear keys through `onInput={(input, pad) => ...}`, and pace what you send to `run.input` with `padSender()`.
+- Since nobody takes turns, give `<Seats>` `turn={[]}` while play goes on, and name a role such as the server in `notes`.
 - Give `useRealtime` `sounds` that compare the state before and after each step, such as `sounds: { collect: (was, now) => now.score > was.score, bump: (was, now) => jolt(was.ball, now.ball, 800) }`. Return true, a force from 0 to 1, or `{ force, pitch }`. `loops: { rolling: (s) => s.speed / 500 }` keeps a sound going while something moves. Never play sounds inside `tick()`.
 
 ### Team sports
@@ -267,9 +335,19 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - Build a real-time game where each player steers one member of a team on `teamSport({ court, size, net })`, created once at the top of the file. Times in its options are seconds. Return `sport.start({ goal, seconds }, random)` from `setup`, set `realtime: { rate: sport.rate, maxSteps: sport.maxSteps, tick, bot }`, and `end: sport.end`. `tick` calls `sport.tick(s, inputs, random, hooks)`, and `bot` calls a function made once with `sport.bot({ canShoot, worth })`. Players without the ball switch only by hand, so always offer `swapButton` and `picks`.
 - `net` gives plain goals. For your own shooting, add `hooks.shoot`, which calls `sport.send()`, and `hooks.meet` with `hooks.met`, which call `sport.score()`. Keep extra fields in an interface extending `SportState`.
 - In the view, `useRealtime({ glide: sport.glide() })` and `lookAtSport(sport, s, me)` give `flip`, `picks`, and whether to show Shoot and Pass or Check and Switch on a `<Playfield controls="steer">`. Draw `<RunnerFigure>` inside `<RunnerLayer>`, `<SportBallMark>`, and `<SportTimer>` in `overlay`, and `<TargetMark>` and `<SportTrail>` inside the field.
+- `sportPlay({ ... })` works like `teamSport` and adds extras that stay off until named: `meter` for hold-and-release shots, `dribble` for sharp cuts, `tackle` for a steal that can miss, `air` for lofted balls and jumps, `hold` for a possession clock, `keepers` for goalkeepers (give the court a `line`), `balls` for several balls, and `freeze` for timed freezes. Its hooks add `fire`, `act`, `touch`, `arrive`, `land`, `goal`, `saved`, and `after`. `sport.loft()` and `sport.lob()` send a ball through the air, `sport.award()` scores without stopping, and `sport.freeze()` holds a runner in place. In the view, `lookAtPlay(sport, s, me)` gives `second` and `swap` for the buttons. Draw `<ShotMeterBar>`, `<ReleaseNote>`, and `<PlayTimers>` in `overlay` and `<LandingMark>` inside the field.
+- `shotMeter`, `holdClock`, `goalkeepers`, `scoreOn`, and `innings` also work alone. For innings or alternating drives, leave out `goal` and call `innings({ count, outs }).out()` as each out is made. `<SportCountdown>` shows any timer with its seconds and a shrinking line.
 - To let several people share a side, set `seats: [2, 6]` and `teams: 2`, keep `size` at least half the most seats, and pass `sides: seats` to `sport.start`. Label the second button Call while `look.supporting`, and Dash while `look.crowded` and defending. `useSportNames(sport, s, me)` gives each side's `name`, callouts with `say(side, 'score', 'scores')`, and a `tag(i)` for `RunnerFigure`. A game with its own `tick` handles that button with `sport.askOrDash(s, seat, push)`.
+- With `teams`, also set `squad: sport.squad` and pass `squad` from `setup` to `sport.start`. Setup then says how many play a side and lets players choose whether to switch into computer teammates or keep them permanent. Permanent teammates add seats to `s.seats`, so a game with its own `tick` calls `sport.read` once a step, acts for every seat, and uses `squadSeats(s)` for its own `end`.
 - For games with another flow, take single pieces: `sportClock`, `court`, `arcs` for flights with height or curve, and the movement, control, and possession methods of `teamSport`, which accept extra balls from `sport.newBall()`.
 - `useRealtime({ glide: sport.glide(), ...sportSounds(sport, me) })` sounds passes, shots, catches, steals, dashes, bumps, goals, and the clock. Swap single sounds with options such as `{ pass: 'throw', shot: 'throw', bump: 'bounce', dash: false }`, add a `move` loop such as `'gliding'`, and put the game's own extra sounds in its `sounds` option.
+
+### Mallets and pucks
+
+- For air hockey and other games where a dragged mallet strikes a puck, create `malletTable({ width, height, corner, mouth, puck, mallet })` once at the top of the file. Keep `table.place()` mallets and a `table.rest()` puck in state, run the match with `sportClock`, and call `table.step(puck, mallets, pads)` in `tick` with each seat's `readPad`.
+- `step` reports `by` and `force` for a strike, `rail` and `post` for bounces, and `into` for the side whose goal the puck entered. Keep `force` and `rail` in state for one step so `sounds` can voice them. `idle` moves the mallets alone during pauses.
+- Bots move with `table.toward(m, x, y, speed)`, read shots with `crossing()`, aim bank shots with `bank()`, and check `canStrike()` before lining up.
+- Use the default `Playfield` controls. Pass over or nudge a puck that sits still, so play never stalls.
 
 ### Generated layouts
 
@@ -297,6 +375,15 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - Teach as people play: `const coach = useCoach(LESSONS, now)` with lessons `{ id, when, done, text }`, then `<Status coach={coach}>{hint}</Status>`. Keep each tip under 70 characters and let a toggle setting turn tips off.
 - Keep to about three characters and twenty cards. Take turns one seat at a time. Let bots join small steps, such as ending the turn, to another action in one move.
 
+### Territory maps
+
+- For a game of holding and taking land on an invented map, call `territoryMap(random, { count: 20 })` in `setup` and keep the result in state. `shape` is `'mainland'`, `'isthmus'`, `'islands'`, `'ring'`, or a list to choose among. `regions`, `mountains`, `rivers`, `crossings`, `harbors`, and `names` for regions tune the rest. About 16 to 28 territories fit a phone.
+- Each territory has a `name`, `region`, `terrain` (`'plain'` or `'mountain'`), and whether it is on the `coast`, a narrow `pass`, or a `harbor`. Give each feature one plain effect, such as costing one more to take or paying one more each turn.
+- `const g = territoryGraph(state.map)` works with `flood` and `routes`. `g.neighbors(i)` lists joined territories, `g.border(a, b)` is `'open'`, `'river'`, `'sea'`, or null, and `g.holder(region, (i) => owner[i])` says who holds a whole region, or null. Keep owners and troops in flat arrays beside the map.
+- `dealTerritories(map, seats, random, { each: 3 })` gives each seat a joined area far from the others. It returns the seat of each territory or -1. Leave out `each` to deal equal shares of the whole map, or add `together: false` to mix them.
+- Draw it with `<Grid map={state.map} cell={(i) => ({ seat, content: <Token seat={seat} count={n} />, count: n })} onCell={...} />`. It paints coasts, regions, mountains, rivers, passes, harbors, and sea crossings, and turns to suit the screen. `mark: 'ring'` outlines a target, `note` shows a short cost, and `trail` and `paths` show the latest move. `<Board accent="stone" width={640}>` suits it.
+- Keep turns to a few steps and end with a goal well short of the whole map, plus a round limit. Show the goal with `<Seats goal>` and keep one short prompt under the map. Leave terrain rules to `rules.md` or to that prompt when a player taps a territory. Let a bot join placing, moving, and ending its turn in one move.
+
 ### Map games
 
 - `distanceKm(a, b)` measures between `{ lat, lon }` places, `isLatLon` checks one from a move, and `withCommas` writes 12,345.
@@ -307,8 +394,9 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - `const river = makeRiver(ctx.random, { length: 6, width: 3, mouths: 2 })` in `setup` makes channels that fork and rejoin on their way down a valley without crossing. Keep `river` in state. `length` counts steps downstream, `width` the most points side by side, and `springs` and `mouths` the ends. `branching` and `rejoining` run from 0 to 1, `forks` aims for a number of forks, `toward` turns the flow, and `bounds` fits it to an area. To insist on a shape, wrap it in `generate`.
 - Read it with `const net = riverNet(river)`. `net.springs`, `mouths`, `forks`, and `joins` list points, and `net.below(p)` lists the channels leaving one, from left to right facing downstream. `net.flow(gates)` follows one way down, where `gates[p]` picks among `net.below(p)`. `net.odds(from)` gives the share of water reaching each point and channel, `net.courses(from, to)` lists ways down, and `net.path(a, b, cost)` finds the cheapest. `net.spots({ aside, gap, taken })` finds clear places on the banks.
 - For a journey where every route holds the same number of choices, as when a raft heads for one of two harbors, use `makeRiver(random, { even: true, length: 5, mouths: 2 })`. Compare `net.odds(net.beside(e)[1]).points[harbor]` across the channels at a fork to see how much each choice matters. Keep early forks close to even with `generate`.
+- For a trip to one of two harbors where every choice counts, use `makeRiver(random, { length: 7, journey: { shortest: 4 } })`. Every fork has two ways that lead apart, and both mouths stay in reach from each. `river.bends[e]` holds points to draw along a channel. `net.reckon((m) => (m === home ? 1 : 0), (d) => 0.7 * Math.max(...d) + 0.3 * Math.min(...d))` works a value back up from the mouths.
 - Draw a river with `<EdgeBoard grid={net}>`, or on `<Grid places ground>` with the channels as SVG paths and cells at the forks and spots. `alongPath([a, b], 0.5)` places a boat partway down a channel.
-- For one stream winding across a `grid`, `makeStream(random, g, { from, to, through, length: [12, 18], wander })` returns its cells from spring to mouth, or null. Water never climbs `height`, which by default slopes down the board. `downhill(g, cell, ground)` lists the legal next cells, to check a path the player draws with `stepPuzzle`.
+- For one stream winding across a `grid`, `makeStream(random, g, { from, to, through, length: [12, 18], wander })` returns its cells from spring to mouth, or null. Water never climbs `height`, which by default slopes down the board. For livelier ground pass `heightMap(random, g, { shape: 'slope', high: 3, cliff: 1, drains: true })`. `downhill(g, cell, ground)` lists the legal next cells, to check a path the player draws with `stepPuzzle`.
 - Build a village around a stream with `streamStraights(g, stream)` for bridges, `streamSides(g, stream)` for mills that face the water, and `streamBanks(g, stream)`, where opposite signs mean opposite banks. `findStreams(g, { ...ground, allow, fits })` counts the streams that fit the clues, and `onlySolution` confirms there is one. Keep such grids near 7 by 7, or make them ahead of time. `streamRiver(g, stream)` turns a stream into a river for `riverNet`.
 
 ### Drawing games
@@ -347,6 +435,19 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 
 ### Link previews
 
-- An optional `summary.ts` adds scores and a simple board to the picture shown when someone shares a table. Export `defineSummary((view, ctx) => ({ scores: view.scores, unit: 'points', note: 'Round ' + view.round }))` as its default. `view` is what `view(state, null)` returns, and `ctx` holds `seats`, `settings`, `turn`, `result`, and `seq`. Zolvery adds names, whose turn it is, and who won.
+- Zolvery adds scores to link previews by itself. Write `summary.ts` only when asked. It adds scores and a simple board to the picture shown when someone shares a table. Export `defineSummary((view, ctx) => ({ scores: view.scores, unit: 'points', note: 'Round ' + view.round }))` as its default. `view` is what `view(state, null)` returns, and `ctx` holds `seats`, `settings`, `turn`, `result`, and `seq`. Zolvery adds names, whose turn it is, and who won.
 - `board: { rows, cols, look, cells }` sketches a board of up to 20 cells each way, one cell per place from the top left. A cell is `null` or `{ piece: { seat, shape, label, crowned }, tint, last, won, off }`. Boards are neutral, so give a `tint` only where it means something, such as a seat's territory or `'accent'` for special squares. Leave the board out to show the scores large.
 - Test it with `await m.summary(summary)`. The publish checks run it at the start, during, and at the end of a match.
+
+### Mini mode
+
+- Write `mini.ts` only when the maker asks for mini mode or a widget version. It suits turn-based games with a `bot`, and solo games. Export `defineMini({ view })` as its default.
+- `view` gets what seat `ctx.me` sees and returns parts to draw and every legal move, and only legal ones. Put helpers both files need in `rules.ts`, or export them from `game.tsx` and import them with `import { free } from './game'`. Keep React out of `mini.ts`.
+- Example, for the game below: `export default defineMini({ accent: 'leaf', view: (v, { myTurn }) => ({ prompt: myTurn ? 'Pick a tree' : '', a11y: v.apples + ' of 6 apples picked', score: v.apples + '/6', parts: [{ ...miniGrid(5, 5, (i) => ({ piece: { art: v.picked.includes(i) ? 'fruit' : 'tree', a11y: v.picked.includes(i) ? 'Apple' : 'Tree' } }), { look: 'framed' }), a11y: 'Orchard' }], moves: Array.from({ length: 25 }, (_, i) => i).filter((i) => !v.over && !v.picked.includes(i)).map((i) => ({ to: i, move: ['pick', i], a11y: 'Pick from tree ' + (i + 1) })) }) });`
+- The room is 320 by 340 points. Use two or three parts, at most 8 tappable columns, and one tap per turn where you can. Give hands, tables, dice, and choices a `most`, and mark extras `optional`. Choose a smaller board in `settings` if needed.
+- Any seat can be `me`. Use `flip` to bring that side to the bottom. With `ctx.watching`, return the public parts and no moves.
+- `{ from, to, move }` picks up and places. Several moves on one target, each with a `label`, open a menu. `{ auto: ['roll'] }` plays a step without a choice. For `pick`, `enter`, and `range`, put `MINI_INPUT` in the move: `['guess', MINI_INPUT]`.
+- For pictures use the same figures as the full game in `art`.
+- Describe everything for screen readers with `a11y`: the position in a sentence on the view, a name on each part, what each piece and shaded cell is, and what each move does, starting with a verb and unique to that move. Add effects in `about`. Cards, dice, rows, and columns describe themselves.
+- `miniTrick` builds a trick-taking view. `miniSheet` and `miniSteps` add a puzzle's controls: pass their `puzzle` on.
+- The checks play a few moves through it. Tell the maker to try it under View in the preview, and that for now only they can play it there.

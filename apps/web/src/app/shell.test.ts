@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { gameIn, narrowed, offeredIn, offersHere, platformOf, sells, shellOf } from './shell';
+import { GUEST } from 'zolvery/platform';
+import { admits, gameIn, narrowed, offersHere, openWeb, platformOf, sells, shellOf } from './shell';
 
 const around = (
   path: string,
@@ -32,34 +33,23 @@ it('sells only on the open web', () => {
   expect(at('/', { referrer: 'android-app://app.aprovan.zolvery/' })).toBe('store');
   expect(at('/', { agent: 'Mozilla/5.0 Mobile/15E148 ZolveryApp/1' })).toBe('store');
   expect(at('/plans', { was: true })).toBe('store');
-  expect(at('/t/x', { app: true, known: true })).toBe('store');
-  expect(at('/t/x', { known: true })).toBe('web');
-  expect(at('/t/x', { app: true })).toBe('web');
+  expect(at('/t/x?shell=alert', { app: true, known: true })).toBe('store');
+  expect(at('/t/x?shell=alert', { known: true })).toBe('web');
+  expect(at('/t/x?shell=alert', { app: true })).toBe('web');
+  // The installed web app shares storage with the Android app.
+  expect(at('/', { app: true, known: true })).toBe('web');
   expect(at('/embed/x')).toBe('embed');
   expect(at('/plans', { framed: true })).toBe('embed');
   expect(sells('store') || sells('embed')).toBe(false);
-});
-
-it('offers what asks for money only on the open web', () => {
-  const paid = { sells: true };
-  const offered = (x: Parameters<typeof offeredIn>[0], where: ReturnType<typeof around>) =>
-    offeredIn(x, shellOf(where), platformOf(where));
-  expect(offered(paid, around('/'))).toBe(true);
-  expect(offered(paid, around('/?shell=android'))).toBe(false);
-  expect(offered(paid, around('/', { agent: 'ZolveryApp/1' }))).toBe(false);
-  expect(offered(paid, around('/', { framed: true }))).toBe(false);
-  expect(offeredIn(paid, shellOf({ ...around('/'), hosted: true }), null)).toBe(false);
-  expect(offeredIn(paid, shellOf({ ...around('/'), hosted: true }), 'ios')).toBe(false);
-  expect(offered({ webOnly: true }, around('/?shell=android'))).toBe(false);
-  expect(offered({}, around('/?shell=android'))).toBe(true);
 });
 
 it('knows which phone app limits what is offered', () => {
   expect(platform('/')).toBeNull();
   expect(platform('/?shell=android')).toBe('android');
   expect(platform('/', { referrer: 'android-app://app.aprovan.zolvery/' })).toBe('android');
-  expect(platform('/t/x', { app: true, known: true })).toBe('android');
-  expect(platform('/t/x', { known: true })).toBeNull();
+  expect(platform('/t/x?shell=alert', { app: true, known: true })).toBe('android');
+  expect(platform('/t/x?shell=alert', { known: true })).toBeNull();
+  expect(platform('/', { app: true, known: true })).toBeNull();
   expect(platform('/embed/x?shell=android')).toBe('android');
   expect(platform('/embed/x?shell=android', { framed: true })).toBeNull();
   expect(platform('/', { agent: 'ZolveryApp/1' })).toBeNull();
@@ -76,6 +66,10 @@ it('narrows reads of the catalog and history', () => {
   expect(narrowed('/games/chess/boards', 'ios')).toBe('/games/chess/boards');
   expect(narrowed('/tables', 'ios')).toBe('/tables');
   expect(narrowed('/games', null)).toBe('/games');
+  expect(narrowed('/games/chess', 'android', 'viewer')).toBe('/games/chess');
+  expect(narrowed('/games', 'android', 'viewer')).toBe('/games?app=android');
+  expect(narrowed('/games', 'android', 'page')).toBe('/games');
+  expect(narrowed('/games/chess', 'android', false)).toBe('/games/chess?app=android');
   expect(gameIn('/games/a%20b')).toBe('a b');
   expect(gameIn('/games')).toBeNull();
   expect(gameIn('/games/%')).toBeNull();
@@ -87,4 +81,45 @@ it('offers only admitted games in a phone app', () => {
   expect(offersHere(admitted, 'android')).toBe(true);
   expect(offersHere({ ownerId: null }, 'android')).toBe(false);
   expect(offersHere({ ownerId: 'm', app: {} }, 'ios')).toBe(false);
+});
+
+it('keeps moderators tools for moderators in the Android app alone', () => {
+  const mod = { ...GUEST, id: 'm', moderator: true };
+  const player = { ...GUEST, id: 'p', maker: true };
+  const guest = { ...mod, guest: { until: 1 } };
+  expect(admits(true, GUEST, null)).toBe(true);
+  expect(admits('staff', GUEST, null)).toBe(true);
+  expect(admits(undefined, GUEST, 'ios')).toBe(true);
+  expect(admits('staff', mod, 'android')).toBe(true);
+  expect(admits(true, mod, 'android')).toBe(false);
+  expect(admits('staff', mod, 'ios')).toBe(false);
+  for (const who of [GUEST, player, guest, null])
+    expect(admits('staff', who, 'android')).toBe(false);
+});
+
+it('counts only an ordinary browser as the open web', () => {
+  const open = (...a: Parameters<typeof around>) => openWeb(around(...a), false, (now) => now);
+  expect(open('/')).toBe(true);
+  expect(open('/play/x?mode=daily', { referrer: 'android-app://com.slack/' })).toBe(true);
+  expect(open('/', { known: true })).toBe(true);
+  expect(open('/', { app: true })).toBe(true);
+  expect(open('/signin?next=/')).toBe(true);
+  expect(openWeb(around('/'), true, (now) => now)).toBe(false);
+  expect(openWeb(around('/'), false, () => true)).toBe(false);
+  expect(open('/?shell=android')).toBe(false);
+  expect(open('/?shell=other')).toBe(false);
+  expect(open('/t/x?shell=alert')).toBe(false);
+  expect(open('/', { was: true })).toBe(false);
+  expect(open('/', { agent: 'Mozilla/5.0 Mobile/15E148 ZolveryApp/1' })).toBe(false);
+  expect(open('/', { referrer: 'android-app://app.aprovan.zolvery/' })).toBe(false);
+  expect(open('/', { referrer: 'android-app://com.aprovan.zolvery/' })).toBe(false);
+  expect(open('/', { app: true, known: true })).toBe(false);
+  expect(open('/', { agent: 'Mozilla/5.0 (Linux; Android 15; Pixel; wv) Chrome/140' })).toBe(false);
+  expect(open('/widget/pick')).toBe(false);
+  expect(open('/widget')).toBe(false);
+  expect(open('/chat/x')).toBe(false);
+  expect(open('/play/x?from=widget')).toBe(false);
+  expect(open('/signin?error=expired')).toBe(false);
+  expect(open('/embed/x')).toBe(false);
+  expect(open('/', { framed: true })).toBe(false);
 });

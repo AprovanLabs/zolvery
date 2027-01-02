@@ -17,6 +17,7 @@ import {
 } from 'zolvery';
 import { Bench, Dog, Face, PlaceIcon, Scenery } from './art';
 import { type Case, easiest, finder, judge, nearest, people, RULES, read, solve } from './case';
+import { caseFor } from './daily';
 import { ground, walk } from './parks';
 import bank from './puzzles.txt';
 import { nameOf, paths, phrase, placeName, spoken } from './words';
@@ -29,7 +30,7 @@ export const game = defineGame(
   sheetPuzzle<Case>({
     name: 'Who Found Biscuit',
     description: 'Place the witnesses around the park to learn who was nearest the lost dog.',
-    make: (level, random, day) => puzzles.pick(level, random, day),
+    make: (level, random, day) => caseFor(puzzles, level, random, day),
     read,
     distinct: 400,
     solve,

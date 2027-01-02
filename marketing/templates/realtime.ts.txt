@@ -1,0 +1,20 @@
+// Video for $NAME: $FORMAT, three parts of 4 seconds. See marketing/README.md and capture/spec.ts.
+import { video, score } from 'kit';
+
+// `score()` plays ahead until the first seat scores and marks that `score`. It needs `state.scores`.
+// hockey.ts is an example. To film one chosen point, find its step with `points()` and pass it as `at`,
+// as in air-hockey.ts. For drawn input, write a take with `c.kickoff()` and `c.run()`, as in sling-puck.ts.
+const point = (seed: number) => score({ open: { seed, dpr: 2.4 }, lead: 3 });
+
+export default video({
+  // On screen from the first frame. Say what the player does.
+  hook: 'TODO hook for $NAME',
+  // One or two plain sentences. The link and hashtags are added.
+  caption: 'TODO one or two plain sentences.',
+  takes: { a: point(1), b: point(2), c: point(3) },
+  parts: [
+    { take: 'a', from: 0.2, to: 'end', cap: 'TODO what the player does' },
+    { take: 'b', from: 0.2, to: 'end', cap: 'TODO what makes it interesting' },
+    { take: 'c', from: 0.2, to: 'end', cap: 'TODO how it pays off' },
+  ],
+});

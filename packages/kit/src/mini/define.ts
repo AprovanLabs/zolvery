@@ -1,0 +1,87 @@
+// Defines a mini view and wraps it for the sandbox.
+import type { Summarizer } from '../summary';
+import type { Mini, MiniContext } from './types';
+
+/**
+ * Makes a game playable in mini mode. Export the result as the default of
+ * `mini.ts`. `view` is what the player in seat `ctx.me` sees.
+ */
+export function defineMini<V>(mini: Mini<V>): Mini<V> {
+  return mini;
+}
+
+/** The name of a picture, with the usual color of one that can be recolored. */
+type ArtName = string | [name: string, usual: string];
+
+const attached = new WeakMap<object, ArtName[]>();
+
+/** Tells tests which pictures the game of `mini` keeps in `art/`. */
+export function attachArt(mini: Mini, names: ArtName[]) {
+  attached.set(mini, names);
+}
+
+/**
+ * Wraps a mini view, and the game's summary when it has one, for the sandbox.
+ * `files` names the pictures in the game's `art/` folder.
+ */
+export function createMini(
+  mini: Mini,
+  fn?: Summarizer | null,
+  other?: (input: any) => unknown,
+  files: ArtName[] | undefined = mini && attached.get(mini),
+) {
+  return (input: {
+    view: unknown;
+    ctx: MiniContext;
+    ask?: string;
+    art?: boolean;
+    draft?: { name: string; key: string | number; value: unknown };
+  }) => {
+    const { view, ctx, ask, art, draft } = input;
+    if (ask !== 'mini' && other) return other(input);
+    try {
+      let value: unknown;
+      if (ask !== 'mini') value = fn ? (fn(view, ctx) ?? null) : null;
+      else {
+        if (typeof mini?.view !== 'function')
+          throw new Error('Export defineMini() as the default of mini.ts');
+        let shown = mini.view(view, ctx) ?? {};
+        const d = shown.draft;
+        if (d && draft && d.name === draft.name && (d.key ?? ctx.seq) === draft.key)
+          shown = mini.view(view, { ...ctx, draft: draft.value }) ?? {};
+        const wants =
+          fn &&
+          (!shown.parts ||
+            (mini.scored && !shown.scores) ||
+            (ctx.result && shown.prompt === undefined));
+        const own = wants ? fn(view, ctx) : null;
+        value = {
+          ...shown,
+          parts: shown.parts ?? (own?.board ? [{ grid: own.board }] : undefined),
+          scores: shown.scores ?? (mini.scored ? own?.scores : undefined),
+          unit: shown.unit ?? (mini.scored ? own?.unit : undefined),
+          prompt: shown.prompt ?? (ctx.result ? own?.note : undefined),
+          moves: shown.moves ?? [],
+          things: mini.things,
+          ...(art
+            ? {
+                art: mini.art ?? {},
+                files,
+                settings: mini.settings ?? {},
+                order: mini.order,
+                players: mini.players,
+                accent: mini.accent,
+                lines: mini.lines,
+                watch: mini.watch,
+                scored: mini.scored,
+              }
+            : {}),
+        };
+      }
+      return { ok: true, value: JSON.parse(JSON.stringify(value)) };
+    } catch (e) {
+      const message = (e as Error | null)?.message ?? e;
+      return { ok: false, error: String(message || 'The mini view failed').slice(0, 300) };
+    }
+  };
+}

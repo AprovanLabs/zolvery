@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { answers, type Case, finder, read } from '../games/who-found-biscuit/case';
 import { ground } from '../games/who-found-biscuit/parks';
 import { nameOf, placeName, spoken } from '../games/who-found-biscuit/words';
-import { signIn, unique } from './people';
+import { choose, signIn, startGame, toSetup, unique } from './people';
 import { drag, ranked } from './sheet';
 
 const bank = new Map<string, Case>();
@@ -20,6 +20,10 @@ async function open(page: Page, mode = 'local') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/play/who-found-biscuit?mode=${mode}`);
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  return inspect(page, errors);
+}
+
+async function inspect(page: Page, errors: string[]) {
   const game = page.frameLocator('iframe');
   const said = game.getByRole('list', { name: 'Statements' }).getByRole('button');
   await expect(said.first()).toBeVisible();
@@ -95,6 +99,30 @@ test('places witnesses in Who Found Biscuit @phone', async ({ page }) => {
   await expect(page.getByText('Solved medium Who Found Biscuit with 2 hints')).toBeVisible();
   await expect(g.game.getByText(/found Biscuit!/)).toBeVisible();
   expect(g.errors).toEqual([]);
+});
+
+test('solves a hard case in a generated park of Who Found Biscuit @phone', async ({ page }) => {
+  test.setTimeout(60_000);
+  const { errors } = await open(page);
+  await toSetup(page);
+  await choose(page, 'Difficulty', 'hard');
+  await startGame(page);
+  let g = await inspect(page, errors);
+  // Half the cases are set in generated parks.
+  for (let k = 0; k < 20 && typeof g.c.park === 'number'; k++) {
+    await toSetup(page);
+    await startGame(page);
+    g = await inspect(page, errors);
+  }
+  expect(typeof g.c.park).toBe('string');
+  expect(g.at).toHaveLength(6);
+  const park = ground(g.c.park);
+  await expect(g.game.getByRole('group', { name: `Map of ${park.name}` })).toBeVisible();
+  await expect(g.game.locator('[data-spot]')).toHaveCount(park.places.length);
+  await expect(g.game.locator('.b-scene')).toHaveCount(park.scenery.length);
+  await g.finish();
+  await expect(page.getByText('Solved hard Who Found Biscuit')).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('plays Who Found Biscuit by keyboard', async ({ page }) => {

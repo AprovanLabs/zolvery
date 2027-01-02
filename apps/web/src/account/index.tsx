@@ -19,6 +19,7 @@ function HeaderAccount() {
       <Link
         to="/account"
         className="acct-me acct-entry"
+        data-replay="block"
         aria-label={`Account: ${actor.name}`}
         title={actor.name}
       >
@@ -39,7 +40,7 @@ export default defineFeature({
     { path: '/signin/dev', component: DevSignIn },
     { path: '/welcome', component: Welcome },
     { path: '/account', component: Settings },
-    { path: '/account/makers', component: ManageMakers, webOnly: true },
+    { path: '/account/makers', component: ManageMakers, webOnly: 'staff' },
     { path: '/players/:id', component: ProfilePage },
     { path: '/invite/:token', component: AcceptInvite, webOnly: true },
   ],

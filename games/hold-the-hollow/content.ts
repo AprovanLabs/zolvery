@@ -1,5 +1,6 @@
 // Everything in Hold the Hollow that is data: maps, keepers, cards, and waves.
 import type { Ability, AbilityEffect } from 'zolvery';
+import bank from './maps.txt';
 
 export type Kind =
   'melt' | 'splash' | 'shield' | 'ring' | 'push' | 'hold' | 'leap' | 'gain' | 'share' | 'mend';
@@ -193,14 +194,14 @@ export type KeeperId = keyof typeof KEEPERS;
 export const KEEPER_IDS = Object.keys(KEEPERS) as KeeperId[];
 
 /**
- * Maps, one row a line, each row centered. `#` is a crag, `C` a cottage,
- * `k` where a keeper starts, and `.` open ground.
+ * Maps for each table size, tested with computer keepers by
+ * `pnpm puzzles hold-the-hollow`. Rows are split by `/` and each is centered.
+ * `#` is a crag, `C` a cottage, `k` where a keeper starts, and `.` open ground.
  */
-export const MAPS: Record<number, string[]> = {
-  1: ['.....', '.#..', '..k..', '....', '#C#C#'],
-  2: ['.....', '.#....', '...#.', 'k....k', '#C#C#'],
-  3: ['.......', '..#...', '....#..', 'k.k..k', '#C#C#C#'],
-};
+export const MAPS: readonly (readonly string[])[] = bank
+  .trim()
+  .split('\n\n')
+  .map((group) => group.split('\n'));
 
 /** Strength of each frost that lands as an hour begins, for every keeper at the table. */
 export const WAVES: number[][] = [

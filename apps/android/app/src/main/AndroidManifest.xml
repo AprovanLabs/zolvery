@@ -24,6 +24,10 @@
     package="app.aprovan.zolvery">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Home screen widgets fetch their boards from the server. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Tells a phone that is offline from a server that can't be reached. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- The age check sends players to the Play Store. -->
     <queries>
@@ -122,20 +126,63 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- App Links: the same paths every phone app claims (APP_LINKS in zolvery/platform).
-                 Sign-in, embeds, the editor, and other pages stay in the browser. -->
+            <!-- App Links. Chrome hands notifications to the app only for addresses claimed
+                 here, so this claims every page on the host. AppLinks keeps the paths every
+                 phone app claims (APP_LINKS in zolvery/platform) and sends the rest on to the
+                 browser. /api/ stays out: Chrome requests a link while deciding whether to
+                 hand it over, so a sign-in's callback would arrive twice. Android before 15
+                 can't exclude a path, hence the list of prefixes. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="@string/hostName" />
-                <data android:pathPrefix="/table/" />
-                <data android:pathPrefix="/t/" />
-                <data android:pathPrefix="/play/" />
-                <data android:path="/tables" />
+                <data android:path="/" />
+                <data android:pathPrefix="/aa" /> <data android:pathPrefix="/ab" /> <data android:pathPrefix="/ac" /> <data android:pathPrefix="/ad" /> <data android:pathPrefix="/ae" />
+                <data android:pathPrefix="/af" /> <data android:pathPrefix="/ag" /> <data android:pathPrefix="/ah" /> <data android:pathPrefix="/ai" /> <data android:pathPrefix="/aj" />
+                <data android:pathPrefix="/ak" /> <data android:pathPrefix="/al" /> <data android:pathPrefix="/am" /> <data android:pathPrefix="/an" /> <data android:pathPrefix="/ao" />
+                <data android:pathPrefix="/aq" /> <data android:pathPrefix="/ar" /> <data android:pathPrefix="/as" /> <data android:pathPrefix="/at" /> <data android:pathPrefix="/au" />
+                <data android:pathPrefix="/av" /> <data android:pathPrefix="/aw" /> <data android:pathPrefix="/ax" /> <data android:pathPrefix="/ay" /> <data android:pathPrefix="/az" />
+                <data android:pathPrefix="/b" /> <data android:pathPrefix="/c" /> <data android:pathPrefix="/d" /> <data android:pathPrefix="/e" /> <data android:pathPrefix="/f" />
+                <data android:pathPrefix="/g" /> <data android:pathPrefix="/h" /> <data android:pathPrefix="/i" /> <data android:pathPrefix="/j" /> <data android:pathPrefix="/k" />
+                <data android:pathPrefix="/l" /> <data android:pathPrefix="/m" /> <data android:pathPrefix="/n" /> <data android:pathPrefix="/o" /> <data android:pathPrefix="/p" />
+                <data android:pathPrefix="/q" /> <data android:pathPrefix="/r" /> <data android:pathPrefix="/s" /> <data android:pathPrefix="/t" /> <data android:pathPrefix="/u" />
+                <data android:pathPrefix="/v" /> <data android:pathPrefix="/w" /> <data android:pathPrefix="/x" /> <data android:pathPrefix="/y" /> <data android:pathPrefix="/z" />
+            </intent-filter>
+
+            <!-- Where the site returns after a player approves connecting their widgets
+                 (WIDGET_PAIRING in zolvery/platform). It opens no page by itself. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="app.aprovan.zolvery" android:host="widget" />
             </intent-filter>
 
         </activity>
+
+        <!-- A game on the home screen. It runs the age check too. -->
+        <receiver android:name=".GameWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget" />
+        </receiver>
+        <!-- Keeps the network open to widgets, also under Battery Saver. -->
+        <service android:name=".WidgetJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <activity android:name=".WidgetSetupActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
 

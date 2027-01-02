@@ -144,6 +144,29 @@ final class ChatTests: UICase {
     wait(app.buttons["bubble"])
   }
 
+  func testPickerLeadsWithFavorites() async throws {
+    let fay = try await Player.signedIn("Fay")
+    let gus = try await Player.signedIn("Gus")
+    _ = try await fay.awaiting(from: gus)
+    let c = try await Player.catalog()
+    let chats = (c["games"] as! [[String: Any]]).filter { $0["chat"] is [String: Any] }
+      .map { $0["slug"] as! String }.filter { $0 != "four-in-a-row" }
+    let loved = try XCTUnwrap(chats.last)
+    try await fay.favorite(loved)
+
+    let app = launch(fay)
+    let first = app.buttons["game-\(loved)"]
+    let next = app.buttons["game-four-in-a-row"]
+    wait(app.staticTexts["Favorites"])
+    wait(first)
+    wait(next)
+    XCTAssertEqual(first.value as? String, "Favorite")
+    XCTAssertTrue(app.staticTexts["Recently played"].exists)
+    XCTAssertLessThan(first.frame.minY, next.frame.minY)
+    await pause(2)
+    shot("picker-favorites")
+  }
+
   func testClosedTable() async throws {
     let app = launch(nil, ["ZOLVERY_TABLE": "missing"])
     wait(app.staticTexts["This table has closed"])

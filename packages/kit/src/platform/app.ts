@@ -4,11 +4,13 @@ import type { Settings } from '../api';
 import { resolveSettings } from '../runtime/check';
 import { hasTables, isVersus, seatsFit, seatsFor, tableMinimum } from '../runtime/manifest';
 import type { Manifest } from '../runtime/protocol';
+import type { AppFinder } from './browse';
 import type { AppListing, ChatPreset, Length } from './discovery';
 import { isPublic } from './review';
 import { movesAhead, type OpenTable } from './tables';
 import type { Category } from './tags';
 import { SUPPORT_PATH, TERMS_PATH } from './terms';
+import type { WidgetOffer } from './widgets';
 
 /** Bundle id of the iPhone app. Its Messages extension adds `.messages`. */
 export const IOS_BUNDLE = 'app.aprovan.zolvery';
@@ -135,10 +137,22 @@ export interface AppGame {
   daily: boolean;
   realtime: boolean;
   featured: boolean;
+  /** True for a favorite of the player asking, with `for=chat`. */
+  favorite?: true;
+  /** With `for=app`, a line for under its name, such as "Daily · Under 5 min". */
+  detail?: string;
   chat?: { players: number; sizes: number[]; firstMove: boolean; start: string };
 }
 
-/** `GET /api/app/catalog?for=app|chat&players=N` */
+/** A titled run of games in a chat's list. */
+export interface AppSection {
+  id: string;
+  title: string;
+  /** Slugs from `games`, in the order to show them. */
+  games: string[];
+}
+
+/** `GET /api/app/catalog?for=app|chat&players=N&people=N` */
 export interface AppCatalog {
   v: 1;
   /** The current version of the terms. */
@@ -146,4 +160,10 @@ export interface AppCatalog {
   pages: AppPages;
   categories: { id: Category; name: string }[];
   games: AppGame[];
+  /** With `for=chat`: every game once, in the same order as `games`. */
+  sections?: AppSection[];
+  /** Search and filters, with `for=app`. */
+  browse?: AppFinder;
+  /** Present, for the app and for chat, while widgets may be given a key. */
+  widget?: WidgetOffer;
 }

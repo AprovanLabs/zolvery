@@ -53,7 +53,7 @@ interface Seen {
   shape: string;
 }
 
-const PIECES = '.z-token, .z-figure, [data-piece]';
+const PIECES = '.z-token, .z-figure:not([data-still]), [data-piece]';
 
 function piecesIn(box: HTMLElement, named: boolean): El[] {
   const found = [...box.querySelectorAll<El>(PIECES)].filter(
@@ -249,14 +249,15 @@ function schedule(
     return b ? middle(b.getBoundingClientRect()) : (find?.(root, i) ?? { x: 0, y: 0 });
   };
   const many = shifts.moves.filter((m) => m.after < 0).length;
-  const gap = many > 1 && !together ? Math.min(90, 300 / many) : 0;
+  const quick = motion === 'step';
+  const gap = many > 1 && !together && !quick ? Math.min(90, 300 / many) : 0;
   let order = 0;
   const ends: number[] = [];
   const moves = shifts.moves.map(({ path, after: prior }, k) => {
     const hops = path.length - 1;
     const a = old.spots[path[0]];
     const b = now.spots[path[hops]];
-    const delay = prior >= 0 ? Math.max(0, ends[prior] - 40) : order++ * gap;
+    const delay = quick ? 0 : prior >= 0 ? Math.max(0, ends[prior] - 40) : order++ * gap;
     const start = a ?? b;
     if (!start) {
       ends[k] = delay;
@@ -266,15 +267,17 @@ function schedule(
     if (hops === 1 && a) points[0] = carriedFrom(points[0]);
     const far = Math.hypot(points[hops].x - points[0].x, points[hops].y - points[0].y);
     const long = motion === 'glide' && hops > 1;
-    const ms = long
-      ? Math.min(1100, 320 + (lengths(points)[hops] / Math.max(1, start.h)) * 32)
-      : together
-        ? Math.min(640, 260 + 130 * hops)
-        : hops > 1
-          ? Math.min(460, 120 * hops)
-          : Math.min(300, 180 + far * 0.4);
+    const ms = quick
+      ? Math.min(420, 90 + (lengths(points)[hops] / Math.max(1, start.h)) * 35)
+      : long
+        ? Math.min(1100, 320 + (lengths(points)[hops] / Math.max(1, start.h)) * 32)
+        : together
+          ? Math.min(640, 260 + 130 * hops)
+          : hops > 1
+            ? Math.min(460, 120 * hops)
+            : Math.min(300, 180 + far * 0.4);
     ends[k] = delay + ms;
-    return { start, points, delay, ms, long, smooth: together || long };
+    return { start, points, delay, ms, long, smooth: together || long || quick };
   });
   return { moves, ends };
 }
@@ -284,18 +287,25 @@ const fallFor = (fall: number) => Math.min(420, 140 + fall * 0.7);
 const placing = (shifts: Shifts) => Math.min(40, 240 / Math.max(1, shifts.placed.length));
 
 /** Sounds each piece as it lands, is taken, or turns. */
-function hear(root: HTMLElement, now: Seen, shifts: Shifts, plan: Schedule, drop: boolean) {
+function hear(
+  root: HTMLElement,
+  now: Seen,
+  shifts: Shifts,
+  plan: Schedule,
+  drop: boolean,
+  quiet = false,
+) {
   const say = (name: 'place' | 'take' | 'flip', ms: number, force = 1) =>
     sound(name, { at: root, force, delay: lag(ms) });
   const takes = new Set(shifts.taken.map((t) => t.by));
   shifts.moves.forEach(({ path }, k) => {
     const move = plan.moves[k];
-    if (!move) return;
+    if (!move || (quiet && k > 0)) return;
     const { delay, ms, smooth } = move;
     const hops = path.length - 1;
     if (!smooth) for (let j = 1; j < hops; j++) say('place', delay + (ms * j) / hops, 0.7);
     if (now.spots[path[hops]] && !takes.has(k))
-      say('place', delay + ms * (hops > 1 && !smooth ? 1 : 0.8));
+      say('place', delay + ms * (hops > 1 && !smooth ? 1 : 0.8), quiet ? 0.5 : 1);
   });
   for (const { by } of shifts.taken) say('take', by >= 0 ? Math.max(0, plan.ends[by] - 80) : 0);
   const step = Math.max(placing(shifts), 80);
@@ -439,7 +449,7 @@ function play(
   };
 }
 
-type Motion = boolean | 'drop' | 'place' | 'glide';
+type Motion = boolean | 'drop' | 'place' | 'glide' | 'step';
 
 /** Animates the places of a board between renders. */
 export function useShifts(
@@ -503,12 +513,14 @@ export function useShifts(
       for (const s of now.spots) if (s) settle(s.el);
       // Measured again now that nothing is mid-flight.
       now.spots = boxes.map((b, i) => (b ? read(b, places[i]) : null));
-      const told = fresh && paths && follow(old.spots, now.spots, paths);
-      const shifts = told || infer(old.spots, now.spots, motion === true || motion === 'glide');
+      const told = fresh && paths && follow(old.spots, now.spots, paths, motion === 'step');
+      const shifts =
+        told ||
+        infer(old.spots, now.spots, motion === true || motion === 'glide' || motion === 'step');
       if (!told && way)
         for (const m of shifts.moves) m.path = way(m.path[0], m.path[m.path.length - 1]) ?? m.path;
       const plan = schedule(root, old, now, shifts, motion, together, where);
-      if (audible()) hear(root, now, shifts, plan, motion === 'drop');
+      if (audible()) hear(root, now, shifts, plan, motion === 'drop', motion === 'step');
       if (!on) return;
       const end = play(root, old, now, shifts, plan, motion, () => {
         if (stop.current === end) stop.current = null;

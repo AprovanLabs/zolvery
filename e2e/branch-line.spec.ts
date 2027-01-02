@@ -173,9 +173,10 @@ test('plays Branch Line at an online table', async ({ page, browser }) => {
     await expect(away.locator('.z-roster-seat[data-role="rival"]')).toHaveCount(1, {
       timeout: 15_000,
     });
-    expect(
-      await away.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth),
-    ).toBeLessThanOrEqual(0);
+    // The roster settles once its reveal has played.
+    await expect
+      .poll(() => away.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBeLessThanOrEqual(0);
   } finally {
     for (const o of others) await o.dispose();
     await phone.close();

@@ -1,16 +1,19 @@
-// Contracts shared by the server, the web app, and the CLI.
+// Contracts shared by the server and the web app.
 import type { Manifest } from '../runtime/protocol';
 import type { SignInProvider } from './accounts';
+import type { WebAnalytics } from './analytics';
 import type { Actor } from './can';
 import type { AppListing, GameMeta } from './discovery';
 import type { Credit } from './editor';
 
 export * from './accounts';
+export * from './analytics';
 export * from './app';
 export * from './assist';
 export * from './billing';
 export * from './boards';
 export * from './bridge';
+export * from './browse';
 export * from './can';
 export * from './consent';
 export * from './discovery';
@@ -27,6 +30,7 @@ export * from './notifications';
 export * from './peers';
 export * from './pictures';
 export * from './players';
+export * from './prerender';
 export * from './previews';
 export * from './privacy';
 export * from './replay';
@@ -37,8 +41,9 @@ export * from './stats';
 export * from './supply';
 export * from './tables';
 export * from './terms';
-export * from './tokens';
 export * from './usage';
+export * from './voice';
+export * from './widgets';
 
 /** A published game as listed by `GET /api/games`. */
 export interface GameSummary {
@@ -102,6 +107,8 @@ export interface Session {
   providers?: SignInProvider[];
   /** Flags on for this actor that the browser may know about. Absent when there are none. */
   flags?: string[];
+  /** Present while this site measures visits to the website. */
+  analytics?: WebAnalytics;
   /** Present only on a development server, where browser tests may hurry play. */
   dev?: true;
   /** True when the server is out of reach and the app runs from this device. */

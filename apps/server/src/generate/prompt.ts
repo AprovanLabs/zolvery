@@ -70,9 +70,10 @@ const packed = (v: string) => v.length > 200 && !/\s/.test(v);
 
 /**
  * Checks every generated day's content, whatever the game. Returns a detached
- * copy. `supplied` content comes from a batch a moderator reviews.
+ * copy. `supplied` content comes from a batch a moderator reviews. `coded`
+ * content was made by a game's own code.
  */
-export function screen(content: unknown, supplied = false): Json {
+export function screen(content: unknown, supplied = false, coded = supplied): Json {
   const json = content === null || content === undefined ? undefined : JSON.stringify(content);
   if (json === undefined) throw new BadAnswer('There was no content');
   if (json.length > (supplied ? BUDGET.supply.contentChars : BUDGET.generate.contentChars))
@@ -80,7 +81,7 @@ export function screen(content: unknown, supplied = false): Json {
   const walk = (v: Json) => {
     if (typeof v === 'string') {
       if (HIDDEN.test(v)) throw new BadAnswer('The content has hidden characters');
-      if (LINK.test(v) && !(supplied && packed(v)))
+      if (LINK.test(v) && !(coded && packed(v)))
         throw new BadAnswer('The content has a link or an email address');
     } else if (Array.isArray(v)) v.forEach(walk);
     else if (v && typeof v === 'object')

@@ -113,7 +113,7 @@ interface PanelProps {
   onReport: (r: CheckReport | null) => void;
 }
 
-export function ChecksPanel({ store, state, go, onReport }: PanelProps) {
+export function ChecksPanel({ store, go, onReport }: PanelProps) {
   const [report, setReport] = useState<CheckReport | null>(null);
   const act = useAction();
   const run = () =>
@@ -135,12 +135,6 @@ export function ChecksPanel({ store, state, go, onReport }: PanelProps) {
       <Button onClick={run} disabled={act.busy}>
         Run again
       </Button>
-      {state.draft.local && (
-        <p className="mk-muted">
-          To share this game privately, run <code>zolvery push --publish --yes</code>. To ask for a
-          public listing, run <code>zolvery push --submit --yes</code>.
-        </p>
-      )}
     </Section>
   );
 }

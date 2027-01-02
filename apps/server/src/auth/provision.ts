@@ -1,6 +1,8 @@
 // Creates the Cognito user pool used only by Zolvery players. Safe to rerun.
 //   node apps/server/src/auth/provision.ts --origin https://zolvery.com [--yes]
+//   ... --domain auth.zolvery.com   adds a sign-in domain of your own beside Cognito's
 //   ... --ses zolvery.com   prepares Amazon SES email (--no-ses goes back to Cognito's sender)
+//   ... --branded-email     gives a pool on SES the branded code email (--plain-email undoes it)
 //   ... --apple AuthKey_X.p8 --apple-client <services id> --apple-team <id> [--google client.json]
 //                           adds Apple and Google sign-in (--no-apple, --no-google turn them off)
 //   ... --alarm-to <email or SNS topic ARN>   says who hears when the linking trigger fails
@@ -53,11 +55,112 @@ export const FAILURES = [
 export const SETTLE_MS = 70_000;
 const POLL_MS = 5_000;
 const STACK_MS = 15 * 60_000;
+/** CloudFront serves custom domains, and takes certificates only from this region. */
+const CERT_REGION = 'us-east-1';
+const CERT_MS = 10 * 60_000;
+/** Route 53's fixed zone for aliases to CloudFront. */
+const CLOUDFRONT_ZONE = 'Z2FDTNDATAQYW2';
 
-type Service = 'cognito-idp' | 'sesv2' | 'route53' | 'cloudwatch' | 'cloudformation' | 'ssm';
+type Service =
+  'cognito-idp' | 'sesv2' | 'route53' | 'cloudwatch' | 'cloudformation' | 'ssm' | 'acm';
 
-/** Runs one AWS CLI command, for `cognito-idp` unless another service is named. */
+/**
+ * Runs one AWS CLI command, for `cognito-idp` unless another service is named.
+ * `acm` always runs in us-east-1.
+ */
 export type Aws = (command: string, input?: object, service?: Service) => Promise<any>;
+
+const SUBJECT = 'Your Zolvery code';
+/** The email every pool starts with, and the one Cognito's built-in sender carries. */
+const PLAIN_EMAIL = {
+  DefaultEmailOption: 'CONFIRM_WITH_CODE',
+  EmailSubject: SUBJECT,
+  EmailMessage: 'Your Zolvery verification code is {####}',
+};
+/** `APP_ICONS.small`, kept current by `pnpm icons`. */
+export const EMAIL_LOGO = '/pwa/icon-192-b89a2291.png';
+const EMAIL_HELP = '/support';
+/** Marks an email this script wrote, so a later version may replace it. */
+const EMAIL_MARK = 'class="zolvery-email"';
+/** Cognito's limit on an email's length. */
+export const EMAIL_LIMIT = 20_000;
+
+/** Colors of the email in light and dark mode, after the app's tokens in DESIGN.md. */
+const EMAIL_COLORS = {
+  light: { ground: '#ffffff', ink: '#18181b', muted: '#5f5f68', soft: '#f3f3f5', line: '#e7e7ea' },
+  dark: { ground: '#18181b', ink: '#f4f4f5', muted: '#b4b4bc', soft: '#2a2a2f', line: '#3f3f46' },
+};
+const SANS = "Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+/**
+ * The branded email that carries a code. Cognito sends the same one for sign-up, password
+ * reset, and a changed address, so its words fit all three and name no expiry.
+ * Tables and inline styles carry the layout. Cognito takes only plain characters here.
+ */
+export function brandedEmail(site: string) {
+  const { light, dark } = EMAIL_COLORS;
+  const host = new URL(site).host;
+  const table = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+  const text = (size: number, line: number, color: string, more = '') =>
+    `font-family:${SANS};font-size:${size}px;line-height:${line}px;mso-line-height-rule:exactly;color:${color};${more}`;
+  const words = (pad: string, body: string) =>
+    `<tr><td class="zv-ink" style="padding:${pad};${text(16, 24, light.ink)}">${body}</td></tr>`;
+  const link = (path: string, label: string) =>
+    `<a class="zv-muted" href="${site}${path}" style="color:${light.muted};text-decoration:underline;">${label}</a>`;
+  const darkRules = (bg: string, fg: string) =>
+    [
+      `${bg}.zv-ground{background-color:${dark.ground} !important;}`,
+      `${bg}.zv-soft{background-color:${dark.soft} !important;}`,
+      `${bg}.zv-line{border-color:${dark.line} !important;}`,
+      `${fg}.zv-ink{color:${dark.ink} !important;}`,
+      `${fg}.zv-muted{color:${dark.muted} !important;}`,
+    ].join('\n');
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="en" dir="ltr">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<meta name="x-apple-disable-message-reformatting">',
+    '<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">',
+    '<meta name="color-scheme" content="light dark">',
+    '<meta name="supported-color-schemes" content="light dark">',
+    `<title>${SUBJECT}</title>`,
+    // Apple Mail follows the media query. Outlook.com marks what it darkens.
+    `<style>\n:root{color-scheme:light dark;}\n@media (prefers-color-scheme:dark){\n${darkRules('', '')}\n}\n</style>`,
+    `<style>\n${darkRules('[data-ogsb] ', '[data-ogsc] ')}\n</style>`,
+    '<!--[if mso]><style>td,a,h1{font-family:Arial,sans-serif !important;}</style><![endif]-->',
+    '</head>',
+    `<body class="zv-ground" bgcolor="${light.ground}" style="margin:0;padding:0;background-color:${light.ground};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">`,
+    `<table ${EMAIL_MARK} ${table} width="100%">`,
+    `<tr><td class="zv-ground" align="center" bgcolor="${light.ground}" style="padding:40px 20px;background-color:${light.ground};">`,
+    `<!--[if mso]><table ${table} width="440" align="center"><tr><td><![endif]-->`,
+    `<table ${table} width="100%" align="center" style="max-width:440px;">`,
+    '<tr><td style="padding:0 0 32px 0;">',
+    `<table ${table}><tr>`,
+    `<td valign="middle" width="32" style="padding:0 10px 0 0;"><img src="${site}${EMAIL_LOGO}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;outline:none;"></td>`,
+    `<td class="zv-ink" valign="middle" style="${text(24, 32, light.ink, 'font-weight:700;letter-spacing:-0.5px;')}">Zolvery</td>`,
+    '</tr></table>',
+    '</td></tr>',
+    `<tr><td style="padding:0 0 8px 0;"><h1 class="zv-ink" style="margin:0;${text(22, 28, light.ink, 'font-weight:600;')}">Here's your code</h1></td></tr>`,
+    words('0 0 24px 0', 'Enter this code on Zolvery to continue with your account.'),
+    '<tr><td style="padding:0 0 24px 0;">',
+    `<table ${table} width="100%"><tr>`,
+    // The extra left padding balances the space after the last digit.
+    `<td class="zv-soft zv-ink" align="center" bgcolor="${light.soft}" style="padding:20px 8px 20px 14px;background-color:${light.soft};border-radius:12px;${text(36, 44, light.ink, 'font-weight:700;letter-spacing:6px;white-space:nowrap;font-variant-numeric:tabular-nums;')}">{####}</td>`,
+    '</tr></table>',
+    '</td></tr>',
+    words('0 0 12px 0', "Don't share this code with anyone."),
+    words('0 0 32px 0', "If you didn't ask for a code, you can ignore this email."),
+    `<tr><td class="zv-line zv-muted" style="padding:20px 0 0 0;border-top:1px solid ${light.line};${text(14, 20, light.muted)}">Need help? Visit ${link(EMAIL_HELP, `${host}${EMAIL_HELP}`)}</td></tr>`,
+    '</table>',
+    '<!--[if mso]></td></tr></table><![endif]-->',
+    '</td></tr>',
+    '</table>',
+    '</body>',
+    '</html>',
+  ].join('\n');
+}
 
 export const poolSpec = () => ({
   PoolName: POOL,
@@ -80,11 +183,7 @@ export const poolSpec = () => ({
       TemporaryPasswordValidityDays: 7,
     },
   },
-  VerificationMessageTemplate: {
-    DefaultEmailOption: 'CONFIRM_WITH_CODE',
-    EmailSubject: 'Your Zolvery code',
-    EmailMessage: 'Your Zolvery verification code is {####}',
-  },
+  VerificationMessageTemplate: { ...PLAIN_EMAIL },
   UserPoolTags: TAG,
 });
 
@@ -429,6 +528,12 @@ const FIXED = [
   'SmsConfigurationFailure',
 ];
 
+/** Older fields in which Cognito repeats the verification template. */
+const MIRRORS = {
+  EmailVerificationMessage: 'EmailMessage',
+  EmailVerificationSubject: 'EmailSubject',
+};
+
 /**
  * An update that changes only `settings`. Cognito resets whatever an update leaves out,
  * so every other setting is sent back, including ones this script doesn't know.
@@ -444,7 +549,13 @@ export function withSettings(pool: any, settings: object) {
     if (custom.length) update.AcrConfiguration = Object.fromEntries(custom);
     else delete update.AcrConfiguration;
   }
-  return Object.assign(update, settings);
+  Object.assign(update, settings);
+  // Cognito doesn't say which wins when the two disagree, so they never do.
+  const template = (settings as any).VerificationMessageTemplate;
+  if (template)
+    for (const [old, now] of Object.entries(MIRRORS))
+      if (old in update && template[now]) update[old] = template[now];
+  return update;
 }
 
 /** Settings other than `changed` that differ between two descriptions of a pool. */
@@ -469,10 +580,20 @@ const isBuiltIn = (e: any) =>
 export const sender = (domain: string) => `Zolvery <no-reply@${domain}>`;
 export const mailFrom = (domain: string) => `mail.${domain}`;
 
-export function checkDomain(raw: string) {
+export function checkDomain(raw: string, flag = '--ses', like = 'zolvery.com') {
   const domain = raw.toLowerCase();
   if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain))
-    throw new Error(`--ses must be a domain like zolvery.com, got "${raw}"`);
+    throw new Error(`${flag} must be a domain like ${like}, got "${raw}"`);
+  return domain;
+}
+
+/** Checks a sign-in domain of one's own, which sits below a domain with an A record. */
+export function checkSignInDomain(raw: string) {
+  const domain = checkDomain(raw, '--domain', 'auth.zolvery.com');
+  if (domain.split('.').length < 3 || domain.length > 63)
+    throw new Error(`--domain must be a subdomain like auth.zolvery.com, got "${raw}"`);
+  if (domain.endsWith('.amazoncognito.com'))
+    throw new Error('--domain takes a domain you own. The script makes the Cognito one itself.');
   return domain;
 }
 
@@ -487,7 +608,8 @@ export function sesEmail(poolArn: string, domain: string) {
 
 interface DnsRecord {
   name: string;
-  type: 'CNAME' | 'MX' | 'TXT';
+  type: 'A' | 'CNAME' | 'MX' | 'TXT';
+  /** For an A record, the CloudFront host it is an alias of. */
   value: string;
 }
 
@@ -550,12 +672,105 @@ interface Step {
   change: (what: string, command: string, input: object, service?: Service) => Promise<any>;
 }
 
+/** The public Route 53 zone named exactly `domain`. */
+async function zoneOf(aws: Aws, domain: string) {
+  const zones = (
+    await aws('list-hosted-zones-by-name', { DNSName: domain, MaxItems: '10' }, 'route53')
+  ).HostedZones as any[] | undefined;
+  return only(
+    (zones ?? []).filter((z) => bare(z.Name) === domain && !z.Config?.PrivateZone),
+    `public Route 53 zones for ${domain}`,
+  );
+}
+
+/** The record of this name and type in a zone. */
+async function recordAt(aws: Aws, zone: any, name: string, type: string) {
+  const page = await aws(
+    'list-resource-record-sets',
+    { HostedZoneId: zone.Id, StartRecordName: name, StartRecordType: type, MaxItems: '1' },
+    'route53',
+  );
+  const have = page.ResourceRecordSets?.[0];
+  return have && bare(have.Name) === name && have.Type === type ? have : undefined;
+}
+
+const valuesOf = (have: any): string[] =>
+  have.AliasTarget
+    ? [have.AliasTarget.DNSName]
+    : (have.ResourceRecords ?? []).map((v: any) => v.Value);
+
+/** Adds the records a zone lacks. Refuses to replace one, unless `keeps` leaves it as it is. */
+async function addRecords(
+  { aws, log, change }: Step,
+  zone: any,
+  records: DnsRecord[],
+  o: { what: string; comment: string; keeps?: (r: DnsRecord) => boolean },
+) {
+  const missing: DnsRecord[] = [];
+  for (const r of records) {
+    const have = await recordAt(aws, zone, r.name, r.type);
+    if (!have) missing.push(r);
+    else {
+      const values = valuesOf(have);
+      const same = values.length === 1 && bare(values[0]) === bare(r.value);
+      if (!same && !o.keeps?.(r))
+        throw new Error(
+          `${r.name} already has ${r.type} ${values.join(', ') || 'records'}. Leaving it alone.`,
+        );
+    }
+  }
+  if (!missing.length) return log(`Exists: ${o.what}`);
+  await change(
+    `add DNS records ${missing.map((r) => `${r.name} ${r.type}`).join(', ')}`,
+    'change-resource-record-sets',
+    {
+      HostedZoneId: zone.Id,
+      ChangeBatch: {
+        Comment: o.comment,
+        Changes: missing.map((r) => ({
+          Action: 'CREATE',
+          ResourceRecordSet: {
+            Name: r.name,
+            Type: r.type,
+            ...(r.type === 'A'
+              ? {
+                  AliasTarget: {
+                    HostedZoneId: CLOUDFRONT_ZONE,
+                    DNSName: r.value,
+                    EvaluateTargetHealth: false,
+                  },
+                }
+              : { TTL: 1800, ResourceRecords: [{ Value: r.value }] }),
+          },
+        })),
+      },
+    },
+    'route53',
+  );
+}
+
 /** Changes how an existing pool sends email and checks that nothing else moved. */
-async function setEmail({ aws, change }: Step, pool: any, what: string, email: object) {
-  const now = (await aws('describe-user-pool', { UserPoolId: pool.Id })).UserPool;
-  if (!isDeepStrictEqual(now.EmailConfiguration, pool.EmailConfiguration))
-    throw new Error(`The email settings of pool ${pool.Id} changed meanwhile. Rerun.`);
-  await setPool({ aws, change }, now, what, { EmailConfiguration: email });
+async function setEmail(
+  { aws, change }: Step,
+  pool: any,
+  what: string,
+  email: object,
+  also: Record<string, object> = {},
+) {
+  await setMail({ aws, change }, pool, what, { EmailConfiguration: email, ...also });
+}
+
+async function setMail(
+  step: Pick<Step, 'aws' | 'change'>,
+  pool: any,
+  what: string,
+  settings: Record<string, object>,
+) {
+  const now = (await step.aws('describe-user-pool', { UserPoolId: pool.Id })).UserPool;
+  for (const k of ['EmailConfiguration', 'VerificationMessageTemplate'])
+    if (!isDeepStrictEqual(now[k], pool[k]))
+      throw new Error(`The email settings of pool ${pool.Id} changed meanwhile. Rerun.`);
+  await setPool(step, now, what, settings);
 }
 
 /** Changes some settings of a pool just read and checks that nothing else moved. */
@@ -573,7 +788,11 @@ async function setPool(
     throw new Error(
       `Pool ${now.Id} did not take the new ${keys.join(', ')}. ${after.EmailConfigurationFailure ?? ''}`.trim(),
     );
-  const moved = otherChanges(now, after, keys);
+  const moved = otherChanges(
+    now,
+    after,
+    keys.includes('VerificationMessageTemplate') ? [...keys, ...Object.keys(MIRRORS)] : keys,
+  );
   if (moved.length)
     throw new Error(
       `Pool ${now.Id} changed ${moved.join(', ')} along with ${keys.join(', ')}. Check it in Cognito.`,
@@ -589,11 +808,14 @@ async function provisionSes(step: Step, pool: any, ses: SesOptions | false) {
     const domain = String(current.SourceArn).split(':identity/')[1] ?? '';
     if (!isDeepStrictEqual(current, sesEmail(pool.Arn, domain)))
       throw new Error(`Pool ${pool.Id} has email settings this script didn't make. Leaving them.`);
+    // The branded email belongs with SES, so it goes in the same update.
+    const branded = isBranded(pool.VerificationMessageTemplate);
     await setEmail(
       step,
       pool,
-      "send the pool's email through Cognito's built-in sender again, keeping its other settings",
+      `send the pool's email through Cognito's built-in sender again${branded ? ' with the plain email' : ''}, keeping its other settings`,
       BUILT_IN,
+      branded ? { VerificationMessageTemplate: withEmail(pool, PLAIN_EMAIL.EmailMessage) } : {},
     );
     return;
   }
@@ -605,7 +827,6 @@ async function provisionSes(step: Step, pool: any, ses: SesOptions | false) {
     throw new Error(`Pool ${pool.Id} has email settings this script didn't make. Leaving them.`);
 
   const mail: Aws = (command, input) => aws(command, input, 'sesv2');
-  const dns: Aws = (command, input) => aws(command, input, 'route53');
   const account = await mail('get-account');
   let identity = await find(
     mail('get-email-identity', { EmailIdentity: domain }),
@@ -638,6 +859,7 @@ async function provisionSes(step: Step, pool: any, ses: SesOptions | false) {
       `send the pool's email through SES from ${want.From}, keeping its other settings`,
       want,
     );
+    log('  Add --branded-email in a run of its own for the email with the logo.');
     return;
   }
 
@@ -664,12 +886,7 @@ async function provisionSes(step: Step, pool: any, ses: SesOptions | false) {
   }
 
   // Read the zone before writing anything.
-  const zones = (await dns('list-hosted-zones-by-name', { DNSName: domain, MaxItems: '10' }))
-    .HostedZones as any[] | undefined;
-  const zone = only(
-    (zones ?? []).filter((z) => bare(z.Name) === domain && !z.Config?.PrivateZone),
-    `public Route 53 zones for ${domain}`,
-  );
+  const zone = await zoneOf(aws, domain);
 
   if (identity) log(`Exists: SES identity ${domain}`);
   else
@@ -688,50 +905,13 @@ async function provisionSes(step: Step, pool: any, ses: SesOptions | false) {
   if (!zone) {
     log(`No public Route 53 zone for ${domain}. Add these records at its DNS host:`);
     for (const r of records) log(`  ${r.name} ${r.type} ${r.value}`);
-  } else {
-    const missing: DnsRecord[] = [];
-    for (const r of records) {
-      const page = await dns('list-resource-record-sets', {
-        HostedZoneId: zone.Id,
-        StartRecordName: r.name,
-        StartRecordType: r.type,
-        MaxItems: '1',
-      });
-      const have = page.ResourceRecordSets?.[0];
-      if (!have || bare(have.Name) !== r.name || have.Type !== r.type) missing.push(r);
-      else {
-        const values: string[] = (have.ResourceRecords ?? []).map((v: any) => v.Value);
-        const same = values.length === 1 && bare(values[0]) === bare(r.value);
-        // A DMARC policy someone chose stays.
-        if (!same && !r.name.startsWith('_dmarc.'))
-          throw new Error(
-            `${r.name} already has ${r.type} ${values.join(', ') || 'records'}. Leaving it alone.`,
-          );
-      }
-    }
-    if (!missing.length) log('Exists: email DNS records');
-    else
-      await change(
-        `add DNS records ${missing.map((r) => `${r.name} ${r.type}`).join(', ')}`,
-        'change-resource-record-sets',
-        {
-          HostedZoneId: zone.Id,
-          ChangeBatch: {
-            Comment: 'Zolvery email through Amazon SES',
-            Changes: missing.map((r) => ({
-              Action: 'CREATE',
-              ResourceRecordSet: {
-                Name: r.name,
-                Type: r.type,
-                TTL: 1800,
-                ResourceRecords: [{ Value: r.value }],
-              },
-            })),
-          },
-        },
-        'route53',
-      );
-  }
+  } else
+    await addRecords(step, zone, records, {
+      what: 'email DNS records',
+      comment: 'Zolvery email through Amazon SES',
+      // A DMARC policy someone chose stays.
+      keeps: (r) => r.name.startsWith('_dmarc.'),
+    });
 
   if (other) log(`Exists: MAIL FROM ${other}`);
   else
@@ -760,6 +940,71 @@ async function provisionSes(step: Step, pool: any, ses: SesOptions | false) {
     );
 }
 
+const isBranded = (t: any) => String(t?.EmailMessage ?? '').includes(EMAIL_MARK);
+
+/** The pool's verification template with another body, keeping any SMS text. */
+const withEmail = (pool: any, EmailMessage: string) => ({
+  ...pool.VerificationMessageTemplate,
+  ...PLAIN_EMAIL,
+  EmailMessage,
+});
+
+/** Whether `url` serves a PNG to anyone. */
+export async function servesPng(url: string) {
+  try {
+    const res = await fetch(url, {
+      method: 'HEAD',
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
+    });
+    return res.ok && (res.headers.get('content-type') ?? '').startsWith('image/png');
+  } catch {
+    return false;
+  }
+}
+
+/** Swaps the email that carries codes and touches nothing else. */
+async function provisionEmail(
+  step: Step,
+  pool: any,
+  site: string | false,
+  served: (url: string) => Promise<boolean>,
+) {
+  const have = pool.VerificationMessageTemplate ?? {};
+  const body = have.EmailMessage ?? pool.EmailVerificationMessage;
+  const subject = have.EmailSubject ?? pool.EmailVerificationSubject;
+  const ours =
+    (have.DefaultEmailOption ?? 'CONFIRM_WITH_CODE') === 'CONFIRM_WITH_CODE' &&
+    !have.EmailMessageByLink &&
+    subject === SUBJECT &&
+    (body === PLAIN_EMAIL.EmailMessage || isBranded(have));
+  if (!ours)
+    throw new Error(
+      `Pool ${pool.Id} has a verification email this script didn't make. Leaving it alone.`,
+    );
+  if (site && pool.EmailConfiguration?.EmailSendingAccount !== 'DEVELOPER')
+    throw new Error('The branded email needs Amazon SES. Switch with --ses first.');
+  if (site && pool.LambdaConfig?.CustomMessage)
+    throw new Error(
+      `Pool ${pool.Id} has a custom message trigger that may replace the email. Leaving it alone.`,
+    );
+
+  const name = site ? 'branded' : 'plain';
+  const message = site ? brandedEmail(site) : PLAIN_EMAIL.EmailMessage;
+  if (body === message) return step.log(`Exists: the pool sends the ${name} email`);
+  if (site) {
+    const logo = site + EMAIL_LOGO;
+    if (!(await served(logo)))
+      throw new Error(`${logo} doesn't serve the logo. Deploy this version of the site first.`);
+  }
+  await setMail(
+    step,
+    pool,
+    `send codes in the ${name} email${site ? ` with the logo from ${site}${EMAIL_LOGO}` : ''}, keeping the other settings of the pool`,
+    { VerificationMessageTemplate: withEmail(pool, message) },
+  );
+}
+
 /** Whether SES delivered any email from this account and region in the last day. */
 async function deliveredLately(aws: Aws) {
   const end = Date.now();
@@ -776,6 +1021,176 @@ async function deliveredLately(aws: Aws) {
     'cloudwatch',
   );
   return Datapoints.some((d: any) => d.Sum > 0);
+}
+
+/**
+ * Adds a sign-in domain of one's own to a pool: a certificate, the Cognito domain, and the
+ * DNS record that leads to it. Returns false while the certificate is still awaited.
+ */
+async function provisionDomain(
+  step: Step,
+  pool: any,
+  domain: string,
+  apply: boolean,
+  sleep: (ms: number) => Promise<void>,
+): Promise<boolean> {
+  const { aws, log, change } = step;
+  if (pool.CustomDomain && pool.CustomDomain !== domain)
+    throw new Error(`Pool ${pool.Id} already uses ${pool.CustomDomain}. Leaving it alone.`);
+  const describe = async () =>
+    (await aws('describe-user-pool-domain', { Domain: domain })).DomainDescription ?? {};
+  const have = await describe();
+  if (have.UserPoolId && have.UserPoolId !== pool.Id)
+    throw new Error(`The domain ${domain} belongs to another pool`);
+  if (['FAILED', 'DELETING'].includes(have.Status))
+    throw new Error(`The domain ${domain} is ${have.Status}. Fix or remove it in Cognito first.`);
+
+  // Read the zone before writing anything.
+  const labels = domain.split('.');
+  const parent = labels.slice(1).join('.');
+  let zone: any;
+  for (let i = 1; !zone && i < labels.length - 1; i++)
+    zone = await zoneOf(aws, labels.slice(i).join('.'));
+  const outside = (r: DnsRecord) =>
+    log(
+      `No public Route 53 zone for ${parent}. Add this record at its DNS host:\n  ${r.name} CNAME ${r.value}`,
+    );
+  const point = (target: string) =>
+    zone
+      ? addRecords(step, zone, [{ name: domain, type: 'A', value: bare(target) }], {
+          what: `DNS record for ${domain}`,
+          comment: 'Zolvery sign-in domain',
+        })
+      : outside({ name: domain, type: 'CNAME', value: bare(target) });
+
+  let target: string | undefined = have.CloudFrontDistribution;
+  if (have.UserPoolId) {
+    log(`Exists: sign-in domain ${domain} (${have.Status ?? 'unknown'})`);
+    if (have.ManagedLoginVersion === 1)
+      log(`  ${domain} uses the classic hosted UI. Switch it to managed login in Cognito.`);
+  } else {
+    if (zone) {
+      if (
+        !(await recordAt(aws, zone, parent, 'A')) &&
+        !(await recordAt(aws, zone, parent, 'CNAME'))
+      )
+        throw new Error(`Cognito needs an A record for ${parent} before it serves ${domain}.`);
+      for (const type of ['A', 'AAAA', 'CNAME']) {
+        const taken = await recordAt(aws, zone, domain, type);
+        if (taken)
+          throw new Error(
+            `${domain} already has ${type} ${valuesOf(taken).join(', ')}. Leaving it alone.`,
+          );
+      }
+    }
+    const cert = await certificate(step, domain, zone, outside, apply, sleep);
+    if (!cert) {
+      log(
+        `  Waiting: ACM hasn't issued the certificate for ${domain}. Rerun this in a few minutes.`,
+      );
+      return false;
+    }
+    const made = await change(
+      `create managed login domain ${domain}${pool.Domain ? `, keeping ${pool.Domain}` : ''}`,
+      'create-user-pool-domain',
+      {
+        UserPoolId: pool.Id,
+        Domain: domain,
+        ManagedLoginVersion: 2,
+        CustomDomainConfig: { CertificateArn: cert },
+      },
+    );
+    if (!made) {
+      log(`Would: point ${domain} at the new domain in DNS`);
+      return true;
+    }
+    target = made.CloudFrontDomain ?? (await describe()).CloudFrontDistribution;
+    log(`  AWS can take up to an hour to bring ${domain} online.`);
+  }
+  if (!target) throw new Error(`AWS gave no CloudFront address for ${domain}. Rerun shortly.`);
+  await point(target);
+  return true;
+}
+
+/** An issued ACM certificate for `domain`, or null while ACM still checks it. */
+async function certificate(
+  step: Step,
+  domain: string,
+  zone: any,
+  outside: (r: DnsRecord) => void,
+  apply: boolean,
+  sleep: (ms: number) => Promise<void>,
+): Promise<string | null> {
+  const { aws, log, change } = step;
+  const wildcard = `*.${domain.split('.').slice(1).join('.')}`;
+  const found: any[] = [];
+  let NextToken: string | undefined;
+  do {
+    const page = await aws(
+      'list-certificates',
+      {
+        CertificateStatuses: ['ISSUED', 'PENDING_VALIDATION'],
+        MaxItems: 1000,
+        ...(NextToken && { NextToken }),
+      },
+      'acm',
+    );
+    found.push(...(page.CertificateSummaryList ?? []));
+    NextToken = page.NextToken;
+  } while (NextToken);
+  const names = (c: any): string[] => [c.DomainName, ...(c.SubjectAlternativeNameSummaries ?? [])];
+  const issued = found.find(
+    (c) => c.Status === 'ISSUED' && names(c).some((n) => n === domain || n === wildcard),
+  );
+  if (issued) {
+    log(`Exists: certificate for ${domain}`);
+    return issued.CertificateArn;
+  }
+  let arn: string | undefined = found.find((c) => c.DomainName === domain)?.CertificateArn;
+  if (arn) log(`Exists: certificate request for ${domain}`);
+  else {
+    const made = await change(
+      `request an ACM certificate for ${domain} in ${CERT_REGION}`,
+      'request-certificate',
+      {
+        DomainName: domain,
+        ValidationMethod: 'DNS',
+        Tags: Object.entries(TAG).map(([Key, Value]) => ({ Key, Value })),
+      },
+      'acm',
+    );
+    if (!made) {
+      log(`Would: add the DNS record that proves ${domain} is yours`);
+      return '<certificate>';
+    }
+    arn = made.CertificateArn as string;
+  }
+
+  let proved = false;
+  for (let waited = 0; ; waited += POLL_MS) {
+    const c = (await aws('describe-certificate', { CertificateArn: arn }, 'acm')).Certificate;
+    if (c.Status === 'ISSUED') return arn;
+    if (c.Status !== 'PENDING_VALIDATION')
+      throw new Error(
+        `The certificate for ${domain} is ${c.Status}. ${c.FailureReason ?? ''}`.trim(),
+      );
+    const r = c.DomainValidationOptions?.[0]?.ResourceRecord;
+    if (r && !proved) {
+      proved = true;
+      const record: DnsRecord = { name: bare(r.Name), type: 'CNAME', value: bare(r.Value) };
+      if (!zone) {
+        outside(record);
+        return null;
+      }
+      await addRecords(step, zone, [record], {
+        what: `DNS record proving ${domain}`,
+        comment: 'Proves the Zolvery sign-in domain to ACM',
+      });
+      if (apply) log(`Waiting up to ${CERT_MS / 60_000} minutes for ACM to issue the certificate`);
+    }
+    if (!apply || waited >= CERT_MS) return null;
+    await sleep(POLL_MS);
+  }
 }
 
 /** Reads the linking stack and the trigger attached to a pool, refusing anyone else's. */
@@ -974,6 +1389,12 @@ export interface Options {
   log: (line: string) => void;
   /** Prepares or switches to SES email, or with `false` goes back. Unset keeps it as it is. */
   ses?: SesOptions | false;
+  /** Sends codes in the branded email, or with `false` in the plain one. Runs alone. */
+  branded?: boolean;
+  /** Whether an address serves a PNG. */
+  served?: (url: string) => Promise<boolean>;
+  /** A sign-in domain of one's own to add, such as `auth.zolvery.com`. Unset keeps it as it is. */
+  domain?: string;
   /** Turn a provider on with these credentials, or off with `false`. Unset keeps it as it is. */
   apple?: AppleClient | false;
   google?: GoogleClient | false;
@@ -1007,6 +1428,9 @@ async function run({
   aws,
   log,
   ses,
+  branded,
+  served = servesPng,
+  domain: custom,
   apple,
   google,
   alarm,
@@ -1017,8 +1441,24 @@ async function run({
   if (alarm !== undefined) checkAlarm(alarm, region);
   if (outside && ses !== undefined)
     throw new Error('Change email settings and sign-in providers in separate runs');
+  if (custom !== undefined) {
+    custom = checkSignInDomain(custom);
+    if (outside || ses !== undefined)
+      throw new Error('Add a sign-in domain in a run of its own, without other changes');
+  }
   if (!origins.length) throw new Error('Give at least one --origin');
   const sites = origins.map(checkOrigin);
+  if (branded !== undefined) {
+    if (outside || ses !== undefined || custom !== undefined)
+      throw new Error('Change the email template in a run of its own, without other changes');
+    if (branded && (sites.length > 1 || !sites[0].startsWith('https:')))
+      throw new Error('--branded-email takes exactly one https --origin, which serves the logo');
+  }
+  const finish = () => {
+    log('');
+    if (!changes) log('Nothing to change.');
+    else if (!apply) log('Dry run. Nothing was changed. Add --yes to apply.');
+  };
   const callbacks = sites.map((o) => o + CALLBACK);
   const logouts = sites.map((o) => `${o}/`);
   if (ses) {
@@ -1059,14 +1499,20 @@ async function run({
     if (pool.DeletionProtection !== 'ACTIVE') refuse('has deletion protection off');
     if (!equal(pool.UsernameAttributes, ['email'])) refuse('does not sign in with email');
     log(`Exists: user pool ${POOL} (${pool.Id})`);
+    if (branded !== undefined) {
+      // Stop here, so this run can't touch the domain or the clients.
+      await provisionEmail({ region, aws, log, change }, pool, branded && sites[0], served);
+      finish();
+      return { changes, env: {} as Record<string, string> };
+    }
     if (ses !== undefined) await provisionSes({ region, aws, log, change }, pool, ses);
   } else if (outside) {
     // The address providers need contains the new pool's id.
     throw new Error(
       `No pool named ${POOL} in ${region}. Run without --apple and --google first to create it and see the redirect URI providers need.`,
     );
-  } else if (ses !== undefined) {
-    // Email changes only ever apply to the pool that holds the accounts.
+  } else if (ses !== undefined || custom !== undefined || branded !== undefined) {
+    // These changes only ever apply to the pool that holds the accounts.
     throw new Error(`No pool named ${POOL} in ${region}. Check --region and --profile.`);
   } else {
     const made = await change(
@@ -1083,12 +1529,16 @@ async function run({
   let domain: string | undefined = pool?.CustomDomain || pool?.Domain;
   const newDomain = `${POOL}-${poolId ? poolId.split('_')[1].toLowerCase() : '<id>'}`;
   const hostOf = (d: string) => (d.includes('.') ? d : `${d}.auth.${region}.amazoncognito.com`);
-  const redirect = providerRedirect(hostOf(domain ?? newDomain));
+  const redirect = providerRedirect(custom ?? hostOf(domain ?? newDomain));
   if (google && !google.redirects.includes(redirect))
     throw new Error(
-      `The --google file lacks the redirect URI ${redirect}. Add it to the OAuth client in Google Cloud and download the JSON again.`,
+      `The --google file lacks the redirect URI ${redirect}. Add it to the OAuth client in Google Cloud, then add it to "redirect_uris" in the saved JSON.`,
     );
-  if (domain) log(`Exists: sign-in domain ${domain}`);
+  const moved =
+    custom !== undefined &&
+    (await provisionDomain({ region, aws, log, change }, pool, custom, apply, sleep));
+  if (moved && custom) domain = custom;
+  else if (domain) log(`Exists: sign-in domain ${domain}`);
   else {
     domain = newDomain;
     if (poolId) {
@@ -1249,12 +1699,14 @@ async function run({
       ...(providers.includes(GOOGLE) ? ['google'] : []),
     ].join(',');
   }
-  log('');
-  if (!changes) log('Nothing to change.');
-  else if (!apply) log('Dry run. Nothing was changed. Add --yes to apply.');
+  finish();
   log('Server settings:');
   for (const [k, v] of Object.entries(env)) log(`  ${k}=${v}`);
   if (poolId) log(`Redirect URI for Apple and Google sign-in: ${redirect}`);
+  if (custom && providers.length)
+    log(
+      'Register that address with each provider before deploying COGNITO_DOMAIN, and keep the old one until sign-in works.',
+    );
   return { changes, env };
 }
 
@@ -1311,7 +1763,7 @@ export const awsCli =
       service,
       command,
       '--region',
-      region,
+      service === 'acm' ? CERT_REGION : region,
       '--output',
       'json',
       '--no-cli-pager',
@@ -1365,10 +1817,13 @@ if (isEntry()) {
         origin: { type: 'string', multiple: true, default: [] },
         region: { type: 'string', default: 'us-east-2' },
         profile: { type: 'string' },
+        domain: { type: 'string' },
         ses: { type: 'string' },
         'test-email': { type: 'string' },
         'delivery-confirmed': { type: 'boolean', default: false },
         'no-ses': { type: 'boolean', default: false },
+        'branded-email': { type: 'boolean', default: false },
+        'plain-email': { type: 'boolean', default: false },
         apple: { type: 'string' },
         'apple-client': { type: 'string' },
         'apple-team': { type: 'string' },
@@ -1397,6 +1852,8 @@ if (isEntry()) {
       throw new Error('--test-email and --delivery-confirmed need --ses <domain>');
     if (values.ses !== undefined && values['no-ses'])
       throw new Error('Use either --ses or --no-ses');
+    if (values['branded-email'] && values['plain-email'])
+      throw new Error('Use either --branded-email or --plain-email');
     await checkAwsCli();
     const aws = awsCli(values.region, values.profile);
     const apple = values['no-apple']
@@ -1413,6 +1870,8 @@ if (isEntry()) {
         ? undefined
         : googleClient(await credential(aws, '--google', values.google));
     await provision({
+      domain: values.domain,
+      branded: values['branded-email'] ? true : values['plain-email'] ? false : undefined,
       apple,
       google,
       alarm: values['alarm-to'],
@@ -1433,8 +1892,9 @@ if (isEntry()) {
     console.error(
       'Usage: node apps/server/src/auth/provision.ts --origin https://example.com [--region us-east-2] [--profile name] [--yes]',
     );
+    console.error('Domain: --domain auth.example.com');
     console.error(
-      'Email: --ses example.com [--test-email you@example.com | --delivery-confirmed], or --no-ses',
+      'Email: --ses example.com [--test-email you@example.com | --delivery-confirmed], or --no-ses, --branded-email, --plain-email',
     );
     console.error(
       'Sign-in: --apple <key.p8> --apple-client <services id> --apple-team <id> [--apple-key-id <id>], --google <client.json>, --alarm-to <email>, --no-apple, --no-google, --detach-trigger',

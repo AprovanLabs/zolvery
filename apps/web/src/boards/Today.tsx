@@ -59,6 +59,7 @@ export function TodayCard({ game, offered, primary, lead, open }: EntryProps) {
   const w = CADENCE[cadence];
   return (
     <Section
+      replay="show"
       title={`${w.Own} game`}
       aside={
         <>
@@ -81,7 +82,7 @@ export function TodayCard({ game, offered, primary, lead, open }: EntryProps) {
         ) : (
           <>
             {over ? (
-              <div className="today-done">
+              <div className="today-done" data-replay="hide">
                 <b>
                   {match.status === 'closed' ? 'Ended early' : dailyOutcome(match.result, manifest)}
                 </b>

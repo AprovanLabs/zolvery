@@ -9,13 +9,19 @@ import { useSteady } from './steady';
 
 export * from './abilities';
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
+export * from './animal';
 export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
 export * from './battle';
 export * from './beat';
+export * from './bidding';
+export * from './blocks';
 export { useBoardMotion } from './board';
 export * from './cards';
+export * from './chess';
 export * from './council';
+export * from './course';
+export * from './crossword';
 export * from './dice';
 export * from './dominoes';
 export { type DragDrop, type DragOptions, useDragDrop } from './drag';
@@ -33,12 +39,22 @@ export { Beside, Board, Choice } from './frame';
 export * from './grid';
 export * from './mahjong';
 export * from './map';
+export * from './padsend';
 export * from './party';
 export * from './partyview';
 export * from './pieces';
 export * from './piles';
-export { type FieldPick, type FieldView, Playfield, type PlayfieldProps } from './playfield';
+export {
+  type FieldGrab,
+  type FieldPick,
+  type FieldTouch,
+  type FieldView,
+  Playfield,
+  type PlayfieldProps,
+} from './playfield';
+export * from './push';
 export * from './puzzle';
+export * from './recap';
 export {
   type Clip,
   type ClipSound,
@@ -51,6 +67,7 @@ export {
   useReplay,
   useShots,
 } from './replay';
+export * from './rerolls';
 export { SceneView } from './scene';
 export * from './sheet';
 export {
@@ -62,22 +79,38 @@ export {
 } from './sound';
 export type * from './sounds';
 export * from './sport';
+export * from './sportplay';
 export * from './sportSounds';
 export { Steady } from './steady';
+export { SteerPad } from './steer';
 export * from './submissions';
 export * from './table';
+export {
+  type Drift,
+  Drifting,
+  type DriftOptions,
+  type DriftWave,
+  driftAt,
+  type ThrowControls,
+  type ThrowOptions,
+  type ThrowSurface,
+  useDrift,
+  useThrow,
+} from './throwing';
 export { type Chain, Tower, type TowerLayer, useChain } from './tower';
 export * from './turns';
-export * from './words';
+export { LetterRack, type Spelling, type SpellingOptions, useSpelling } from './words';
 
 /**
  * Every seat, with the active one filled. `scores` may hold any short mark.
+ * `goal` shows the score that wins beside each number, as in 7/10.
  * `notes` adds a line under each score. `compact` keeps every seat on one row.
  * It is the one place players are named. Turns, scores, and winners animate.
  */
 export function Seats({
   names,
   scores,
+  goal,
   notes,
   turn: shown,
   beat,
@@ -88,6 +121,8 @@ export function Seats({
   /** Names of the places at the table, when they aren't the match's seats. The first is the viewer's. */
   names?: readonly string[];
   scores?: ReactNode[];
+  /** The score that wins, shown small beside each score that is a number. */
+  goal?: number;
   notes?: ReactNode[];
   /** Seats to fill in place of those whose turn it is. */
   turn?: readonly Seat[];
@@ -178,6 +213,7 @@ export function Seats({
       className="z-seats"
       aria-label={label}
       data-compact={tight || undefined}
+      data-crowded={(goal !== undefined && seats.length > 4) || undefined}
       data-marked={marked || undefined}
       style={vars({ '--z-cols': seats.length })}
     >
@@ -199,7 +235,19 @@ export function Seats({
             {marked && tight && <Emblem seat={s.seat} />}
             {s.name}
           </span>
-          {scores?.[s.seat] !== undefined && <span className="z-seat-score">{scores[s.seat]}</span>}
+          {goal !== undefined && typeof scores?.[s.seat] === 'number' ? (
+            <span
+              className="z-seat-score"
+              data-goal
+              role="img"
+              aria-label={`${scores[s.seat]} of ${goal}`}
+            >
+              {scores[s.seat]}
+              <small>/{goal}</small>
+            </span>
+          ) : (
+            scores?.[s.seat] !== undefined && <span className="z-seat-score">{scores[s.seat]}</span>
+          )}
           {notes?.[s.seat] != null && <small className="z-seat-note">{notes[s.seat]}</small>}
         </li>
       ))}

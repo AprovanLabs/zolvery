@@ -5,22 +5,19 @@ import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Worker } from 'node:worker_threads';
 import { gzipSync } from 'node:zlib';
-import { connectWorker } from '@aprovan/rules-sandbox/host';
 import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
 import {
+  artFiles,
   buildKit,
   earlierRules,
-  type GameSource,
-  type KitBuild,
   packData,
   packGame,
   readData,
   readGame,
 } from 'zolvery/compile';
-import { checkGame, encodeSource, localCrossCheck, TEST_TICKS } from 'zolvery/maker';
+import { encodeSource } from 'zolvery/maker';
 import { buildReference, buildTypes } from 'zolvery/maker/types';
 import {
   batchProblem,
@@ -28,69 +25,62 @@ import {
   type Generator,
   hasMeta,
   LISTING_FILE,
+  PRERENDERED_FILE,
   readListing,
   resolvePreset,
-  sourceProblem,
 } from 'zolvery/platform';
-import { type DataFiles, resolveSettings } from 'zolvery/runtime';
+import {
+  type DataFiles,
+  fitsWidget,
+  hasMini,
+  hasWidget,
+  loaderOf,
+  type MiniListing,
+  miniListing,
+} from 'zolvery/runtime';
 import { type Feature, order } from '../apps/server/src/core/app';
-import { type BuiltGame, rulesDigest } from '../apps/server/src/core/catalog';
-import { BUDGET } from '../apps/server/src/core/config';
+import { type BuiltGame, contentDigest, rulesDigest } from '../apps/server/src/core/catalog';
 import { scopesOf } from '../apps/server/src/core/db/remote';
-import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
 import routes from '../apps/server/src/core/routes';
-import type { WorkerData } from '../apps/server/src/core/worker';
 import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
 import { screen } from '../apps/server/src/generate/prompt';
-import { gameCard, gameIcon, gameIconPng, siteCard } from '../apps/server/src/previews/build';
-import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, SITE_CARD } from '../apps/server/src/previews/files';
+import { trialConfig } from '../apps/server/src/generate/prove';
+import {
+  figureArt,
+  gameArt,
+  gameCard,
+  gameIcon,
+  gameIconPng,
+  gameTile,
+  siteCard,
+} from '../apps/server/src/previews/build';
+import {
+  GAME_ART,
+  GAME_CARD,
+  GAME_ICON,
+  GAME_ICON_PNG,
+  GAME_TILE,
+  SITE_CARD,
+} from '../apps/server/src/previews/files';
 import { BATCHES_DIR, batchFiles, readBatch } from '../apps/server/src/supply';
+import { buildPrerendered } from '../apps/web/prerender/build';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
+import { type Checker, checkers, checkRules, wasm } from './game-checks';
+import { buildMakers } from './makers';
 
 const dist = resolve('dist');
 const server = resolve('apps/server/src');
-const wasm = createRequire(
-  createRequire(import.meta.url).resolve('@aprovan/rules-sandbox/package.json'),
-).resolve('quickjs-wasi/quickjs.wasm');
 
-/** Games that passed these checks before. Only passes are kept. */
+/** Games that passed these checks before, and what was found out about mini games. */
 const passedFile = resolve('node_modules/.cache/zolvery/passed.json');
 let checking = true;
+const spentSince = (rules: Checker, ms: number) => {
+  const from = rules.spent();
+  return () => rules.spent() - from > ms;
+};
 
-function checker(): RulesQueue {
-  const file = pathToFileURL(join(dist, 'worker.mjs'));
-  const { ticks, memoryBytes } = BUDGET.rules;
-  return createRulesQueue(
-    () =>
-      connectWorker(
-        new Worker(file, { workerData: { wasm, ticks, memoryBytes } satisfies WorkerData }),
-      ),
-    // Generous, since every core is busy during a build.
-    { queue: 8, waitMs: 60_000, timeoutMs: 60_000, idleMs: 60_000 },
-  );
-}
-
-/** Runs the checks a remix of this game must pass before it can be published. */
-async function checkRules(rules: RulesQueue, kit: KitBuild, source: GameSource, data: DataFiles) {
-  const bad = sourceProblem(encodeSource(source));
-  if (bad) throw new Error(bad);
-  const kept = Object.keys(data).length > 0;
-  // Tests in the sandbox are handed all of a game's data at once.
-  const room = kept ? { inputChars: 12 * 1024 * 1024, memoryBytes: 96 * 1024 * 1024 } : {};
-  const { report } = await checkGame(source, kit, rules, {
-    ...(kept ? { data } : {}),
-    testExecutor: { run: (p, a) => rules.run(p, a, { ticks: TEST_TICKS, ...room }) },
-    frameBytes: BUDGET.compile.frameBytes,
-    limits: { ms: 120_000 },
-    // Real-time games must replay the same in the sandbox as in native code.
-    extra: [localCrossCheck(rules)],
-  });
-  if (!report.ok)
-    throw new Error(
-      report.problems.map((p) => (p.file ? `${p.file}: ${p.message}` : p.message)).join('\n'),
-    );
-}
+let newChecker: () => Checker;
 
 /**
  * Bundles `<feature>/games/<slug>.ts` into one module for the server. These
@@ -152,7 +142,7 @@ async function buildBatches(games: BuiltGame[]) {
   const files = await batchFiles(from);
   if (!files.length) return;
   await mkdir(to, { recursive: true });
-  const rules = checker();
+  const rules = newChecker();
   try {
     for (const f of files) {
       const fail = (why: string): never => {
@@ -173,17 +163,10 @@ async function buildBatches(games: BuiltGame[]) {
           part.map((d) => d.content),
         );
         try {
-          await play.call('start', {
-            seed: '00'.repeat(32),
-            day: '2027-01-01',
-            daily: true,
-            settings: resolveSettings(g.manifest.settings, {}),
-            content: screen(content, true),
-            seats: Array.from({ length: g.manifest.seats.min }, (_, n) => ({
-              name: `P${n + 1}`,
-              bot: n > 0 && g.manifest.hasBot ? 'medium' : null,
-            })),
-          });
+          await play.call(
+            'start',
+            trialConfig(g.manifest, '00'.repeat(32), '2027-01-01', screen(content, true)),
+          );
         } catch (e) {
           fail(`${part.map((d) => d.id).join(', ')}: ${(e as Error).message}`);
         }
@@ -218,15 +201,21 @@ async function buildGames() {
     .update(await readFile('pnpm-lock.yaml'))
     .update(process.versions.node)
     .digest('hex');
-  const before = new Set<string>(await readFile(passedFile, 'utf8').then(JSON.parse, () => []));
+  const cached: string[] | { passed: string[]; mini: Record<string, MiniListing> } = await readFile(
+    passedFile,
+    'utf8',
+  ).then(JSON.parse, () => []);
+  const before = new Set<string>(Array.isArray(cached) ? cached : cached.passed);
+  const known = Array.isArray(cached) ? {} : cached.mini;
   const passed: string[] = [];
-  const save = async (keys: Iterable<string>) => {
+  const minis: Record<string, MiniListing> = {};
+  const save = async (keys: Iterable<string>, mini = minis) => {
     if (!checking) return;
     await mkdir(dirname(passedFile), { recursive: true });
-    await writeFile(passedFile, JSON.stringify([...new Set(keys)]));
+    await writeFile(passedFile, JSON.stringify({ passed: [...new Set(keys)], mini }));
   };
 
-  const buildOne = async (slug: string, rules: RulesQueue): Promise<BuiltGame> => {
+  const buildOne = async (slug: string, rules: Checker): Promise<BuiltGame> => {
     const source = await readGame(join('games', slug));
     const fail = (e: Error): never => {
       throw new Error(`games/${slug}: ${e.message}`);
@@ -262,16 +251,46 @@ async function buildGames() {
       if (!before.has(key)) await checkRules(rules, kit, source, data).catch(fail);
       passed.push(key);
     }
+    let mini: MiniListing | undefined;
+    if (listed?.app && fitsWidget(g.manifest) && (hasMini(g.rules) || hasWidget(g.rules))) {
+      mini =
+        known[key] ??
+        (await miniListing(
+          rules.rules(g.rules, kept ? loaderOf(data) : undefined),
+          g.manifest,
+          spentSince(rules, 2500),
+        ).catch((e) => {
+          if (checking && hasMini(g.rules)) return fail(e);
+          // A widget that can't be tried here is only left off watches.
+          return { own: hasMini(g.rules), watch: false };
+        }));
+      minis[key] = mini;
+    }
     const dir = join(out, g.version);
     await mkdir(dir);
     await writeFile(join(dir, 'rules.js'), g.rules);
     await writeFile(join(dir, 'frame.html'), g.frame.html);
+    let tile: string | undefined;
     if (g.icon) {
       await writeFile(join(dir, 'icon'), g.icon.data);
       await writeFile(join(dir, GAME_CARD), await gameCard(g.icon).catch(fail));
       const pixels = await gameIcon(g.icon).catch(fail);
       await writeFile(join(dir, GAME_ICON), pixels);
       await writeFile(join(dir, GAME_ICON_PNG), gameIconPng(pixels));
+      // Every game gets one, since a widget can follow a match of any game.
+      const drawn = gameTile(pixels);
+      if (drawn) {
+        await writeFile(join(dir, GAME_TILE), drawn);
+        tile = contentDigest('image/png', drawn);
+      }
+    }
+    const art = Object.entries(artFiles(source));
+    if (art.length && hasMini(g.rules)) {
+      await mkdir(join(dir, GAME_ART));
+      for (const [name, file] of art) {
+        const px = await gameArt(file).catch((e) => fail(new Error(`art/${name}: ${e.message}`)));
+        await writeFile(join(dir, GAME_ART, `${name}.rgba`), px);
+      }
     }
     if (kept) {
       // Makers' games can't carry data, so there is no source to remix.
@@ -282,8 +301,9 @@ async function buildGames() {
       }
       await writeFile(join(dir, 'data.json'), packData(data));
     } else {
-      // Kept so makers can remix first-party games.
-      await writeFile(join(dir, 'source.json'), packed);
+      // Kept so makers can remix first-party games, without the mini view only those have.
+      const { 'mini.ts': _, ...open } = JSON.parse(packed);
+      await writeFile(join(dir, 'source.json'), _ === undefined ? packed : JSON.stringify(open));
     }
     return {
       slug,
@@ -298,6 +318,8 @@ async function buildGames() {
       rules: `/g/${g.version}/rules.js`,
       guide: g.guide,
       earlierRules: rulesDigest(g.earlier!),
+      ...(mini ? { mini } : {}),
+      ...(tile ? { tile } : {}),
       ...(kept ? { data: true as const } : {}),
       ...(listed && hasMeta(listed.meta) ? { meta: listed.meta } : {}),
       ...(listed?.curation.featured ? { featured: true as const } : {}),
@@ -309,9 +331,10 @@ async function buildGames() {
 
   const slugs = (await readdir('games')).sort();
   const index: BuiltGame[] = [];
+  newChecker = await checkers();
   const workers = Array.from(
     { length: Math.min(8, availableParallelism(), slugs.length) },
-    checker,
+    newChecker,
   );
   let next = 0;
   try {
@@ -327,7 +350,7 @@ async function buildGames() {
       }),
     );
   } catch (e) {
-    await save([...before, ...passed]);
+    await save([...before, ...passed], { ...known, ...minis });
     throw e;
   } finally {
     for (const w of workers) w.close();
@@ -341,7 +364,11 @@ async function buildGames() {
     }
   await buildGenerators(index);
   await buildBatches(index);
+  await buildMakers(dist, index, newChecker);
   await writeFile(join(out, SITE_CARD), await siteCard());
+  await mkdir(join(out, GAME_ART));
+  for (const [name, px] of await figureArt())
+    await writeFile(join(out, GAME_ART, `${name}.rgba`), px);
   await writeFile(join(out, 'index.json'), JSON.stringify(index));
 }
 
@@ -379,7 +406,6 @@ async function buildServer() {
     entryPoints: {
       server: join(server, 'main.ts'),
       worker: join(server, 'worker.ts'),
-      cli: resolve('packages/cli/src/main.ts'),
       backup: resolve('deploy/backup-cli.ts'),
     },
     outdir: dist,
@@ -443,5 +469,6 @@ export async function buildAll({ web = true, check = true } = {}) {
     const built = await viteBuild({ root: resolve('apps/web'), logLevel: 'warn' });
     const output = [built].flat().flatMap((o) => ('output' in o ? o.output : []));
     await buildPwa(join(dist, 'web'), lazyFiles(output));
+    await buildPrerendered(join(dist, PRERENDERED_FILE));
   }
 }

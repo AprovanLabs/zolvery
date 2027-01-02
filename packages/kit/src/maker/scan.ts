@@ -10,6 +10,7 @@ import { counts } from '../runtime/manifest';
 import type { LoggedMove, Manifest, Match, MatchConfig } from '../runtime/protocol';
 import { type Executor, type Rules, RulesError, replayMoves, sandboxRules } from '../runtime/rules';
 import { deriveSeed } from '../runtime/seed';
+import { type Budget, OutOfTime } from './clock';
 
 /** Thrown by a check that advises without blocking. */
 export class Warning extends Error {}
@@ -25,11 +26,9 @@ export interface ScanOptions {
   /** Uploaded daily content, soonest first. */
   content?: readonly { day: string; content: Json }[];
   playthrough?: Playthrough | null;
-  /** False when the caller can't know about uploads or playthroughs, as in a dry run. */
-  known?: boolean;
   /** Matches bots try to finish. */
   matches?: number;
-  /** Wall-clock time for these checks. */
+  /** Time the game's own runs may take in these checks. */
   ms?: number;
   /** Work allowed for one call to the rules. Half of it should be enough. */
   ticks?: number;
@@ -41,8 +40,8 @@ export interface ScanTools {
     title: string,
     work: () => Promise<string | false | undefined>,
   ): Promise<boolean>;
-  play(start: Match, deadline: number, strength: Strength): Promise<Match>;
-  outOfTime(e: unknown): boolean;
+  budget(ms: number): Budget;
+  play(start: Match, budget: Budget, strength: Strength): Promise<Match>;
   kindOf(e: unknown): string | undefined;
   /** The game's source files. */
   files?: Record<string, unknown>;
@@ -114,9 +113,9 @@ export function readPlaythrough(value: unknown, m: Manifest): Playthrough {
   return { config, moves };
 }
 
-async function replay(rules: Rules, start: Match, moves: LoggedMove[], deadline: number) {
+async function replay(rules: Rules, start: Match, moves: LoggedMove[], budget: Budget) {
   const out = await replayMoves(rules, start, moves, () => {
-    if (Date.now() > deadline) throw new RulesError('The playthrough took too long to replay');
+    budget.check('The playthrough took too long to replay');
   });
   if (out.refused !== undefined)
     throw new RulesError(`Move ${out.played + 1} no longer works: ${out.refused.slice(0, 200)}`);
@@ -128,11 +127,10 @@ export async function scanGame(
   game: PackedGame,
   executor: Executor,
   o: ScanOptions,
-  { step, play, outOfTime, kindOf, files = {} }: ScanTools,
+  { step, budget: allow, play, kindOf, files = {} }: ScanTools,
 ) {
   const m = game.manifest;
-  const known = o.known !== false;
-  const deadline = Date.now() + (o.ms ?? SCAN_MS);
+  const budget = allow(o.ms ?? SCAN_MS);
   const rules = sandboxRules(executor, game.rules);
   const uploaded = o.content ?? [];
   const needsContent = !!m.daily && !m.daily.generated && !m.daily.optional;
@@ -221,10 +219,8 @@ export async function scanGame(
 
   if (m.daily) {
     await step('daily', 'Daily puzzles', async () => {
-      if (needsContent && !uploaded.length) {
-        if (!known) return false;
+      if (needsContent && !uploaded.length)
         throw new Error('Add daily content for today or a later day first');
-      }
       // Chance in a game that shares only the seed may come after the start.
       const varies = m.daily!.generated && !m.daily!.seeded;
       if (varies) {
@@ -249,13 +245,10 @@ export async function scanGame(
 
   if (needsPlaythrough(m)) {
     await step('playthrough', 'Recorded playthrough', async () => {
-      if (!o.playthrough) {
-        if (!known) warn('Games without a bot need one full match played in the browser');
-        throw new Error('Play one full match so we can check that the game ends');
-      }
+      if (!o.playthrough) throw new Error('Play one full match so we can check that the game ends');
       const p = readPlaythrough(o.playthrough, m);
       sample = await rules.call('start', p.config);
-      const end = await replay(rules, sample, p.moves, deadline);
+      const end = await replay(rules, sample, p.moves, budget);
       if (!end.result) throw new Error("The recorded match doesn't reach the end");
       await rules.call('entries', { match: end });
       await rules.call('view', { match: end, seat: 0 });
@@ -272,11 +265,11 @@ export async function scanGame(
         try {
           const start = await rules.call('start', await config(done, seats));
           sample ??= start;
-          const end = await play(start, deadline, levels[done % 3]);
+          const end = await play(start, budget, levels[done % 3]);
           await rules.call('entries', { match: end });
           if (done === 0) await rules.call('view', { match: end, seat: 0 });
         } catch (e) {
-          if (outOfTime(e)) break;
+          if (e instanceof OutOfTime) break;
           if (kindOf(e) === 'busy') throw e;
           throw Object.assign(new Error(`Match ${done + 1}: ${(e as Error).message}`), {
             kind: kindOf(e),
