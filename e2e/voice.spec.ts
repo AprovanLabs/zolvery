@@ -888,6 +888,8 @@ test.describe('voice control', () => {
     await expect(row()).toBeVisible();
     await page.getByRole('group', { name: 'How to play' }).getByRole('button').nth(1).click();
     await expect(page.getByRole('button', { name: 'Start game' })).toHaveCount(0);
+    await expect(row()).toBeVisible();
+    await page.getByRole('switch', { name: 'Ranked' }).check();
     await expect(row()).toHaveCount(0);
   });
 

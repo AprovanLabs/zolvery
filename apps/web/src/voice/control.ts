@@ -63,6 +63,7 @@ import {
 } from './local';
 import { NOISE, noiseWatch } from './noise';
 import type { Deaf, Recognizer } from './speech';
+import { hideSpoken } from './unnamed';
 import { placeExample } from './wording';
 
 export type Glyph = VoiceIcon | 'x' | 'q' | 'again';
@@ -728,7 +729,7 @@ export function createControl(s: Setup) {
         note(why, { heard, icon: g.a.icon, shake: true }, 2600);
         return true;
       }
-      const list = answered(m, g.a, found);
+      const list = hideSpoken(answered(m, g.a, found), m, s.host.get());
       const kind = g.a.answer!.kind;
       const number = kind === 'number' || kind === 'span';
       if (list.length > 1) void offer(list, at, heard);

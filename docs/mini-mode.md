@@ -317,3 +317,7 @@ Give an answer a `move`, a `draft`, or `resolve`. `resolve(value)` runs in the s
 `pick`, `enter`, and `range` also take `draft` and `news` in place of `move`, in any mini view, and `quick: true` applies a draft tap at once.
 
 `cues` carries plain data for the readers of particular kinds of play. Each kind has a file in `mini/areas`, `runtime/mini/areas`, `locate/areas`, and `apps/web/src/voice/areas`. See [this decision](decisions/2027-01-01-voice-only-views.md).
+
+### Online tables
+
+Seated players at casual tables get voice control with the same views and answers. A game played only online (`onlineOnly`) needs a `voiceOnly` view. The view and `resolve` see only what that player sees. Name players with `{seat}` in results and refusals, so that the model reads seat numbers when it helps choose among results. Readers that build choices of their own should write `text` from `m.told` for the same reason.

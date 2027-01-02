@@ -135,7 +135,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   const [failed, setFailed] = useState({ at: -1, why: '' });
   const error = failed.at === state.turns ? failed.why : '';
   const send = useSend((o) => setFailed({ at: state.turns, why: o.ok ? '' : o.reason }));
-  const [d, setDraft] = useDraft<Draft>(NONE);
+  const [d, setDraft] = useDraft<Draft>(NONE, undefined, 'turn');
   const active = table.active && me !== null;
   const seat = me ?? 0;
 

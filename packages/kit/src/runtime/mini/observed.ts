@@ -211,11 +211,16 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
         held.draft,
         last.shown,
       );
+      if (!out.ok && out.reason.includes('{')) return { ok: false, reason: named(out.reason) };
       if (out.ok) {
         if (answered.size > 24) answered.clear();
         for (const r of out.results) {
+          const { label, about, aliases } = r;
+          if ([label, ...(about ?? []), ...(aliases ?? [])].some((t) => t.includes('{')))
+            r.unnamed = { label, about, aliases };
           if (r.label.includes('{')) r.label = named(r.label);
           if (r.about) r.about = r.about.map(named);
+          if (r.aliases) r.aliases = r.aliases.map(named);
           if (r.caution) r.caution = named(r.caution);
           if (r.news) answered.set(JSON.stringify(r.move), r.news);
         }

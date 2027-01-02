@@ -60,6 +60,7 @@ import { playPath, verdict } from '../play/model';
 import { useIntro } from '../play/rules';
 import { paced, SettingsForm, SpeedRow } from '../play/setup';
 import { Stage } from '../play/stage';
+import { LobbyPreferences, MatchPreferences, matchBeside } from './beside';
 import { whoseTurn } from './chat';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
@@ -860,6 +861,17 @@ function Waiting(props: Props & { error: string | null }) {
       {!talk && <Slot name="table.offer" props={{ table, sent, late: false }} />}
       {!talk && options}
       {wiring}
+      <LobbyPreferences
+        table={table}
+        me={me}
+        slot={{
+          game,
+          host: null,
+          mode: ONLINE,
+          modes: [],
+          setMode: (id) => navigate(playPath(game.slug, id)),
+        }}
+      />
       <Leave {...props} />
       {(go || error || (!talk && seated)) && (
         <div className="table-dock">
@@ -1171,6 +1183,9 @@ function Room({
   const ahead = !!table.invitation?.open;
   // Whoever is invited to a game begun ahead of them answers first.
   const lobby = table.status === 'waiting' || (ahead && !seated);
+  const unseen = alone && (!wire || (!ready && table.status === 'over'));
+  const beside =
+    lobby || failed || unseen || (again && playing) ? null : matchBeside(table, me, slot, ready);
   const boards = game.manifest.boards.length > 0;
   const note = table.status === 'over' ? afterword(props) : null;
   // Whether forfeiting hands the other player a win.
@@ -1210,14 +1225,17 @@ function Room({
       intro={intro}
       setup={lobby}
       primary={
-        playing && (
-          <BarButton
-            icon={ahead ? 'close' : 'flag'}
-            label={ahead ? 'Cancel invite' : 'Forfeit'}
-            aria-haspopup={talk ? 'dialog' : undefined}
-            onClick={() => setQuitting(ahead ? 'cancel' : 'forfeit')}
-          />
-        )
+        <>
+          {beside && <Slot name="match.bar" props={beside} />}
+          {playing && (
+            <BarButton
+              icon={ahead ? 'close' : 'flag'}
+              label={ahead ? 'Cancel invite' : 'Forfeit'}
+              aria-haspopup={talk ? 'dialog' : undefined}
+              onClick={() => setQuitting(ahead ? 'cancel' : 'forfeit')}
+            />
+          )}
+        </>
       }
       details={
         talk ? (
@@ -1268,6 +1286,7 @@ function Room({
                 <Problem>{error}</Problem>
               </Section>
             )}
+            {beside && <MatchPreferences match={beside} />}
             {boards && (
               <Slot key={`${game.version}:${table.reset}`} name="game.boards" props={slot} />
             )}
@@ -1302,7 +1321,7 @@ function Room({
             </Button>
           </div>
         </div>
-      ) : host && match && alone && (!wire || (!ready && table.status === 'over')) ? (
+      ) : host && match && unseen ? (
         <div className="table-room">
           <header>
             <h2>
@@ -1367,6 +1386,7 @@ function Room({
               </div>
             }
           />
+          {beside && <Slot name="match.dock" props={beside} />}
           {table.status === 'playing' && <Problem>{error}</Problem>}
         </>
       ) : (

@@ -36,7 +36,7 @@ export interface VoiceSetup extends VoiceSetting {
 }
 
 /** Whether a game's kind of play suits spoken moves. */
-export const suitsVoice = (m: Manifest) => !m.realtime && !m.group && !m.onlineOnly;
+export const suitsVoice = (m: Manifest) => !m.realtime && !m.group;
 
 /** `GET /api/voice/budget` and `POST` with `{ cap }`. Moderators only. */
 export interface VoiceBudget extends AssistBudget {
