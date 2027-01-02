@@ -26,21 +26,21 @@ function trailer(V) {
   const a = clip('mk-online-a'), b = clip('mk-online-b');
   const h = Math.min(H - 150, ((W - 110) / 2) * (a.h / a.w));
   const scenes = [
-    { beats: 8, head: HEADLINE, sub: 'Here’s how Maya made one about cats and dogs.', cap: 'Here’s how Maya made one', size: V ? 78 : 70, pad: 32, gap: 24,
+    { beats: 8, head: HEADLINE, sub: 'Start with one sentence about your idea.', cap: 'Start with one sentence', size: V ? 78 : 70, pad: 32, gap: 24,
       clips: [img('mk-typed', { scale: 0.74, radius: 32 }), img('mk-b-yard', { flex: true })] },
-    { beats: 16, head: 'Maya describes her game', sub: 'She says who plays and what they do.', cap: 'Say who plays and what they do',
+    { beats: 16, head: 'Describe your game', sub: 'Say who plays and what they do.', cap: 'Say who plays and what they do',
       clips: [clip('mk-type', undefined, tight('mk-type', 44))] },
-    { beats: 12, head: 'AI builds and tests it', sub: 'It usually takes about a minute.', cap: 'Usually about a minute', note: 'Waiting time sped up',
+    { beats: 12, head: 'Let AI build and test it', sub: 'Give it a minute or so.', cap: 'Give it a minute or so', note: 'Waiting time sped up',
       clips: [clip('mk-build', undefined, { scale: 0.92, ...tight('mk-build', 40) })] },
-    { beats: 20, head: 'Then Maya tries it out', sub: 'Grab a treat and your cat can chase a dog home.',
+    { beats: 20, head: 'Try it out', sub: 'Grab a treat and your cat can chase a dog home.',
       caps: [[0, 'Grab a treat with your cat'], [at('mk-try', 'm3'), 'Then chase a dog home']],
       clips: [clip('mk-try')] },
-    { beats: 10, head: 'She invites her friends', sub: 'The game stays private. Up to 25 people can join with her link.', cap: 'Only invited friends can play', pad: 56,
+    { beats: 10, head: 'Invite your friends', sub: 'Keep it private and share a link with up to 25 people.', cap: 'Share a private link', pad: 56,
       clips: [clip('mk-copy', undefined, { radius: 32 })] },
-    { beats: 22, head: 'Now they play it online', sub: 'Each on their own screen, live or over a few days.', cap: 'Each on their own screen',
-      layers: [place(W, H, a, W * 0.26, H / 2 - 28, h, { label: "Maya's screen", radius: 30 }),
-        place(W, H, b, W * 0.74, H / 2 - 28, h, { label: "Theo's screen", radius: 30 })] },
-    ...CONCEPTS.map((c, i) => ({ beats: 5, ...(i ? { enter: 'flash' } : {}), head: 'What else could you make?', sub: 'Each of these started as one prompt.', cap: 'Each started as one prompt', layers: concept(W, H, c) })),
+    { beats: 22, head: 'Play it online together', sub: 'Play live or take your turns over a few days.', cap: 'Play live or over a few days',
+      layers: [place(W, H, a, W * 0.26, H / 2 - 28, h, { label: 'Your screen', radius: 30 }),
+        place(W, H, b, W * 0.74, H / 2 - 28, h, { label: "Your friend's screen", radius: 30 })] },
+    ...CONCEPTS.map((c, i) => ({ beats: 5, ...(i ? { enter: 'flash' } : {}), head: 'Bring your own idea', sub: 'Make a game like these with a single prompt.', cap: 'Start with a single prompt', layers: concept(W, H, c) })),
   ];
   return {
     ...(V ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 }),

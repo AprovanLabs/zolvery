@@ -112,6 +112,7 @@ Watch the finished file with sound. Effects should land with the action and sit 
 Write the way you'd tell a friend about a game, and say what the player does: "Draw your routes, then throw the pass." "This board is 4,500 years old." "Keep the goats off the cabbages."
 
 - One idea per caption. Leave out full rules.
+- Speak to the viewer with imperatives, such as "Invite your friends". Leave out made-up characters whose story the captions tell.
 - Describe pieces the way a person would: "Stop one goat and it blocks the other." Leave out numbered pieces like "goat 2" and names taken from the code.
 - Avoid hype (epic, ultimate, unleash, dive in, level up), slogans, "not X, it's Y", lists of three for rhythm, setups like "The catch?", em dashes, and the words "twist" and "clever".
 - Give the Royal Game of Ur's age plainly as "4,500 years old", without "about", "around", "over", or "~".

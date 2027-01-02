@@ -52,7 +52,7 @@ export const stills = {
   ], 'gap:26px 32px') }),
 
   'post-3-multiplayer': () => page({ kicker: kick('Multiplayer'), head: 'Your game comes with multiplayer', sub: 'Play online, live or with up to three days a turn. Or pass one screen around.', body: fitted(
-    row(col(sized('mk-online-a2', 400), "Maya's screen") + col(sized('mk-online-b2', 400), "Theo's screen"), 30) +
+    row(col(sized('mk-online-a2', 400), 'Your screen') + col(sized('mk-online-b2', 400), "Your friend's screen"), 30) +
     row(sized('mk-b-pass', 230, undefined, 18) + say('Pass and play', 'Take turns on one device, or let the computer fill a seat.', 420), 36), 'flex-direction:column;gap:36px', snug) }),
 
   'post-4-private': () => page({ kicker: kick('Private games'), head: 'Keep your game among friends', sub: 'Only the people you invite can play it. Up to 25 can join.', body: fitted(

@@ -143,7 +143,8 @@ export const takes: Record<string, Capture> = {
     // Below the notice that the game is private.
     const note = (await p0.locator('.play-notice').boundingBox())!, top = Math.ceil(note.y + note.height) + 6;
     const clip = { x: 0, y: top, width: phone.w, height: phone.h - top - 6 };
-    await shot(p0, 'mk-online-a2', { clip }); await shot(p1, 'mk-online-b2', { clip });
+    // The maker's screen is always the first.
+    await shot(a, 'mk-online-a2', { clip }); await shot(b, 'mk-online-b2', { clip });
     // Each side grabs a treat, then Maya chases one of Theo's animals home.
     const plan = ['treat', 'treat', 'bait', 'chase'] as const, GAP = 2600, t0 = Date.now() + 2000;
     let turn = (await state()).turn;
@@ -164,7 +165,7 @@ export const takes: Record<string, Capture> = {
       }
       await sleep(Math.max(0, t0 + plan.length * GAP + 600 - Date.now()));
     };
-    await Promise.all([record(p0, 'mk-online-a', act(0), { slug: YARD, clip }), record(p1, 'mk-online-b', act(1), { slug: YARD, clip })]);
+    await Promise.all([record(a, 'mk-online-a', act(1 - theo), { slug: YARD, clip }), record(b, 'mk-online-b', act(theo), { slug: YARD, clip })]);
     await done(a, ...friends);
   }),
 
