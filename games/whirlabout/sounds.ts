@@ -25,11 +25,11 @@ export function lawnSounds(me: Seat | null): { sounds: StepSounds<State> } {
       swish: (was, now) =>
         Math.max(
           hear(now, EV.swat, 0.3) * 0.7,
-          ...now.p.map((p, i) => (p.dash > (was.p[i]?.dash ?? 0) ? (i === me ? 0.8 : 0.35) : 0)),
+          ...now.p.map((p, i) => (p.dash > (was.p[i]?.dash ?? 0) ? (i === me ? 0.65 : 0.3) : 0)),
         ),
-      snap: (_, now) => hear(now, EV.zip, 0.7),
+      snap: (_, now) => hear(now, EV.zip, 0.6) * 0.7,
       flutter: (_, now) => {
-        const f = hear(now, EV.zip, 0.6);
+        const f = hear(now, EV.zip, 0.5) * 0.75;
         return f > 0 && { force: f, delay: 60 };
       },
       boing: (_, now) => hear(now, EV.bump, 0.5) * 0.8,

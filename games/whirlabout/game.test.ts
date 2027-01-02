@@ -10,10 +10,12 @@ import {
   BUBBLE,
   BURST,
   CALM,
+  CAUGHT,
   CREEP,
   dashTarget,
   EV,
   GIANT,
+  REST,
   SEEKER,
   type State,
   sport,
@@ -88,14 +90,19 @@ describe('whirlabout', () => {
     expect(armed(s, 0)).toBe(false);
   });
 
-  it('brings a missed throw back and readies the dash', () => {
+  it('brings a missed throw back and brings the next dash nearer', () => {
     const s = duel();
     toss(s);
     expect(armed(s, 0)).toBe(false);
     put(s, 1, CX, 560);
     s.p[0].rest = 500;
-    until(s, () => armed(s, 0));
-    expect(s.p[0].rest).toBe(0);
+    let left = 500;
+    until(s, () => {
+      if (armed(s, 0)) return true;
+      left = s.p[0].rest;
+      return false;
+    });
+    expect(left - s.p[0].rest).toBe(CAUGHT + 1);
     expect(s.h[0].q).toBeGreaterThan(0);
   });
 
@@ -137,18 +144,31 @@ describe('whirlabout', () => {
     expect(s.p[1].rest).toBeGreaterThan(0);
   });
 
-  it('bonks a rival by dashing through them and readies the next dash', () => {
-    const s = duel(3, 130);
+  it('bonks a rival by dashing through them, then waits for the next dash', () => {
+    const s = duel(3, 115);
     expect(dashTarget(s, 0, [1, 0.3])).toBe(1);
     run(s, 1, 0, { x: 1, y: 0.3, alt: true });
     until(s, () => !!s.p[1].out);
     expect(s.scores).toEqual([1, 0, 0]);
     expect(s.note[1]).toBe(EV.zip);
     expect(s.h[1].g).toBeDefined();
-    expect(s.p[0].rest).toBe(0);
+    expect(s.p[0].rest).toBeGreaterThan(REST / 2);
     run(s, 60);
     expect(s.p[0].x).toBeGreaterThan(s.p[1].x);
     expect(s.h[0].m).toBeUndefined();
+    run(s, 1, 0, { x: 1, alt: true });
+    expect(s.p[0].dash).toBe(0);
+    run(s, REST);
+    run(s, 1, 0, { x: 1, alt: true });
+    expect(s.p[0].dash).toBeGreaterThan(0);
+  });
+
+  it('falls short of a rival beyond reach', () => {
+    const s = duel(3, 175);
+    expect(dashTarget(s, 0, [1, 0])).toBe(-1);
+    run(s, 1, 0, { x: 1, alt: true });
+    run(s, 20);
+    expect(s.p[1].out).toBeFalsy();
   });
 
   it('misses with a dash that passes by', () => {
@@ -171,7 +191,7 @@ describe('whirlabout', () => {
   });
 
   it('knocks a dash back with a swat', () => {
-    const s = duel(3, 140);
+    const s = duel(3, 120);
     run(s, 1, 0, { x: 1, alt: true });
     expect(action(s, 1)).toBe('Swat');
     press(s, 1);

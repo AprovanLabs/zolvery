@@ -18,15 +18,18 @@ import { ARENAS, CX, clear, field, type Ground, ground, H, MID, SIZE, shove, W }
 
 export const RATE = 60;
 export const RUN = 270;
-export const DASH = 12;
-export const DASH_SPEED = 680;
+export const DASH = 11;
+export const DASH_SPEED = 620;
 /** How near a dashing player's path must pass a rival to bonk them. */
-export const ZIP = 36;
+export const ZIP = 32;
 /** Furthest a rival may be for a dash to reach them. */
 export const ZIP_FAR = Math.round((DASH * DASH_SPEED) / RATE) + 16;
 /** Steps the streak of a dash lingers once it ends. */
-export const STREAK = 16;
-export const REST = 90;
+export const STREAK = 12;
+/** Steps before a player can dash again. */
+export const REST = 120;
+/** Steps a catch takes off that wait. */
+export const CAUGHT = 60;
 export const RANGE = 400;
 export const THROW = 600;
 /** How near a spinner's middle must come to a player's. */
@@ -333,7 +336,7 @@ export function dashTarget(s: State, i: number, push: Point) {
     m = 1;
   }
   let best = -1;
-  let top = 0.85;
+  let top = 0.9;
   for (const j of sport.foes(s, i)) {
     const q = s.p[j];
     const d = gap(p, q) || 1;
@@ -558,7 +561,7 @@ function zip(s: State, i: number, from: SportSpot, hits: Hits) {
     }
     did(s, i, EV.zip);
     // Carry on through, clear of the burst.
-    p.dash = Math.max(p.dash, 7);
+    p.dash = Math.max(p.dash, 5);
     const m = s.h[i].m;
     if (m) m[4] = p.dash + STREAK;
   }
@@ -690,7 +693,7 @@ function fly(s: State, n: number, r: Random, hits: Hits) {
     h.q = QUICK;
     h.c = 0;
     h.l = roll(r);
-    p.rest = 0;
+    p.rest = Math.max(0, p.rest - CAUGHT);
     did(s, b.o, EV.catch);
   }
 }
@@ -727,11 +730,7 @@ function bonk(s: State, i: number, by: number, way?: [number, number]) {
     b.k = b.at = -1;
     if (n >= s.p.length) b.o = -1;
   });
-  if (way) {
-    h.g = way;
-    // A bonk with a dash readies the next one.
-    s.p[by].rest = 0;
-  }
+  if (way) h.g = way;
   tell(s, i, way ? EV.zip : EV.bonk, by);
 }
 
