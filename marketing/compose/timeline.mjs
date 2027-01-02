@@ -145,7 +145,10 @@ export function build(spec, bpm) {
     if (s.clips) r.clips = s.clips.map((c) => resolve(c, o));
     if (s.layers) r.layers = s.layers.map((c) => resolve(c, o));
     // Caption times are seconds, or beats written as '4b'.
-    r.caps = s.caps ? s.caps.map(([at, text]) => [typeof at === 'string' ? parseFloat(at) * beat : at, text]) : s.cap ? [[0, s.cap]] : [];
+    const timed = (l) => l.map(([at, text]) => [typeof at === 'string' ? parseFloat(at) * beat : at, text]);
+    r.caps = s.caps ? timed(s.caps) : s.cap ? [[0, s.cap]] : [];
+    if (s.subs && !s.leave) throw new Error('`subs` needs a `transition` on the video');
+    if (s.subs) { r.subs = timed(s.subs); texts.push(...r.subs.map((c) => c[1])); }
     if (r.type === 'grid') {
       r.tiles = s.tiles.map((c) => resolve(c, o));
       r.tiles.forEach((_, i) => cues.push(cue(t + 0.1 + i * 0.09, 'knockLight', 0.55, i * 1.5)));

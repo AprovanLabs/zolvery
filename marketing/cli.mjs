@@ -74,7 +74,7 @@ async function load() {
     for (const f of readdirSync(`${KIT}/specs/${set}`).filter((f) => f.endsWith('.mjs')).sort()) {
       const m = await import(pathToFileURL(`${KIT}/specs/${set}/${f}`).href);
       const add = (kind, name, make, o) => items.set(`${set}/${name}`, { id: `${set}/${name}`, kind, make, ...(m.device ? { device: m.device, name } : {}), ...(m.overview ? { overview: m.overview } : {}), ...o });
-      for (const [name, make] of Object.entries(m.videos ?? {})) add('videos', name, make, { gifs: [] });
+      for (const [name, make] of Object.entries(m.videos ?? {})) add('videos', name, make, { gifs: [], poster: m.poster });
       for (const [name, make] of Object.entries(m.stills ?? {})) add('stills', name, make);
       for (const [name, g] of Object.entries(m.gifs ?? {})) items.get(`${set}/${g.from}`).gifs.push({ ...g, file: `${OUT}/${set}/${name}.gif` });
     }
@@ -285,7 +285,7 @@ const commands = {
     const groups = Map.groupBy(list, (i) => dirname(i.id));
     const fig = (i) => {
       const src = `${covers}/${i.id.replaceAll('/', '-')}.jpg`;
-      ff(...(i.kind === 'videos' ? ['-ss', 1] : []), '-i', fileOf(i), '-frames:v', 1, '-vf', 'scale=-2:720', '-q:v', 3, src);
+      ff(...(i.kind === 'videos' ? ['-ss', i.poster ?? 1] : []), '-i', fileOf(i), '-frames:v', 1, '-vf', 'scale=-2:720', '-q:v', 3, src);
       return `<figure><img src="/w/covers/${basename(src)}"><figcaption>${i.kind === 'videos' ? '▶ ' : ''}${basename(i.id)}</figcaption></figure>`;
     };
     await renderStill('overview', { w: 2400, css: `body{padding:70px 80px} header{display:flex;align-items:center;gap:40px;font-size:40px;font-weight:600;letter-spacing:-.02em}

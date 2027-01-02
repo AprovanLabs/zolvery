@@ -253,7 +253,10 @@ export async function preview(path: string, name: string) {
   return info;
 }
 
-/** Records a page in real time, for things that depend on the server, such as online tables. */
+/**
+ * Records a page in real time, for things that depend on the server, such as online tables.
+ * `o.regions` names boxes on the page to keep with the take, for cropping later.
+ */
 export async function record(p: Page, name: string, act: (r: any) => Promise<void>, o: any = {}) {
   fresh(name);
   const clip = o.clip ?? { x: 0, y: 0, ...p.viewportSize()! };
@@ -333,7 +336,8 @@ export async function record(p: Page, name: string, act: (r: any) => Promise<voi
   const n = at(); let k = 0;
   for (let i = 0; i < n; i++) { while (k + 1 < frames.length && frames[k + 1].t <= i) k++; writeFileSync(`${WORK}/${frameFile(name, i)}`, frames[k].b); }
   await g.close();
-  return saveMeta(name, { slug: o.slug ?? '', frames: n, clip, dpr: scale, marks, taps, sounds });
+  const regions = Object.fromEntries(Object.entries<any>(o.regions ?? {}).map(([k, b]) => [k, { x: (b.x - clip.x) / clip.width, y: (b.y - clip.y) / clip.height, w: b.width / clip.width, h: b.height / clip.height }]));
+  return saveMeta(name, { slug: o.slug ?? '', frames: n, clip, dpr: scale, marks, taps, sounds, regions });
 }
 
 /** Frame-by-frame recording of an app page opened with `clock: true`. */

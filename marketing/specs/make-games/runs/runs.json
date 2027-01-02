@@ -18,5 +18,10 @@
     "prompt": "A two-player board game where cats and dogs chase each other around a backyard to grab the treats. Computer opponent please.",
     "summary": "I made Yard Scramble, where your cats race the dogs to five treats, and grabbing one gives that animal the zoomies so it can chase a rival home and steal from them.",
     "ms": 61680
+  },
+  "ai-scramblewell": {
+    "prompt": "A daily word game where I unscramble jumbled letters to find as many words as I can.",
+    "summary": "I made Scramblewell, a daily word game where you unscramble seven letters into as many words as you can, with a bonus for using all seven and a daily leaderboard.",
+    "ms": 41559
   }
 }

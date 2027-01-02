@@ -9,10 +9,10 @@
 export const TRANSITIONS = {
   // The next screen slides in from the right and pushes this one off to the left.
   push: { over: 0.4, roll: true, sound: ['sweep', 0.6] },
-  // For calm demos in the trailer layout: the panel holds still while one scene eases into the next.
-  ease: { over: 0.8, roll: false, sound: ['brush', 0.3] },
+  // For demos in the trailer layout: the panel holds still while its contents glide on to the next.
+  glide: { over: 0.6, roll: false, sound: ['slide', 0.35] },
   // The same, quicker, for a run of short looks at one thing each.
-  flash: { over: 0.4, roll: false, sound: ['knockLight', 0.5] },
+  flash: { over: 0.45, roll: false, sound: ['knockLight', 0.55] },
   // A tablet turns between sideways and upright while its screen changes.
   turn: { over: 0.8, roll: true, sound: ['sweep', 0.7] },
   // The screen cuts while the headline rolls, for scenes that go on in the same place.
