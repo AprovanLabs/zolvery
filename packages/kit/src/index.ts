@@ -2,7 +2,7 @@
 export type * from './api';
 export { defineGame, refuse } from './core';
 export type * from './mini';
-export { courseSummary, defineMini, miniCourse, miniRaceFacts } from './mini';
+export { courseSummary, defineMini, miniCourse, miniOffer } from './mini';
 export * from './mini/areas/board';
 export * from './mini/areas/council';
 export * from './mini/areas/interlude';

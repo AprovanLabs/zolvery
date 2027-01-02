@@ -127,9 +127,9 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniGrid(rows, cols, cell, more)` builds a grid.
 - `miniPlaces(cols, rows, at)` and `miniChain(order, loop)` build tracks.
 - `miniButton(label, move, id, a11y)` returns a `part` and its `moves`.
-- `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race. Add `step` and `hits` to each move to mark the leading piece, the rearmost, and captures. For voice control, `enters` marks a move that brings a waiting piece on, `ends` gives where the piece starts and stops, and `by` and `both` give the count where dice are played one by one. A race that builds its own moves gets the same facts from `miniRaceFacts()`, as [Backgammon](../games/backgammon/mini.ts) does.
+- `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race. Add `step` and `hits` to each move to mark the leading piece, the rearmost, and captures. For voice control, `enters` marks a move that brings a waiting piece on, `ends` gives where the piece starts and stops, and `by` and `both` give the count where dice are played one by one. A race that builds its own moves gets the same facts from [`miniOffer()`](#describing-moves-as-data), as [Backgammon](../games/backgammon/mini.ts) does.
 - `miniCourse(race, state, ctx, { layout })` gives the whole view of a race run by `courseRace`, with buttons where the board is too fine to tap. Voice control gets both ends of every move on the board and facts such as "moves 4 forward". `courseSummary(race, state, ctx, { layout })` gives its summary.
-- `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts. It follows a `judge` in `rules`, as `rankRules` and `matchRules` give, and a null `winner` for a tied trick.
+- `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. Pass `ctx` whole so that voice control gets its own wording. `about(card, wins)` adds facts. It follows a `judge` in `rules`, as `rankRules` and `matchRules` give, and a null `winner` for a tied trick.
 - `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`, and a `puzzle` for its controls. Pass `unit` as `useSheet` takes it, and `wrong` when a check counts something other than cells. A view that makes its own moves can take only `puzzle`.
 - `miniSteps(steps, { from })` gives the same for a `stepPuzzle`. Spread its result into the view. `from` keeps the steps before it, as in a puzzle of several rounds.
 - `miniBid(ctx, { bids, bid, pass, suits })` gives the bids on offer and their moves. With `suits`, a menu asks for the suit after the bid.
@@ -262,6 +262,37 @@ Say the rest, as facts this player can see. Leave out advice and anything hidden
 `icon` is one of `up`, `down`, `left`, `right`, `move`, `place`, `attack`, `defend`, `card`, `draw`, `discard`, `roll`, `keep`, `score`, `bid`, `pass`, `challenge`, `yes`, `swap`, `build`, `word`, `number`, `choose`, and `undo`.
 
 Labels hold 80 characters (120 on a part, 200 on the view), `about` 5 facts of 100, `aliases` 6 of 40, `caution` 80, and `things` 60 entries. Going over, or naming an unknown icon or thing, is an error.
+
+### Describing moves as data
+
+`miniOffer(ctx, offer)` turns what the moves on offer are and do into `a11y`, one entry per action in the same order. `miniRace()`, `miniCourse()`, and `miniTrick()` word their moves through it. Use it where moves differ in several measures or outcomes.
+
+```ts
+const words = miniOffer(ctx, {
+  has: { coins: 9 },
+  things: { mill: { name: 'the mill', kind: 'building', has: { size: 3 } } },
+  actions: [
+    {
+      do: 'build',
+      on: 'mill',
+      say: 'Raise a mill by the river',
+      effects: [
+        { is: 'pay', what: 'coins', n: 4 },
+        { is: 'gain', what: 'points', n: 2, say: 'earns {n} points a round' },
+      ],
+    },
+  ],
+});
+// moves: [{ to: 'menu', move: ['build', 'mill'], a11y: words[0] }]
+```
+
+- `things` are pieces, cards, places, and sides. Each has a `name` and may have a `kind`, an owner `of`, a holder `in`, a place `at` in the holder's `space` (`grid`, `row`, `map`, or `path`), `links` to other things, and other names in `also`. The other side is `them`.
+- `has` holds numbers, which are measured and compared, and traits. `{ n, say }` gives one number its own words. `has` on the offer holds the player's levels now, and `things.them.has` the other side's.
+- An action has a verb `do`, the things it concerns in `on`, `from`, `to`, and `with`, `effects`, `final` for a caution, and `note` for facts that fit nowhere else.
+- An effect `is` one of `gain`, `pay`, `lose`, `change`, `take`, `give`, `add`, `remove`, `become`, `block`, `reveal`, `again`, `end`, and `win`. It may name `what`, `n`, the level `to`, whom it is `for`, a `chance` from 0 to 1, and an `if`. Costs and risks are effects too.
+- `say` on an action or an effect is kept as written. Give it whenever the game has its own words. `scales` and `verbs` set wording for the whole offer. Names such as `progress`, `distance`, `price`, `rank`, `points`, and `risk` come with wording.
+
+For voice control it states differences ("raises total by 10 to 72"), distances, the most and least of each measure at least half the actions share, what only one action does, and the best sure thing among uncertain ones. It drops facts every action shares. For screen readers it states briefly what each action does. It keeps the four weightiest effects and fits the limits above. Build offers from what this player can see, and leave out `space` where the drawing already gives positions. See [this decision](decisions/2027-01-02-action-offers.md).
 
 ## Sizes and tables
 
