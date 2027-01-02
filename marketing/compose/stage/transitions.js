@@ -30,9 +30,10 @@ const rollHeights = new Map();
 /**
  * Rolls the lines of `e`, centered in `box`, in from below and out above. Two headlines that trade
  * places move together through a window as tall as the taller one, with `pad` pixels to spare.
+ * With `own`, each headline keeps to its own height, for layouts that don't center headlines on one line.
  * Returns draw(t, before, after), where `before` and `after` are the scenes around `s`.
  */
-function rolling(s, box, e, pad = 0) {
+function rolling(s, box, e, pad = 0, own = false) {
   const rows = textLines(e);
   const b = box.getBoundingClientRect(), r = e.getBoundingClientRect();
   const mid = (r.top + r.bottom) / 2 - b.top;
@@ -44,7 +45,7 @@ function rolling(s, box, e, pad = 0) {
     const into = !leaving && s.enter?.roll && before?.head !== s.head && t < len + lag * (rows.length - 1);
     const away = leaving && s.leave.roll && !kept;
     if (!into && !away) { box.style.clipPath = ''; for (const row of rows) row.style.transform = ''; return; }
-    const span = Math.max(r.height, rollHeights.get(leaving ? after : before) ?? 0);
+    const span = own ? r.height : Math.max(r.height, rollHeights.get(leaving ? after : before) ?? 0);
     const top = mid - span / 2 - pad, bottom = b.height - (mid + span / 2) - pad;
     box.style.clipPath = `inset(${top}px ${-pad}px ${bottom}px)`;
     const far = span + 3 * pad;

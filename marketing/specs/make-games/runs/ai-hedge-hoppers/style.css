@@ -1,0 +1,30 @@
+.garden {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.garden .sq {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.garden .hop {
+  all: unset;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2.5px dashed var(--z-ink);
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.garden .hop:focus-visible {
+  outline: 3px solid var(--z-hold);
+}
