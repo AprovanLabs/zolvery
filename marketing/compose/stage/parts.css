@@ -21,3 +21,14 @@
 .beta b{color:#3059d4;border:.07em solid #3059d4;border-radius:.4em;padding:.16em .42em .18em;font-size:.78em;font-weight:700;letter-spacing:0;line-height:1}
 .from{display:block;font-size:22px;font-weight:650;color:#5f5f68;margin-bottom:4px}
 .link img{display:block}
+/* The tablet of tablet.js */
+.tab{position:relative;flex:none}
+.tab-body{position:absolute;inset:0;transform-style:preserve-3d}
+.tab-body>*,.tab-face>*{position:absolute;display:block}
+.tab-shadow{background:#18181b}
+.tab-face{background:linear-gradient(140deg,#e4e5ea 0%,#9a9ca6 22%,#c9cbd2 48%,#7d7f89 78%,#b4b6bf 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.tab-bezel{background:linear-gradient(160deg,#1c1c20,#0b0b0d 40%,#111114)}
+.tab-lens{background:radial-gradient(circle at 38% 36%,#5a6a9a 0,#232a44 28%,#0a0b12 62%);box-shadow:0 0 0 1.5px #2a2a30}
+.tab-screen{overflow:hidden;background:#fff;isolation:isolate;transform:translateZ(0)}
+.tab-screen>img{display:block;width:100%;height:100%}
+.tab-glare{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,rgba(20,24,40,.035) 0%,rgba(20,24,40,0) 35%,rgba(255,255,255,.12) 48%,rgba(20,24,40,0) 60%,rgba(20,24,40,.04) 100%);background-size:220% 100%;background-position:50% 0}

@@ -133,7 +133,7 @@ function centered(parent, c, W, H, pad, o = {}) {
 // share of that rim drawn lighter, `round` the screen's corners, and `most` its widest in a single-game video.
 const CASES = {
   watch: { rim: 0.07, edge: 0.55, round: 0.24, crown: true, glass: '#000', most: 720 },
-  ipad: { rim: 0.032, edge: 0.18, round: 0.035, glass: '#fff', most: 1020 },
+  ipad: { rim: TABLET.RIM, glass: '#fff', most: 1000, tablet: true },
 };
 /** Outer size of a case whose screen has shape `ar`, fitted inside maxW×maxH. */
 function caseSize(kind, ar, maxW, maxH) {
@@ -142,12 +142,20 @@ function caseSize(kind, ar, maxW, maxH) {
   return { w: h * (ar + k), h: h * (1 + k), ar };
 }
 /**
- * A plain case for a watch, with a crown on its right, or for a tablet. The first clip fills its
- * screen. With several, `items` holds a board for each, stacked inside the screen. `turn(c, t)` rolls the crown's ridges.
+ * A plain case for a watch, with a crown on its right, or the tablet of tablet.js. The first clip fills its
+ * screen. With several, `items` holds a board for each, stacked inside the screen. `turn(c, t)` rolls the crown's ridges,
+ * and a tablet's `hold(pose)` moves it in space.
  */
 function cased(kind, parent, clips, { x, y, w: W2, h: H2, ar }) {
   const C = CASES[kind], h = H2 / (1 + 2 * C.rim * Math.min(1, ar)), w = h * ar, e = (H2 - h) / 2, r = Math.min(w, h) * C.round, ch = H2 * 0.16;
-  const card = parent.appendChild(el('div', 'abs', '', { left: x, top: y, width: W2, height: H2 }));
+  const card = parent.appendChild(el('div', 'abs', C.tablet ? TABLET.html(w, h) : '', { left: x, top: y, width: W2, height: H2 }));
+  if (C.tablet) {
+    const screen = card.querySelector('.tab-screen'), body = card.querySelector('.tab-body'), glare = card.querySelector('.tab-glare');
+    const items = clips.map((c) => board(screen, c, { w, h, radius: 0, shadow: 'none' }));
+    /** Holds the tablet as TABLET.pose() describes, with the light on its glass following the turn. */
+    const hold = (p) => { body.style.transform = TABLET.pose(TABLET.reach(W2, H2), p); glare.style.backgroundPositionX = `${50 + (p.turn ?? 0) * 3}%`; };
+    return { card, screen, items, w: W2, sw: w, sh: h, turn() {}, hold, draw: items[0]?.draw };
+  }
   const crown = C.crown ? card.appendChild(el('div', 'abs case-crown', '', { left: W2 - e, top: H2 * 0.27, width: e * 1.5, height: ch, borderRadius: e * 0.3 })) : null;
   card.append(el('div', 'abs case', '', { left: 0, top: 0, width: W2, height: H2, borderRadius: r + e, borderWidth: e * C.edge }));
   const one = clips.length === 1;

@@ -4,10 +4,8 @@
 /** Gets going at once and eases to a stop. */
 const glide = (x) => { x = clamp(x); return 1 - (1 - x) ** 4 * (1 + 4 * x); };
 
-/** Horizontal offset of a screen `w` wide, `t` seconds into scene `s`. */
-function pushed(s, t, w) {
-  // Far enough to clear the stage, with a strip of background between two screens.
-  const d = Math.max(w + S.w * 0.08, (S.w + w) / 2 + S.w * 0.06);
+/** Horizontal offset of a screen `w` wide, `t` seconds into scene `s`. By default it goes far enough to clear the stage, with a strip of background between two screens. */
+function pushed(s, t, w, d = Math.max(w + S.w * 0.08, (S.w + w) / 2 + S.w * 0.06)) {
   if (s.enter?.kind === 'push' && t < s.enter.over) return d * (1 - glide(t / s.enter.over));
   if (s.leave?.kind === 'push' && t >= s.dur) return -d * glide((t - s.dur) / s.leave.over);
   return 0;
