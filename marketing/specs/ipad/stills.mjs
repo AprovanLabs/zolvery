@@ -15,7 +15,7 @@ const named = (scene, slug) => col(tall(scene, 420), gname(slug, undefined, 30),
 
 export const stills = {
   'social-card': () => made(`Zolvery is on iPad now, with ${COUNT} free games. Hold it sideways or upright.`,
-    side({ w: 1200, h: 630, head: HEAD, sub: FOOT, size: 52, left: 360, url: 'zolvery.com',
+    side({ w: 1200, h: 630, head: HEAD, sub: 'Hold it sideways or upright. No ads.', size: 52, left: 360, url: 'zolvery.com',
       css: '.side{padding:24px 24px 24px 44px;gap:28px}.side .l{padding:10px 0}.side .foot .pill{font-size:22px}.panel{padding:24px}',
       body: fitted(pair('clover', 'gems', 560)) })),
   wide: () => made(`Zolvery now runs full screen on iPad, with ${COUNT} free games and no ads.`,
