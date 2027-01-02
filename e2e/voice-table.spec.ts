@@ -319,7 +319,10 @@ test.describe('voice on tables and maps', () => {
     await play(`free ${n}`, 1);
     await expect(parcel).not.toHaveAttribute('data-own');
     await ready();
-    const [, who, k] = find(await peek(), /^Give the (\w+) parcel (\d+) \(.* to the /)!;
+    const [, who, k] = find(
+      await peek(),
+      /^Give the (\w+) parcel (\d+) \((?:hill|pond|woods) worth \d+ to the /,
+    )!;
     await play(`give ${k} to the ${who}`, 2);
     await expect(game().locator('[data-parcel]:not([data-home])[data-own]')).toHaveAccessibleName(
       new RegExp(`${who}'s`, 'i'),
