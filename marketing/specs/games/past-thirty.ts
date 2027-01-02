@@ -71,12 +71,12 @@ const shots: Record<string, Shot> = {
 };
 
 export default video({
-  hook: 'Roll six dice past 30 to penalize a rival',
+  hook: 'Roll past 30 and hand out penalties',
   caption: 'Fall short of 30 and you take a penalty for each missing point. Two to five players can join.',
   ...table(cfg, shots, (e) => [e.a.phase, e.a.turn.dice, e.b.phase, e.b.turn.dice, e.b.target, e.b.tally.scores]),
   parts: [
     { take: 'a', cap: 'Keep high dice and roll the rest' },
-    { take: 'b', cap: 'Make 33 and you hunt for threes' },
+    { take: 'b', cap: 'At 33, each 3 is 3 penalties for a rival' },
     { take: 'c', cap: 'Choose who takes the penalties' },
   ],
 });

@@ -68,12 +68,12 @@ const shots: Record<string, Shot> = {
 };
 
 export default video({
-  hook: 'Win a round to give away your tokens',
+  hook: 'Get rid of your tokens by winning rounds',
   caption: 'This French dice game is named after its best roll. Be the first to get rid of all your tokens.',
   ...table(cfg, shots, (e) => [e.a.turn.dice, e.a.turn.rolls + '/' + e.a.turn.limit, e.b.turn.dice, e.b.hands.map((h: any) => Q.short(h.dice)), e.b.tally.scores, closed(e) && e.b.last.moved]),
   parts: [
     { take: 'a', cap: 'Hold on to the dice you want' },
-    { take: 'b', cap: 'Stop early and rivals get one roll' },
+    { take: 'b', cap: 'Roll once and rivals get just one roll' },
     { take: 'c', cap: 'Roll 4-2-1 to pass on eight tokens' },
   ],
 });

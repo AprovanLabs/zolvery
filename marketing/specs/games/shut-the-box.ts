@@ -60,7 +60,7 @@ export default video({
   ...table(cfg, shots, (e) => [e.a.dice, e.a.open, e.b.tally.scores, e.end]),
   parts: [
     { take: 'a', cap: 'For a 9, you can shut 4 and 5' },
-    { take: 'b', cap: 'With 6 or less left, roll one die' },
+    { take: 'b', cap: 'Only low tiles left? Roll one die' },
     { take: 'c', cap: 'Shut every tile for a perfect round' },
   ],
 });
