@@ -9,7 +9,9 @@ import {
   type Entitlement,
   type ErrorCode,
   type FlagClient,
+  INTERNAL_CHANNEL,
   IOS_AGENT,
+  internalAgent,
   needsPlan,
   needsTerms,
   planNeeded,
@@ -173,8 +175,9 @@ export type Upgrade = (
 
 /**
  * Where a request comes from, for release flags limited to some platforms. The iOS app's
- * user agent outweighs what the header claims. Callers can claim anything, so this keeps
- * features out of the apps and guards nothing secret.
+ * user agent outweighs what the header claims, and only that agent can say an iOS build is
+ * an internal one. Callers can claim anything, so this keeps features out of the apps and
+ * guards nothing secret.
  */
 export function clientOf(req: IncomingMessage): FlagClient {
   const said = readClient(req.headers[CLIENT_HEADER]);
@@ -184,8 +187,13 @@ export function clientOf(req: IncomingMessage): FlagClient {
     const version =
       versionIn(/(?:^|\s)Zolvery\/(\S+)/.exec(agent)?.[1]) ??
       (said.platform === 'ios' ? said.version : undefined);
-    return version ? { platform: 'ios', version } : { platform: 'ios' };
+    return {
+      platform: 'ios',
+      ...(version ? { version } : {}),
+      ...(internalAgent(agent) ? { channel: INTERNAL_CHANNEL } : {}),
+    };
   }
+  if (said.platform === 'ios') delete said.channel;
   return /zolvery/i.test(agent) && said.platform === 'web' ? UNKNOWN_CLIENT : said;
 }
 

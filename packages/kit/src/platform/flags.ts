@@ -1,6 +1,6 @@
 // What moderators see of release flags, and the client they are judged for. The server
 // declares and decides them.
-import { APP_PLATFORMS, isAppPlatform } from './app';
+import { APP_PLATFORMS, type AppPlatform, isAppPlatform } from './app';
 
 /** Who a flag is on for. */
 export type FlagMode = 'off' | 'some' | 'all';
@@ -52,7 +52,7 @@ export interface FlagId {
 
 /**
  * The header in which the web app tells the server where it runs, as `web`, `ios/1.2`,
- * `android`, or `other`. Release flags limited to some platforms read it.
+ * `android`, `android-internal`, or `other`. Release flags limited to some platforms read it.
  */
 export const CLIENT_HEADER = 'x-zolvery-client';
 
@@ -60,17 +60,36 @@ export const CLIENT_HEADER = 'x-zolvery-client';
 export const FLAG_PLATFORMS = ['web', ...APP_PLATFORMS] as const;
 export type FlagPlatform = (typeof FLAG_PLATFORMS)[number];
 
+/**
+ * The build channel of an app made for internal testers alone. Builds for the stores have none.
+ * `apps/ios/scripts/release.sh --internal` and `apps/android/ci-build.sh internal` set it.
+ */
+export const INTERNAL_CHANNEL = 'internal';
+export type BuildChannel = typeof INTERNAL_CHANNEL;
+/** The word such an iOS build adds to its user agents. */
+export const INTERNAL_AGENT = `ZolveryChannel/${INTERNAL_CHANNEL}`;
+/** The query parameter in which such an Android build names its channel. */
+export const BUILD_MARK = 'channel';
+/** Whether an iOS user agent is an internal build's. */
+export const internalAgent = (agent: string) => agent.split(/\s+/).includes(INTERNAL_AGENT);
+
 /** Where a request comes from. `other` is anything else, such as an embed or an unknown caller. */
 export interface FlagClient {
   platform: FlagPlatform | 'other';
   /** The app's release, such as `1.2`. */
   version?: string;
+  /** Set only for builds made for internal testers. */
+  channel?: BuildChannel;
 }
 
-/** One place a flag reaches. `from` asks for that release of the app or a later one. */
+/**
+ * One place a flag reaches. `from` asks for that release of the app or a later one, and
+ * `channel` for builds of that channel alone.
+ */
 export interface FlagReach {
   platform: FlagPlatform;
   from?: string;
+  channel?: BuildChannel;
 }
 
 export const UNKNOWN_CLIENT: FlagClient = { platform: 'other' };
@@ -91,29 +110,51 @@ export function releasedSince(v: string | undefined, from: string): boolean {
   return true;
 }
 
+/** `ios-internal` for an internal build, and the platform alone otherwise. */
+const placeText = (c: { platform: string; channel?: BuildChannel }) =>
+  c.channel && isAppPlatform(c.platform) ? `${c.platform}-${c.channel}` : c.platform;
+
+function readPlace(raw: string): { platform: AppPlatform; channel?: BuildChannel } | null {
+  if (isAppPlatform(raw)) return { platform: raw };
+  const end = `-${INTERNAL_CHANNEL}`;
+  const platform = raw.endsWith(end) ? raw.slice(0, -end.length) : null;
+  return isAppPlatform(platform) ? { platform, channel: INTERNAL_CHANNEL } : null;
+}
+
 export const clientText = (c: FlagClient) =>
-  c.version && isAppPlatform(c.platform) ? `${c.platform}/${c.version}` : c.platform;
+  c.version && isAppPlatform(c.platform) ? `${placeText(c)}/${c.version}` : placeText(c);
 
 /** Reads what `clientText` wrote. Anything else is an unknown client. */
 export function readClient(raw: unknown): FlagClient {
   if (raw === 'web') return { platform: 'web' };
   if (typeof raw !== 'string') return UNKNOWN_CLIENT;
-  const [platform, rest, more] = raw.split('/');
-  if (!isAppPlatform(platform) || more !== undefined) return UNKNOWN_CLIENT;
+  const [name, rest, more] = raw.split('/');
+  const place = readPlace(name);
+  if (!place || more !== undefined) return UNKNOWN_CLIENT;
   const version = versionIn(rest);
-  return version ? { platform, version } : { platform };
+  return version ? { ...place, version } : place;
 }
 
-/** Reads a place a flag reaches: `web`, `ios`, or `ios@1.2` for that release and later. */
+/**
+ * Reads a place a flag reaches: `web`, `ios`, `ios@1.2` for that release and later, or
+ * `ios-internal` for internal builds alone.
+ */
 export function readReach(raw: unknown): FlagReach | null {
   if (typeof raw !== 'string') return null;
-  const [platform, from, more] = raw.trim().split('@');
-  if (!FLAG_PLATFORMS.includes(platform as FlagPlatform) || more !== undefined) return null;
-  if (from === undefined) return { platform: platform as FlagPlatform };
-  if (!isAppPlatform(platform) || versionIn(from) !== from) return null;
-  return { platform, from };
+  const [name, from, more] = raw.trim().split('@');
+  if (more !== undefined) return null;
+  if (name === 'web') return from === undefined ? { platform: 'web' } : null;
+  const place = readPlace(name);
+  if (!place) return null;
+  if (from === undefined) return place;
+  return versionIn(from) === from ? { ...place, from } : null;
 }
-export const reachText = (r: FlagReach) => (r.from ? `${r.platform}@${r.from}` : r.platform);
+export const reachText = (r: FlagReach) => (r.from ? `${placeText(r)}@${r.from}` : placeText(r));
 
 export const reachCovers = (all: readonly FlagReach[], c: FlagClient) =>
-  all.some((r) => r.platform === c.platform && (!r.from || releasedSince(c.version, r.from)));
+  all.some(
+    (r) =>
+      r.platform === c.platform &&
+      (!r.channel || r.channel === c.channel) &&
+      (!r.from || releasedSince(c.version, r.from)),
+  );

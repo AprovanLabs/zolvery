@@ -96,18 +96,7 @@ final class Push {
     static Uri marked(Context c, Uri page) {
         if (page == null || page.isOpaque()) return page;
         boolean offers = Courier.get().available(c);
-        if (!offers && page.getQueryParameter(MARK) == null) return page;
-        StringBuilder q = new StringBuilder();
-        String was = page.getEncodedQuery();
-        if (was != null)
-            for (String part : was.split("&")) {
-                String name = Uri.decode(part.split("=", 2)[0]);
-                if (part.isEmpty() || MARK.equals(name)) continue;
-                q.append(part).append('&');
-            }
-        if (offers) q.append(MARK).append('=').append(WidgetKey.digest(verifier(c)));
-        else if (q.length() > 0) q.setLength(q.length() - 1);
-        return page.buildUpon().encodedQuery(q.length() == 0 ? null : q.toString()).build();
+        return AppLinks.remarked(page, MARK, offers ? WidgetKey.digest(verifier(c)) : null);
     }
 
     /** The approval a call from the browser hands over, or null. Anyone could send one. */

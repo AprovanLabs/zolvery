@@ -9,6 +9,7 @@ import {
   type FlagStatus,
   type FlagsStatus,
   hasAccount,
+  isAppPlatform,
   reachCovers,
   readReach,
   UNKNOWN_CLIENT,
@@ -327,7 +328,12 @@ export async function createFlags({
       }, NOBODY),
     on: (name, s) => safely(() => on(name, s), false),
     granted: (name, s) => safely(() => granted(name, s), false),
-    webOnly: (name) => safely(() => !!reach(name)?.every((r) => r.platform === 'web'), false),
+    webOnly: (name, reader) =>
+      safely(() => {
+        const only = reach(name);
+        if (!only?.every((r) => r.platform === 'web' || r.channel)) return false;
+        return !(reader && isAppPlatform(reader.platform) && reachCovers(only, reader));
+      }, false),
     everyone: (name) => rule(name).mode === 'all',
     anyone: (name) => rule(name).mode !== 'off',
     onChange(fn) {

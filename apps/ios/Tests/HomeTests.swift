@@ -37,12 +37,20 @@ final class HomeTests: XCTestCase {
     XCTAssertFalse(can.contains("listen"))
   }
 
+  func testOnlyInternalBuildsNameTheirChannel() {
+    XCTAssertNil(Build.channel)
+    XCTAssertEqual(Build.mark(.app), "")
+    XCTAssertEqual(Build.mark(.app, channel: "internal"), " ZolveryChannel/internal")
+    XCTAssertEqual(Build.mark(.app, channel: "store"), "")
+    XCTAssertEqual(Build.mark(.chat, channel: "internal"), "")
+  }
+
   func testExits() {
     func exit(_ p: String) -> Exit { Exit(p, turns: "/tables") }
     XCTAssertEqual(exit("/tables"), .turns)
     XCTAssertEqual(exit("/signin?next=/"), .push(.games, "/signin?next=/"))
     XCTAssertEqual(exit("/account"), .push(.you, "/account"))
-    for p in ["/play/chess", "/table/a", "/t/a", "/support", "/terms", "/privacy"] {
+    for p in ["/play/chess", "/table/a", "/t/a", "/support", "/terms", "/privacy", "/friends", "/find-players"] {
       XCTAssertEqual(exit(p), .push(.games, p))
     }
     XCTAssertEqual(exit("/browse/board"), .catalog("/browse/board"))

@@ -1,12 +1,15 @@
 #!/bin/bash
-# Builds the release archive: scripts/archive.sh <path> <team> [build] [version]
+# Builds the release archive: scripts/archive.sh <path> <team> [build] [version] [internal]
 # Xcode wants a provisioning profile, and so a registered device, to sign an iOS
 # archive that has entitlements. This archives unsigned and then adds an ad hoc
 # signature that carries the entitlements. Exporting reads them from that signature
 # and replaces it with Apple's cloud-managed certificate.
 # ZOLVERY_WATCH=1 includes the Apple Watch app, in a version after 1.0.
+# `internal` marks the app as a build for internal testers. Only release.sh --internal passes it,
+# because that upload locks the build to internal testing.
 set -euo pipefail
-out=$1 team=$2 build=${3:-1} version=${4:-1.0}
+out=$1 team=$2 build=${3:-1} version=${4:-1.0} channel=${5:-}
+[[ -z $channel || $channel == internal ]] || { echo "Unknown build channel $channel" >&2; exit 1; }
 case $out in /*) ;; *) out=$PWD/$out ;; esac
 cd "$(dirname "$0")/.."
 watch=${ZOLVERY_WATCH:-}
@@ -36,6 +39,12 @@ elif [ -e "$app/Watch" ] || grep -aq 'app.aprovan.zolvery.continue' "$app/$(read
   echo "The archive holds the Apple Watch app, which wasn't asked for" >&2
   exit 1
 fi
+# The channel comes from this script alone, so no store build can inherit it.
+if grep -aq ZolveryChannel "$app/Info.plist"; then
+  echo "The app's Info.plist already names a build channel" >&2
+  exit 1
+fi
+[ -z "$channel" ] || plutil -insert ZolveryChannel -string "$channel" "$app/Info.plist"
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 entitlements=$work/entitlements.plist

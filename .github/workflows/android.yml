@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       build_type:
-        description: apk (signed, to install), release (signed bundle for Play), or debug
+        description: apk (signed, to install), release (signed bundle for Play), internal (bundle for internal testing only), or debug
         type: choice
-        options: [apk, release, debug]
+        options: [apk, release, internal, debug]
         default: apk
       version_code:
         description: Version code (blank picks one)
@@ -90,6 +90,10 @@ jobs:
             echo
             if [ -n "$BUNDLE" ]; then
               echo "### [Download $BUNDLE]($BUNDLE_URL) for Google Play"
+              echo
+            fi
+            if [ "$BUILD_TYPE" = internal ]; then
+              echo "**Internal testing only.** Upload this bundle to Play's internal testing track. Never promote it or upload it to another track."
               echo
             fi
             echo "- Version: $VERSION"

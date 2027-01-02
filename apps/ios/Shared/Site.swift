@@ -173,4 +173,11 @@ enum Build {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
   }
   static var label: String { "\(version) (\(number))" }
+  /// Only `scripts/release.sh --internal` writes this key, into the app's own Info.plist.
+  static let channel = Bundle.main.object(forInfoDictionaryKey: "ZolveryChannel") as? String
+
+  /// What an internal test build adds to its user agents, so release flags can reach it alone.
+  static func mark(_ surface: Surface, channel: String? = Build.channel) -> String {
+    surface == .app && channel == "internal" ? " ZolveryChannel/internal" : ""
+  }
 }

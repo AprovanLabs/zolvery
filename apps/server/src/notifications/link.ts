@@ -5,6 +5,7 @@ import {
   type Actor,
   type ClaimPush,
   type FcmClient,
+  type FlagClient,
   isWidgetKey as isSecret,
   type LinkPush,
   PUSH_LINK,
@@ -15,7 +16,7 @@ import {
 import { same } from '../auth/flow';
 import { type App, SESSIONS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { type Ctx, HttpError, requireCan } from '../core/http';
+import { type Ctx, clientOf, HttpError, requireCan } from '../core/http';
 import { body, serializer } from '../core/shared';
 import { inBatches, insertRows, type Store } from '../core/store';
 import type { Refusal } from './outcomes';
@@ -161,7 +162,10 @@ export function linking(
       session: string,
       d: Device,
       step: Step,
+      from: FlagClient,
     ): Promise<unknown>;
+    /** Notes the client a held device belongs to. */
+    learn(d: Held, from: FlagClient): Promise<void>;
     drop(d: Held): Promise<void>;
   },
 ) {
@@ -186,12 +190,18 @@ export function linking(
     return moving(a);
   };
 
+  /** The app that claims. Only internal builds name their client, and the rest are plain ones. */
+  const claimer = (req: IncomingMessage): FlagClient => {
+    const said = clientOf(req);
+    return said.platform === 'android' ? said : { platform: 'android' };
+  };
+
   const join = async (req: IncomingMessage, a: Approval, d: Device, step: Step) => {
     const s = await sessions.holder(a.session, req);
     if (!s || s.actor.id !== a.player) throw new HttpError(401, 'Sign in first');
     requireCan(s.actor, 'account.notify');
     step.why = 'error';
-    await o.add(req, s.actor, a.session, bound(d, a.challenge), step);
+    await o.add(req, s.actor, a.session, bound(d, a.challenge), step, claimer(req));
     quiet.drop(a.challenge);
     ready.drop(a.challenge);
   };
@@ -277,6 +287,7 @@ export function linking(
       }
       if (d && (d.endpoint !== held.endpoint || bound(d, challenge).keys !== held.keys))
         await o.counted((step) => join(ctx.req, { ...held, challenge }, d, step));
+      else await o.learn(held, claimer(ctx.req));
       return on(challenge, held.player);
     }
     if (c.off === true) {

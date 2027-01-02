@@ -1,6 +1,7 @@
 // Where readers of the support, privacy, and terms pages can reach whoever runs this site.
 import { FCM, type PrivacyContact } from 'zolvery/platform';
 import { billing, defineFeature, SCREENING, WEB_ANALYTICS } from '../core/app';
+import { clientOf } from '../core/http';
 import { FLAGS_SERVICE } from '../flags/contract';
 import { FRIENDS } from '../friends/service';
 import { MATCHMAKING } from '../matchmaking/service';
@@ -27,7 +28,8 @@ export default defineFeature({
   name: 'privacy',
   setup(app) {
     const body: PrivacyContact = { contact: contact(app.config.env.PRIVACY_CONTACT) };
-    app.route('GET /api/privacy', ({ actor }): PrivacyContact => {
+    app.route('GET /api/privacy', ({ actor, req }): PrivacyContact => {
+      const client = clientOf(req);
       const voice = app.services.find(VOICE);
       const reader = voice?.offered();
       const analytics = app.services.find(WEB_ANALYTICS)?.config.consent;
@@ -38,7 +40,7 @@ export default defineFeature({
         ...(reader ? { voice: reader } : {}),
         ...(reader && voice?.reporting ? { voiceTotals: true as const } : {}),
         ...(reader && voice?.navigates() ? { voiceNavigation: true as const } : {}),
-        ...(reader && voice?.navigates() && voice.navigatesOnWeb()
+        ...(reader && voice?.navigates() && voice.navigatesOnWeb(client)
           ? { voiceNavigationOnWeb: true as const }
           : {}),
         ...(analytics ? { analytics } : {}),
@@ -47,10 +49,12 @@ export default defineFeature({
         // Opponents of anyone with the feature can appear in that player's widget.
         ...(app.services.find(WIDGET_KEYS)?.offered() ? { widgets: true } : {}),
         ...(friends?.offered() ? { friends: true } : {}),
-        ...(friends?.offered() && friends.webOnly() ? { friendsOnWeb: true } : {}),
+        ...(friends?.offered() && friends.webOnly(client) ? { friendsOnWeb: true } : {}),
         ...(app.services.find(NOTIFICATIONS)?.transport(FCM) ? { firebase: true } : {}),
         ...(matchmaking?.offered() ? { matchmaking: true } : {}),
-        ...(matchmaking?.offered() && matchmaking.webOnly() ? { matchmakingOnWeb: true } : {}),
+        ...(matchmaking?.offered() && matchmaking.webOnly(client)
+          ? { matchmakingOnWeb: true }
+          : {}),
         // The watch app ships once mini mode is on for everyone.
         ...(app.services.find(FLAGS_SERVICE)?.everyone('zolvery-mini-mode') ? { watch: true } : {}),
         ...(app.issuer && !app.config.dev && !app.issuer.forget ? { emailStays: true } : {}),

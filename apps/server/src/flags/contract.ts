@@ -165,8 +165,11 @@ export interface Flags {
    * for judging other players.
    */
   granted(name: FlagName, subject: Subject): boolean;
-  /** Whether the flag is released on the website alone. */
-  webOnly(name: FlagName): boolean;
+  /**
+   * Whether the public gets the flag on the website alone. Internal builds of the apps don't
+   * count, except for a `reader` in one that the flag reaches.
+   */
+  webOnly(name: FlagName, reader?: FlagClient): boolean;
   /** True only while the flag is on for everyone. */
   everyone(name: FlagName): boolean;
   /** True while the flag is on for anyone. */

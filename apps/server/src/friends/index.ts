@@ -233,7 +233,7 @@ export default defineFeature({
 
     app.services.provide(FRIENDS, {
       offered: () => flags.anyone(FRIENDS_FLAG),
-      webOnly: () => flags.webOnly(FRIENDS_FLAG),
+      webOnly: (reader) => flags.webOnly(FRIENDS_FLAG, reader),
       on,
       async of(actor, client) {
         const me = actor.id;

@@ -21,7 +21,37 @@ final class AppLinks {
     /** An address only browsers claim. */
     private static final Uri ANYWHERE = Uri.parse("https://example.com/");
 
+    /** Marks an address an internal test build opens: BUILD_MARK in zolvery/platform. */
+    static final String BUILD_MARK = "channel", INTERNAL = "internal";
+
     private AppLinks() {}
+
+    /** Whether this build is for internal testing alone. Only `ci-build.sh internal` makes one. */
+    static boolean internal(Context c) {
+        return c != null && c.getResources().getBoolean(R.bool.internalChannel);
+    }
+
+    /** `page` saying whether an internal test build opened it, whatever it came with. */
+    static Uri channeled(Uri page, boolean internal) {
+        return remarked(page, BUILD_MARK, internal ? INTERNAL : null);
+    }
+
+    /** `page` with `value` for the query parameter `mark` in place of any it came with. Null drops it. */
+    static Uri remarked(Uri page, String mark, String value) {
+        if (page == null || page.isOpaque()) return page;
+        if (value == null && page.getQueryParameter(mark) == null) return page;
+        StringBuilder q = new StringBuilder();
+        String was = page.getEncodedQuery();
+        if (was != null)
+            for (String part : was.split("&")) {
+                String name = Uri.decode(part.split("=", 2)[0]);
+                if (part.isEmpty() || mark.equals(name)) continue;
+                q.append(part).append('&');
+            }
+        if (value != null) q.append(mark).append('=').append(value);
+        else if (q.length() > 0) q.setLength(q.length() - 1);
+        return page.buildUpon().encodedQuery(q.length() == 0 ? null : q.toString()).build();
+    }
 
     static boolean claims(String path) {
         return LINKS.matcher(path).matches();

@@ -4,7 +4,7 @@ Players with nobody to play with say what they'd like to play, wait, and are sea
 
 It is offered to players the release flag `zolvery-matchmaking` includes. While the flag is off, every route answers 404 and the web app shows none of it. Try it with `ZOLVERY_FLAGS=zolvery-matchmaking pnpm dev`.
 
-The flag [reaches the website alone](../apps/server/src/flags/README.md#platforms) until a `flag_platform` condition adds an app. Apps get neither its routes nor the notification that players were found. A matched game is an ordinary table and carries over to them. Update the app stores' listings and review notes before adding an app.
+The flag [reaches the website alone](../apps/server/src/flags/README.md#platforms) until a `flag_platform` condition adds an app or [its internal builds](../apps/server/src/flags/README.md#internal-builds). Apps left out get neither its routes nor the notification that players were found. A matched game is an ordinary table and carries over to them. Update the app stores' listings and review notes before adding an app's store builds.
 
 ## Who and what
 
