@@ -70,7 +70,7 @@ function One({ slug, name, onClose }: { slug: string; name: string; onClose: () 
           {({ game: g, days }) => (
             <div className="stats-more">
               <Days
-                total={plural(g.playerDays, 'player-day')}
+                total={plural(g.playerDays, 'play')}
                 days={days.map((d) => ({
                   day: d.day,
                   n: d.players,
@@ -108,8 +108,8 @@ function One({ slug, name, onClose }: { slug: string; name: string; onClose: () 
                 </div>
               )}
               <p className="stats-note">
-                Counts signed-in players. For Zolvery's own games, matches finished covers only
-                matches played online.
+                Counts signed-in players, at most one play each per day. For Zolvery's own games,
+                matches finished covers only matches played online.
               </p>
               <ButtonLink kind="secondary" to={playPath(g.slug)}>
                 Open game
@@ -171,7 +171,7 @@ function Report({ r, refresh, busy }: { r: PopularityReport; refresh: () => void
                 key={c.category}
                 title={CATEGORIES[c.category]}
                 facts={[
-                  `${count(c.recent)} player-days this week, from ${count(c.previous)}`,
+                  `${plural(c.recent, 'play')} this week, ${count(c.previous)} the week before`,
                   c.likeRate !== null && `${pct(c.likeRate)} liked`,
                   plural(c.favorites, 'favorite'),
                 ]}

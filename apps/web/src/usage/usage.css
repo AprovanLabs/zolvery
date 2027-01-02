@@ -1,4 +1,4 @@
-/* Every step takes the same room, so answering or skipping moves nothing. */
+/* Every step takes the same room, so answering moves nothing. */
 .rate {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -89,32 +89,17 @@
   color: var(--muted);
   text-align: center;
 }
-.rate .chips {
+.rate-reasons {
   flex: 1;
-  flex-wrap: nowrap;
-  align-items: center;
-  height: 40px;
-  padding: 0 24px 0 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  min-width: 0;
 }
-.rate .chips::-webkit-scrollbar {
+.rate-more {
   display: none;
 }
-.rate .chips button {
-  flex: none;
-  white-space: nowrap;
-}
-.rate[data-step="closed"] {
-  grid-template-rows: 1fr;
-}
-.rate[data-step="closed"] p {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 400;
-  text-align: center;
-  white-space: normal;
+@media (hover: hover) and (pointer: fine) {
+  .rate-choices:has([data-more], [data-before]) .rate-more {
+    display: grid;
+  }
 }
 .thumbs {
   display: inline-flex;

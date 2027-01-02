@@ -14,7 +14,7 @@ A sudden rise holds a game's score until a moderator releases it. Moderators can
 
 ## Ratings
 
-Players who finished a game may rate it. The prompt appears once per game, after the first finished match, and rests for 7 days after three skips in a row. `MyRating.ask` tells the page ahead of time, so the prompt appears with the result. Every step of the prompt takes the same room. `GameSummary.liked` appears from 20 ratings. Ratings given while a game is private are stored apart and never count publicly. Only the maker and reviewers see them.
+Players who finished a game may rate it. The prompt appears once per game, after the first finished match, and rests for 7 days after three skips in a row. `MyRating.ask` tells the page ahead of time, so the prompt appears with the result. Answering in the prompt keeps its height. `GameSummary.liked` appears from 20 ratings. Ratings given while a game is private are stored apart and never count publicly. Only the maker and reviewers see them.
 
 ## Popularity
 

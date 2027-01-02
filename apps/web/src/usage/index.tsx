@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   can,
   DISLIKES,
+  type Dislike,
   type GameDetail,
   hasAccount,
   isPublic,
@@ -11,7 +12,7 @@ import {
 import type { MatchHost } from 'zolvery/runtime';
 import { api, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
-import { Chips, Detail, Icon, later, optionsOf } from '../app/ui';
+import { Chips, Detail, Icon, later, optionsOf, Tabs } from '../app/ui';
 import { liveOf } from '../boards/live';
 import { useFavorites } from '../favorites/use';
 import { asking, closeAsking, keyFor, useRating, watchRating } from './mine';
@@ -53,10 +54,48 @@ function Reasons({ rating, onRate }: { rating: Rating; onRate: (r: Rating) => vo
   );
 }
 
+const REASONS = optionsOf(DISLIKES).map((o) => ({ id: o.value, label: o.label }));
+
+/** Reasons on one line, which a mouse can page through. */
+function ReasonRow({ rating, onRate }: { rating: Rating; onRate: (r: Rating) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  const page = () => {
+    const el = row.current?.firstElementChild;
+    if (!el) return;
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    el.scrollBy({ left: end ? -el.scrollWidth : el.clientWidth * 0.7, behavior: 'smooth' });
+  };
+  return (
+    <>
+      <div className="rate-reasons" ref={row}>
+        <Tabs<Dislike | ''>
+          chips
+          scroll
+          label="What went wrong?"
+          tabs={REASONS}
+          value={rating.reason ?? ''}
+          onChange={(r) =>
+            r && onRate(rating.reason === r ? { up: false } : { up: false, reason: r })
+          }
+        />
+      </div>
+      <button
+        type="button"
+        className="rate-close rate-more"
+        aria-label="More reasons"
+        title="More reasons"
+        tabIndex={-1}
+        onClick={page}
+      >
+        <Icon name="next" />
+      </button>
+    </>
+  );
+}
+
 function Prompt({ game, host, who }: { game: GameDetail; host: MatchHost; who: string }) {
   const [asked] = useState(() => asking(host, who, game));
   const [shown, setShown] = useState(asked.shown);
-  const [closed, setClosed] = useState(!!asked.closed);
   const box = useRef<HTMLElement>(null);
   const refocus = useRef(false);
   const mine = useRating(game, 'prompt');
@@ -70,44 +109,39 @@ function Prompt({ game, host, who }: { game: GameDetail; host: MatchHost; who: s
     };
   }, [asked]);
   const rating = mine?.rating ?? null;
-  const step = closed ? 'closed' : !rating ? 'ask' : rating.up ? 'liked' : 'disliked';
+  const step = !rating ? 'ask' : rating.up ? 'liked' : 'disliked';
   useEffect(() => {
     if (!refocus.current || step === 'ask') return;
     refocus.current = false;
     box.current?.querySelector<HTMLElement>('.rate-choices button, .rate-close')?.focus();
   }, [step]);
-  if (!shown && !closed) return null;
+  if (!shown) return null;
   const give = (r: Rating) => mine?.give(r);
   const close = () => {
     closeAsking(host, game, !rating);
-    setClosed(true);
+    setShown(false);
   };
   const loved = f.has(game.slug);
   const offering = rating?.up && isPublic(game) && f.ready;
   const said =
     mine?.error ??
-    (closed
-      ? rating
-        ? 'You can change your rating under About.'
-        : 'You can rate this later under About.'
-      : !rating
-        ? `Did you enjoy ${game.manifest.name}?`
-        : !rating.up && !rating.reason
-          ? 'What went wrong?'
-          : 'Thanks for rating');
+    (!rating
+      ? `Did you enjoy ${game.manifest.name.length > 22 ? 'this game' : game.manifest.name}?`
+      : !rating.up && !rating.reason
+        ? 'What went wrong?'
+        : 'Thanks for rating');
   return (
     <section
       ref={box}
       className="rate"
-      aria-label={closed ? undefined : 'Rate this game'}
-      data-step={step}
+      aria-label="Rate this game"
       data-replay="hide"
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && !closed) close();
+        if (e.key === 'Escape') close();
       }}
     >
       <div className="rate-line">
-        {rating && !closed && !mine?.error && (
+        {rating && !mine?.error && (
           <span className="rate-mark" aria-hidden="true">
             <Icon name={rating.up ? 'up' : 'dislike'} size={14} />
           </span>
@@ -115,53 +149,49 @@ function Prompt({ game, host, who }: { game: GameDetail; host: MatchHost; who: s
         <p aria-live="polite" title={said}>
           {said}
         </p>
-        {!closed && (
-          <button
-            type="button"
-            className="rate-close"
-            aria-label={rating ? 'Done rating' : 'Skip rating'}
-            title={rating ? 'Done' : 'Not now'}
-            onClick={close}
-          >
-            <Icon name="close" />
-          </button>
-        )}
+        <button
+          type="button"
+          className="rate-close"
+          aria-label={rating ? 'Done rating' : 'Skip rating'}
+          title={rating ? 'Done' : 'Not now'}
+          onClick={close}
+        >
+          <Icon name="close" />
+        </button>
       </div>
-      {!closed && (
-        <div className="rate-choices" key={step}>
-          {!rating ? (
-            [true, false].map((up) => (
-              <button
-                key={String(up)}
-                type="button"
-                className="rate-pick"
-                onClick={(e) => {
-                  // Keep the keyboard's place when these buttons give way.
-                  refocus.current = e.detail === 0;
-                  give({ up });
-                }}
-              >
-                <Icon name={up ? 'up' : 'dislike'} size={18} />
-                {up ? 'Like' : 'Dislike'}
-              </button>
-            ))
-          ) : !rating.up ? (
-            <Reasons rating={rating} onRate={give} />
-          ) : offering ? (
+      <div className="rate-choices" key={step}>
+        {!rating ? (
+          [true, false].map((up) => (
             <button
+              key={String(up)}
               type="button"
               className="rate-pick"
-              aria-pressed={loved}
-              onClick={() => f.set(game.slug, !loved)}
+              onClick={(e) => {
+                // Keep the keyboard's place when these buttons give way.
+                refocus.current = e.detail === 0;
+                give({ up });
+              }}
             >
-              <Icon name="heart" size={18} filled={loved} />
-              {loved ? 'In your favorites' : 'Add to favorites'}
+              <Icon name={up ? 'up' : 'dislike'} size={18} />
+              {up ? 'Like' : 'Dislike'}
             </button>
-          ) : (
-            <span className="rate-note">Your rating helps others find good games.</span>
-          )}
-        </div>
-      )}
+          ))
+        ) : !rating.up ? (
+          <ReasonRow rating={rating} onRate={give} />
+        ) : offering ? (
+          <button
+            type="button"
+            className="rate-pick"
+            aria-pressed={loved}
+            onClick={() => f.set(game.slug, !loved)}
+          >
+            <Icon name="heart" size={18} filled={loved} />
+            {loved ? 'In your favorites' : 'Add to favorites'}
+          </button>
+        ) : (
+          <span className="rate-note">Your rating helps others find good games.</span>
+        )}
+      </div>
     </section>
   );
 }

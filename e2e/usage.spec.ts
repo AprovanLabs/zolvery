@@ -53,7 +53,6 @@ test('asks for a rating once and lets the player change it @phone', async ({ pag
   expect(await fits(page)).toBe(true);
   await prompt.getByRole('button', { name: 'Done rating' }).click();
   await expect(prompt).toHaveCount(0);
-  expect(await height()).toBe(before);
 
   await openPanel(page);
   const panel = page.locator('.game-details');

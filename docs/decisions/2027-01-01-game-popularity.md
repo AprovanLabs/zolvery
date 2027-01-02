@@ -9,7 +9,7 @@ The rating prompt came at most once a day and went quiet for 30 days after one s
 
 ## Decision
 
-- Signed-in players are asked once per game, after the first match they finish. Three skips in a row rest the prompt for a week. The page learns during the match whether it will ask, and every step of the prompt keeps the same height. Players without an account still see only the offer to sign up.
+- Signed-in players are asked once per game, after the first match they finish. Three skips in a row rest the prompt for a week. The page learns during the match whether it will ask, and the prompt keeps its height while the player answers. Players without an account still see only the offer to sign up.
 - Ratings are weighed by account age and loyalty to one maker, and discounted for bursts and for accounts that dislike nearly everything. The weighed share is drawn toward the catalog's average, so a few ratings move little.
 - The share of a game's players who keep it as a favorite now adjusts its score modestly. Only totals are used or shown, and makers don't see them.
 - A game trends when its last week clearly beats the week before, after allowing for growth across the catalog. Held and poorly liked games don't trend. A category or tag trends when several of its games do.
