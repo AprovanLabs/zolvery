@@ -53,7 +53,7 @@ function AccountSection() {
   );
 }
 
-function Privacy({ analytics }: Slots['privacy.section']) {
+function Privacy({ analytics, webTelemetry }: Slots['privacy.section']) {
   useEffect(() => {
     if (analytics && location.hash === '#analytics')
       document.getElementById('analytics')?.scrollIntoView();
@@ -95,6 +95,14 @@ function Privacy({ analytics }: Slots['privacy.section']) {
           leaves your browser, we remove web addresses, email addresses, quoted text, and long
           numbers and identifiers from it.
         </li>
+        {webTelemetry && (
+          <li>
+            On some visits, totals of how often you open each kind of page and use each part of
+            Zolvery, how many games you play each way, how long pages, games, moves, and requests to
+            our server take, and how many problems happen. These totals don't name a game and don't
+            carry the random code described below.
+          </li>
+        )}
         <li>
           Your browser, operating system, type of device, screen size, language, and time zone, and
           whether you're signed in.
@@ -134,18 +142,29 @@ export default defineFeature({
           if (!actor || !isPublic(game)) return null;
           const about = { game: game.slug, mode };
           let failed = false;
+          let since: number | undefined;
           return {
-            open: (host) =>
-              followPlay(host, (kind) =>
-                tell((c) =>
+            begin() {
+              since = performance.now();
+            },
+            open(host) {
+              tell((c) => c.play({ mode, open: true, since }));
+              const off = followPlay(host, (kind) =>
+                tell((c) => {
                   c.track(
                     { start: 'game started', resume: 'game resumed', finish: 'game finished' }[
                       kind
                     ],
                     about,
-                  ),
-                ),
-              ),
+                  );
+                  c.play({ mode, event: kind });
+                }),
+              );
+              return () => {
+                off?.();
+                tell((c) => c.play({ mode, closed: true }));
+              };
+            },
             fail(source, error) {
               if (failed || noise(error)) return;
               failed = true;

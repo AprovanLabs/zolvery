@@ -1,12 +1,12 @@
 // Code generators the build shipped, each run in a worker of its own for as
 // long as one request needs it.
-import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import type { Json } from 'zolvery/runtime';
 import { BUDGET } from '../core/config';
+import { heldBytes } from '../core/observe';
 import {
   createMaker,
   infoOf,
@@ -47,15 +47,6 @@ export interface WorkerLimits {
   sliceMs: number;
   rest: number;
   stopBytes: number;
-}
-
-/** Memory the server holds that the system can't drop, which is what a container's limit counts. */
-function held(): number {
-  try {
-    const anon = /^RssAnon:\s+(\d+)/m.exec(readFileSync('/proc/self/status', 'utf8'));
-    if (anon) return Number(anon[1]) * 1024;
-  } catch {}
-  return process.memoryUsage.rss();
 }
 
 const ms = (u: NodeJS.CpuUsage) => (u.user + u.system) / 1000;
@@ -128,7 +119,7 @@ export async function openWorker(
       });
       const late = () => end(new Error(`The generator took longer than ${L.cpuMs / 1000} seconds`));
       watch = setInterval(() => {
-        if (held() > L.stopBytes) end(new Crowded('The server is short of memory'));
+        if (heldBytes() > L.stopBytes) end(new Crowded('The server is short of memory'));
         else if (Date.now() - began > L.wallMs) late();
         else
           void used().then((u) => {
@@ -178,7 +169,7 @@ export async function loadMakers(dist: string): Promise<Makers> {
       {
         ...info,
         open: async () => {
-          if (held() > R.startBytes) throw new Crowded('The server is short of memory');
+          if (heldBytes() > R.startBytes) throw new Crowded('The server is short of memory');
           return openWorker(join(dir, `${slug}.mjs`));
         },
       },

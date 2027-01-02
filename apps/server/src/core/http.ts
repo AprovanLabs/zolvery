@@ -199,13 +199,22 @@ export interface RouteOptions {
 
 export interface Route {
   method: string;
+  /** The address as registered, such as `/api/things/:id`. */
+  path: string;
+  /** The feature that registered it. */
+  feature: string;
   pattern: RegExp;
   keys: string[];
   handler: Handler;
   options: RouteOptions;
 }
 
-export function compileRoute(spec: string, handler: Handler, options: RouteOptions = {}): Route {
+export function compileRoute(
+  spec: string,
+  handler: Handler,
+  options: RouteOptions = {},
+  feature = 'core',
+): Route {
   const [method, path] = spec.split(' ');
   if (!path?.startsWith('/')) throw new Error(`Bad route "${spec}"`);
   const keys: string[] = [];
@@ -213,7 +222,7 @@ export function compileRoute(spec: string, handler: Handler, options: RouteOptio
     keys.push(k);
     return '([^/]+)';
   });
-  return { method, pattern: new RegExp(`^${source}$`), keys, handler, options };
+  return { method, path, feature, pattern: new RegExp(`^${source}$`), keys, handler, options };
 }
 
 export function requireCan(actor: Actor, action: Action, resource?: Resource) {

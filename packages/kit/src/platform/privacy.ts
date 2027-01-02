@@ -31,6 +31,10 @@ export interface PrivacyContact {
   voiceNavigationOnWeb?: true;
   /** Present while the website sends analytics to PostHog: how visitors come to take part. */
   analytics?: AnalyticsConsent;
+  /** True while the server sends totals of its work over OTLP. */
+  telemetry?: true;
+  /** True with `analytics` when browsers that take part also send such totals. */
+  webTelemetry?: true;
   /** True while an AI model checks entries players submit. */
   screening?: true;
   /** True when the sign-in service keeps the email of an account deleted without its owner. */

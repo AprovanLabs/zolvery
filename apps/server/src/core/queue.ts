@@ -9,6 +9,7 @@ import {
 import { ExecError, type Executor, type LoadData, type Rules, sandboxRules } from 'zolvery/runtime';
 import { BUDGET } from './config';
 import { slots } from './limit';
+import type { Observer } from './observe';
 
 export type { WorkerHandle };
 
@@ -34,7 +35,11 @@ export interface Behind extends Executor {
 type Options = Pick<WorkerOptions, 'queue' | 'waitMs' | 'timeoutMs' | 'idleMs'> &
   Partial<Pick<typeof BUDGET.rules, 'behind'>>;
 
-export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.rules): RulesQueue {
+export function createRulesQueue(
+  spawn: () => WorkerHandle,
+  o: Options = BUDGET.rules,
+  watch?: () => Observer['rules'] | undefined,
+): RulesQueue {
   const { queue = 64, waitMs = 5000, timeoutMs, idleMs, behind = BUDGET.rules.behind } = o;
   // When the latest worker finished starting, which no run is charged for.
   let ready = 0;
@@ -68,9 +73,13 @@ export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.
     charge?: (ms: number) => void,
   ): Promise<unknown> => {
     if (closed) return Promise.reject(new ExecError('busy', 'The worker is closed'));
-    return turn(
+    const heard = watch?.()?.();
+    const since = heard ? performance.now() : 0;
+    let started = 0;
+    const done = turn(
       async () => {
         const began = performance.now();
+        started = began;
         try {
           return await worker.run(program, args, limits);
         } catch (e) {
@@ -80,6 +89,22 @@ export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.
         }
       },
       charge ? later : live,
+    );
+    if (!heard) return done;
+    const tell = (failed: string | null) => {
+      const end = performance.now();
+      const from = started || end;
+      heard({ since, waited: from - since, ran: end - from, behind: !!charge, failed });
+    };
+    return done.then(
+      (v) => {
+        tell(null);
+        return v;
+      },
+      (e) => {
+        tell(e instanceof ExecError ? e.kind : 'unexpected');
+        throw e;
+      },
     );
   };
   const rules: RulesQueue = {

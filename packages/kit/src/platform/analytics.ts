@@ -19,4 +19,16 @@ export interface WebAnalytics {
   consent: AnalyticsConsent;
   /** Share of sessions recorded, from 0 to 1. */
   replay: number;
+  /** Present while telemetry is on too. */
+  telemetry?: WebTelemetry;
+}
+
+/** How a consenting browser measures its own experience. */
+export interface WebTelemetry {
+  /** Share of visits measured, from 0 to 1. */
+  sample: number;
+  /** The release the operator named. Otherwise the build names it. */
+  release?: string;
+  /** Release flags on for every visitor to the website. Never those on for only some. */
+  flags?: string[];
 }

@@ -7,6 +7,7 @@ import {
   OFFLINE_HEADER,
   type Session,
 } from 'zolvery/platform';
+import { pacing } from './progress';
 import { forgetOnRenew, useRenew } from './renew';
 import { CLIENT, gameIn, narrowed, PLATFORM, type Staff } from './shell';
 
@@ -185,6 +186,8 @@ interface Answer<T> {
 async function send<T>(path: string, body: unknown, method: string): Promise<Answer<T>> {
   let res: Response;
   const asked = askedFor(path, method);
+  const pace = pacing();
+  const began = pace ? performance.now() : 0;
   try {
     res = await fetch(`/api${asked}`, {
       method,
@@ -192,10 +195,12 @@ async function send<T>(path: string, body: unknown, method: string): Promise<Ans
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
+    pace?.request(path, method, 0, performance.now() - began);
     throw new ApiFailure(0, UNREACHABLE);
   }
   const data = await res.json().catch(() => null);
   const offline = res.headers.has(OFFLINE_HEADER);
+  if (pace && !offline) pace.request(path, method, res.status, performance.now() - began);
   if (res.ok) return { data: data as T, offline };
   if (gatewayDown(res)) throw new ApiFailure(res.status, data?.error ?? UNREACHABLE, offline, true);
   const slug = res.status === 404 && asked !== path ? gameIn(path) : null;

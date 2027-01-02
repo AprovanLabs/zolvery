@@ -1,6 +1,6 @@
 // Where readers of the support, privacy, and terms pages can reach whoever runs this site.
 import { FCM, type PrivacyContact } from 'zolvery/platform';
-import { billing, defineFeature, SCREENING, WEB_ANALYTICS } from '../core/app';
+import { billing, defineFeature, SCREENING, TELEMETRY, WEB_ANALYTICS } from '../core/app';
 import { FLAGS_SERVICE } from '../flags/contract';
 import { FRIENDS } from '../friends/service';
 import { MATCHMAKING } from '../matchmaking/service';
@@ -30,7 +30,8 @@ export default defineFeature({
     app.route('GET /api/privacy', ({ actor }): PrivacyContact => {
       const voice = app.services.find(VOICE);
       const reader = voice?.offered();
-      const analytics = app.services.find(WEB_ANALYTICS)?.config.consent;
+      const web = app.services.find(WEB_ANALYTICS)?.config;
+      const analytics = web?.consent;
       const friends = app.services.find(FRIENDS);
       const matchmaking = app.services.find(MATCHMAKING);
       return {
@@ -42,6 +43,8 @@ export default defineFeature({
           ? { voiceNavigationOnWeb: true as const }
           : {}),
         ...(analytics ? { analytics } : {}),
+        ...(app.services.find(TELEMETRY) ? { telemetry: true as const } : {}),
+        ...(web?.telemetry ? { webTelemetry: true as const } : {}),
         ...(app.services.find(SCREENING)?.on() ? { screening: true as const } : {}),
         ...(billing(app).disclosed(actor) ? { plans: true } : {}),
         // Opponents of anyone with the feature can appear in that player's widget.

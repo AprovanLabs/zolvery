@@ -56,7 +56,7 @@ Owners ask with the request: `flags.on(FLAG, flags.subject(actor, req))`, which 
 
 ## Source
 
-`source.ts` is what flags need from wherever they are managed. `posthog.ts` reads `GET /flags/definitions` at start and every minute, using `POSTHOG_SECRET_KEY`. Without that key every flag is off. The server sends PostHog nothing about players, and browsers never evaluate flags. [Voice control](../voice/README.md#monitoring) can send anonymous totals, [OpenRouter](../voice/README.md#monitoring) can send a record of each model request without its content, and [website analytics](../analytics/README.md) can send events that carry no flag id.
+`source.ts` is what flags need from wherever they are managed. `posthog.ts` reads `GET /flags/definitions` at start and every minute, using `POSTHOG_SECRET_KEY`. Without that key every flag is off. The server sends PostHog nothing about players, and browsers never evaluate flags. [Voice control](../voice/README.md#monitoring) can send anonymous totals, [OpenRouter](../voice/README.md#monitoring) can send a record of each model request without its content, [telemetry](../telemetry/README.md) can send totals and each flag's mode, and [website analytics](../analytics/README.md) can send events that carry no flag id.
 
 Reads come from memory and never query. Accepted rules are saved in the database and survive restarts and outages. A definition Zolvery can't follow is refused: the last accepted rule stays and `/moderation/settings` shows why.
 

@@ -18,6 +18,8 @@ let config: WebAnalytics | undefined;
 let now: Standing | null = null;
 let client: Client | undefined;
 let loading = false;
+/** True when this visitor had agreed before the page loaded. */
+let returning = false;
 let who: { id: string | null; signedIn: boolean } = { id: null, signedIn: false };
 let waiting: ((c: Client) => void)[] = [];
 const listeners = new Set<() => void>();
@@ -54,7 +56,7 @@ function apply() {
         .then((m) => {
           loading = false;
           if (!now?.on) return;
-          client = m.start(c, games, learn);
+          client = m.start(c, games, learn, returning);
           client.visitor(who.signedIn, false);
           for (const fn of waiting) fn(client);
           waiting = [];
@@ -85,6 +87,7 @@ export function begin(c: WebAnalytics, id: string | null, signedIn: boolean) {
   if (config) client?.visitor(signedIn, left);
   else {
     config = c;
+    returning = standing(c.consent, visitor()).on;
     apply();
   }
 }

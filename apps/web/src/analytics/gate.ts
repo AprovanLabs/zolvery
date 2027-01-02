@@ -2,8 +2,8 @@
 import { recall, remember } from '../app/memory';
 import { cleanProps, type Known, pageOf, UNSEEN } from './scrub';
 
-/** Most events one browser sends in a day, so a runaway page can't use up the allowance. */
-export const DAILY = { events: 400, errors: 15 };
+/** Most events, and batches of measurements, one browser sends in a day, so a runaway page can't use up the allowance. */
+export const DAILY = { events: 400, errors: 15, batches: 100 };
 const COUNT_KEY = 'analytics.count';
 
 /** Events the SDK may send by itself. Anything else it starts sending stays here. */
@@ -42,10 +42,11 @@ const pathOf = (url: unknown, known: Known) => {
 
 /** Counts one more event today. False once today's share is used up. */
 export function spend(kind: keyof typeof DAILY, day = new Date().toISOString().slice(0, 10)) {
-  const kept = recall<{ day: string; events: number; errors: number }>(COUNT_KEY);
+  const kept = recall<{ day: string } & Partial<Record<keyof typeof DAILY, number>>>(COUNT_KEY);
   const now = kept?.day === day ? kept : { day, events: 0, errors: 0 };
-  if (now[kind] >= DAILY[kind]) return false;
-  now[kind]++;
+  const used = now[kind] ?? 0;
+  if (used >= DAILY[kind]) return false;
+  now[kind] = used + 1;
   remember(COUNT_KEY, now);
   return true;
 }

@@ -34,6 +34,8 @@ function Privacy() {
     voiceNavigation,
     voiceNavigationOnWeb,
     analytics,
+    telemetry,
+    webTelemetry,
     screening,
   } = usePrivacy();
   const { actor } = useSession();
@@ -63,7 +65,12 @@ function Privacy() {
           promote. Apart from what other people see, as described below, it goes only to the
           services that help us run Zolvery, such as our hosting provider, the sign-in service, and
           the push services that deliver notifications
-          {analytics ? ', and the service described under Website analytics' : ''}.
+          {analytics
+            ? ', and the service described under Website analytics'
+            : telemetry
+              ? ', and the service described under Keeping Zolvery running well'
+              : ''}
+          .
         </p>
 
         <h3>The Zolvery app</h3>
@@ -683,6 +690,8 @@ function Privacy() {
             friendsOnWeb,
             matchmakingOnWeb,
             analytics,
+            telemetry,
+            webTelemetry,
           }}
         />
 

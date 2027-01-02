@@ -56,6 +56,7 @@ export default defineConfig({
       POSTHOG_SECRET_KEY: '',
       POSTHOG_PROJECT_TOKEN: '',
       ZOLVERY_ANALYTICS: '',
+      ZOLVERY_TELEMETRY: '',
       ZOLVERY_VOICE_KEY: '',
       ZOLVERY_VOICE_URL: '',
       STRIPE_SECRET_KEY: '',

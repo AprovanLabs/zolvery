@@ -24,15 +24,18 @@
     "./platform": "./src/platform/index.ts",
     "./browse": "./src/browse/index.ts",
     "./voice": "./src/voice/index.ts",
+    "./telemetry": "./src/telemetry/index.ts",
+    "./telemetry/testing": "./src/telemetry/testing.ts",
     "./test": "./src/test.ts",
     "./tokens.css": "./src/ui/tokens.css",
     "./kit.css": "./src/ui/kit.css"
   },
   "dependencies": {
+    "@aprovan/patchwork": "0.4.0",
     "@aprovan/rules-sandbox": "0.2.0",
+    "@utdk/telemetry": "0.3.1",
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "@aprovan/patchwork": "0.4.0"
+    "react-dom": "^19.3.1"
   }
 }

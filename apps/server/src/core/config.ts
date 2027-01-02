@@ -218,6 +218,15 @@ export const BUDGET = {
     /** How long a run is kept. */
     keepMs: 20_000,
   },
+  telemetry: {
+    /** How often measurements are sent. */
+    everyMs: 60_000,
+    callMs: 5_000,
+    /** How long stopping waits for the last export. */
+    closeMs: 1_500,
+    /** What one interval may hold. See `Limits` in `zolvery/telemetry`. */
+    limits: { series: 100, total: 400, spans: 30, failures: 10, perTrace: 10, logs: 10 },
+  },
   flags: {
     /** How often rules are read from where flags are managed. */
     pollMs: 60_000,

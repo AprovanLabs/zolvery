@@ -1,5 +1,12 @@
 // Follows one match for whatever counts plays.
-import { ExecError, type LocalHost, type MatchHost, type RunHost } from 'zolvery/runtime';
+import {
+  BRIDGE_MOVE,
+  type BridgeCall,
+  ExecError,
+  type LocalHost,
+  type MatchHost,
+  type RunHost,
+} from 'zolvery/runtime';
 
 const NOISE = /took too long to start|The widget was closed|needs one person per device/;
 
@@ -78,3 +85,39 @@ export function followPlay(
     unbegin();
   };
 }
+
+/** Hears how long the parts of playing take. Times are milliseconds. */
+export interface Pace {
+  /** A request to the API was answered. `status` is 0 when the server couldn't be reached. */
+  request(path: string, method: string, status: number, ms: number): void;
+  /** A move was answered. */
+  move(ok: boolean, ms: number): void;
+  /** The view of a match appeared. */
+  shown(): void;
+}
+let pace: Pace | null = null;
+/** Tells `p` how long things take, or nobody with null. */
+export function onPace(p: Pace | null) {
+  pace = p;
+}
+export const pacing = () => pace;
+
+/** Passes calls from a view to its match, telling `pacing()` how long moves take. */
+export const timedMoves =
+  (call: BridgeCall): BridgeCall =>
+  (namespace, operation, args) => {
+    const p = pace;
+    if (!p || operation !== BRIDGE_MOVE) return call(namespace, operation, args);
+    const began = performance.now();
+    const tell = (ok: boolean) => p.move(ok, performance.now() - began);
+    return Promise.resolve(call(namespace, operation, args)).then(
+      (out) => {
+        tell((out as { ok?: boolean }).ok === true);
+        return out;
+      },
+      (e) => {
+        tell(false);
+        throw e;
+      },
+    );
+  };
