@@ -21,3 +21,12 @@ Be the first to hold the number of territories shown beside your score, or hold 
 - **Move troops** spends a move to send troops anywhere through your own land.
 - Tap land you can't take to learn about it.
 - On a tie, more troops wins.
+- With two players, the second player starts with 2 more troops. Both halves of the map match unless **Symmetric map** is off.
+
+## Win from both sides
+
+With this option, two players play the same map twice. In the second game they swap sides and turn order.
+
+- More games won takes the match, 2–0 or 1–0 after a tied game.
+- At 1–1, the faster win takes the match. An earlier round is faster, and any early win beats one after eight full rounds.
+- If both wins are equally fast, or both games are tied, the wider margin in territories decides, then the wider margin in troops.

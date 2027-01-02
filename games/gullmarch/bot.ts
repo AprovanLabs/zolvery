@@ -15,6 +15,7 @@ import {
   type March,
   march,
   type Order,
+  opener,
   ROUNDS,
   rough,
   type State,
@@ -38,6 +39,8 @@ export function choose(s: State, strength: Strength, random: Random): Order {
   const rival = Math.max(...counts.filter((_, i) => i !== me));
   const roundsLeft = ROUNDS - 1 - s.round;
   const final = roundsLeft === 0;
+  const first = opener(s);
+  const moved = (w: number) => (w - first + s.seats) % s.seats < (me - first + s.seats) % s.seats;
   const noise = NOISE[strength];
   const jitter = g.cells.map(() => random.next() * noise);
   const careful = strength !== 'easy';
@@ -65,7 +68,7 @@ export function choose(s: State, strength: Strength, random: Random): Order {
         const w = p.owner[j];
         if (w === me) continue;
         front = true;
-        if (w >= 0 && !(final && w < me)) {
+        if (w >= 0 && !(final && moved(w))) {
           const hit = p.troops[j] + 4 - 1 - p.troops[i] - rough(s.map, j, i);
           if (hit > danger) danger = hit;
         }
