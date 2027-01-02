@@ -1,7 +1,8 @@
 // Where readers of the support, privacy, and terms pages can reach whoever runs this site.
-import type { PrivacyContact } from 'zolvery/platform';
+import { FCM, type PrivacyContact } from 'zolvery/platform';
 import { billing, defineFeature, WEB_ANALYTICS } from '../core/app';
 import { FLAGS_SERVICE } from '../flags/contract';
+import { NOTIFICATIONS } from '../notifications/service';
 import { VOICE } from '../voice/service';
 import { WIDGET_KEYS } from '../widgetkeys/service';
 
@@ -36,6 +37,7 @@ export default defineFeature({
         ...(billing(app).disclosed(actor) ? { plans: true } : {}),
         // Opponents of anyone with the feature can appear in that player's widget.
         ...(app.services.find(WIDGET_KEYS)?.offered() ? { widgets: true } : {}),
+        ...(app.services.find(NOTIFICATIONS)?.transport(FCM) ? { firebase: true } : {}),
         // The watch app ships once mini mode is on for everyone.
         ...(app.services.find(FLAGS_SERVICE)?.everyone('zolvery-mini-mode') ? { watch: true } : {}),
         ...(app.issuer && !app.config.dev && !app.issuer.forget ? { emailStays: true } : {}),

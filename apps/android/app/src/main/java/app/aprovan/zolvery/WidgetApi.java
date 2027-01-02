@@ -144,7 +144,11 @@ class WidgetApi {
             if (token != null && cell >= 0) body.put("cell", cell);
             else if (token != null && action != null) body.put("action", action);
             String path = LIST + "/" + URLEncoder.encode(slug, "UTF-8");
-            if (WidgetKey.isEntry(slug)) return keyed(path, body, screen(), !quiet);
+            if (WidgetKey.isEntry(slug)) {
+                JSONObject push = context == null ? null : Push.forWidgets(context);
+                if (push != null) body.put("push", push);
+                return keyed(path, body, screen(), !quiet);
+            }
             used = null;
             bared = false;
             return ask(path, body, null, !quiet);
@@ -167,6 +171,11 @@ class WidgetApi {
         } catch (JSONException e) {
             throw new IOException(e);
         }
+    }
+
+    /** Collects an approval for notifications, or brings this device in step. */
+    JSONObject link(JSONObject body) throws IOException {
+        return ask(Push.CLAIM, body, null, !body.has("code"));
     }
 
     JSONObject call(String path, JSONObject body, String key) throws IOException {

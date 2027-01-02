@@ -6,7 +6,9 @@ import {
   APP_LINKS,
   APP_PAGES,
   BILLING_TERMS_PATH,
+  FCM,
   PLANS_PATH,
+  PUSH_LINK,
   SHELL_PARAM,
   WIDGET_CONTRACT,
   WIDGET_PAIRING,
@@ -42,7 +44,7 @@ const java = (name: string) =>
   readFileSync(`apps/android/app/src/main/java/app/aprovan/zolvery/${name}.java`, 'utf8');
 
 it('opens the same links in the Android app as in every phone app', () => {
-  expect(filters).toHaveLength(2);
+  expect(filters).toHaveLength(3);
   const [filter] = filters;
   expect(filter).toContain('android:autoVerify="true"');
   expect(filter).toContain('android.intent.action.VIEW');
@@ -88,4 +90,13 @@ it('returns widget pairings to the Android app', () => {
   for (const s of [WIDGET_PAIRING.page, WIDGET_PAIRING.claimPath, WIDGET_PAIRING.mark])
     expect(key).toContain(`"${s}"`);
   expect(key).toContain(`SCHEME = "${schemes[0]}", HOST = "${hosts[0]}"`);
+});
+
+it('hands approvals for notifications to the Android app', () => {
+  const { schemes, hosts } = claimed(filters[2]!);
+  expect(schemes.map((s, i) => `${s}://${hosts[i]}`)).toEqual([PUSH_LINK.callback]);
+  const push = java('Push');
+  expect(push).toContain(`CLAIM = "${PUSH_LINK.claimPath}"`);
+  expect(push).toContain(`MARK = "${PUSH_LINK.mark}", HOST = "${hosts[0]}"`);
+  expect(push).toContain(`"${FCM}"`);
 });

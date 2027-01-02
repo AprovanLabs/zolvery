@@ -44,6 +44,8 @@ Pages load from the network, so a fresh visit gets the current build. A new work
 
 The worker shows pushed [notifications](../../server/src/notifications/README.md) in browsers that don't show declarative web push themselves, sets the badge on the app's icon, and opens the table on a tap. A new window it opens carries `shell=alert`, which lets the [Android app](../../../docs/app-contract.md#inside-the-apps) keep its limits there. `alerts.ts` turns them on and off. Turning them on first replaces a worker too old to show them. It remembers which players turned them on in this browser and registers again when one of them signs back in. Changes and checks run one at a time across tabs. A refusal that comes back too fast for anyone to have answered shows an error. Failures on the device aren't reported to the server. `apps/web/src/notifications` decides when to offer them.
 
+Inside an Android app that marks its pages with `push`, and while the server offers FCM, `alerts.ts` [links the app](../../../docs/app-contract.md#linking-the-android-app) in place of subscribing the browser. Players who had web push move over without asking, and the browser's subscription is dropped once the app is linked. Other tabs of that browser leave the app's registration alone. When the app fails to link, the device uses web push for a day.
+
 ## For other features
 
 - `useSession().offline` is true while the server is out of reach. `apiOrStored()` says whether one answer came from this device.
