@@ -25,6 +25,14 @@ export const FLAGS = {
     review: '2027-03-31',
     client: false,
   },
+  'zolvery-screening': {
+    title: 'Entry screening',
+    about:
+      "Checks the text of players' entries with an AI model before others see it. Moderators can relist held text games only while it is on for everyone.",
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: false,
+  },
   'zolvery-widget-matches': {
     title: 'Matches in widgets',
     about:

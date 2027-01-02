@@ -20,6 +20,7 @@ import { Button, Icon, Notice, Problem, Strip, TextButton } from '../app/ui';
 import { playPath } from '../play/model';
 import { Choices, Entry } from './Entry';
 import { JUDGING, PAUSED, playedLine, roundLabel, until, waitingLine } from './format';
+import { Gone } from './Gone';
 import { announce, modeFor, Rehearsed } from './shared';
 import './judging.css';
 
@@ -237,16 +238,7 @@ export function Judging({
   );
   const halted = sheet.paused && <p className="muted">{PAUSED}</p>;
   const own = sheet.ownHidden ? (
-    sheet.ownGone === 'held' ? (
-      <div className="judge-own">
-        <p className="muted board-own">Your entry is on hold while a moderator looks at it.</p>
-        {options}
-      </div>
-    ) : (
-      <p className="muted">
-        {sheet.ownGone === 'withdrawn' ? 'You withdrew your entry.' : 'Your entry is hidden.'}
-      </p>
-    )
+    <Gone sheet={sheet} closed={(ownRound ?? round).closes <= Date.now()} options={options} />
   ) : sheet.own === null ? null : inline ? (
     <div className="judge-own">
       <p className="muted board-own">Your entry · {status}</p>

@@ -18,15 +18,20 @@ import {
 import { directRules, type Game } from 'zolvery/runtime';
 import { auth, cookieFrom, signIn } from '../auth/testing';
 import boards from '../boards';
+import type { Feature } from '../core/app';
 import { type BuiltGame, builtCatalog } from '../core/catalog';
 import { testServer } from '../core/testing';
 import discovery from '../discovery';
 import favorites from '../favorites';
+import { ALL } from '../flags/contract';
+import { switchable } from '../flags/testing';
 import matches from '../matches';
 import moderation from '../moderation';
 import previews from '../previews';
 import publish, { publicContentLimit } from '../publish';
 import { LISTINGS } from '../publish/service';
+import { screeningFeature } from '../screening';
+import { fakeScreener } from '../screening/fake';
 import showcase from '../showcase';
 import { creative } from '../showcase/testing';
 import stats from '../stats';
@@ -102,7 +107,7 @@ async function build(
   await writeFile(join(dir, 'games', 'index.json'), JSON.stringify(index));
 }
 
-async function boot(executor?: Executor, env?: NodeJS.ProcessEnv) {
+async function boot(executor?: Executor, env?: NodeJS.ProcessEnv, more: Feature[] = []) {
   const guests = new Map(Object.entries(GAMES).map(([k, g]) => [versionOf(k), createGuest(g)]));
   s = await testServer(
     [
@@ -119,6 +124,7 @@ async function boot(executor?: Executor, env?: NodeJS.ProcessEnv) {
       usageFeature({ shortest: 0 }),
       discovery,
       showcase,
+      ...more,
     ],
     {
       env,
@@ -367,6 +373,7 @@ describe('games that show the public player content', () => {
   });
   afterEach(() => {
     delete GAMES.poem;
+    delete GAMES.sketch;
   });
 
   it('are held outside development unless the setting says otherwise', () => {
@@ -414,6 +421,53 @@ describe('games that show the public player content', () => {
     expect((await slugs(undefined)).sort()).toEqual(['daily', 'poem', 'rally']);
     await ok(undefined, `/entries/${ownLink}`);
     expect((await preview(entryPath(ownLink))).kind).toBe(kind);
+  });
+
+  it('can each come back while screening checks every entry', async () => {
+    GAMES.sketch = creative({ votes: { style: 'rate', entrantsOnly: false } });
+    await build({}, { poem: free, sketch: { words: 'free', images: 'free' } });
+    const flags = switchable();
+    const more = [flags.feature, screeningFeature({ models: [fakeScreener()] })];
+    await boot(undefined, { ZOLVERY_PUBLIC_CONTENT: 'limited' }, more);
+    expect(await status(mod, '/games/poem/unlisted', { on: false })).toBe(409);
+    flags.some('zolvery-screening', [mod.id]);
+    expect(await status(mod, '/games/poem/unlisted', { on: false })).toBe(409);
+
+    flags.on('zolvery-screening');
+    expect(await slugs(ann)).not.toContain('poem');
+    const poem = await ok(mod, '/games/poem');
+    expect(poem.screened).toBe(true);
+    expect(poem.heldForContent).toBeUndefined();
+    expect((await ok(mod, '/games/sketch')).heldForContent).toBe(true);
+    expect(await status(mod, '/games/sketch/unlisted', { on: false })).toBe(409);
+
+    await unlist('poem', false);
+    expect(await slugs(ann)).toContain('poem');
+    expect(await slugs(mod, '/unlisted')).toEqual(['sketch']);
+    const listings = s.app.services.get(LISTINGS);
+    expect(await s.app.store.tx(() => listings.withheld('poem'))).toBeNull();
+    const heard: boolean[] = [];
+    listings.onUnlist(async (_, on) => void heard.push(on));
+
+    flags.off('zolvery-screening');
+    expect(await slugs(ann)).not.toContain('poem');
+    expect(await s.app.store.tx(() => listings.withheld('poem'))).toMatchObject({
+      unlisted: true,
+    });
+    flags.on('zolvery-screening');
+    expect(await slugs(ann)).toContain('poem');
+    expect(heard).toEqual([true, false]);
+
+    await s.close();
+    const again = switchable({ 'zolvery-screening': ALL });
+    await boot(undefined, { ZOLVERY_PUBLIC_CONTENT: 'limited' }, [
+      again.feature,
+      screeningFeature({ models: [fakeScreener()] }),
+    ]);
+    expect(await slugs(ann)).toContain('poem');
+    await unlist('poem');
+    expect(await slugs(ann)).not.toContain('poem');
+    expect(await s.app.store.all('SELECT slug FROM unlisted_games')).toEqual([]);
   });
 
   it('follow the limit and leave a moderator’s choice in place', async () => {

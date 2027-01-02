@@ -43,6 +43,7 @@ import * as sequential from '../core/seq';
 import { listeners, lookups, namer } from '../core/shared';
 import { inBatches, inTransaction, isStoreError } from '../core/store';
 import { createOversight, type Oversight } from './oversight';
+import { createEntryScreening, type EntryScreening } from './screening';
 import { createSharing, type Sharing } from './sharing';
 
 export const EPOCHS_SQL = `
@@ -149,6 +150,8 @@ export interface Boards {
   sharing: Sharing;
   /** Reports, withdrawal, and review of judged entries. */
   oversight: Oversight;
+  /** Checking entries before others see them. */
+  screening: EntryScreening;
   /** Every entry of one round of a judged board, for moderators. */
   inspect(game: string, board: ManifestBoard, day?: string): Promise<EntrySheet>;
   /** Stops new entries and judging in a game, or lets them go on. */
@@ -463,6 +466,36 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     },
   });
 
+  const hide = async (r: BoardRef, player: string, hidden: boolean, day: string, by?: string) => {
+    const { game, board } = r;
+    const rk = ranking(board);
+    if (!rk || !(await rk.hide?.(r, player, hidden)))
+      throw new HttpError(404, 'That result is gone');
+    if (!hiders.size) return;
+    const example = (await rk.find?.(r, player))?.example;
+    await hiders.tell({
+      game,
+      board,
+      player,
+      day,
+      period: r.period,
+      hidden,
+      by: by ?? null,
+      ...(example ? { example } : {}),
+    });
+  };
+  const screening = createEntryScreening(app, {
+    now,
+    clear: oversight.clear,
+    hide,
+    changed: sharing.refresh,
+    async takes(game, board, day) {
+      if (isJudged(board))
+        return (roundOf(board, day)?.closes ?? 0) > now() && !(await paused(game));
+      return periodKey(board.period, day) !== null;
+    },
+  });
+
   /** Removes a hidden player's votes from rounds still open. */
   const retract = async (player: string) => {
     const { retract: size, retractMs } = BUDGET.judging;
@@ -482,6 +515,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
   return {
     sharing,
     oversight,
+    screening,
     paused,
 
     async pause(game, on) {
@@ -531,12 +565,17 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
               : undefined;
           const open = !!round && now() < round.closes;
           const kept = open
-            ? mine
+            ? await screening.guard(rest.game, board, mine)
             : mine.map((e) => (e.kind === 'votes' ? { ...e, entry: null } : e));
           if (r && (open || dealtFrom)) await rk.apply({ ...rest, ...r, entries: kept, dealtFrom });
           continue;
         }
-        if (r) await ranking(board)?.apply({ ...rest, ...r, entries: mine });
+        if (r)
+          await ranking(board)?.apply({
+            ...rest,
+            ...r,
+            entries: await screening.guard(rest.game, board, mine),
+          });
       }
     },
 
@@ -647,26 +686,12 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
 
     async sweep() {
       for (const rk of rankings.values()) if (isJudgedRanking(rk)) await rk.sweep(now());
+      await screening.sweep();
     },
 
     async hide(game, board, player, hidden, day = platformDay(now()), by) {
       await store.tx(async () => {
-        const r = await need(game, board, day);
-        const rk = ranking(board);
-        if (!rk || !(await rk.hide?.(r, player, hidden)))
-          throw new HttpError(404, 'That result is gone');
-        if (!hiders.size) return;
-        const example = (await rk.find?.(r, player))?.example;
-        await hiders.tell({
-          game,
-          board,
-          player,
-          day,
-          period: r.period,
-          hidden,
-          by: by ?? null,
-          ...(example ? { example } : {}),
-        });
+        await hide(await need(game, board, day), player, hidden, day, by);
       });
     },
     onHide: (fn) => void hiders.add(fn),

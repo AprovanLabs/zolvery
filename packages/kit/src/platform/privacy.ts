@@ -23,6 +23,8 @@ export interface PrivacyContact {
   voiceTotals?: true;
   /** Present while the website sends analytics to PostHog: how visitors come to take part. */
   analytics?: AnalyticsConsent;
+  /** True while an AI model checks entries players submit. */
+  screening?: true;
   /** True when the sign-in service keeps the email of an account deleted without its owner. */
   emailStays?: true;
 }

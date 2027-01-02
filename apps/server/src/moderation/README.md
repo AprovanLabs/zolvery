@@ -23,7 +23,7 @@ With [email](../mail/README.md) on, a new report sends an email to `ZOLVERY_REPO
 - The email counts reports by kind and reason and links to `/moderation`. It holds no names, notes, or content.
 - `mod_alerts` remembers the newest report covered, so waiting reports survive a restart. The first email after turning alerts on covers every open report.
 - A failed email is logged and tried again after five minutes. Each failure in a row doubles the wait, up to an hour. Reporting never waits for email.
-- Other features send news to the same address through `ALERTS` in `alerts.ts`. Call `watch()` in `onStart` with a topic whose `news()` returns counts only. Each topic is paced on its own and remembered in `mod_alert_topics`. [Suspensions](../consent/README.md#suspension) use this.
+- Other features send news to the same address through `ALERTS` in `alerts.ts`. Call `watch()` in `onStart` with a topic whose `news()` returns counts only. Each topic is paced on its own and remembered in `mod_alert_topics`. [Suspensions](../consent/README.md#suspension) and [entry screening](../screening/README.md#moderation) use this.
 
 ## Judged entries
 
@@ -33,6 +33,7 @@ Entries of [judged boards](../matches/README.md) get more. `BOARDS.oversight` (`
 - Reports weighing at least 3 and a tenth of the people who saw the entry hold it. Accounts under three days old count half. A held entry's `Subject` has `held`, and its reports stay open. Dismissing them puts it back for good, and so does restoring it after hiding.
 - Authors withdraw their own entry through the [shared entries](../showcase/README.md) routes. That closes its reports.
 - Hiding a player removes their votes from open rounds for good.
+- [Entry screening](../screening/README.md) can hold an entry before anyone sees it. Those wait at `/moderation/entries`.
 
 ## Blocking
 

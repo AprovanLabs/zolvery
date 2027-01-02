@@ -39,6 +39,7 @@ export * from './previews';
 export * from './privacy';
 export * from './replay';
 export * from './review';
+export * from './screening';
 export * from './series';
 export * from './showcase';
 export * from './stats';
@@ -68,6 +69,11 @@ export interface GameSummary {
    * the public freer player content than the server allows.
    */
   heldForContent?: true;
+  /**
+   * Set with `unlisted` on a game the server keeps out for its player content
+   * that a moderator may relist, because screening checks every entry.
+   */
+  screened?: true;
   icon: string | null;
   manifest: Manifest;
   /** The game this one was remixed from. */

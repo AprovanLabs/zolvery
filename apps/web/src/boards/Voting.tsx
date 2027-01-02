@@ -16,6 +16,7 @@ import { Button, Icon, Load, Notice, Problem, Strip, TextButton } from '../app/u
 import { playPath } from '../play/model';
 import { Entry } from './Entry';
 import { nextBatch, ownStatus } from './format';
+import { Gone } from './Gone';
 import { Judging } from './Judging';
 import { announce, modeFor, useChanges } from './shared';
 
@@ -321,6 +322,7 @@ function Sheet({
         </p>
       )}
 
+      {(sheet.ownGone || sheet.ownScreening) && <Gone sheet={sheet} />}
       {sheet.own !== null &&
         (inline ? (
           status && <p className="muted board-own">Your entry · {status}</p>

@@ -1,6 +1,6 @@
 // Where readers of the support, privacy, and terms pages can reach whoever runs this site.
 import { FCM, type PrivacyContact } from 'zolvery/platform';
-import { billing, defineFeature, WEB_ANALYTICS } from '../core/app';
+import { billing, defineFeature, SCREENING, WEB_ANALYTICS } from '../core/app';
 import { FLAGS_SERVICE } from '../flags/contract';
 import { FRIENDS } from '../friends/service';
 import { MATCHMAKING } from '../matchmaking/service';
@@ -36,6 +36,7 @@ export default defineFeature({
         ...(reader ? { voice: reader } : {}),
         ...(reader && voice?.reporting ? { voiceTotals: true as const } : {}),
         ...(analytics ? { analytics } : {}),
+        ...(app.services.find(SCREENING)?.on() ? { screening: true as const } : {}),
         ...(billing(app).disclosed(actor) ? { plans: true } : {}),
         // Opponents of anyone with the feature can appear in that player's widget.
         ...(app.services.find(WIDGET_KEYS)?.offered() ? { widgets: true } : {}),

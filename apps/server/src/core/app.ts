@@ -35,7 +35,7 @@ import {
 import { clientKey, gauge, limiter, slotsPerKey, tooMany } from './limit';
 import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
-import type { Ranking } from './ranking';
+import type { Ranking, Screening } from './ranking';
 import { type Dress, dressAll, serveStatic } from './static';
 import { type Blobs, openStorage, storageAt } from './storage';
 import { isStoreError, type Store } from './store';
@@ -247,6 +247,9 @@ export interface Blocks {
   onBlock(hook: (viewer: string, player: string) => Promise<void>, o?: { late?: boolean }): void;
 }
 export const BLOCKS = serviceKey<Blocks>('blocks');
+
+/** Checks what players make before others see it. Absent when nothing is checked. */
+export const SCREENING = serviceKey<Screening>('screening');
 
 const NOBODY: ReadonlySet<string> = new Set();
 /** The players `viewer` blocked. Boards pass `veiled` to include anonymous authors. */

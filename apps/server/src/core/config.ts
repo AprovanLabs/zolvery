@@ -328,6 +328,40 @@ export const BUDGET = {
     retractMs: 70 * 86_400_000,
     retract: 200,
   },
+  /** Checking what players write before others see it. */
+  screening: {
+    /** Dollars a day all checks may cost, and the most a moderator may allow. */
+    dollars: 1,
+    mostDollars: 50,
+    /** Checks one account may use in a day. Later entries wait for a moderator. */
+    perDay: 100,
+    /** Entries of one account refused in a day before later ones wait for a moderator. */
+    refusals: 5,
+    /** Accounts counted in one day. */
+    accounts: 20_000,
+    /** Calls to models at once, more waiting, and how long each may wait and run. */
+    calls: 8,
+    queue: 32,
+    waitMs: 1_000,
+    callMs: 1_500,
+    /** Failures in a row after which a model rests for `restMs`. */
+    failures: 5,
+    restMs: 30_000,
+    /** Characters of one submission a model reads. Longer ones wait for a moderator. */
+    chars: 4000,
+    /** Characters of context sent beside it. */
+    context: 500,
+    /** Verdicts remembered, so the same text isn't checked twice. */
+    remembered: 500,
+    /** How often waiting entries are tried again, and how many at a time. */
+    sweepMs: 30_000,
+    sweep: 40,
+    /** How long an entry waits before moderators hear of it. */
+    lateMs: 15 * 60_000,
+    /** Held entries shown to moderators at once. */
+    queueShown: 50,
+    flushMs: 30_000,
+  },
   sharing: {
     /** Finished rounds a showcase draws its entries from. */
     rounds: 14,
