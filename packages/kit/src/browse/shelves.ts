@@ -51,6 +51,23 @@ const CAP = {
   spot: 5,
 };
 
+/** How many games each shelf shows. Several columns fill whole rows. */
+function caps(columns: number): typeof CAP {
+  if (columns <= 1) return CAP;
+  const few = columns * 2;
+  const more = columns * 3;
+  return {
+    ...CAP,
+    favorites: more,
+    today: few,
+    again: few,
+    picks: few,
+    popular: more,
+    shelf: few,
+    rest: columns * 4,
+  };
+}
+
 export interface Shelf {
   title: string;
   games: GameSummary[];
@@ -272,6 +289,8 @@ export interface Viewer {
   /** Games this player shouldn't be offered. */
   skip?: (g: GameSummary) => boolean;
   now?: number;
+  /** Columns the shelves are drawn in. */
+  columns?: number;
 }
 
 /**
@@ -284,8 +303,11 @@ export function arrange(
   day: string,
   recent: string[],
   optional = false,
-  { skip = () => false, now = Date.now(), favorites = [] }: Viewer = {},
+  { skip = () => false, now = Date.now(), favorites = [], columns = 1 }: Viewer = {},
 ): Shelves {
+  const cap = caps(columns);
+  // One game past the cap is shorter than a link to it, unless it would start a row alone.
+  const slack = columns > 1 ? 0 : 1;
   const shown = all.filter(isPublic);
   const games = fold(shown).kept;
   const long = games.length > MANY;
@@ -297,8 +319,8 @@ export function arrange(
   const lead = feature(daily.length && !elsewhere ? daily : games, day);
   const taken = new Set(lead ? [lead.slug] : []);
   const free = (list: GameSummary[]) => list.filter((g) => !taken.has(g.slug));
-  const take = (list: GameSummary[], cap = Infinity) => {
-    const got = free(list).slice(0, cap);
+  const take = (list: GameSummary[], most = Infinity) => {
+    const got = free(list).slice(0, most);
     for (const g of got) taken.add(g.slug);
     return got;
   };
@@ -306,8 +328,8 @@ export function arrange(
   // Favorites lead the page. The featured game may be among them too.
   const loved = kept(shown, favorites);
   const lovedSlugs = loved.map((g) => g.slug);
-  const cut = long && loved.length > CAP.favorites + 1;
-  const shelf = cut ? loved.slice(0, CAP.favorites) : loved;
+  const cut = long && loved.length > cap.favorites + slack;
+  const shelf = cut ? loved.slice(0, cap.favorites) : loved;
   for (const g of shelf) taken.add(g.slug);
 
   // Dailies the player knows come first when not all fit.
@@ -316,7 +338,7 @@ export function arrange(
   const today = long
     ? take(
         [...others].sort((a, b) => known(a) - known(b)),
-        CAP.today,
+        cap.today,
       )
     : take(others);
 
@@ -327,7 +349,7 @@ export function arrange(
     left > 5
       ? take(
           recent.flatMap((s) => bySlug.get(s) ?? []),
-          CAP.again,
+          cap.again,
         )
       : [];
   const base = {
@@ -359,37 +381,37 @@ export function arrange(
     };
   }
 
-  const chosen = picks(shown, recent, (g) => taken.has(g.slug) || skip(g), CAP.picks, lovedSlugs);
+  const chosen = picks(shown, recent, (g) => taken.has(g.slug) || skip(g), cap.picks, lovedSlugs);
   take(chosen.map((p) => p.game));
 
   const shelves: Shelf[] = [];
-  const add = (title: string, list: GameSummary[], cap: number, more: Browse, least = 1) => {
+  const add = (title: string, list: GameSummary[], most: number, more: Browse, least = 1) => {
     const open = free(list);
     if (open.length < least) return;
     shelves.push({
       title,
-      games: take(open, cap),
-      ...(list.length > Math.min(cap, open.length) ? { more } : {}),
+      games: take(open, most),
+      ...(list.length > Math.min(most, open.length) ? { more } : {}),
     });
   };
-  if (elsewhere) add('Today', daily, CAP.today, { daily: true });
+  if (elsewhere) add('Today', daily, cap.today, { daily: true });
   const played = [...new Set([...loved, ...recent.flatMap((s) => bySlug.get(s) ?? [])])];
   const grid = groups(shown, played);
   const spots = spotlight(shown, day, (g) => skip(g) || recent.includes(g.slug));
-  add('Popular', games, CAP.popular, { sort: 'popular' });
+  add('Popular', games, cap.popular, { sort: 'popular' });
   add(
     'New',
     games.filter((g) => g.listedAt && now - g.listedAt < NEW_DAYS * 86_400_000).sort(newest),
-    CAP.shelf,
+    cap.shelf,
     { sort: 'newest' },
   );
   if (grid.length > 1)
     return { ...base, again, picks: chosen, groups: grid, spots, shelves, total: games.length };
-  for (const c of collections(games).slice(0, CAP.collections))
+  for (const c of collections(games).slice(0, cap.collections))
     add(
       c,
       games.filter((g) => g.collections?.includes(c)),
-      CAP.shelf,
+      cap.shelf,
       { collection: c },
       2,
     );
@@ -397,7 +419,7 @@ export function arrange(
     add(
       CATEGORIES[c],
       games.filter((g) => g.meta?.category === c),
-      CAP.shelf,
+      cap.shelf,
       { category: c },
       2,
     );
@@ -406,8 +428,8 @@ export function arrange(
     shelves.push({
       title: 'More games',
       // One game past the cap is shorter than a link to it.
-      ...(rest.length > CAP.rest + 1
-        ? { games: rest.slice(0, CAP.rest), more: { sort: 'popular' } }
+      ...(rest.length > cap.rest + slack
+        ? { games: rest.slice(0, cap.rest), more: { sort: 'popular' } }
         : { games: rest }),
     });
   return { ...base, again, picks: chosen, spots, shelves };
@@ -771,7 +793,7 @@ export interface Overview {
  * A large category as one game to start with and a short shelf for each of its
  * tags. Null for smaller groups, which read better as one list.
  */
-export function overview(all: GameSummary[], topic: Topic): Overview | null {
+export function overview(all: GameSummary[], topic: Topic, columns = 1): Overview | null {
   if (!topic.category) return null;
   const games = browse(all, topic).games;
   if (games.length <= ROOMY) return null;
@@ -784,7 +806,7 @@ export function overview(all: GameSummary[], topic: Topic): Overview | null {
     const open = games.filter((g) => !taken.has(g.slug) && g.meta?.tags?.includes(id));
     if (open.length < 2) continue;
     const rank = (g: GameSummary) => (kinds(g)[0] === id ? 0 : 1);
-    const got = open.sort((a, b) => rank(a) - rank(b)).slice(0, CAP.shelf);
+    const got = open.sort((a, b) => rank(a) - rank(b)).slice(0, caps(columns).shelf);
     for (const g of got) taken.add(g.slug);
     shelves.push({ tag: id, games: got });
   }

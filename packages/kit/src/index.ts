@@ -9,6 +9,7 @@ export * from './mini/areas/interlude';
 export * from './mini/areas/path';
 export * from './mini/areas/table';
 export * from './mini/bidding';
+export * from './mini/bouts';
 export * from './mini/helpers';
 export * from './mini/push';
 export * from './play';

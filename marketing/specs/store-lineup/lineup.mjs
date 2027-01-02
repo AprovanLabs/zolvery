@@ -17,7 +17,7 @@ const scenes = {
     alt: 'A Cabbage Watch puzzle where gardeners block the paths goats take to the cabbages' },
   charades: { slug: 'charades', head: 'Act it out while your team guesses', timing: { from: 0 },
     alt: 'A Charades card that says Sleepwalking, with a timer and Pass and Got it buttons' },
-  friend: { slug: 'four-in-a-row', head: 'Play a friend one move at a time', timing: { from: 0.2, to: 'reply+1.8' } },
+  friend: { slug: 'four-in-a-row', head: 'Play a friend one move at a time', timing: { from: 0.2, to: 'reply+1' } },
   chat: { head: 'Play a friend right in your chat' },
   shared: { slug: 'gullmarch', head: 'Take turns on one phone', alt: 'Three players sharing one phone in Gullmarch, each holding territories on the map' },
   turns: { head: 'See which games are waiting on you', alt: 'A list of games with friends, showing which ones are waiting for your turn' },

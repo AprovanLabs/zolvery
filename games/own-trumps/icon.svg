@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Own Trumps</title>
+  <rect x="28" y="52" width="104" height="148" rx="18" transform="rotate(-10 80 126)"/>
+  <path d="M76 96l20 28-20 28-20-28z" fill="#111" stroke-width="8"/>
+  <rect x="124" y="56" width="104" height="148" rx="18" fill="#6fd0c8" transform="rotate(10 176 130)"/>
+  <path d="M176 160c-30-22-34-36-30-46 6-14 24-12 30 2 6-14 24-16 30-2 4 10 0 24-30 46z" stroke-width="10" transform="rotate(10 176 130)"/>
+</svg>

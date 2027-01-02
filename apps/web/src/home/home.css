@@ -464,3 +464,107 @@
   text-align: center;
   text-wrap: balance;
 }
+
+/* At the root of a native app's tab. */
+[data-root] .column.home {
+  padding-top: 8px;
+}
+[data-root] .column.topic {
+  padding-top: 4px;
+}
+[data-root] .finder {
+  animation: none;
+}
+.finder .finder-cancel {
+  flex: none;
+  height: 44px;
+  margin-right: -10px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 15px;
+}
+@media (max-width: 600px) {
+  .finder:has(.finder-cancel) .filter-open {
+    padding: 0 12px;
+  }
+}
+
+/* Several columns of games, on tablets. */
+[data-root] .page[data-narrow]:has(> .home[data-columns]) > .topbar {
+  max-width: none;
+  height: 64px;
+  padding: 0 32px;
+}
+.home[data-columns] {
+  --gap: 32px;
+  max-width: none;
+  padding-inline: 32px;
+  padding-top: 12px;
+}
+.home[data-columns] .section + .section {
+  margin-top: 36px;
+}
+.home[data-columns] .rows {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 4px var(--gap);
+}
+.home[data-columns] .rows > li {
+  min-width: 0;
+}
+.home[data-columns] .featured {
+  grid-template-columns: minmax(0, 1fr) 160px;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 24px;
+}
+.home[data-columns] .featured-head {
+  gap: 18px;
+}
+.home[data-columns] .featured-head > .row-btn {
+  align-self: center;
+  margin: 0;
+}
+.home[data-columns] .featured + .rows {
+  margin-top: 14px;
+}
+.home[data-columns] .groups {
+  grid-template-columns: repeat(var(--across, 8), minmax(0, 1fr));
+}
+.home[data-columns] .spots {
+  gap: 16px;
+}
+.home[data-columns] .spots > .spot {
+  flex-basis: calc((100% - (var(--columns) - 1) * 16px) / var(--columns));
+  scroll-snap-stop: normal;
+}
+.home[data-columns] .every {
+  justify-content: center;
+  margin-top: 32px;
+}
+.home[data-columns] .every .btn {
+  min-width: 320px;
+}
+.home[data-columns] .filters .tabs {
+  gap: 24px;
+}
+.home[data-columns] .skeleton {
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  column-gap: var(--gap);
+}
+.home[data-columns] .skeleton i:first-child {
+  grid-column: 1 / -1;
+  height: 104px;
+  margin-bottom: 16px;
+}
+.group-list {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  align-items: start;
+  gap: 8px var(--gap);
+}
+.group-list + .section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-strong);
+}

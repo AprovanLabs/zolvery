@@ -40,7 +40,7 @@ import logo from './logo.svg';
 import { leaves, useLeave } from './motion';
 import { usePicture } from './pictures';
 import { nav, Slot } from './registry';
-import { type Back, Link, usePath } from './router';
+import { type Back, canGoBack, goBack, Link, usePath } from './router';
 import { admits } from './shell';
 
 export { Icon, type IconName };
@@ -499,6 +499,28 @@ export function Page({
         {children}
       </div>
     );
+  // At the root of a native app's tab, the page draws the way back itself.
+  if (host.root)
+    return (
+      <div className="page" data-narrow={narrow || undefined}>
+        <header className="topbar" data-replay={replay}>
+          {back ? (
+            <Button kind="quiet" className="bar-btn back" onClick={() => goBack()}>
+              <Icon name="back" />
+              <span className="bar-label">Back</span>
+            </Button>
+          ) : (
+            <span className="brand">
+              <Logo size={26} />
+              Zolvery
+            </span>
+          )}
+          {heading}
+          <div className="topbar-end">{actions}</div>
+        </header>
+        {children}
+      </div>
+    );
   // A native app draws its own navigation around the page.
   if (host.surface)
     return (
@@ -568,7 +590,7 @@ export function Notice({
 
 /** What an address with no page shows. */
 export const Missing = () => (
-  <Page narrow>
+  <Page narrow back={host.root && canGoBack() ? { to: '/', label: 'Back' } : undefined}>
     <Notice title="Nothing here" action={<WayOut />}>
       That page doesn't exist.
     </Notice>
@@ -577,8 +599,8 @@ export const Missing = () => (
 
 /** The way out of a page that has nothing to show. */
 export const WayOut = () =>
-  host.leave ? (
-    <Button kind="primary" onClick={() => host.leave?.()}>
+  host.leave || (host.root && canGoBack()) ? (
+    <Button kind="primary" onClick={() => (host.leave ? host.leave() : goBack())}>
       Go back
     </Button>
   ) : (

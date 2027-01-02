@@ -1,0 +1,7 @@
+{
+  "category": "cards",
+  "tags": ["shedding", "classic", "strategy"],
+  "length": "medium",
+  "aliases": ["svoi kozyri", "vsyak svoi kozyri", "own trump", "my trumps"],
+  "app": { "chat": { "sizes": [2, 3, 4] } }
+}

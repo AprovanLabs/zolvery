@@ -60,10 +60,10 @@ You can also play against the computer at three difficulty levels, or save games
 ## Play with friends
 
 <p align="center">
-  <img src="docs/media/multiplayer.webp" alt="A checkers game with a Send your move button, the choice between Live and Turn-based play, and the link preview showing the board and that it's Theo's turn" width="800">
+  <img src="docs/media/multiplayer.webp" alt="A turn-based checkers game waiting on Theo, the choice between Live and Turn-based play, and the link preview showing the board and that it's Theo's turn" width="800">
 </p>
 
-Pick **Live** to play together right now, or **Turn-based** to play whenever each of you has a minute. In most casual two-player games, if you have the first turn you can move before your friend accepts. After each move, **Send your move** shares a fresh link, so the [preview](apps/server/src/previews/README.md) in the chat shows the latest position. Tapping it opens the game.
+Pick **Live** to play together right now, or **Turn-based** to play whenever each of you has a minute. In most casual two-player games, if you have the first turn you can move before your friend accepts. Each move reaches your friend right away, and they can turn on notifications for when it's their turn. **Share table link** in the table's details shares a fresh link, so the [preview](apps/server/src/previews/README.md) in the chat shows the latest position. Tapping it opens the game.
 
 Real-time games like Hockey are always live. Hosting a live table takes a free account. [How online tables work](apps/server/src/tables/README.md).
 
