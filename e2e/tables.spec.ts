@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test, type WebSocketRoute } from '@playwright/test';
 import { CATEGORIES } from '../games/yacht-dice/sheet';
 import { boardsServer } from './boards-server';
-import { agree, fits, pick, player as someone } from './people';
+import { agree, fits, foldedAction, gameAction, pick, player as someone } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -109,7 +109,7 @@ test('plays Yacht Dice across two browsers @phone', async ({ page, browser }) =>
   // The other player starts the rematch.
   await expect(hint(bo.page)).toHaveText('Your turn. Roll the dice.');
 
-  await button(bo.page, 'Forfeit').click();
+  await (await gameAction(bo.page, 'Forfeit')).click();
   await bo.page.getByRole('dialog').getByRole('button', { name: 'Forfeit' }).click();
   await expect(bo.page.getByText('You forfeited')).toBeVisible();
   await expect(ada.page.getByText('You won by forfeit')).toBeVisible();
@@ -158,7 +158,7 @@ test('reconnects after losing the connection', async ({ page, browser }) => {
   await page.goto(bo.page.url());
   await expect(page.getByText('Watching')).toBeVisible();
   await expect(cell(page, 2, 2)).toHaveAccessibleName(/O$/);
-  await expect(button(page, 'Forfeit')).toHaveCount(0);
+  await expect(foldedAction(page, 'Forfeit')).toHaveCount(0);
 });
 
 test('brings guests back to the table and explains closed ones @phone', async ({
@@ -255,7 +255,7 @@ test('handles reset leaderboards and a removed game @phone', async ({ page, brow
   await expect(bo.page.getByText(/this game won't count/)).toBeVisible();
   await cell(bo.page).click();
   await expect(cell(ada.page)).toHaveAccessibleName(/X$/);
-  await button(ada.page, 'Forfeit').click();
+  await (await gameAction(ada.page, 'Forfeit')).click();
   await ada.page.getByRole('dialog').getByRole('button', { name: 'Forfeit' }).click();
   for (const p of both) await expect(p.getByText(/this game didn't count/)).toBeVisible();
 

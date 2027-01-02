@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
-import { closePanel, fits, listen, openPanel, pick, player } from './people';
+import { closePanel, fits, gameAction, listen, openPanel, pick, player } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -127,7 +127,7 @@ test('cancels an invitation nobody accepted', async ({ page, browser }) => {
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
   await pace(ada.page);
   await button(ada.page, 'Invite a friend').click();
-  await button(ada.page, 'Cancel invite').click();
+  await (await gameAction(ada.page, 'Cancel invite')).click();
   const link = ada.page.url();
   await ada.page.getByRole('dialog').getByRole('button', { name: 'Cancel invite' }).click();
   await expect(ada.page).toHaveURL(new RegExp(`/play/${slug}`));

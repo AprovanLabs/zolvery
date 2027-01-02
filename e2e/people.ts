@@ -182,12 +182,26 @@ export async function closePanel(page: Page) {
   await expect(d).toHaveCount(0);
 }
 
-/** A game action such as Share, which phones keep in the More dialog during a match. */
+/** A game action kept under More, whether or not More is open. */
+export const foldedAction = (page: Page, name: string) =>
+  page.locator('.folded > .bar-btn').filter({ has: page.getByText(name, { exact: true }) });
+
+/** Opens the More menu of a game page, or the More dialog on phones. */
+export async function openMore(page: Page) {
+  await page.locator('.topbar [data-more]').click();
+  await expect(page.locator('.folded-place .folded, .menu-list .folded')).toBeAttached();
+  return page.locator('.folded');
+}
+
+/** A game action such as Share or Forfeit, opening More when it is kept there. */
 export async function gameAction(page: Page, name: string) {
-  const more = page.locator('.topbar [data-details][title="More"]');
   await page.locator('.topbar [data-details]').waitFor({ state: 'attached' });
-  const where = (await more.count()) ? await openPanel(page) : page.locator('.topbar');
-  return where.getByRole('button', { name, exact: true });
+  const held = foldedAction(page, name);
+  const shown = page.getByRole('button', { name, exact: true });
+  await expect(held.or(shown).first()).toBeAttached();
+  if (!(await held.count())) return shown;
+  if (!(await held.isVisible())) await openMore(page);
+  return held;
 }
 
 let people = 0;

@@ -47,7 +47,7 @@ The worker shows pushed [notifications](../../server/src/notifications/README.md
 ## For other features
 
 - `useSession().offline` is true while the server is out of reach. `apiOrStored()` says whether one answer came from this device.
-- **Save offline** fills the `setup.actions` slot. A game with no setup screen shows that slot in its top bar.
+- **Save offline** fills the `setup.actions` slot. A game with no setup screen lists that slot in the More menu of its top bar.
 - While a game or the home page is offline, the shell offers only local play and turns off feature slots.
 - Any `HostSource` gets the same fallback when `open()` rejects with an `ApiFailure` that `unreachable()` accepts.
 - To keep a game off devices, extend `localBlock()`, withhold its `rules` from guests, or serve its files without `public, immutable`.

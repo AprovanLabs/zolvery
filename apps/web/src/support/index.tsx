@@ -101,7 +101,7 @@ function Support() {
 
         <h3>A problem with a game</h3>
         <p>
-          In games we make, choose Feedback at the top of the game or in its More menu. Tell us what
+          In games we make, choose Feedback in the More menu at the top of the game. Tell us what
           went wrong. You can include a screenshot of the page or leave it out.
         </p>
       </main>

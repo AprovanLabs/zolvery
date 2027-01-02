@@ -153,7 +153,6 @@ export function Toggle({ game }: MatchSlot) {
   return (
     <>
       <BarButton
-        compact
         icon="mic"
         label="Voice control"
         data-replay="hide"
