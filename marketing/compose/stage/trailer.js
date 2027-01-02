@@ -101,31 +101,31 @@ function spoken(s, node) {
 
 const tagOf = (s) => s && (s.tag || s.kicker || s.slug);
 /**
- * With `transition: 'push'`, one panel stays put while its contents slide through and the
- * headline rolls. `parts` is [label, headline, ...lines] and `caps` the captions below.
+ * With `transition: 'ease'`, the panel and the text keep their places. The last scene's contents
+ * drift a little to the left as they fade, the next one's settle in from the right, and lines of
+ * text trade places with a slight rise. `parts` is [label, headline, ...lines] and `caps` the captions below.
  */
-function pushing(s, panel, b, text, parts, caps) {
-  const roll = rolling(s, text, parts[1], 10, true);
+function easing(s, panel, inner, text, parts, caps, b) {
+  // Anchored at the top, so the label holds still whatever the headline's length.
+  Object.assign(text.style, { justifyContent: 'flex-start', height: 'auto', top: S.w > S.h ? '300px' : `${panel.offsetTop - 300}px` });
+  const soft = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
   return (t, first, prev, next) => {
-    const fin = next?.type === 'end', gone = t >= s.dur;
-    const o = fin ? io((t - s.dur) / 0.3) : 0;
+    const fin = next?.type === 'end', gone = t >= s.dur, over = s.leave.over, into = s.enter?.over || over;
+    const a = first ? 1 : soft((t - into * 0.3) / (into * 0.7)), q = soft((t - s.dur) / (over * (fin ? 0.5 : 0.6)));
     b.draw(t);
-    // Only the arriving scene paints the panel, so the two read as one.
-    panel.style.background = gone && !fin ? 'transparent' : s.tint || '#f1f1f4';
-    put(panel, 1 - o, 0, 0, 1 - 0.04 * o);
-    const z = 1 + (s.zoom ?? 0.025) * clamp(t / s.dur);
-    b.card.style.transform = `translateX(${pushed(s, t, panel.offsetWidth, panel.offsetWidth)}px) scale(${z})`;
-    roll(t, prev, next);
+    // The leaving scene keeps the panel's fill until the arriving one has it.
+    panel.style.background = !first && t < into ? 'transparent' : s.tint || '#f1f1f4';
+    put(panel, fin ? 1 - q : 1);
+    put(inner, a * (1 - q), (1 - out(a)) * 48 - q * 48, 0, 1 + (s.zoom ?? 0) * clamp(t / s.dur));
     parts.forEach((p, k) => {
-      if (k === 1) return;
-      const same = k === 0 && tagOf(prev) === tagOf(s), keep = k === 0 && !fin && tagOf(next) === tagOf(s);
-      const a = first || same ? 1 : out5((t - 0.1 - k * 0.05) / 0.4), q = keep ? 0 : clamp((t - s.dur) / 0.18);
-      put(p, gone && keep ? 0 : a * (1 - q), 0, (1 - a) * 24 - q * 16);
+      const same = k === 0 && !first && tagOf(prev) === tagOf(s), keep = k === 0 && !fin && tagOf(next) === tagOf(s);
+      const i = first || same ? 1 : soft((t - into * 0.4 - k * 0.06) / (into * 0.6)), o = soft((t - s.dur) / (over * 0.4));
+      put(p, gone && keep ? 0 : i * (1 - o), 0, (1 - out(i)) * 14 - o * 10);
     });
     caps.forEach(({ at, c }, k) => {
-      const end = caps[k + 1]?.at ?? s.dur;
-      const a = first && at === 0 ? 1 : out5((t - at - (at ? 0 : 0.08)) / 0.35), q = clamp((t - end + 0.1) / 0.14);
-      put(c, a * (1 - q), 0, (1 - a) * 24 - q * 10, 0.96 + 0.04 * a);
+      const end = caps[k + 1]?.at, lead = at ? 0 : into * 0.4;
+      const i = first && at === 0 ? 1 : soft((t - at - lead) / 0.45), o = end === undefined ? soft((t - s.dur) / (over * 0.4)) : soft((t - end + 0.3) / 0.3);
+      put(c, i * (1 - o), 0, (1 - out(i)) * 12);
     });
   };
 }
@@ -143,7 +143,7 @@ function game(s, node) {
     if (s.quote) parts.push(el('div', 'quote', quote(s), { fontSize: 42 }));
     if (s.sub) parts.push(el('div', 'sub muted', s.sub, { fontSize: 40 }));
     text.append(...parts); node.append(text);
-    if (s.leave) return pushing(s, panel, b, text, parts, []);
+    if (s.leave) return easing(s, panel, inn, text, parts, [], b);
     return (t, first, prev, next) => {
       const fin = next?.type === 'end';
       const i = first ? 1 : out5(t / 0.55), o = io((t - s.dur + 0.05) / (fin ? 0.32 : 0.35));
@@ -162,7 +162,7 @@ function game(s, node) {
   const parts = [label(s, 44), el('h1', '', s.head, { fontSize: s.size || 84 })];
   text.append(...parts); node.append(text);
   const caps = (s.caps || []).map(([at, str]) => { const c = el('div', 'cap', `<div>${str}</div>`, { top: P.y + P.h + 44 }); node.append(c); fitLine(c.firstChild); return { at, c }; });
-  if (s.leave) return pushing(s, panel, b, text, parts, caps);
+  if (s.leave) return easing(s, panel, inn, text, parts, caps, b);
   return (t, first, prev, next) => {
     const key = (q, k) => (k === 0 && (q.tag || s.tag) ? q.tag : q.head);
     const i = first ? 1 : out5(t / 0.5), o = io((t - s.dur + 0.05) / 0.3);

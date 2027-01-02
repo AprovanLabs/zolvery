@@ -138,7 +138,7 @@ A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`
 
 A `.mjs` file in a set exports `videos`, `stills`, or both. Each maps a name to a function that returns a spec, so a run touches only the takes it needs. `gifs` cuts GIFs from rendered videos: `{ from, start, length }`, or `body: true` for everything before the end card, with optional `speed` and `width`. `overview` replaces the tagline atop an overview of that set. Import helpers from `../../compose/index.mjs`.
 
-A trailer is `{ music, scenes, end, w, h, theme, taps, cut, caption, mix }`. It is 1080×1920 unless `w` and `h` say otherwise. `theme` (`sports`, `word`, `party`, `board`, `cards`) switches to the themed layout. `end` takes `head`, `sub`, `slug`, or `tag`. `stores` limits its badges, as `--stores` does. With `transition: 'push'` the panel stays in place, each scene's contents push the last ones out, and headlines roll.
+A trailer is `{ music, scenes, end, w, h, theme, taps, cut, caption, mix }`. It is 1080×1920 unless `w` and `h` say otherwise. `theme` (`sports`, `word`, `party`, `board`, `cards`) switches to the themed layout. `end` takes `head`, `sub`, `slug`, or `tag`. `stores` limits its badges, as `--stores` does. With `transition: 'ease'` the panel and the text stay in place while one scene eases slowly into the next, and footage doesn't zoom unless `zoom` asks. Use it for demos that follow one story.
 
 `layout: 'tablet'` plays every scene on one tablet that turns upright for tall footage and back for wide footage. Use `transition: 'push'`, and `enter: 'turn'` on a scene that changes orientation. A scene's `pose` (`arrive`, `left`, `right`, `pair`) sets how the tablet is held, and `beside` takes a clip shown on a second tablet in front of it. `specs/ipad/trailer.mjs` is an example.
 
@@ -359,7 +359,7 @@ These videos run as one continuous walkthrough in every category. `EDITIONS.widg
 
 `specs/<set>/runs/runs.json` maps an id to `{ prompt, summary, ms, from }`, and the folder of that name holds the files the AI builder wrote. The toolkit compiles these games for capture, and the local server replays the answers, so nothing calls a model.
 
-`make-games` follows recorded games from the prompt to private invites, online tables, daily leaderboards, and judged entries. Making games and playing them happen only on the website, so its videos end without store badges. Its `held/` still describes screening of players' entries, which isn't built yet.
+The `make-games` trailer follows one recorded game from its prompt to an online match with a friend. Its posts add other games, daily leaderboards, and judged entries. Making games and playing them happen only on the website, so its videos end without store badges. Its `held/` still describes screening of players' entries, which isn't built yet.
 
 ## Voice control
 

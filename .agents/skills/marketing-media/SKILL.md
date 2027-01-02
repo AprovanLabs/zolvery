@@ -100,7 +100,8 @@ Watch the finished file with sound. Effects should land with the action and sit 
 ### Motion
 
 - The first frame works as a cover.
-- Cuts land on the beat. Trailer shots run 2.5 to 4 seconds. Speed up or cut dead time between moves.
+- Cuts land on the beat. Shots in a trailer of many games run 2.5 to 4 seconds. Speed up or cut dead time between moves.
+- A demo of a feature follows one story from start to finish, such as one game from prompt to match. Use few scenes of 6 seconds or more, hold the framing still, and play footage at normal speed with `transition: 'ease'`. `marketing/specs/make-games/videos.mjs` is an example.
 - Entrances ease out over about half a second and exits take about 0.3. No hard pop-ins. A 2–4% push-in during a shot and soft touch rings are optional.
 - Hold each caption for at least 2 seconds.
 - Every video ends on the shared 2.6 second card with the animated logo. Specs choose only its label and text, and single-game videos all share one.

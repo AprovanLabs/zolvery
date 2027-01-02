@@ -1,5 +1,7 @@
 // Gameplay of the games in runs/, which the toolkit compiles before recording.
 import { open, sim, makes, type Cap, type Capture } from 'kit';
+import { routes } from 'repo/packages/kit/src/play/flood';
+import { grid } from 'repo/packages/kit/src/play/grid';
 
 const YARD = 'ai-yard-scramble', BEES = 'ai-honeyline', HEDGE = 'ai-hedge-hoppers', CUP = 'ai-brimful';
 const size = { w: 500, h: 800, room: 700, dpr: 2.2, speed: 'normal' };
@@ -34,23 +36,46 @@ async function frame(c: Cap, a: string, b: string, pad = 16) {
   c.setClip({ x, y, width: Math.min(c.w - x, r.width + 2 * pad), height: Math.min(c.h - y, B.y + B.height + pad + 4 - y) });
 }
 
-async function begin(slug: string, o: any, last = '.z-cells') {
-  const c = await open(slug, o);
-  await c.freeze(); await c.skip(1500, 100);
-  await frame(c, '.z-board > :first-child', last);
-  if (await c.loc('.z-cells').count()) await c.region('grid', '.z-cells');
-  return c;
-}
-const tapAt = async (c: Cap, sel: string) => { const p = await c.mid(sel); c.tap(p.x, p.y); };
+const go = (from: number, to: number) => ['go', { from, to }];
 
-/** Plays `n` moves of a pre-played match. `mine` shows the taps of a move made on this screen. */
-async function play(c: Cap, log: any[], n: number, gap: number, mine: (mv: any) => Promise<void>, shared = false) {
-  for (let k = 0; k < n; k++) {
-    const { seat, move } = log[k];
-    if (seat === 0 || shared) { await mine(move); c.mark('m' + k); await c.move(move); }
-    else { await c.bot(move); c.mark('m' + k); }
-    await c.rec(gap);
-  }
+// ---- Yard Scramble: moves chosen so that something happens on camera.
+const yard = grid(7), BUSHES = [15, 24, 33];
+/** Every move open to the side to play, as the game's rules allow them. */
+function moves(s: any) {
+  const mine = s.turn * 2, rival = (c: number) => { const p = s.pos.indexOf(c); return p >= 0 && p >> 1 !== s.turn; };
+  return [mine, mine + 1].flatMap((p) => routes(yard, s.pos[p], {
+    open: (c) => !BUSHES.includes(c) && (!s.pos.includes(c) || (s.zoom[p] && rival(c))), halt: rival, most: s.zoom[p] ? 3 : 2,
+  }).reached.map((to) => ({ from: s.pos[p] as number, to })));
+}
+type Want = 'treat' | 'chase' | 'near' | 'bait' | 'set';
+const kindOf = (s: any, to: number) => (s.pos.includes(to) ? 'chase' : s.treats.includes(to) ? 'treat' : 'near');
+/** Whether each side has a different treat in reach, so both can take one in turn. */
+export function bothCanEat(s: any) {
+  const eats = (turn: number) => moves({ ...s, turn }).map((m) => m.to).filter((c) => s.treats.includes(c));
+  return eats(0).some((a) => eats(1).some((b) => a !== b));
+}
+/**
+ * A move for the side to play that never ends the match. 'treat' and 'chase' take one when they can,
+ * 'near' walks up to a treat without taking it, 'set' leaves each side one in reach, and 'bait' steps
+ * within reach of a rival with zoomies.
+ */
+export function choose(s: any, want: Want) {
+  const me = s.turn, far = routes(yard, s.treats, { open: (c) => !BUSHES.includes(c) }).steps;
+  const hunter = s.zoom.findIndex(Boolean);
+  const rate = ({ from, to }: { from: number; to: number }) => {
+    const kind = kindOf(s, to), gain = kind === 'treat' || (kind === 'chase' && s.score[1 - me] > 0) ? 1 : 0;
+    if (s.score[me] + gain >= 5) return -1e9;
+    if (kind !== 'near') return kind === want ? 100 : want === 'chase' ? 50 : -100;
+    const walk = yard.distance(from, to) * 0.3;
+    const pos = s.pos.map((c: number) => (c === from ? to : c));
+    if (want === 'set' && bothCanEat({ ...s, pos })) return 20 + walk;
+    if (want === 'bait' && hunter >= 0) {
+      return walk + (moves({ ...s, pos, turn: 1 - me }).some((m) => m.from === s.pos[hunter] && m.to === to) ? 20 : -yard.distance(to, s.pos[hunter]));
+    }
+    return walk - Math.abs(far[to] - (want === 'near' ? 1 : 0)) * 2;
+  };
+  const m = moves(s).reduce((a, b) => (rate(b) > rate(a) ? b : a));
+  return go(m.from, m.to);
 }
 
 // ---- Honeyline: the fewest flights home, found by breadth-first search.
@@ -95,77 +120,38 @@ async function garden(from = 1) {
 }
 
 export const takes: Record<string, Capture> = {
-  async 'mk-yard'() {
-    const n = 6, f = await best(YARD, { level: 'medium' }, n, lively(n));
-    const c = await begin(YARD, { ...f.open, hold: true });
-    await c.still('mk-yard');
-    await c.start('mk-yard');
-    await c.rec(0.3);
-    await play(c, f.r.log.slice(f.i), n, 0.6, async ([, m]) => { await c.click(cell(m.from)); await c.rec(0.35); await tapAt(c, cell(m.to)); });
-    await c.rec(0.5);
-    await c.stop(); await c.close();
-  },
-
-  async 'mk-bees'() {
-    const { o, way } = await garden();
-    const c = await begin(BEES, { ...size, ...o });
-    await c.start('mk-bees');
-    await c.rec(0.3);
-    for (const [k, w] of way.slice(0, 6).entries()) {
-      c.mark('m' + k);
-      await c.click(cell(w.to));
-      await c.rec(0.65);
-      if (k === 2) await c.still('mk-bees');
+  // The opening of a fresh match, unhurried: a cat grabs a treat, then chases a dog home.
+  async 'mk-try'() {
+    const line = [go(43, 29), go(1, 9), go(29, 22), go(9, 16), go(22, 16)];
+    const c = await open(YARD, { ...size, speed: 'relaxed', seed: 1, names: ['Maya', 'Computer'], hold: true });
+    await c.freeze(); await c.skip(1500, 100);
+    await frame(c, '.z-board > :first-child', '.z-cells');
+    await c.start('mk-try');
+    await c.rec(2.2);
+    for (const [k, move] of line.entries()) {
+      const { from, to } = move[1] as any;
+      if (k % 2 === 0) {
+        await c.click(cell(from));
+        await c.rec(0.9);
+        const p = await c.mid(cell(to)); c.tap(p.x, p.y);
+        c.mark('m' + k); await c.move(move);
+      } else { await c.bot(move); c.mark('m' + k); }
+      await c.rec(k % 2 ? 0.8 : 1.5);
     }
-    await c.rec(0.4);
+    await c.rec(1.5);
     await c.stop(); await c.close();
   },
 
-  // Two people on one screen.
-  async 'mk-pass'() {
-    const n = 5;
-    const f = await best(HEDGE, { shared: true }, n, (r, i) => {
-      if (i < 6) return -1;
-      const kinds = r.log.slice(i, i + n).map((l: any) => l.move[0]);
-      const fences = kinds.filter((k: string) => k === 'fence').length;
-      return (kinds[0] === 'fence' ? 2 : 0) - Math.abs(fences - 2) * 2 + Math.min(i, 14) / 10;
-    }, 20);
-    const c = await begin(HEDGE, { ...f.open, names: ['Priya', 'Sam'] }, '.garden .z-edges');
-    await c.region('grid', '.garden .z-edges');
-    await c.still('mk-pass');
-    await c.start('mk-pass');
-    await c.rec(0.3);
-    await play(c, f.r.log.slice(f.i), n, 0.7, async ([kind, at]) => { await tapAt(c, kind === 'hop' ? `[data-place="${at}"]` : `[data-line="${at}"]`); await c.rec(0.1); }, true);
-    await c.rec(0.5);
-    await c.stop(); await c.close();
-  },
-
-  async 'mk-cup'() {
-    const n = 5;
-    const f = await best(CUP, { level: 'medium' }, n, (r, i) => {
-      const h = r.hist.slice(i, i + n + 1).map((m: any) => m.state);
-      if (i < 2 || h[0].total < 4 || h[0].total > 12) return -1;
-      const spill = h.findIndex((s: any, k: number) => k && s.last.spilled);
-      if (spill < 0 || h[spill].last.seat !== 1 || h[0].lives[0] < 3) return -1;
-      return spill;
-    });
-    const c = await begin(CUP, { ...f.open, h: 820, room: 760, hold: true }, '.z-hand');
-    await c.still('mk-cup');
-    await c.start('mk-cup');
-    await c.rec(0.3);
-    await play(c, f.r.log.slice(f.i), n, 0.75, async ([, card]) => { await tapAt(c, `.z-hand [data-card="${card}"]`); await c.rec(0.15); });
-    await c.rec(0.8);
-    await c.stop(); await c.close();
-  },
-
-  // Boards alone, for grids and cards.
-  'mk-boards': makes(['mk-b-yard', 'mk-b-bees', 'mk-b-bees2', 'mk-b-pass', 'mk-b-cup'], async () => {
-    const shot = async (slug: string, name: string, o: any, a: string, b = a) => {
+  // Still boards for cards and posts.
+  'mk-boards': makes(['mk-yard', 'mk-b-yard', 'mk-b-bees', 'mk-b-bees2', 'mk-b-pass', 'mk-b-cup'], async () => {
+    const shot = async (slug: string, name: string, o: any, a: string, b = a, pad = 12) => {
       const c = await open(slug, { ...size, ...o });
       await c.freeze(); await c.skip(1500, 100);
-      await frame(c, a, b, 12);
+      await frame(c, a, b, pad);
       await c.still(name); await c.close();
     };
+    const mid = await best(YARD, { level: 'medium' }, 6, lively(6));
+    await shot(YARD, 'mk-yard', mid.open, '.z-board > :first-child', '.z-cells', 16);
     const y = await best(YARD, { level: 'medium' }, 4, lively(4));
     await shot(YARD, 'mk-b-yard', { ...y.open, replay: y.r.log.slice(0, y.i + 1) }, '.z-cells');
     const g = await garden();
