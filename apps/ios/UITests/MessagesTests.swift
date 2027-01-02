@@ -117,7 +117,7 @@ final class MessagesTests: XCTestCase {
       "ZOLVERY_KNOWN": "1",
     ]
     app.launch()
-    _ = app.buttons["category-all"].waitForExistence(timeout: 20)
+    _ = app.webViews.firstMatch.waitForExistence(timeout: 20)
 
     messages.launch()
     await pause(6)

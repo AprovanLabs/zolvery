@@ -37,6 +37,7 @@ struct Pressed: ButtonStyle {
       .scaleEffect(configuration.isPressed ? 0.97 : 1)
       .opacity(configuration.isPressed ? 0.8 : 1)
       .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+      .pointable()
   }
 }
 
@@ -78,6 +79,7 @@ struct Notice: View {
       }
       if let other { Button(other.label, action: other.run).buttonStyle(Quiet()) }
     }
+    .frame(maxWidth: Room.pad ? 440 : nil)
     .padding(24)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }

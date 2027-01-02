@@ -195,7 +195,7 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 - `expand` asks for the expanded sheet. `close` returns to the game picker in a chat and to the tab's root in the app.
 - `openApp` opens a path in the main app, such as sign-in from a chat. `openOutside` opens an https URL in the browser.
 - The push calls (app) report, ask for, and end notifications. `enablePush` answers `blocked` when the player refuses. Answering `off` tells the page that registering failed, and the page says so. `seen` clears those delivered for a table.
-- `orientation` (app) says whether the phone may turn sideways.
+- `orientation` (app) says whether the phone may turn sideways. An iPad turns freely and ignores it.
 - `listen` (app) turns speech recognition on and off. See [Listening](#listening).
 - `refreshed` (root) ends a pull to refresh. See [Root web view](#root-web-view).
 - `appTransaction` (iOS, both surfaces) returns StoreKit's signed app transaction. See [Age assurance](#age-assurance).

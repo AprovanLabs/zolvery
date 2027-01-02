@@ -5,7 +5,8 @@
 #   scripts/release.sh [--xcode] [--internal] [--watch] [--export <folder>] [--yes]
 # --export signs the same way and leaves the .ipa in <folder> without uploading it.
 # --internal keeps the build to internal testers, so it can never go to App Review.
-# --watch includes the Apple Watch app. It needs VERSION after 1.0.
+# VERSION defaults to 1.1. Version 1.0 shipped for iPhone only, so builds with iPad need a later one.
+# --watch includes the Apple Watch app.
 set -euo pipefail
 from=$PWD
 cd "$(dirname "$0")/.."
@@ -47,15 +48,16 @@ if [ -z "$xcode" ]; then
 fi
 
 build=${BUILD_NUMBER:-$(date -u +%y%m%d%H%M)}
-version=${VERSION:-1.0}
+version=${VERSION:-1.1}
 [[ $build =~ ^[0-9]+$ && $version =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "Bad version or build number" >&2; exit 1; }
+
+case $version in 0 | 0.* | 1 | 1.0 | 1.0.*)
+  echo "Builds with iPad support need a VERSION after 1.0" >&2
+  exit 1
+esac
 
 name="Zolvery $version ($build)"
 if [ -n "$watch" ]; then
-  case $version in 0 | 0.* | 1 | 1.0 | 1.0.*)
-    echo "The Apple Watch app needs a VERSION after 1.0" >&2
-    exit 1
-  esac
   export ZOLVERY_WATCH=1
   name="$name with the Apple Watch app"
 fi
