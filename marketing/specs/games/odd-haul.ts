@@ -42,7 +42,7 @@ const ROLL = ['....@#', '....B.', '.R.oo.', '......', '##...#'];
 const PULL = ['####B#', '####.#', '....o.', '.@M...', '##...#'];
 
 export default video({
-  hook: 'Round blocks roll until something stops it',
+  hook: "The round block rolls until it's stopped",
   caption: 'Push blocks onto every target in a daily puzzle with a new mix of odd tricks, like magnets and portals.',
   takes: { a: haul(ROLL), b: haul(PULL, 0.1, 0.7) },
   parts: [
