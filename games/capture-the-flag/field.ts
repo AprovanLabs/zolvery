@@ -19,7 +19,7 @@ export const SIZE = 20;
 export const BASE = 100;
 /** Radius of the circle around each flag that its own side stays out of. */
 export const RING = 90;
-/** Distance of the hedge in front of each flag on the classic field. */
+/** How far in front of each flag its cover stands. */
 export const SCREEN = 315;
 /** How far from its end the lanes of a half begin. */
 export const DEEP = 440;
@@ -59,10 +59,6 @@ export const MAPS = arenaMaps({
 
 export const CLASSIC = MAPS.fixed('classic');
 
-/** Whether a runner can go straight from a to b on the classic field. */
-export const clear = (ax: number, ay: number, bx: number, by: number, r?: number) =>
-  MAPS.of(CLASSIC).clear(ax, ay, bx, by, r);
-
 /** Whether `p` stands on `side`'s own half. */
 export const home = (side: SportSide, p: SportSpot) => field.depth(side, p.x) < CX;
 
@@ -101,20 +97,29 @@ function spreadOver(list: ArenaOpening[], most: number): SportSpot[] {
     .slice(0, most)
     .sort((a, b) => a.y - b.y);
   const share = kept.map(() => 1);
-  for (let n = kept.length; n < most && kept.length; n++) {
-    let best = 0;
-    for (let i = 1; i < kept.length; i++)
-      if (kept[i].width / share[i] > kept[best].width / share[best]) best = i;
-    if (kept[best].width / share[best] < 180) break;
-    share[best]++;
+  const each = (i: number) => kept[i].width / share[i];
+  for (let n = kept.length; n < most && kept.length; ) {
+    const top = Math.max(...kept.map((_, i) => each(i)));
+    if (top < 180) break;
+    // Openings of a size share alike, so both edges of the field read the same.
+    const tied = kept.flatMap((_, i) => (each(i) > top - 10 ? [i] : []));
+    if (n + tied.length > most) break;
+    for (const i of tied) share[i]++;
+    n += tied.length;
   }
   const out: SportSpot[] = [];
   kept.forEach((o, k) => {
     const n = share[k];
-    for (let i = 0; i < n; i++) {
-      const y = n === 1 ? o.y : o.from + ((o.to - o.from) * (i + 0.5)) / n;
-      out.push({ x: o.x, y: Math.round(y) });
+    let y = o.y;
+    // Through a wide opening at an edge, pass near the obstacle beside it.
+    if (n === 1 && kept.length > 1) {
+      if (o.from <= SIZE && o.to < H - SIZE - 10) y = Math.max(y, o.to - 60);
+      else if (o.to >= H - SIZE - 10 && o.from > SIZE) y = Math.min(y, o.from + 60);
     }
+    if (n === 1) out.push({ x: o.x, y: Math.round(y) });
+    else
+      for (let i = 0; i < n; i++)
+        out.push({ x: o.x, y: Math.round(o.from + ((o.to - o.from) * (i + 0.5)) / n) });
   });
   return out;
 }

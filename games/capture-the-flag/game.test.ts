@@ -10,7 +10,7 @@ import {
 import { play } from 'zolvery/test';
 import { choose, step } from './bot';
 import { help, MATE, plan, RAID, RESCUE, SUPPORT } from './brain';
-import { CLASSIC, CX, clear, field, H, home, MAPS, MID, RING, SCREEN, SIZE, W } from './field';
+import { CLASSIC, CX, field, H, home, MAPS, MID, RING, SCREEN, SIZE, W } from './field';
 import { game } from './game';
 import {
   action,
@@ -167,7 +167,7 @@ describe('capture the flag', () => {
     run(s, 40, toPad({ x: -1 }));
     expect(s.p[0].x).toBeGreaterThan(SCREEN + 30);
     const to = { x: SCREEN - 80, y: MID };
-    expect(clear(s.p[0].x, s.p[0].y, to.x, to.y)).toBe(false);
+    expect(MAPS.of(CLASSIC).clear(s.p[0].x, s.p[0].y, to.x, to.y)).toBe(false);
     expect(land(s).route(s.p[0], to).far).toBeGreaterThan(gap(s.p[0], to));
     until(s, () => gap(s.p[0], to) < 30, toPad({ ...to, pointing: true }));
   });
