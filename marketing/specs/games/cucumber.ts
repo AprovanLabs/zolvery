@@ -15,11 +15,12 @@ const { takes, find } = table({
   // Beat a rival's card with a higher one of another suit.
   a: { rate: trick(closed, (t, w, m, e) => !w && mid(e) && placeOf(t) > 0 && val(m) > before(t) && t[0].card[1] !== m[1] && held(t, e).some((c) => val(c) < before(t))
     && 1 + val(m) + (new Set(t.map((p) => p.card[1])).size) * 3 + (before(t) >= 8 ? 5 : 0)) },
-  // Duck under a high card and give up the lowest.
+  // Nothing in hand matches or beats the top card, so the lowest goes.
   b: { rate: trick(closed, (t, w, m, e) => {
     if (!w || !mid(e) || !placeOf(t) || val(m) >= before(t)) return 0;
     const hand = held(t, e);
-    return 1 + (before(t) - val(m)) + (hand.some((c) => val(c) >= before(t)) ? 10 : 0) + (val(cardOf(t, w)) >= 12 ? 3 : 0);
+    if (hand.some((c) => val(c) >= before(t))) return 0;
+    return 1 + (before(t) - val(m)) + hand.length * 2 + (val(cardOf(t, w)) >= 12 ? 3 : 0);
   }) },
   // On the last trick a rival holds the highest card.
   c: { open: { speed: 'fast' }, lead: 0.4, gap: (e) => (e.b.over ? 4 : e.b.trick.length ? 0.4 : 1.4),
@@ -33,12 +34,12 @@ const { takes, find } = table({
 });
 
 export default video({
-  hook: 'Whoever wins the last trick gets penalized',
+  hook: 'Try to lose the last trick of the hand',
   caption: "Suits don't matter in Cucumber. Save a low card for the seventh trick, because whoever wins it takes penalty points.",
   takes,
   parts: [
     { take: 'a', cap: 'Beat the highest card with any suit' },
-    { take: 'b', cap: 'Or duck and give up your lowest card' },
+    { take: 'b', cap: "Can't beat it? Play your lowest card" },
     { take: 'c', cap: 'Save a low card for the last trick' },
   ],
   find,

@@ -28,7 +28,7 @@ const { takes, find } = table({
   // Carry the trick on to win it back, and reach 50.
   c: { seeds: 200, lead: 0.4, gap: (e) => (e.b.trick.length ? (S.deciding(e.b) ? (e.b.leader ? 0.1 : 0.9) : 0.6) : 1.75),
     rate: trick((t, x, e) => {
-      if (t.length !== 4 || t[0].seat || !S.matches(t[1].card, t[0].card) || e.b.over || e.a.taken[0] >= 50 || e.b.taken[0] < 50) return 0;
+      if (t.length !== 4 || t[0].seat || t[2].card[0] !== 'T' || x.points !== 40 || !S.matches(t[1].card, t[0].card) || e.b.over || e.a.taken[0] >= 50 || e.b.taken[0] < 50) return 0;
       return 1 + x.points + e.a.taken[1] / 2 + (S.worth(t[3].card) ? 10 : 0) + (e.mv[0] === 'play' ? 20 : 0);
     }, 0) },
 });
@@ -40,7 +40,7 @@ export default video({
   parts: [
     { take: 'a', cap: 'The last card of that rank takes it' },
     { take: 'b', cap: 'A seven beats any card on the table' },
-    { take: 'c', cap: 'Play another to win the trick back' },
+    { take: 'c', cap: 'Another ten wins back 40 points' },
   ],
   find,
 });

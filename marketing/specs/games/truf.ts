@@ -38,13 +38,13 @@ const { takes, find } = table({
 });
 
 export default video({
-  hook: 'Secret bids decide if you even want tricks',
+  hook: 'Secret bids decide if you chase or dodge',
   caption: 'In this Indonesian card game, everyone chases tricks if the bids add up to more than 13 and dodges them below that.',
   takes,
   parts: [
     { take: 'a', cap: 'Bid secretly with one of your cards' },
     { take: 'b', cap: 'If bids total over 13, chase tricks' },
-    { take: 'c', cap: 'Under 13, you score by dodging' },
+    { take: 'c', cap: 'Under 13, you score by losing tricks' },
   ],
   find,
 });

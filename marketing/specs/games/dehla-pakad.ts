@@ -12,7 +12,7 @@ const { takes, find } = table({
 }, {
   // Out of the suit led, set trump.
   a: { gap: pace(0.7, 2.2),
-    rate: trick(finished, (t, w, m, e) => !e.a.dealt && e.b.maker === 0 && !w && t[0].card[1] === 'H' && m[0] !== 'T'
+    rate: trick(finished, (t, w, m, e) => !e.a.dealt && e.b.maker === 0 && !w && t[0].card[1] === 'H' && m[1] === 'D' && m[0] !== 'T'
       && 1 + val(t[0].card) + (e.a.history.length > 4 ? 6 : 0) + placeOf(t) * 2) },
   // Win one trick with its last card, then the next, and sweep up a pile with tens in it.
   b: { seeds: 150, lead: 0.4, gap: (e: Ev) => (e.b.trick.length ? 0.45 : e.b.lastTrick.took ? 1.45 : 1.35),
@@ -34,7 +34,7 @@ export default video({
   caption: 'Team up with a partner in this Indian card game, where only the four tens count.',
   takes,
   parts: [
-    { take: 'a', cap: 'No hearts, so your card sets trump' },
+    { take: 'a', cap: 'Out of hearts? Diamonds become trump' },
     { take: 'b', cap: 'Win again to sweep up the pile' },
     { take: 'c', cap: 'Catch all four tens for double points' },
   ],
