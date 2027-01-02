@@ -12,6 +12,9 @@ export function usePrivacy(): {
   plans: boolean;
   widgets: boolean;
   friends: boolean;
+  matchmaking: boolean;
+  friendsOnWeb?: boolean;
+  matchmakingOnWeb?: boolean;
   watch: boolean;
   firebase?: boolean;
   /** Undefined until the server has answered. */
@@ -32,6 +35,9 @@ export function usePrivacy(): {
       plans: !!loaded.data.plans,
       widgets: !!loaded.data.widgets,
       friends: !!loaded.data.friends,
+      matchmaking: !!loaded.data.matchmaking,
+      friendsOnWeb: !!loaded.data.friendsOnWeb,
+      matchmakingOnWeb: !!loaded.data.matchmakingOnWeb,
       watch: !!loaded.data.watch,
       firebase: !!loaded.data.firebase,
       feedbackSent: !!loaded.data.feedbackSent,
@@ -45,6 +51,7 @@ export function usePrivacy(): {
     plans: false,
     widgets: false,
     friends: false,
+    matchmaking: false,
     watch: false,
     emailStays: false,
   };

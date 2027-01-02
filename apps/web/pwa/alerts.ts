@@ -1,6 +1,8 @@
 // Notifications in a browser, through web push and the service worker, or through
 // the Android app around it when that app shows its own.
 import {
+  CLIENT_HEADER,
+  clientText,
   FCM,
   type LinkPush,
   type NotificationState,
@@ -9,11 +11,14 @@ import {
   type PushLink,
   type Subscribe,
 } from 'zolvery/platform';
-import { api } from '../src/app/api';
+import { api, markRequests } from '../src/app/api';
 import type { Alerts, AlertsState } from '../src/app/host';
 import { forget, recall, remember } from '../src/app/memory';
-import { appIntent, PUSH_CHALLENGE } from '../src/app/shell';
+import { ALERTS_CLIENT, appIntent, CLIENT, PUSH_CHALLENGE } from '../src/app/shell';
 import { serving, workerFor } from './client';
+
+if (ALERTS_CLIENT && ALERTS_CLIENT !== CLIENT)
+  markRequests('/notifications', { [CLIENT_HEADER]: clientText(ALERTS_CLIENT) });
 
 const ON = 'alerts.on';
 /** The Android app sharing this browser's session shows notifications itself. */

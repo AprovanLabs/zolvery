@@ -4,5 +4,6 @@
   "length": "medium",
   "aliases": ["social deduction", "hidden traitor", "sabotage", "hot and cold", "quiet guide"],
   "formerly": ["quiet-guide"],
+  "playerContent": "none",
   "app": true
 }

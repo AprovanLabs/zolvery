@@ -1,7 +1,7 @@
 // Whether games make sound here, and the way their sounds reach the player.
 // The player and its recordings load only once a board is ready with sound on.
 import { useSyncExternalStore } from 'react';
-import type { LoopCall, SoundBatch } from 'zolvery/runtime';
+import type { LoopCall, SoundBatch, SoundCall } from 'zolvery/runtime';
 import { host } from './host';
 import { recall, remember } from './memory';
 import { prefer, preferred, watchPreferences } from './prefer';
@@ -106,6 +106,23 @@ export function setSound(on: boolean) {
     resume();
     if (m && soundOn() && performance.now() - asked < 2000)
       m.play([{ name: 'place', force: 1, pitch: 0, delay: 0 }], 2000);
+  });
+}
+
+/** Gets sound ready for a `cue` to come. Call from a press. */
+export function readyCue() {
+  if (!soundOn()) return;
+  wake();
+  void load();
+}
+
+/** One sound from the app itself, such as when other players were found. */
+export function cue(name: SoundCall['name']) {
+  if (!soundOn() || document.hidden) return;
+  if (navigator.userActivation?.hasBeenActive) wake();
+  if (!audio) return;
+  void load().then((m) => {
+    if (m && soundOn()) m.play([{ name, force: 1, pitch: 0, delay: 0 }], 2000);
   });
 }
 

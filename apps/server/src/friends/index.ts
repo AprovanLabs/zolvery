@@ -3,6 +3,7 @@ import {
   type Actor,
   can,
   type FindFriend,
+  type FlagClient,
   FRIEND_REQUEST_DAYS,
   FRIENDS_FLAG,
   FRIENDS_MAX,
@@ -78,7 +79,11 @@ export default defineFeature({
     const people = app.services.get(PLAYERS);
     const blocks = app.services.get(BLOCKS);
     const matches = app.services.get(MATCHES);
-    const on = (a: Actor) => flags.on(FRIENDS_FLAG, flags.subject(a));
+    /** Whether `a` has friends lists on the client asking. */
+    const on = (a: Actor, from: Parameters<typeof flags.subject>[1]) =>
+      flags.on(FRIENDS_FLAG, flags.subject(a, from));
+    /** Whether `a`'s account has them anywhere. */
+    const has = (a: Actor) => flags.granted(FRIENDS_FLAG, flags.subject(a));
     const ended = listeners<[string, string]>({ strict: true });
     const pace = limiter(L.perMinute, 60_000);
     const finds = limiter(L.findsPerMinute, 60_000);
@@ -171,7 +176,7 @@ export default defineFeature({
       if (!flags.everyone(FRIENDS_FLAG))
         open = await sequential.filter(open, async (id) => {
           const a = await people.get(id);
-          return !!a && on(a);
+          return !!a && has(a);
         });
       if (!open.length) return out;
       const names = await people.names(open);
@@ -184,7 +189,7 @@ export default defineFeature({
     /** The other player, when `me` may befriend them now. */
     async function other(me: Actor, id: unknown): Promise<Actor> {
       const a = isId(id) && id !== me.id ? await people.get(id) : null;
-      if (!a || !hasAccount(a) || a.hidden || !on(a) || (await blocks.apart(me.id!, a.id!)))
+      if (!a || !hasAccount(a) || a.hidden || !has(a) || (await blocks.apart(me.id!, a.id!)))
         throw unreachable();
       requireCan(me, 'account.befriend', { ownerId: a.id });
       return a;
@@ -196,9 +201,11 @@ export default defineFeature({
 
     app.services.provide(FRIENDS, {
       offered: () => flags.anyone(FRIENDS_FLAG),
-      async of(actor) {
+      webOnly: () => flags.webOnly(FRIENDS_FLAG),
+      on,
+      async of(actor, client) {
         const me = actor.id;
-        if (!me || !on(actor) || !can(actor, 'account.friends')) return [];
+        if (!me || !on(actor, client) || !can(actor, 'account.friends')) return [];
         const rows = await store.all<Row>(
           `SELECT * FROM friendships WHERE ${MINE} AND state = 'friends' ORDER BY at DESC, pair`,
           me,
@@ -228,8 +235,10 @@ export default defineFeature({
         by,
         path: FRIENDS_PAGE,
         tag: `friend-${by}`,
+        reaches: (actor: Actor, client: FlagClient) => on(actor, client),
+        webOnly: flags.webOnly(FRIENDS_FLAG),
         async words(actor) {
-          if (!on(actor) || tieOf(await get(to, by), to) !== tie) return null;
+          if (!has(actor) || tieOf(await get(to, by), to) !== tie) return null;
           const name = (await reachable(to, [by])).get(by);
           if (!name) return null;
           return tie === 'asking'

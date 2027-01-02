@@ -3,5 +3,6 @@
   "tags": ["bluffing", "classic"],
   "length": "medium",
   "aliases": ["mia", "mäxchen", "meier", "maexle", "bluffing dice"],
+  "playerContent": "none",
   "app": { "chat": { "players": 2, "sizes": [2, 3, 4, 5, 6] } }
 }

@@ -3,5 +3,6 @@
   "tags": ["sets-and-runs", "classic", "strategy"],
   "length": "medium",
   "aliases": ["canasta", "rummy", "melds", "wild cards", "two-handed canasta"],
+  "playerContent": "none",
   "app": true
 }

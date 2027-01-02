@@ -3,5 +3,6 @@
   "tags": ["race", "arcade", "classic"],
   "length": "quick",
   "aliases": ["slot car racing", "slot racing", "racing", "cars", "arcade"],
+  "playerContent": "none",
   "app": true
 }

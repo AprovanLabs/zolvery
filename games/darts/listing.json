@@ -3,6 +3,7 @@
   "tags": ["aiming", "classic"],
   "length": "quick",
   "aliases": ["301", "501", "dartboard", "bullseye", "pub darts"],
+  "playerContent": "none",
   "app": {
     "chat": { "sizes": [2, 3, 4], "settings": { "from": "101", "finish": "any" }, "order": 11 }
   }

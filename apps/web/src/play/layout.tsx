@@ -1,6 +1,6 @@
 // The game page's frame: top bar, centered game, and the dialogs the bar opens.
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { type GameDetail, playersOf, profilePath } from 'zolvery/platform';
+import { type GameDetail, MATCHMAKING_PATH, playersOf, profilePath } from 'zolvery/platform';
 import { type Cadence, cadenceOf, periodEnd, playsSideways } from 'zolvery/runtime';
 import { useMedia } from '../app/actions';
 import { spanLeft } from '../app/format';
@@ -23,11 +23,13 @@ export const backFromHere = (): Back =>
       ? 'Games'
       : path === '/tables'
         ? 'Your games'
-        : path === '/friends'
-          ? 'Friends'
-          : path.startsWith('/play/') || path.startsWith('/friends/')
-            ? 'Back'
-            : null,
+        : path === MATCHMAKING_PATH
+          ? 'Find players'
+          : path === '/friends'
+            ? 'Friends'
+            : path.startsWith('/play/') || path.startsWith('/friends/')
+              ? 'Back'
+              : null,
   );
 const leftIn = (c: Cadence) => {
   const now = Date.now();

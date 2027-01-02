@@ -3,5 +3,6 @@
   "tags": ["race", "classic", "strategy"],
   "length": "medium",
   "aliases": ["star halma", "sternhalma", "chinese chequers", "tiaoqi", "halma"],
+  "playerContent": "none",
   "app": { "chat": { "sizes": [2, 3, 4], "settings": { "marbles": "6" }, "order": 25 } }
 }

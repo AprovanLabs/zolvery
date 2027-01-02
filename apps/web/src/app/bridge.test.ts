@@ -37,6 +37,13 @@ it('connects only to a v2 host on this origin', () => {
   expect(openBridge(at)).toMatchObject({ surface: 'chat', platform: 'ios' });
 });
 
+it("reads the app's release from its build", () => {
+  const { at } = webkit();
+  const of = (build: string) => openBridge({ ...at, __zolveryHost: { ...given, build } })?.version;
+  expect(of('1.2 (40)')).toBe('1.2');
+  expect(of('test')).toBeUndefined();
+});
+
 it('takes the root of a tab only in the app itself', () => {
   const { at } = webkit();
   const root = (h: object) => openBridge({ ...at, __zolveryHost: { ...given, ...h } })!.root;

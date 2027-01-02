@@ -3,5 +3,6 @@
   "tags": ["clue-giving", "cooperative", "paths", "original"],
   "length": "medium",
   "aliases": ["map task", "giving directions", "secret route", "wrong map", "talk and draw"],
+  "playerContent": "none",
   "app": true
 }

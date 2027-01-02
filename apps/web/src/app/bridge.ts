@@ -14,6 +14,7 @@ import {
   type BridgeStyle,
   type BridgeSurface,
   isAppPlatform,
+  versionIn,
 } from 'zolvery/platform';
 
 /** How long the app has to answer `hello` before the page carries on without it. */
@@ -27,6 +28,8 @@ type Listener<E extends BridgeEvent> = (data: BridgeEvents[E]) => unknown;
 export interface Bridge {
   surface: BridgeSurface;
   platform: AppPlatform;
+  /** The app's release, when it says. */
+  version?: string;
   /** Whether this page is the root of the app's tab of games. */
   root: boolean;
   /** Resolves once the app has said what it supports. */
@@ -149,6 +152,7 @@ export function openBridge(at: Surroundings = globalThis as Surroundings): Bridg
   return {
     surface,
     platform: isAppPlatform(given.platform) ? given.platform : 'ios',
+    ...(versionIn(given.build) ? { version: versionIn(given.build) } : {}),
     root: surface === 'app' && given.root === true,
     ready,
     can,

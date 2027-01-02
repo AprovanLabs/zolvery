@@ -42,7 +42,7 @@ export function TeamSwitcher({
   const hosts = hostsTable(actor, table);
   const playing = table.status === 'playing';
   const lobby = table.status === 'waiting';
-  const moves = !!mine && !playing;
+  const moves = !!mine && !playing && !table.matched;
   const act = (action: 'team' | 'setup' | 'settings', body: object) =>
     void run(async () => {
       await api(`${path(table.id)}/${action}`, body);

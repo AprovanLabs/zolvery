@@ -77,14 +77,21 @@ function PrivateNotice({ game }: Slots['game.notice']) {
     const mod = can(actor, 'moderate');
     return (
       <>
-        <Strip end={mod && <TextButton onClick={() => setOpen(true)}>Relist</TextButton>}>
+        <Strip
+          end={
+            mod &&
+            !game.heldForContent && <TextButton onClick={() => setOpen(true)}>Relist</TextButton>
+          }
+        >
           <span>
             <b>Unlisted</b> ·{' '}
-            {!mod
-              ? 'A moderator hid this from players'
-              : game.ownerId && game.ownerId !== actor.id
-                ? `Only moderators and ${game.author} can see this`
-                : 'Only moderators can see this'}
+            {game.heldForContent
+              ? "Players' entries can't be public for now"
+              : !mod
+                ? 'A moderator hid this from players'
+                : game.ownerId && game.ownerId !== actor.id
+                  ? `Only moderators and ${game.author} can see this`
+                  : 'Only moderators can see this'}
           </span>
         </Strip>
         {open && <UnlistControl game={game} onClose={() => setOpen(false)} />}

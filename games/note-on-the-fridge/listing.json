@@ -3,5 +3,6 @@
   "tags": ["creative", "original", "relaxing"],
   "length": "quick",
   "aliases": ["fridge magnets", "fridge poetry", "word magnets", "fridge note"],
+  "playerContent": { "words": "limited" },
   "app": true
 }

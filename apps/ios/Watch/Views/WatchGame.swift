@@ -84,6 +84,10 @@ struct WatchGame: View {
       #endif
       await play.follow()
     }
+    .onReceive(model.stirred) { id in
+      guard id == play.slug, room != nil else { return }
+      Task { await play.look() }
+    }
     .task(id: play.aim) {
       #if DEBUG
         if WatchLaunch.scripted { return }
@@ -154,7 +158,8 @@ struct WatchGame: View {
       WatchBoard(
         picture: picture, targets: targets, wide: wide,
         aimed: play.aim.target(in: targets), sending: play.sending,
-        idle: play.busy, handoff: handoff, hidden: dimmed && picture.stage?.private == true,
+        idle: play.busy, handoff: handoff, stopped: play.stopped,
+        hidden: dimmed && picture.stage?.private == true,
         spoken: standing.spoken,
         touch: { p in Task { await play.touch(p, width: wide) } }, send: send
       )
@@ -164,6 +169,7 @@ struct WatchGame: View {
           Label(t.final ? "Tap to start over" : t.brief, systemImage: t.icon)
             .font(.system(size: 13, weight: .semibold))
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
             .frame(height: 26)
@@ -200,6 +206,7 @@ struct WatchBoard: View {
   let sending: WidgetTap?
   let idle: Bool
   let handoff: Bool
+  let stopped: Bool
   let hidden: Bool
   let spoken: String
   let touch: (CGPoint) -> Void
@@ -282,6 +289,9 @@ struct WatchBoard: View {
     ZStack(alignment: .topLeading) {
       if handoff {
         Button("Continue on iPhone") { touch(.zero) }
+      } else if stopped {
+        // As a touch anywhere does, and as the widget offers.
+        if !idle { Button("Start over") { send(.tap(.again)) } }
       } else if !idle {
         ForEach(targets.targets) { t in
           let f = targets.frame(t, width: inner)

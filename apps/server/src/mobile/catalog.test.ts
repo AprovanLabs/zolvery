@@ -268,16 +268,18 @@ it('reads the app field of a listing', () => {
   expect(() => resolvePreset(games.solo.manifest, {})).toThrow(/turn-based/);
 });
 
-it('keeps games where players write to each other out of the app', () => {
+it('declares the text and drawings games take from players', () => {
   const dir = fileURLToPath(new URL('../../../../games', import.meta.url));
   for (const slug of readdirSync(dir)) {
     const file = join(dir, slug, LISTING_FILE);
-    if (!existsSync(file) || !readListing(readFileSync(file, 'utf8')).app) continue;
+    const made = existsSync(file) && readListing(readFileSync(file, 'utf8')).playerContent;
+    if (!made) continue;
     const views = readdirSync(join(dir, slug)).filter((f) => f.endsWith('.tsx'));
-    for (const f of views)
-      expect(/<Entry(Field|Form)\b/.test(readFileSync(join(dir, slug, f), 'utf8')), slug).toBe(
-        false,
-      );
+    for (const f of views) {
+      const view = readFileSync(join(dir, slug, f), 'utf8');
+      if (/<Entry(Field|Form)\b/.test(view)) expect(made.words, slug).toBe('free');
+      if (/<SketchPad\b/.test(view)) expect(made.images, slug).toBe('free');
+    }
   }
 });
 
@@ -288,12 +290,22 @@ it('carries the listing through the built catalog and names icons', async () => 
   writeFileSync(join(dir, v, 'icon'), '<svg/>');
   writeFileSync(
     join(dir, 'index.json'),
-    JSON.stringify([{ ...games.rally, version: v, iconType: 'image/svg+xml', frameHeaders: {} }]),
+    JSON.stringify([
+      {
+        ...games.rally,
+        version: v,
+        playerContent: {},
+        iconType: 'image/svg+xml',
+        frameHeaders: {},
+      },
+    ]),
   );
   const s = await testServer([mobile], { catalog: await builtCatalog(dir, null) });
   const { games: list } = (await s.call('/api/app/catalog')).body;
   expect(list[0].icon).toMatch(new RegExp(`^/preview/icon/${v}-[0-9a-f]{16}\\.png$`));
   expect(list[0].cover).toBe(list[0].icon.replace('/icon/', '/game/'));
+  expect((await s.call('/api/games')).body[0].playerContent).toEqual({});
+  expect((await s.call('/api/games/rally')).body.playerContent).toEqual({});
   await s.close();
   rmSync(dir, { recursive: true });
 });

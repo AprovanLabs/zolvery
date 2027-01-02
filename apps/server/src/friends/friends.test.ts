@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
+  CLIENT_HEADER,
   FRIEND_REQUEST_DAYS,
   FRIENDS_FLAG,
   FRIENDS_MAX,
@@ -364,4 +365,81 @@ it('notifies about requests and acceptances once', async () => {
   await act('cy', 'bob', 'ask');
   await block('bob', 'cy');
   expect(await heard()).toEqual([]);
+});
+
+/** Asks as `who` from another client. */
+const from = (client: string, who: string, path: string, body?: unknown, agent = 'test') =>
+  a.call(`/api${path}`, body, {
+    cookie: a.cookies[who],
+    [CLIENT_HEADER]: client,
+    'user-agent': agent,
+  });
+/** Gives `who` another device, signed in apart. */
+async function device(who: string, name: string, client: string, transport = 'web') {
+  a.app.services.get(NOTIFICATIONS).transport('apns') ??
+    a.app.services.get(NOTIFICATIONS).carry('apns', {
+      accept: (o) => ({ endpoint: String(o.endpoint), keys: '' }),
+      send: async (d, alert) => {
+        got.push({ ...alert, to: d.endpoint });
+        return 'sent';
+      },
+    });
+  a.cookies[name] = (await signIn(a, who)).cookie;
+  expect((await from(client, name, '/notifications', { endpoint: name, transport })).status).toBe(
+    200,
+  );
+}
+
+it('stays on the website while the apps go without', async () => {
+  await befriend('ann', 'bob');
+  const x = await t.open();
+  for (const [client, agent] of [
+    ['ios/1.1', 'test'],
+    ['android', 'test'],
+    ['other', 'test'],
+    ['web', 'Zolvery/1.1 ZolveryApp/2'],
+  ]) {
+    const ask = (path: string, body?: unknown) => from(client, 'ann', path, body, agent);
+    expect((await ask('/session')).body.flags ?? []).not.toContain(FRIENDS_FLAG);
+    expect((await ask('/friends')).status).toBe(404);
+    expect((await ask('/friends/recent')).status).toBe(404);
+    expect((await ask('/friends/find', { who: 'Cy' })).status).toBe(404);
+    expect((await ask(`/friends/${a.ids.cy}/ask`, {})).status).toBe(404);
+    expect((await ask(`/friends/${a.ids.bob}/remove`, {})).status).toBe(404);
+    expect((await ask(`/tables/${x.id}/partners`)).body).toEqual([]);
+    expect((await ask(`/tables/${x.id}/invite`, { player: a.ids.bob })).status).toBe(404);
+    expect((await ask('/privacy')).body).toMatchObject({ friends: true, friendsOnWeb: true });
+  }
+  expect(await ties('ann')).toEqual(['Bob friends']);
+  expect((await t.act('ann', x, 'invite', { player: a.ids.bob })).status).toBe(200);
+  // A table meant for a friend is an ordinary one in the apps.
+  const again = { game: 'rally', pace: 'unhurried', with: a.ids.cy };
+  expect((await from('android', 'ann', '/tables', again)).body.id).toBe(x.id);
+
+  flags.onAt(FRIENDS_FLAG, 'web', 'ios@1.2');
+  expect((await from('ios/1.2', 'ann', '/friends')).status).toBe(200);
+  expect((await from('ios/1.1', 'ann', '/friends')).status).toBe(404);
+  expect((await from('ios/1.2', 'ann', `/tables/${x.id}/partners`)).body).toHaveLength(1);
+  expect((await a.as(null)('/privacy')).body.friendsOnWeb).toBeUndefined();
+});
+
+it('notifies only devices where friends lists are offered', async () => {
+  await device('bob', 'browser', 'web');
+  await device('bob', 'phone', 'ios/1.2', 'apns');
+  await device('bob', 'chrome', 'android');
+  await device('bob', 'older', 'other');
+  // Chrome shares a device with the Android app, and an older device is learned later.
+  await from('web', 'chrome', '/notifications');
+  await from('web', 'chrome', '/notifications', { endpoint: 'chrome' });
+  await from('web', 'older', '/notifications');
+  await act('ann', 'bob', 'ask');
+  const first = await heard();
+  expect(first.map((g) => g.to).sort()).toEqual(['browser', 'older']);
+  expect(first[0].webOnly).toBe(true);
+
+  flags.onAt(FRIENDS_FLAG, 'web', 'ios@1.2');
+  await act('cy', 'bob', 'ask');
+  const next = await heard();
+  expect(next.map((g) => g.to).sort()).toEqual(['browser', 'older', 'phone']);
+  expect(next[0].webOnly).toBeUndefined();
 });

@@ -3,5 +3,6 @@
   "tags": ["aiming", "classic"],
   "length": "quick",
   "aliases": ["bean bag toss", "bags", "sack toss", "tailgate", "backyard game"],
+  "playerContent": "none",
   "app": { "chat": true }
 }

@@ -3,5 +3,6 @@
   "tags": ["teams", "trick-taking", "classic"],
   "length": "medium",
   "aliases": ["czech sevens", "sedma card game", "matching tricks"],
+  "playerContent": "none",
   "app": { "chat": { "players": 2, "sizes": [2], "settings": { "goal": "one" } } }
 }

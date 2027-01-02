@@ -3,5 +3,6 @@
   "tags": ["ball-sports", "classic"],
   "length": "quick",
   "aliases": ["lawn tennis", "racket", "racquet", "arcade", "tiebreak"],
+  "playerContent": "none",
   "app": true
 }

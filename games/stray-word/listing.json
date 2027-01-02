@@ -3,5 +3,6 @@
   "tags": ["in-person", "social-deduction", "bluffing", "classic"],
   "length": "medium",
   "aliases": ["social deduction", "who is the spy", "odd one out", "secret word", "pass and play"],
+  "playerContent": "none",
   "app": true
 }

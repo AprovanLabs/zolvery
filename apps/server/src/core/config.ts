@@ -717,8 +717,33 @@ export const BUDGET = {
     linkMs: 10 * 60_000,
     /** How long one made without asking waits, as when moving over from web push. */
     quietMs: 86_400_000,
+    /**
+     * How long an app whose link lapsed, as on signing out, may come back unasked. As many
+     * such apps are remembered as there may be devices. The app keeps its keys as long.
+     */
+    lapsedMs: 30 * 86_400_000,
     /** Calls an hour from apps at one client address. */
     claimsPerHour: 300,
+  },
+  /** Players looking for others to play with. */
+  matchmaking: {
+    /** Searches under way at once. Each is held in memory. */
+    searches: 1000,
+    /** How often searches are matched. */
+    tickMs: 2000,
+    /** Searches weighed as the start of a group in one pass. */
+    anchors: 60,
+    /** Tables started in one pass, so moves keep their share of the rules worker. */
+    starts: 4,
+    /** How long the list of games is kept. */
+    gamesMs: 60_000,
+    /** How long a game that failed to start is passed over. */
+    restMs: 10 * 60_000,
+    /** Changes a minute by one player, and reads a minute. */
+    changesPerMinute: 30,
+    readsPerMinute: 120,
+    /** Games listed as wanted. */
+    wanted: 12,
   },
   /** Links between installs of the iPhone app and players. */
   consent: {

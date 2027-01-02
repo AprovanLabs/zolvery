@@ -3,5 +3,6 @@
   "tags": ["shedding", "classic", "strategy"],
   "length": "medium",
   "aliases": ["podkidnoy durak", "perevodnoy durak", "russian fool", "fool", "attack and defend"],
+  "playerContent": "none",
   "app": { "chat": { "sizes": [2, 3, 4] } }
 }

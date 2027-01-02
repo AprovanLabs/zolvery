@@ -46,19 +46,28 @@ final class WatchDelegate: NSObject, WKApplicationDelegate, UNUserNotificationCe
     }
   }
 
+  // These take completion handlers, called on the main thread. The async forms finish on
+  // a background thread, where the system aborts the app.
   nonisolated func userNotificationCenter(
-    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-  ) async -> UNNotificationPresentationOptions {
-    await MainActor.run { _ = Task { await WatchDelegate.model.refresh() } }
-    return [.banner, .list, .sound]
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+    withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    DispatchQueue.main.async {
+      MainActor.assumeIsolated { _ = Task { await WatchDelegate.model.refresh() } }
+      done([.banner, .list, .sound])
+    }
   }
 
   nonisolated func userNotificationCenter(
-    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-  ) async {
-    guard let z = response.notification.request.content.userInfo["zolvery"] as? [String: Any] else { return }
-    let news = z.compactMapValues { $0 as? String }
-    await MainActor.run { WatchDelegate.model.open(["zolvery": news]) }
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler done: @escaping () -> Void
+  ) {
+    let z = response.notification.request.content.userInfo["zolvery"] as? [String: Any]
+    let news = z?.compactMapValues { $0 as? String }
+    DispatchQueue.main.async {
+      if let news { MainActor.assumeIsolated { WatchDelegate.model.open(["zolvery": news]) } }
+      done()
+    }
   }
 }
 

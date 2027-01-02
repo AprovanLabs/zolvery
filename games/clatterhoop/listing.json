@@ -3,5 +3,6 @@
   "tags": ["aiming", "arcade", "classic"],
   "length": "quick",
   "aliases": ["alley roller", "roll a ball", "ramp ball", "boardwalk bowling", "arcade bowling"],
+  "playerContent": "none",
   "app": { "chat": { "players": 2 } }
 }

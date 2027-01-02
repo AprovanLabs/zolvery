@@ -3,5 +3,6 @@
   "tags": ["deduction", "original", "strategy"],
   "length": "medium",
   "aliases": ["whodunnit", "sleuth", "hidden answer", "village fete", "zucchini"],
+  "playerContent": "none",
   "app": true
 }

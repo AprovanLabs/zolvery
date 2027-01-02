@@ -3,5 +3,6 @@
   "tags": ["capture", "classic", "strategy"],
   "length": "quick",
   "aliases": ["go", "weiqi", "baduk", "first capture go", "capture game"],
+  "playerContent": "none",
   "app": true
 }

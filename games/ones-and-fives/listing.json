@@ -3,5 +3,6 @@
   "tags": ["push-your-luck", "classic", "strategy"],
   "length": "medium",
   "aliases": ["push your luck", "press your luck", "six dice", "10000 dice"],
+  "playerContent": "none",
   "app": true
 }

@@ -9,5 +9,6 @@
     "sketch and guess",
     "guess the drawing"
   ],
+  "playerContent": { "images": "free" },
   "app": true
 }

@@ -645,3 +645,14 @@ html:has(.table-dock:not(:empty)) {
 .table-with b {
   font-weight: 600;
 }
+
+.tables-more:empty {
+  display: none;
+}
+.notice:has(+ .tables-more:not(:empty)) {
+  margin-top: 10vh;
+}
+.column > .section + .resume-list {
+  padding-top: 0;
+  border-top: 0;
+}

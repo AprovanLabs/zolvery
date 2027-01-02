@@ -3,5 +3,6 @@
   "tags": ["race", "historical"],
   "length": "medium",
   "aliases": ["game of twenty squares", "ur"],
+  "playerContent": "none",
   "app": { "chat": { "order": 2 } }
 }

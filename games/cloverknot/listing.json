@@ -3,5 +3,6 @@
   "tags": ["word-building", "crosswords", "original", "strategy"],
   "length": "medium",
   "aliases": ["crossword tiles", "word tiles", "letter tiles", "crossword board game"],
+  "playerContent": { "words": "limited" },
   "app": { "chat": { "players": 2, "sizes": [2, 3, 4] } }
 }

@@ -1,13 +1,20 @@
 // Holds the rules in force in memory and keeps a copy in the database.
 import { randomBytes } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
 import {
   type Actor,
+  type FlagClient,
   type FlagId,
+  type FlagReach,
   type FlagStatus,
   type FlagsStatus,
   hasAccount,
+  reachCovers,
+  readReach,
+  UNKNOWN_CLIENT,
 } from 'zolvery/platform';
 import type { Players } from '../core/app';
+import { clientOf } from '../core/http';
 import * as sequential from '../core/seq';
 import { serializer } from '../core/shared';
 import type { Store } from '../core/store';
@@ -19,9 +26,11 @@ import {
   GROUPS,
   isGroup,
   OFF,
+  places,
   type Rule,
   type Subject,
   some,
+  within,
 } from './contract';
 import type { FlagSource, Reading } from './source';
 
@@ -41,6 +50,8 @@ const DAY = 86_400_000;
 
 /** A rule in words, naming no account. */
 const describe = (r: Rule) =>
+  r.mode !== 'off' && r.platforms ? `${whom(r)} on ${r.platforms.join(',')}` : whom(r);
+const whom = (r: Rule) =>
   r.mode === 'some'
     ? ['some', ...r.groups, ...(r.accounts.length ? [`accounts=${r.accounts.length}`] : [])].join(
         ' ',
@@ -51,6 +62,13 @@ const same = (a: Rule, b: Rule) => JSON.stringify(a) === JSON.stringify(b);
 function parse(raw: string): Rule {
   const r = JSON.parse(raw);
   if (r?.mode === 'off') return OFF;
+  const where =
+    r?.platforms === undefined ? undefined : Array.isArray(r.platforms) && places(r.platforms);
+  if (where === null || where === false) throw new Error('Unreadable rule');
+  return within(parseWhom(r), where);
+}
+
+function parseWhom(r: any): Rule {
   if (r?.mode === 'all') return ALL;
   if (
     r?.mode === 'some' &&
@@ -118,9 +136,12 @@ export async function createFlags({
           r.accounts,
         )
       : [];
-    return some(
-      rows.map((x) => x.v),
-      r.groups,
+    return within(
+      some(
+        rows.map((x) => x.v),
+        r.groups,
+      ),
+      r.platforms,
     );
   };
   /** The rule with flag ids turned into account ids. */
@@ -176,6 +197,8 @@ export async function createFlags({
   }
 
   const objection = (name: string, r: Rule) => {
+    if (r.mode !== 'off' && r.platforms && !list[name]?.platforms)
+      return "This flag can't be limited to some platforms.";
     try {
       return guards.get(name)?.(r) ?? null;
     } catch (e) {
@@ -237,9 +260,12 @@ export async function createFlags({
         ? [
             [
               name,
-              some(
-                r.accounts.filter((a) => a !== id),
-                r.groups,
+              within(
+                some(
+                  r.accounts.filter((a) => a !== id),
+                  r.groups,
+                ),
+                r.platforms,
               ),
             ] as const,
           ]
@@ -262,7 +288,21 @@ export async function createFlags({
     };
   }
 
+  /** The places a flag reaches, or null for all of them. */
+  const where = (name: string): readonly string[] | null => {
+    const r = rule(name);
+    return (r.mode !== 'off' && r.platforms) || list[name]?.platforms || null;
+  };
+  const reach = (name: string): FlagReach[] | null =>
+    where(name)?.flatMap((p) => readReach(p) ?? []) ?? null;
+
   function on(name: string, s: Subject): boolean {
+    if (!granted(name, s)) return false;
+    const only = reach(name);
+    return !only || reachCovers(only, s.client ?? UNKNOWN_CLIENT);
+  }
+
+  function granted(name: string, s: Subject): boolean {
     const r = rule(name);
     if (r.mode !== 'some') return r.mode === 'all';
     if (s.account === null) return false;
@@ -279,8 +319,15 @@ export async function createFlags({
   };
 
   const service: Flags = {
-    subject: (a) => safely(() => subject(a), NOBODY),
+    subject: (a, from) =>
+      safely(() => {
+        const s = subject(a);
+        if (!from) return s;
+        return { ...s, client: 'platform' in from ? from : clientOf(from) };
+      }, NOBODY),
     on: (name, s) => safely(() => on(name, s), false),
+    granted: (name, s) => safely(() => granted(name, s), false),
+    webOnly: (name) => safely(() => !!reach(name)?.every((r) => r.platform === 'web'), false),
     everyone: (name) => rule(name).mode === 'all',
     anyone: (name) => rule(name).mode !== 'off',
     onChange(fn) {
@@ -307,6 +354,7 @@ export async function createFlags({
     const r = rule(name);
     const { title, about, owner, review } = list[name];
     const why = refused.get(name);
+    const only = where(name);
     return {
       name,
       title,
@@ -317,6 +365,7 @@ export async function createFlags({
       mode: r.mode,
       groups: r.mode === 'some' ? r.groups : [],
       accounts: r.mode === 'some' ? await sequential.map(r.accounts, person) : [],
+      ...(only ? { platforms: [...only] } : {}),
       ...(why ? { refused: why } : {}),
     };
   };
@@ -333,11 +382,12 @@ export async function createFlags({
         put(name, next);
       }
     },
-    visible: (a: Actor) =>
+    visible: (a: Actor, req: IncomingMessage) =>
       safely(() => {
         const shown = names.filter((n) => list[n].client);
         if (!shown.length) return [];
-        const s = subject(a);
+        const client: FlagClient = clientOf(req);
+        const s = { ...subject(a), client };
         return shown.filter((n) => on(n, s));
       }, []),
     async close() {
@@ -361,7 +411,7 @@ export async function createFlags({
       return {
         id: await flagId(store, who.id!),
         player: await person(who.id!),
-        on: names.filter((n) => on(n, s)),
+        on: names.filter((n) => granted(n, s)),
       };
     },
   };
