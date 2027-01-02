@@ -2,7 +2,7 @@
 import type { MiniCueKind, MiniCues } from '../../mini/areas';
 import type { MiniAction, MiniDescription } from '../../runtime/mini/describe';
 import type { MiniFrame } from '../../runtime/mini/layout';
-import type { Coord, CoordMemory, Coords } from '../coords';
+import type { Coord, CoordMemory, Coords, Edges } from '../coords';
 import type { Found } from '../index';
 import type { Sighting } from '../wire';
 
@@ -26,5 +26,10 @@ export interface LocateArea {
   /** Whether labels may be drawn, before the frame is asked. */
   labels?(cues: MiniCues[MiniCueKind], desc: MiniDescription): boolean;
   /** Labels to add to those worked out, or a whole replacement. */
-  coords?(s: LocateScene, base: Coords, memory: CoordMemory): Coord[] | Coords | null;
+  coords?(
+    s: LocateScene,
+    base: Coords,
+    memory: CoordMemory,
+    edges?: Edges,
+  ): Coord[] | Coords | null;
 }

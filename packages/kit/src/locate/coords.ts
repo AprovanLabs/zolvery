@@ -724,7 +724,7 @@ export function coordsOf(
     light: around?.light ?? 1,
   };
   for (const { area, scene } of P.areas) {
-    const more = safely(() => area.coords?.(scene, out, memory) ?? null, null);
+    const more = safely(() => area.coords?.(scene, out, memory, edges) ?? null, null);
     if (!more) continue;
     out = Array.isArray(more) ? { ...out, labels: [...out.labels, ...more] } : more;
     if (!out.anchors.length) {

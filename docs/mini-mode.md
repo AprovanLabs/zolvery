@@ -356,3 +356,15 @@ Give an answer a `move`, a `draft`, or `resolve`. `resolve(value)` runs in the s
 `pick`, `enter`, and `range` also take `draft` and `news` in place of `move`, in any mini view, and `quick: true` applies a draft tap at once.
 
 `cues` carries plain data for the readers of particular kinds of play. Each kind has a file in `mini/areas`, `runtime/mini/areas`, `locate/areas`, and `apps/web/src/voice/areas`. See [this decision](decisions/2027-01-01-voice-only-views.md).
+
+### Words and paths
+
+For games where a spoken word becomes a path or a placement, or a route is drawn in one breath. Nothing these answers could find is listed before the player speaks.
+
+- `miniWordAnswer({ label, min, max, find, result })` takes one word, said or spelled out. `find(word)` returns every way to lay it, in an order that doesn't judge them, or why there is none. `result(way, word, many)` gives the move. With `rows`, `cols`, `takes`, and `fits`, players can say where: "train down in column 5". With `hold: { draft }` and a `draft` on the view, a word that fits more than three places waits for the player to name one, and `miniHeld(ctx.draft)` reads it.
+- `miniCrossPlays(crossword, board, rack, word, words)` finds every legal placement of a word on a crossword.
+- `miniLettersAnswer({ id, label, rack, verbs, result })` takes letters of a rack, as in "swap K and V".
+- `miniRouteAnswer({ label, rows, cols, starts, going, resolve })` takes routes such as "3 right 2, down 1". `miniWalk()` carries a path along them and `miniRouteName()` words it.
+- Set `cues: { path: { cells, cols } }` with the board as the first part, so paths are outlined and rows and columns are labeled. `miniPlace(i, cols)` writes "row 2, column 5".
+
+Examples: [Spellfoot](../games/spellfoot/mini.ts), [Cloverknot](../games/cloverknot/mini.ts), and [Join the Pairs](../games/join-the-pairs/mini.ts). See [this decision](decisions/2027-01-01-voice-paths.md).
