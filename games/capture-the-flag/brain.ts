@@ -8,22 +8,7 @@ import {
   type Strength,
   squadLeaders,
 } from 'zolvery';
-import {
-  CX,
-  clear,
-  field,
-  H,
-  home,
-  MID,
-  RING,
-  route,
-  SCREEN,
-  SCREEN_HALF,
-  SIZE,
-  SPLIT,
-  stand,
-  W,
-} from './field';
+import { CX, DEEP, field, H, home, MID, RING, reading, SCREEN, SIZE, spotOn, W } from './field';
 import {
   active,
   atBase,
@@ -33,6 +18,7 @@ import {
   flagOf,
   holder,
   LEVELS,
+  land,
   lane,
   type Mind,
   prize,
@@ -168,12 +154,22 @@ function post(s: State, side: SportSide, x: number, y: number): SportSpot {
     }
   }
   if (depth(side, spot.x) > CX - 25) spot.x = at(side, CX - 25);
-  return stand(clampTo(spot.x, 30, W - 30), clampTo(spot.y, 35, H - 35), SIZE + 6);
+  const to = land(s).stand(clampTo(spot.x, 30, W - 30), clampTo(spot.y, 35, H - 35), SIZE + 6);
+  return depth(side, to.x) > CX - 20 ? spotOn(land(s), side, CX - 25, to.y) : to;
 }
 
 function set(s: State, i: number, j: number, o: number, to: SportSpot, v = 1) {
   const m = s.mind[i];
-  const r = route(s.p[i], to);
+  const map = land(s);
+  if (
+    map.room(to.x, to.y) < SIZE ||
+    to.x < SIZE ||
+    to.y < SIZE ||
+    to.x > W - SIZE ||
+    to.y > H - SIZE
+  )
+    to = map.stand(to.x, to.y, SIZE + 2);
+  const r = map.route(s.p[i], to);
   m.j = j;
   m.o = o;
   m.x = Math.round(to.x);
@@ -211,25 +207,24 @@ function danger(s: State, i: number, to: SportSpot, r: SportSpot & { far: number
   return cost;
 }
 
-const OUT = MID - SPLIT.across;
-const EXITS = [OUT / 2 + 8, MID - 110, MID, MID + 110, H - OUT / 2 - 8];
-
 /** The safest way home for runner `i`. */
 export function exitFor(s: State, i: number, k: Skill): SportSpot {
   const side = sideOf(i);
   const p = s.p[i];
   const m = s.mind[i];
+  const map = land(s);
   const x = at(side, CX - 30);
   const pace = RUN * (prize(s, side).has === i ? CARRY : 1);
-  let best: SportSpot = { x, y: p.y };
+  const ways = reading(map).exits[side].slice();
+  const y = clampTo(p.y, 50, H - 50);
+  if (map.room(x, y) >= SIZE + 10 && map.clear(x - 20, y, x + 20, y, SIZE + 10))
+    ways.push({ x, y });
+  let best: SportSpot = ways[0];
   let top = Infinity;
-  const ys = EXITS.slice();
-  if (Math.abs(Math.abs(p.y - MID) - SPLIT.across) > 50) ys.push(clampTo(p.y, 50, H - 50));
-  for (const y of ys) {
-    const to = { x, y };
-    const r = route(p, to);
+  for (const to of ways) {
+    const r = map.route(p, to);
     let cost = r.far + danger(s, i, to, r, pace) * k.dodge;
-    if ((m.j === CARRYING || m.j === RETREAT) && Math.abs(m.y - y) < 40) cost -= 110;
+    if ((m.j === CARRYING || m.j === RETREAT) && Math.abs(m.y - to.y) < 40) cost -= 110;
     if (cost < top) {
       top = cost;
       best = to;
@@ -238,26 +233,38 @@ export function exitFor(s: State, i: number, k: Skill): SportSpot {
   return best;
 }
 
-/** A point on lane `l` of the half `side` attacks. Lanes are in field terms: -1 is up. */
-function gate(side: SportSide, l: number, n: number, p: SportSpot): SportSpot {
-  const foe = 1 - side;
-  if (n === 0)
-    return { x: at(foe, (SPLIT.from + SPLIT.to) / 2), y: MID + l * (SPLIT.across + OUT / 2 + 8) };
-  const up = l === 0 ? (p.y < MID ? -1 : 1) : l;
-  return { x: at(foe, SCREEN - 30), y: MID + up * (SCREEN_HALF + 70) };
+const gatesOf = (s: State, side: SportSide) => reading(land(s)).gates[1 - side];
+
+/** The index of the place in `list` nearest `y`. */
+function nearestIn(list: SportSpot[], y: number) {
+  let best = 0;
+  for (let n = 1; n < list.length; n++)
+    if (Math.abs(list[n].y - y) < Math.abs(list[best].y - y)) best = n;
+  return best;
 }
 
-const laneOf = (p: SportSpot) => (p.y < MID - 110 ? -1 : p.y > MID + 110 ? 1 : 0);
+/** A point on lane `l` of the half `side` attacks. */
+function gate(s: State, side: SportSide, l: number, n: number, p: SportSpot): SportSpot {
+  const [outer, inner] = gatesOf(s, side);
+  const a = outer.at[l] ?? outer.at[0];
+  if (n === 0) return a;
+  // From the middle lane, go round on the side the runner is on.
+  const y = Math.abs(a.y - MID) < 60 ? MID + (p.y < MID ? -130 : 130) : a.y;
+  return inner.at[nearestIn(inner.at, y)];
+}
+
+const laneOf = (s: State, side: SportSide, p: SportSpot) => nearestIn(gatesOf(s, side)[0].at, p.y);
 
 function pickLane(s: State, i: number, k: Skill, avoid?: number) {
   const side = sideOf(i);
   const p = s.p[i];
+  const ways = gatesOf(s, side)[0].at;
   let best = 0;
   let top = -Infinity;
-  for (const l of [-1, 0, 1]) {
-    const a = gate(side, l, 0, p);
-    const b = gate(side, l, 1, p);
-    let v = -gap(p, a) * 0.9 + chance(s, i, l + 5, 600) * 110;
+  for (let l = 0; l < ways.length; l++) {
+    const a = gate(s, side, l, 0, p);
+    const b = gate(s, side, l, 1, p);
+    let v = -gap(p, a) * 0.9 + chance(s, i, l + 4, 600) * 110;
     v += (Math.min(260, room(s, side, a)) + Math.min(260, room(s, side, b))) * k.dodge;
     if (s.mind[i].j === RAID && l === s.mind[i].l) v += 200;
     if (l === avoid) v -= 400;
@@ -275,15 +282,16 @@ function raid(s: State, i: number, k: Skill, avoid?: number) {
   const m = s.mind[i];
   const flag = field.goal(side);
   const into = depth(1 - side, p.x);
+  const [outer, inner] = gatesOf(s, side);
   if (m.j !== RAID) m.l = pickLane(s, i, k, avoid);
-  else if (into > SPLIT.to && (s.t + i * 5) % 40 < 8) {
+  else if (into > outer.d + 40 && (s.t + i * 5) % 40 < 8) {
     // Change lanes before committing when the chosen one fills up.
-    if (room(s, side, gate(side, m.l, 0, p)) < 150) m.l = pickLane(s, i, k, avoid);
+    if (room(s, side, gate(s, side, m.l, 0, p)) < 150) m.l = pickLane(s, i, k, avoid);
   }
   let to: SportSpot = flag;
-  if (into > SPLIT.to - 20) to = gate(side, m.l, 0, p);
-  else if (into > SCREEN + 20) to = gate(side, m.l, 1, p);
-  if (into < SPLIT.to && room(s, side, flag) > 280 && lane(s, side, p, flag) > 140) to = flag;
+  if (into > outer.d + 20) to = gate(s, side, m.l, 0, p);
+  else if (into > inner.d + 20) to = gate(s, side, m.l, 1, p);
+  if (into < outer.d + 40 && room(s, side, flag) > 280 && lane(s, side, p, flag) > 140) to = flag;
   set(s, i, RAID, -1, to);
 }
 
@@ -299,11 +307,11 @@ export function intercept(s: State, i: number, o: number, k: Skill): SportSpot {
   const near = { x: q.x + q.vx * lead, y: q.y + q.vy * lead };
   if (carrying && k.read > 0.3 && d > 80) {
     // Meet them on their way to the line.
-    const goal = { x: at(side, CX), y: clampTo(q.y + q.vy * 0.25, 60, H - 60) };
-    const r = route(q, goal);
-    const legs: SportSpot[] = [q, r, goal];
+    const map = land(s);
+    const goal = spotOn(map, side, CX, clampTo(q.y + q.vy * 0.25, 60, H - 60));
+    const legs = map.path(q, goal);
     let gone = 0;
-    for (let n = 0; n < 2; n++) {
+    for (let n = 0; n + 1 < legs.length; n++) {
       const a = legs[n];
       const b = legs[n + 1];
       const len = gap(a, b);
@@ -312,8 +320,10 @@ export function intercept(s: State, i: number, o: number, k: Skill): SportSpot {
         const c = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
         const theirs = (gone + len * f) / (RUN * CARRY);
         const mine = Math.max(0, gap(p, c) - TOUCH * 0.6) / v;
-        if (mine <= theirs)
-          return { x: near.x + (c.x - near.x) * k.read, y: near.y + (c.y - near.y) * k.read };
+        if (mine <= theirs) {
+          const to = { x: near.x + (c.x - near.x) * k.read, y: near.y + (c.y - near.y) * k.read };
+          return map.clear(p.x, p.y, to.x, to.y) ? to : c;
+        }
       }
       gone += len;
     }
@@ -331,10 +341,11 @@ function outlet(s: State, i: number, c: number, k: Skill): SportSpot {
   let best: SportSpot = { x: p.x, y: p.y };
   let top = -Infinity;
   const spots: SportSpot[] = [];
+  const map = land(s);
   for (const off of [-220, -110, 0, 110, 220]) {
     const y = clampTo(q.y + off, 50, H - 50);
-    spots.push({ x: at(side, CX - 30), y });
-    if (far > RANGE - 40) spots.push(stand(at(side, CX + far - 200), y, SIZE + 10));
+    spots.push(spotOn(map, side, CX - 30, y, SIZE + 10));
+    if (far > RANGE - 40) spots.push(map.stand(at(side, CX + far - 200), y, SIZE + 10));
   }
   if (m.j === SUPPORT) spots.push({ x: m.x, y: m.y });
   for (const c2 of spots) {
@@ -402,7 +413,7 @@ export function plan(s: State, side: SportSide, k: Skill) {
     const most = k.team < 0.4 ? 1 : 2;
     if (want === 2) want = Math.min(left.length, Math.min(1, left.length - back) + most);
     // A raider close to the other flag races for it.
-    const racing = left.filter((i) => depth(foe, s.p[i].x) < SPLIT.from).length;
+    const racing = left.filter((i) => depth(foe, s.p[i].x) < DEEP).length;
     if (want > 1 && racing) want = Math.max(1, Math.min(want, left.length - racing));
   } else if (carrier < 0) {
     const deepest = Math.min(CX, ...intruders.map((j) => depth(side, s.p[j].x)));
@@ -422,7 +433,7 @@ export function plan(s: State, side: SportSide, k: Skill) {
     if (!home(side, p)) c += 150 + (depth(side, p.x) - CX);
     if (guards(m)) c -= 220;
     if (attacks(m)) c += home(side, p) ? 60 : 160;
-    if (thief >= 0 && depth(foe, p.x) < SPLIT.from) c += 600;
+    if (thief >= 0 && depth(foe, p.x) < DEEP) c += 600;
     if (asking(i)) c += 300;
     return c;
   };
@@ -610,9 +621,9 @@ export function plan(s: State, side: SportSide, k: Skill) {
   };
   if (shaken(lead)) set(s, lead, RETREAT, -1, exitFor(s, lead, k));
   else if (home(side, lp) && s.mind[lead].j === RETREAT && s.deep[lead] > -50)
-    set(s, lead, RETREAT, -1, { x: at(side, CX - 60), y: lp.y }, 0.6);
+    set(s, lead, RETREAT, -1, spotOn(land(s), side, CX - 60, lp.y), 0.6);
   else raid(s, lead, k);
-  const used = led(lead) && !home(side, lp) ? laneOf(lp) : s.mind[lead].l;
+  const used = led(lead) && !home(side, lp) ? laneOf(s, side, lp) : s.mind[lead].l;
   for (const i of left) {
     const p = s.p[i];
     const m = s.mind[i];
@@ -633,9 +644,12 @@ export function plan(s: State, side: SportSide, k: Skill) {
       raid(s, i, k, used);
       continue;
     }
-    const l = used === 0 ? (p.y < MID ? -1 : 1) : -used;
-    const g = gate(side, l, 0, p);
-    set(s, i, WAIT, lead, { x: at(side, CX - 40), y: g.y }, 0.8);
+    // Wait by the lane farthest from the one in use.
+    const ways = gatesOf(s, side)[0].at;
+    const last = ways.length - 1;
+    const l = used * 2 === last ? (p.y < MID ? 0 : last) : used * 2 < last ? last : 0;
+    const g = gate(s, side, l, 0, p);
+    set(s, i, WAIT, lead, spotOn(land(s), side, CX - 40, g.y), 0.8);
   }
 }
 
@@ -645,7 +659,7 @@ const TURNS: Point[] = [0, 0.4, -0.4, 0.8, -0.8, 1.25, -1.25, 1.8, -1.8, 2.5, -2
 ]);
 
 /** Bends a push away from defenders. */
-function dodge(s: State, i: number, dir: Point, k: Skill, bold: number): Point {
+function dodge(s: State, i: number, dir: Point, k: Skill, bold: number, through: boolean): Point {
   const side = sideOf(i);
   const p = s.p[i];
   const m = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1]);
@@ -658,8 +672,12 @@ function dodge(s: State, i: number, dir: Point, k: Skill, bold: number): Point {
   const uy = dir[1] / m;
   const v = RUN * k.speed * (prize(s, side).has === i ? CARRY : 1);
   const sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+  // In a narrow way there is little room to weave, so press on.
+  const tight = land(s).room(p.x + ux * 50, p.y + uy * 50) < 55;
+  if (tight && through) bold = Math.max(bold, 1.8);
   let best: Point = dir;
   let top = -Infinity;
+  const map = land(s);
   for (const [c, sn] of TURNS) {
     const dx = ux * c - uy * sn;
     const dy = ux * sn + uy * c;
@@ -667,7 +685,8 @@ function dodge(s: State, i: number, dir: Point, k: Skill, bold: number): Point {
     if (sp > 60) score += ((p.vx * dx + p.vy * dy) / sp) * 25;
     const end = { x: p.x + dx * v * 0.4, y: p.y + dy * v * 0.4 };
     if (end.x < SIZE || end.x > W - SIZE || end.y < SIZE || end.y > H - SIZE) score -= 120;
-    else if (!clear(p.x, p.y, end.x, end.y, SIZE - 8)) score -= 90;
+    else if (!map.clear(p.x, p.y, end.x, end.y, SIZE - 8)) score -= 90;
+    else if (map.grounds.length) score += (map.pace(end.x, end.y) - 1) * 80;
     let worst = 0;
     for (const j of near) {
       const q = s.p[j];
@@ -689,7 +708,7 @@ function dodge(s: State, i: number, dir: Point, k: Skill, bold: number): Point {
     }
     // Keep off the edges, where there is nowhere left to go.
     const edge = Math.min(end.y, H - end.y);
-    if (edge < 90) score -= (90 - edge) * 0.8;
+    if (edge < 90 && !tight) score -= (90 - edge) * 0.8;
     score -= worst * 3.2 * k.dodge;
     if (score > top) {
       top = score;
@@ -714,7 +733,7 @@ function follow(s: State, i: number, ease: number): Point {
   if (m.a === m.x && m.b === m.y) return push(p, m.x, m.y, ease);
   const via = { x: m.a, y: m.b };
   if (gap(p, via) < 14) {
-    const r = route(p, m);
+    const r = land(s).route(p, m);
     return push(p, r.x, r.y, 0);
   }
   return push(p, m.a, m.b, 0);
@@ -731,6 +750,7 @@ export function think(s: State, i: number, k: Skill): Move {
   // Runners at a chosen difficulty show its habits.
   const own = k !== MATE;
   let dir: Point;
+  const map = land(s);
 
   if (m.j === CHASE && m.o >= 0 && active(s, m.o)) {
     const q = s.p[m.o];
@@ -741,14 +761,24 @@ export function think(s: State, i: number, k: Skill): Move {
     const fresh = mine.has === m.o ? !mine.fed && mine.age < k.think : s.deep[m.o] < k.think;
     if (own && fresh && !mine.flight) return out;
     if (mine.flight && mine.recv === m.o) dir = follow(s, i, 0);
-    else if (d < 100) dir = push(p, q.x + q.vx * 0.12, q.y + q.vy * 0.12, 0);
-    else if (own && clear(p.x, p.y, q.x, q.y)) {
+    else if (d < 100 && map.clear(p.x, p.y, q.x, q.y))
+      dir = push(p, q.x + q.vx * 0.12, q.y + q.vy * 0.12, 0);
+    else if (own && map.clear(p.x, p.y, q.x, q.y)) {
       const to = intercept(s, i, m.o, k);
       const off = (chance(s, i, 3, 90) * 2 - 1) * k.loose;
       if (depth(side, to.x) > CX - 10) to.x = at(side, CX - 10);
-      dir = push(p, to.x, to.y + off, 0);
+      const y = to.y + off;
+      dir = map.clear(p.x, p.y, to.x, y) ? push(p, to.x, y, 0) : push(p, q.x, q.y, 0);
     } else dir = follow(s, i, 0);
-    if (ready && beat && d < 120 && d > 60 && home(side, p) && q.cool === 0)
+    if (
+      ready &&
+      beat &&
+      d < 120 &&
+      d > 60 &&
+      home(side, p) &&
+      q.cool === 0 &&
+      map.clear(p.x, p.y, q.x, q.y)
+    )
       out.dash = chance(s, i, 1, 30) < k.dash;
     else if (ready && beat && k.team < 0.4 && d < 175 && d > 150 && home(side, p))
       // Careless defenders dive in too early.
@@ -761,7 +791,8 @@ export function think(s: State, i: number, k: Skill): Move {
   dir = follow(s, i, through ? 0 : 50);
   if (m.j === GUARD && own) {
     const off = (chance(s, i, 3, 120) * 2 - 1) * k.loose;
-    if (m.a === m.x && m.b === m.y) dir = push(p, m.x, clampTo(m.y + off, 40, H - 40), 50);
+    const y = clampTo(m.y + off, 40, H - 40);
+    if (m.a === m.x && m.b === m.y && map.room(m.x, y) >= SIZE) dir = push(p, m.x, y, 50);
   }
 
   if (through || m.j === SUPPORT) {
@@ -771,7 +802,7 @@ export function think(s: State, i: number, k: Skill): Move {
     // Careless runners take the straight way home.
     if (own && m.j === CARRYING && k.dodge < 0.65 && chance(s, i, 6, 240) < 0.65 - k.dodge) {
       const x = at(side, CX - 30);
-      if (clear(p.x, p.y, x, p.y)) dir = push(p, x, p.y, 0);
+      if (map.clear(p.x, p.y, x, p.y)) dir = push(p, x, p.y, 0);
     }
     if (p.cool < 10 && toLine > (m.j === RAID ? 10 : -20)) {
       const bold =
@@ -784,7 +815,7 @@ export function think(s: State, i: number, k: Skill): Move {
             : m.j === RESCUE
               ? 1.4
               : 0.9;
-      dir = dodge(s, i, dir, k, bold);
+      dir = dodge(s, i, dir, k, bold, through);
     }
     const j = sport.nearest(s, 1 - side, p, (n) => active(s, n) && home(1 - side, s.p[n]));
     const risk = j < 0 ? 999 : gap(p, s.p[j]);
@@ -822,7 +853,7 @@ export function think(s: State, i: number, k: Skill): Move {
           if (chance(s, i, 8, 60) < k.dodge && (gx * dir[0] + gy * dir[1]) / m2 > 0.5) {
             let turn = gx * dir[1] - gy * dir[0] > 0 ? 1 : -1;
             const probe = { x: p.x - gy * turn * 110, y: p.y + gx * turn * 110 };
-            if (probe.y < 50 || probe.y > H - 50 || !clear(p.x, p.y, probe.x, probe.y))
+            if (probe.y < 50 || probe.y > H - 50 || !map.clear(p.x, p.y, probe.x, probe.y))
               turn = -turn;
             dir = [-gy * turn + dir[0] * 0.5, gx * turn + dir[1] * 0.5];
           }

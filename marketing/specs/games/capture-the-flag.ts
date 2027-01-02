@@ -1,7 +1,6 @@
 import { video } from 'kit';
 import { game } from 'repo/games/capture-the-flag/game';
-import { clear } from 'repo/games/capture-the-flag/field';
-import { atBase, prize } from 'repo/games/capture-the-flag/play';
+import { atBase, land, prize } from 'repo/games/capture-the-flag/play';
 import { called, highlight, scout, type Highlight } from './shared/team-sports';
 
 /** Follows the flag Maya's side is after, and before that whoever is about to free a teammate or grab it. */
@@ -18,9 +17,9 @@ export default video({
   hook: 'Steal their flag and run it back home',
   caption: 'Three on three capture the flag. On your own half, touching anyone from the other team freezes them.',
   takes: {
-    a: raid(122, 1183, { lead: 2.9 }),
-    b: raid(249, 750, { lead: 3.6 }),
-    c: raid(14, 3280, { lead: 3.1 }),
+    a: raid(164, 829, { lead: 2.9 }),
+    b: raid(34, 1141, { lead: 3.6 }),
+    c: raid(159, 1345, { lead: 3.1 }),
   },
   parts: [
     { take: 'a', cap: 'Dash past the defender chasing you' },
@@ -42,7 +41,7 @@ export default video({
       const iced = steps[0].kit.ice.filter((n: number) => n).length;
       const edge = Math.min(prize(now, 0).y, 660 - prize(now, 0).y);
       const steered = past.slice(0, grab).every((p) => p.seats[0].on === who);
-      const toss = (i: number) => { const f = prize(steps[i], 0), q = steps[i].p[f.recv]; return { len: Math.hypot(q.x - f.x, q.y - f.y), home: f.x - q.x, over: !clear(f.x, f.y, q.x, q.y, 0) }; };
+      const toss = (i: number) => { const f = prize(steps[i], 0), q = steps[i].p[f.recv]; return { len: Math.hypot(q.x - f.x, q.y - f.y), home: f.x - q.x, over: !land(steps[i]).clear(f.x, f.y, q.x, q.y, 0) }; };
       if (frees.length === 1 && tosses.length <= 1) {
         const i = frees[0], f = steps[i], saved = f.who;
         if (frozen.some((k) => k > i - 50) || i > grab || before(i) > 3.8 || before(i) - before(grab) < 0.4 || steps[i - 1].kit.ice[saved] < 60) return;

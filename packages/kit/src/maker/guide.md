@@ -356,6 +356,15 @@ The kit plays sounds by itself for pieces in a `Grid`, cards, dice, presses, ref
 - Bots move with `table.toward(m, x, y, speed)`, read shots with `crossing()`, aim bank shots with `bank()`, and check `canStrike()` before lining up.
 - Use the default `Playfield` controls. Pass over or nudge a puck that sits still, so play never stalls.
 
+### Arena terrain
+
+- For obstacles in a real-time arena, create `const maps = arenaMaps({ court, radius: 20, keep: [{ x, y, r }] })` once at the top of the file. `keep` holds bases and starting places open. Keep only `maps.draw(random)` in state and read `maps.of(s.map)` in `tick`, bots, and the view. Each number gives the same map on every device.
+- Maps are the same for both sides and every open place can be reached. `symmetry` is `'half-turn'`, `'left-right'`, `'four-way'`, or `'none'`. `styles` picks among `'lanes'`, `'gates'`, `'river'`, `'island'`, `'grove'`, and `'fort'`, `cover` sets how full a map is, and `gap` the narrowest way through. `fixed` adds hand-made maps, and `maps.draw(random, name)` chooses one of those or a style.
+- After moving runners, call `map.push(p)` on each. Multiply speed by `map.pace(p.x, p.y)`: mud slows and tracks speed up. `map.under(x, y)?.kind === 'spring'` marks a spot where your game refreshes something, such as a dash. Place runners and pickups with `map.stand(x, y)` or `map.spread(count, random)`.
+- Hedges and water stop only runners. Walls, rocks, and trees also stop throws and shots: check `map.sight(a, b)` and stop a shot with `map.cast(a, b)`. `traits` changes how a kind behaves.
+- Bots head for `map.route(p, goal)` and check `map.clear(ax, ay, bx, by)`. Work out routes a few times a second and keep the next turn in state. `map.openings(x)` lists the ways across the field, and `map.shelter(p, threat)` finds cover.
+- Draw it inside `<Playfield>` with `<ArenaTerrain map={map} />`, under the runners. `layer="ground"` and `layer="solids"` let markings sit between the two.
+
 ### Generated layouts
 
 - To make a new table, course, track, or board for each match, call `generate(random, { make, playable, fallback })` in `setup` and keep the result in state as plain data. `make(random)` returns one candidate or null, `playable` rejects bad ones, and `fallback` is a hand-made layout that always works. Add `score` to keep the best of all `tries`. A daily game then gives everyone the same layout. Keep what must feel the same every time, such as flippers or goals, fixed and generate the rest.

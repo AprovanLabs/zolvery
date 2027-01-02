@@ -290,6 +290,15 @@ export const TOPICS: Topic[] = [
     with: ['realtime'],
   },
   {
+    id: 'arenamaps',
+    title: 'Arena terrain',
+    parts: ['play/arenamap', 'ui/arenamap'],
+    words: w(
+      'capture the flag|death ?match|free.for.all (arena|shooter|brawl)|arena (terrain|maps?|obstacles?|shooter|brawl|cover)|(random|generated|procedural|symmetric(al)?|mirrored) arenas?|(obstacles?|cover|terrain|walls?) (in|on|across|for) (an? |the )?(arena|field|court)|line of sight|take cover|hide behind|king of the hill|paintball|laser tag',
+    ),
+    with: ['realtime'],
+  },
+  {
     id: 'layouts',
     title: 'Generated layouts',
     parts: ['play/generate', 'play/tracks'],
