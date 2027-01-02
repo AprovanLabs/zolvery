@@ -38,7 +38,7 @@ function Privacy() {
     <Page narrow title="Privacy" back={BACK}>
       <main className="column privacy prose">
         <h2>Privacy at Zolvery</h2>
-        <p className="privacy-date">Updated January 1, 2027</p>
+        <p className="privacy-date">Updated January 2, 2027</p>
         <p>
           Zolvery is a place to play and make small games, run by {OPERATOR}. "We" on this page
           means {OPERATOR}. This page explains what we keep, who sees it, and how to remove it. It

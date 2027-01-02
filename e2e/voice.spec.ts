@@ -813,6 +813,49 @@ test.describe('voice control', () => {
     await expect(pill()).toHaveText('Listening');
   });
 
+  test('asks again when another provider reads commands', async () => {
+    await microphone();
+    const account = await idOf(page.request);
+    await page.request.post('/api/voice', { data: { account, on: true } });
+    const keep = (agreed: unknown) =>
+      page.evaluate((a) => localStorage.setItem('zolvery.voice.agreed', JSON.stringify(a)), agreed);
+    const off = async () => {
+      await expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+      await expect(pill()).toHaveCount(0);
+    };
+
+    // Consent from before it named a provider, and consent to another one.
+    await open('/play/chess?mode=local');
+    await keep(account);
+    await open('/play/chess?mode=local');
+    await off();
+    await keep({ account, reader: 'own' });
+    await open('/play/chess?mode=local');
+    await off();
+
+    await toggle().click();
+    await expect(page.getByRole('dialog')).toContainText('a TypeSafe AI model');
+    await agree().click();
+    await expect(pill()).toHaveText('Listening');
+    await page.goto('/play/chess');
+    await shows(true);
+
+    // The provider changes while a match is open.
+    await open('/play/chess?mode=local');
+    await expect(pill()).toHaveText('Listening');
+    await page.route('**/api/voice', async (r) =>
+      r.fulfill({ json: { ...(await (await r.fetch()).json()), reader: 'own' } }),
+    );
+    await page.route('**/api/voice/decide', (r) =>
+      r.fulfill({ status: 409, json: { error: 'Voice control changed.' } }),
+    );
+    await say('move my pawn to e4');
+    await off();
+    expect(await page.evaluate(() => (window as any).__mic)).toBe(false);
+    await toggle().click();
+    await expect(page.getByRole('dialog')).toContainText('an AI model we run ourselves');
+  });
+
   test('follows the account across tabs and devices', async ({ browser }) => {
     await microphone();
     await open('/play/chess?mode=local');

@@ -1,6 +1,12 @@
 // What the button, the switches, the pill, and the settings share.
 import { useSyncExternalStore } from 'react';
-import type { GameDetail, VoiceSetting, VoiceSetup } from 'zolvery/platform';
+import {
+  type GameDetail,
+  VOICE_READERS,
+  type VoiceReader,
+  type VoiceSetting,
+  type VoiceSetup,
+} from 'zolvery/platform';
 import { api, explain, useLoad, useSession } from '../app/api';
 import { recall, remember } from '../app/memory';
 import { synced } from '../app/synced';
@@ -29,13 +35,20 @@ function read(): VoicePrefs {
   };
 }
 
+/** Who agreed on this device, and to which reader of their words. */
+interface Consent {
+  account: string;
+  reader: VoiceReader;
+}
+
 interface State {
-  /** The account that agreed on this device. */
-  agreed: string | null;
+  agreed: Consent | null;
+  /** Who reads words now. Null until known, or when this page can't name them. */
+  reader: VoiceReader | null;
   prefs: VoicePrefs;
 }
 
-let state: State = { agreed: recall<string>('voice.agreed'), prefs: read() };
+let state: State = { agreed: recall<Consent>('voice.agreed'), reader: null, prefs: read() };
 const watchers = new Set<() => void>();
 const watch = (fn: () => void) => {
   watchers.add(fn);
@@ -43,32 +56,50 @@ const watch = (fn: () => void) => {
 };
 
 const owned = ({ account, on }: VoiceSetting) => ({ account, value: on });
+async function setup(path: string) {
+  const o = await api<VoiceSetup>(path);
+  const reader = Object.hasOwn(VOICE_READERS, o.reader) ? o.reader : null;
+  if (reader !== state.reader) setVoice({ reader });
+  return o;
+}
 /** Whether the account has voice control on. */
 export const voiceOn = synced<boolean>({
   channel: 'voice',
-  get: async () => owned(await api<VoiceSetup>('/voice')),
+  get: async () => owned(await setup('/voice')),
   save: async ({ account, value }) =>
     owned(await api<VoiceSetting>('/voice', { account, on: value } satisfies VoiceSetting)),
   explain,
 });
 
 export const voiceState = () => state;
-/** Voice control as this device has it. It is on here once the player agreed here. */
+/**
+ * Voice control as this device has it. It is on here once the player agreed
+ * here to the reader in use.
+ */
 export function useVoice() {
   const s = useSyncExternalStore(watch, voiceState);
   const me = useSession().actor.id!;
   const kept = voiceOn.use(me);
-  const agreed = s.agreed === me;
+  const { reader } = s;
+  const agreed = !!reader && s.agreed?.account === me && s.agreed.reader === reader;
+  const turn = (on: boolean) => {
+    if (kept.value !== on) voiceOn.set(on);
+  };
   return {
     prefs: s.prefs,
+    reader,
     agreed,
     /** False until the account's choice is known. */
-    ready: kept.value !== undefined,
+    ready: kept.value !== undefined && !!reader,
     on: agreed && kept.value === true,
     arrived: kept.arrived,
     problem: kept.problem,
-    turn: (on: boolean) => {
-      if (kept.value !== on) voiceOn.set(on);
+    turn,
+    /** Turns voice on, agreeing to the reader this render showed. */
+    agree: () => {
+      if (!reader) return;
+      setVoice({ agreed: { account: me, reader } });
+      turn(true);
     },
   };
 }
@@ -97,7 +128,7 @@ export function useOffer(game: GameDetail): VoiceSetup | null {
         known.clear();
         answered.clear();
       }
-      p = api<VoiceSetup>(`/voice?game=${encodeURIComponent(game.slug)}`);
+      p = setup(`/voice?game=${encodeURIComponent(game.slug)}`);
       p.then(
         (o) => {
           answered.set(key, o);
