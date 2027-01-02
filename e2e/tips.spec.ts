@@ -56,7 +56,7 @@ test('the Android app asks for no tip @phone', async ({ page, context }) => {
   await page.goto('/');
   await none(page);
 
-  // A notification opens a new window of the app without the mark.
+  // A notification opens a new window of the app.
   const opened = await context.newPage();
   await opened.addInitScript(() => {
     const real = window.matchMedia.bind(window);
@@ -92,11 +92,17 @@ test('the home at the root of an iOS tab asks for no tip @phone', async ({ page,
   await app.find('route');
   await none(page);
   await app.tell('resume');
+  // The app reloads the web view when the page can't refresh in place.
   if (await app.tell('refresh')) await app.find('refreshed');
+  else await page.reload();
   await none(page);
   await page.goto('/?all=1');
+  await expect(page.locator('main a').first()).toBeVisible();
+  await expect(tips(page)).toHaveCount(0);
   await app.tell('navigate', { path: '/' });
+  await expect(page).toHaveURL('/');
   await none(page);
+  expect(app.all('openOutside')).toEqual([]);
 });
 
 test('an iOS web view without the bridge asks for no tip', async ({ page }) => {
