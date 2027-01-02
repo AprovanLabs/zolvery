@@ -289,6 +289,9 @@ export interface Slots {
     /** Who reads spoken commands, while voice control is offered. */
     voice?: VoiceReader;
     voiceTotals?: boolean;
+    /** True while players can also move around the app by voice. */
+    voiceNavigation?: boolean;
+    voiceNavigationOnWeb?: boolean;
     /** True while players can look for others to play with. */
     matchmaking?: boolean;
     /** True while that feature is offered on the website alone. */

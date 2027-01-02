@@ -1,5 +1,5 @@
 // Lists of entries and the mode that plays them, for any kind of series.
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   type Entitlement,
   type GameDetail,
@@ -10,7 +10,7 @@ import {
   signInPath,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
-import { ApiFailure, shared, useApi, useLoad, useSession } from '../app/api';
+import { ApiFailure, api, shared, useApi, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { Slot } from '../app/registry';
 import { Link, type Params } from '../app/router';
@@ -18,6 +18,7 @@ import { type HostSource, Unavailable } from '../app/sources';
 import { Button, Icon, Load, Notice, Page, Problem, Row, Rows, Section, Strip } from '../app/ui';
 import { SignIn } from '../boards/Board';
 import { liveHost, liveOf, needsTerms, start } from '../boards/live';
+import { discarding, EndMenu } from '../play/ending';
 import { playPath } from '../play/model';
 import { ResumeList, ResumeRow } from '../play/resume';
 import { entryStatus, groupBy, type SeriesView } from './entries';
@@ -73,12 +74,29 @@ interface Props {
   game: GameDetail;
 }
 
+/** Discards the unfinished replay of `key`. */
+const discard = (view: SeriesView, game: GameDetail, key: string, then: () => void) =>
+  discarding(
+    view.label.toLowerCase(),
+    `You'll lose your progress in this ${view.label.toLowerCase()}. You can start it again anytime.`,
+    async () => {
+      await api(view.api(game.slug, key), {}, 'DELETE');
+      then();
+    },
+  );
+
 function Entries({
   view,
   game,
   entries,
   grouped = false,
-}: Props & { entries: SeriesEntry[]; grouped?: boolean }) {
+  onDiscard,
+}: Props & {
+  entries: SeriesEntry[];
+  grouped?: boolean;
+  /** Offers to discard unfinished replays, and hears which one went. */
+  onDiscard?: (key: string) => void;
+}) {
   const { actor, signIn, day: today } = useSession();
   const can = offers(view, game, actor);
   return (
@@ -114,6 +132,19 @@ function Entries({
               )
             }
             strong={strong}
+            actions={
+              onDiscard &&
+              can &&
+              !e.locked &&
+              e.replay?.status === 'open' && (
+                <EndMenu
+                  of={`${view.label.toLowerCase()} from ${view.short(e.key)}`}
+                  title={view.words.banner(view.short(e.key))}
+                  to={to}
+                  end={discard(view, game, e.key, () => onDiscard(e.key))}
+                />
+              )
+            }
           />
         );
       })}
@@ -140,6 +171,8 @@ function List({ view, game, first }: Props & { first: SeriesPage }) {
   const { busy, error, run } = useAction();
   const { words, group } = view;
   if (!entries.length) return <Notice title={words.empty[0]}>{words.empty[1]}</Notice>;
+  const dropped = (key: string) =>
+    setEntries((all) => all.map((e) => (e.key === key ? { ...e, replay: undefined } : e)));
   const more = () =>
     run(async () => {
       const page = await view.load(game.slug, PAGE, next!);
@@ -155,11 +188,11 @@ function List({ view, game, first }: Props & { first: SeriesPage }) {
       {group ? (
         groupBy(entries, (e) => group(e.key)).map((g) => (
           <Section key={g.title} title={g.title}>
-            <Entries view={view} game={game} entries={g.items} grouped />
+            <Entries view={view} game={game} entries={g.items} grouped onDiscard={dropped} />
           </Section>
         ))
       ) : (
-        <Entries view={view} game={game} entries={entries} />
+        <Entries view={view} game={game} entries={entries} onDiscard={dropped} />
       )}
       <Problem>{error}</Problem>
       {next && (
@@ -190,10 +223,23 @@ export function seriesParts(view: SeriesView) {
 
   // Both parts of the setup screen share one request.
   const latest = shared<SeriesPage>((key) => view.load(key.split(' ')[0], FEW), 500);
+  // Discarding a replay has both read again.
+  let changes = 0;
+  const hearing = new Set<() => void>();
+  const hear = (l: () => void) => {
+    hearing.add(l);
+    return () => void hearing.delete(l);
+  };
+  const changed = () => {
+    latest.forget();
+    changes++;
+    for (const l of hearing) l();
+  };
   function useLatest(game: GameDetail) {
     const { actor, day } = useSession();
+    const n = useSyncExternalStore(hear, () => changes);
     const key = `${game.slug} ${actor.id} ${actor.plan} ${day}`;
-    return useLoad(key, () => latest.get(key));
+    return useLoad(`${key} ${n}`, () => latest.get(key), { keep: true });
   }
 
   function Recent({ game }: { game: GameDetail }) {
@@ -226,8 +272,9 @@ export function seriesParts(view: SeriesView) {
       <ResumeList label={words.waiting}>
         <ResumeRow
           to={view.play(game.slug, key)}
-          title={`Continue ${view.label.toLowerCase()}`}
+          what={view.label.toLowerCase()}
           about={[words.resume(view.short(key))]}
+          end={discard(view, game, key, changed)}
         />
       </ResumeList>
     );

@@ -32,6 +32,8 @@ function Privacy() {
     emailStays,
     voice,
     voiceTotals,
+    voiceNavigation,
+    voiceNavigationOnWeb,
     analytics,
     screening,
   } = usePrivacy();
@@ -679,6 +681,8 @@ function Privacy() {
             friends,
             voice,
             voiceTotals,
+            voiceNavigation,
+            voiceNavigationOnWeb,
             matchmaking,
             friendsOnWeb,
             matchmakingOnWeb,

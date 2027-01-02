@@ -1,9 +1,12 @@
 import type { ComponentType } from 'react';
-import { can, suitsVoice, VOICE_FLAG, VOICE_READERS } from 'zolvery/platform';
+import { can, NAVIGATE_FLAG, suitsVoice, VOICE_FLAG, VOICE_READERS } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { host } from '../app/host';
+import { usePath } from '../app/router';
+import { SHELL } from '../app/shell';
 import { later } from '../app/ui';
+import { useNavigating } from './navigate/kept';
 
 /** Loads a part of voice control only for players who have it. */
 const part = <P extends GameSlot>(load: (m: typeof import('./Voice')) => ComponentType<P>) => {
@@ -20,9 +23,38 @@ const part = <P extends GameSlot>(load: (m: typeof import('./Voice')) => Compone
   };
 };
 
+/** Whether this player may move around the app by voice. */
+function useNavigable() {
+  const { actor, flags } = useSession();
+  return (
+    !!flags?.includes(VOICE_FLAG) &&
+    flags.includes(NAVIGATE_FLAG) &&
+    !host.chat &&
+    SHELL !== 'embed' &&
+    can(actor, 'game.voice')
+  );
+}
+const NavigateSetting = later(() => import('./navigate/Navigate').then((m) => m.Setting), null);
+const Navigator = later(() => import('./navigate/Navigate').then((m) => m.Navigator), null);
+
+function Navigation() {
+  const { actor } = useSession();
+  const kept = useNavigating();
+  const path = usePath();
+  const may = useNavigable();
+  return may && kept?.account === actor.id && !/^\/(widget|chat|embed|signin)(\/|$)/.test(path) ? (
+    <Navigator key={kept.account} />
+  ) : null;
+}
+
 const Budget = later(() => import('./Budget').then((m) => m.Budget), null);
 
-function Privacy({ voice, voiceTotals }: Slots['privacy.section']) {
+function Privacy({
+  voice,
+  voiceTotals,
+  voiceNavigation,
+  voiceNavigationOnWeb,
+}: Slots['privacy.section']) {
   if (!voice) return null;
   return (
     <>
@@ -52,6 +84,19 @@ function Privacy({ voice, voiceTotals }: Slots['privacy.section']) {
         and how you chose to use it, such as how long a move waits. If the provider changes, we ask
         you again.
       </p>
+      {voiceNavigation && (
+        <p>
+          Voice navigation is a separate option in your account settings
+          {voiceNavigationOnWeb && ', available only on the website for now'}. Once you agree to it
+          on a device, it listens on every page there until you pause it or turn it off. Most of its
+          commands are worked out on your device, including searches, which use only words from our
+          catalog of games. For other commands we send the text of your command, the kind of page
+          you are on, and the names of buttons, links, settings, and games shown there to{' '}
+          {VOICE_READERS[voice]}. Labels that could hold your name or other players' names stay on
+          your device. The same limits, counts, and promises above apply. Your device remembers that
+          you turned voice navigation on.
+        </p>
+      )}
     </>
   );
 }
@@ -60,6 +105,10 @@ export default defineFeature({
   moderation: [{ area: 'settings', order: 20, component: Budget }],
   slots: {
     'privacy.section': [{ order: 5, component: Privacy }],
+    'app.overlay': [{ component: Navigation }],
+    'account.choices': [
+      { order: 10, component: () => (useNavigable() ? <NavigateSetting /> : null) },
+    ],
     'game.preferences': [{ component: part((m) => m.Preference) }],
     'match.bar': [{ component: part((m) => m.Toggle) }],
     'match.dock': [{ component: part((m) => m.Dock) }],

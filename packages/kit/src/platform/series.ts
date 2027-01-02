@@ -82,7 +82,8 @@ export interface ArchivedDay extends EntryProgress {
 
 /**
  * `GET /api/games/:slug/archive?before=YYYY-MM-DD&limit=n`. The calendar's
- * page, newest first. `POST .../archive/:day` with a `StartReplay` answers a `LiveMatch`.
+ * page, newest first. `POST .../archive/:day` with a `StartReplay` answers a `LiveMatch`,
+ * and `DELETE .../archive/:day` discards an unfinished one.
  */
 export interface Archive extends Pick<SeriesPage, 'note' | 'unlock' | 'unfinished'> {
   days: ArchivedDay[];

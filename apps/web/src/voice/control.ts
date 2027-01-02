@@ -129,6 +129,8 @@ export interface Aim {
   ask: boolean;
   /** Outlines everything that can be picked, without numbers. */
   all?: boolean;
+  /** Numbers everything that can be picked. */
+  numbered?: boolean;
   /** The index of the one being played. */
   played?: number;
 }
@@ -159,10 +161,24 @@ export interface Setup {
   say?(text: string): Promise<void>;
   /** Whether the player wants replies read aloud now. Defaults to true. */
   speaks?(): boolean;
+  /** Words for when the controls belong to the app around its games. */
+  words?: { miss: string; moved: string; say: string; none: string };
+  /** Reads commands for the app around the match, on the device. */
+  outside?(heard: string): Outside | null;
   /** Whether a failure ends voice control for now. */
   over(e: unknown): boolean;
   explain(e: unknown): string;
 }
+
+/** A command for the app around a match. */
+export type Outside = { go: Choice } | { ask: Choice[] } | { say: string };
+
+const GAME = {
+  miss: "That move isn't available",
+  moved: 'The game moved on',
+  say: 'Say a move',
+  none: 'Make this move by hand',
+};
 
 const DEAF: Record<Deaf, string> = {
   blocked: 'Allow the microphone to use voice',
@@ -193,6 +209,7 @@ export const question = (label: string, caution?: string) =>
 type Along = { at: Step; seq: number; aim?: Aim };
 
 export function createControl(s: Setup) {
+  const words = s.words ?? GAME;
   let face: Face = { kind: 'paused' };
   const watchers = new Set<() => void>();
   let stop: (() => void) | null = null;
@@ -286,7 +303,7 @@ export function createControl(s: Setup) {
       const m = await look();
       if (mine !== turn || closed || pending || offered || playing || asking) return;
       if (face.kind === 'hear' && !face.busy) return;
-      if (!m?.seen.actions.some((a) => a.kind !== 'open')) note = 'Make this move by hand';
+      if (!m || (!m.own && !m.seen.actions.some((a) => a.kind !== 'open'))) note = words.none;
       else {
         const a = onlyInput(m) ?? openAnswer(m);
         if (a) note = inputHint(a);
@@ -365,7 +382,7 @@ export function createControl(s: Setup) {
     if (form === 'board') aim = { list: some, ask: false, all: true };
     note(label, { icon, list, form, ...(more ? { more } : {}) }, ms);
   }
-  const miss = (heard: string) => note("That move isn't available", { heard, shake: true });
+  const miss = (heard: string) => note(words.miss, { heard, shake: true });
 
   /** Lets words pass without an answer. */
   function ignore() {
@@ -490,7 +507,7 @@ export function createControl(s: Setup) {
     const was = aim;
     forget();
     understood();
-    if (at !== seq()) return note('The game moved on', { heard });
+    if (at !== seq() && !c.run) return note(words.moved, { heard });
     if (c.next) {
       step = { at: c.next, seq: at };
       const m = await look();
@@ -518,6 +535,7 @@ export function createControl(s: Setup) {
       if ('area' in c.next) {
         const { hint, among } = c.next.area;
         if (c.touch?.targets.length) aim = step.aim = { list: [c], ask: false };
+        if (c.next.area.numbered) aim = step.aim = { list: among, ask: true, numbered: true };
         if (!among.length || c.next.area.quiet) return note(hint, { icon: c.icon }, 4000);
         const some = among.slice(0, LISTED);
         const more = among.length - some.length;
@@ -572,12 +590,12 @@ export function createControl(s: Setup) {
     }
     let out: Outcome;
     try {
-      out = await (s.session ?? s.host).move(c.move!);
+      out = await (c.run ? c.run() : (s.session ?? s.host).move(c.move!));
     } catch (e) {
       out = { ok: false, reason: s.explain(e) };
     }
     const news =
-      !out.ok || !s.session
+      !out.ok || !s.session || c.run
         ? undefined
         : c.move![0] === 'check'
           ? await look().then(() => s.session!.news())
@@ -586,7 +604,7 @@ export function createControl(s: Setup) {
     // The played aim stays until the next one, so a quick move still shows its landing.
     if (mine === turn && !out.ok) aim = null;
     if (closed || mine !== turn) return;
-    if (!out.ok) return note(out.reason || "That move isn't available", { shake: true }, 2600);
+    if (!out.ok) return note(out.reason || words.miss, { shake: true }, 2600);
     if (c.enters) {
       const next = seq();
       const m = await look();
@@ -660,7 +678,7 @@ export function createControl(s: Setup) {
     );
     const form: Form | null = row ? 'row' : list.length > 1 ? await roomy(list, true) : 'open';
     if (!form) return;
-    if (at !== seq()) return note('The game moved on', { heard });
+    if (at !== seq()) return note(words.moved, { heard });
     offered = { list, seq: at, title, heard, icon, form, ...(row?.lead ? row : {}) };
     aim = { list, ask: true };
     show(askFace(offered));
@@ -715,7 +733,7 @@ export function createControl(s: Setup) {
         const out = await resolve(g.a, v, heard);
         if (!out) return true;
         if (at !== seq()) {
-          note('The game moved on', { heard });
+          note(words.moved, { heard });
           return true;
         }
         if (out.ok) found.push(...out.results);
@@ -747,6 +765,11 @@ export function createControl(s: Setup) {
 
   async function heed(r: AreaReading, m: Moment, at: number, heard: string) {
     if ('say' in r) return note(r.say, { heard, icon: 'q' }, 3000);
+    if ('pass' in r) {
+      if (!open()) return miss(heard);
+      if (!strayed()) ignore();
+      return;
+    }
     if ('answer' in r) {
       const g = { a: r.answer, values: [r.value], meant: true };
       if (!(await answer([g], m, at, heard, true))) miss(heard);
@@ -924,6 +947,20 @@ export function createControl(s: Setup) {
 
     const o = s.host.get();
     if (!kept) forget();
+    if (s.outside && !step && cmd !== 'help' && cmd !== 'confirm' && cmd !== 'cancel') {
+      const waiting = !!o.result || o.me === null || !o.turn.includes(o.me);
+      const mine = turn;
+      const m = waiting ? null : await look();
+      if (mine !== turn || closed) return;
+      // The game's own moves come first, and "go back" stays its undo.
+      const own = !waiting && (cmd === 'undo' || (m && exactChoice(choicesOf(m), heard)));
+      const out =
+        own || (s.again && o.result && AGAIN.test(plainWords(heard))) ? null : s.outside(heard);
+      if (out) {
+        if ('say' in out) return note(out.say, { heard, icon: 'q' }, 3000);
+        return act(out, seq(), heard);
+      }
+    }
     if (o.result) {
       if (s.again && AGAIN.test(plainWords(heard))) {
         show({ kind: 'done', label: 'New game' });
@@ -939,8 +976,8 @@ export function createControl(s: Setup) {
     const mine = turn;
     const m = await look();
     if (mine !== turn || closed) return;
-    if (at !== seq()) return note('The game moved on', { heard });
-    if (!m) return note('Make this move by hand', { heard });
+    if (at !== seq()) return note(words.moved, { heard });
+    if (!m) return note(words.none, { heard });
     if (kept) kept.m = m;
     if (step && step.seq !== at) step = null;
 
@@ -982,7 +1019,7 @@ export function createControl(s: Setup) {
         if (!exactChoice(choicesOf(m), heard)) {
           const d = await decide(heard, m, here.among);
           if (!d) return;
-          if (at !== seq()) return note('The game moved on', { heard });
+          if (at !== seq()) return note(words.moved, { heard });
           if (d.d.kind === 'go') return propose(withIcon(d.list[d.d.pick], d.d.icon), at, heard);
           if (d.d.kind === 'ask')
             return void offer(
@@ -994,6 +1031,7 @@ export function createControl(s: Setup) {
         }
       }
       if (!cmd && noisy() && !noise.mentions(heard, m)) return ignore();
+      if (here.alone && !cmd) return miss(heard);
       step = null;
     }
     if (step && 'ask' in step.at) {
@@ -1025,7 +1063,7 @@ export function createControl(s: Setup) {
         return word
           ? note(inputHint(a), { icon: 'q', list: [tipChip(word)], form: 'some' }, HELP)
           : note(inputHint(a), { icon: 'q' }, 3000);
-      if (!list.length) return note('Make this move by hand');
+      if (!list.length && !m.own) return note(words.none);
       if (step) {
         const left = list.filter((c) => c.next);
         if (left.length) return offerPicks('You can say', left, 'q', HELP);
@@ -1038,8 +1076,8 @@ export function createControl(s: Setup) {
         HELP,
       );
     }
-    if (!step && !cmd && !exactChoice(list, heard)) {
-      const r = areaReading('read', m, list, heard);
+    if (!step && (m.own || (!cmd && !exactChoice(list, heard)))) {
+      const r = areaReading(cmd ? 'fixed' : 'read', m, list, heard);
       if (r) return heed(r, m, at, heard);
     }
     if (!step) {
@@ -1049,18 +1087,19 @@ export function createControl(s: Setup) {
       if (a && word) return void offer([word], at, heard);
       if (a) return cmd === 'cancel' ? note('Nothing to cancel', { heard }) : unfit(a, 2600);
     }
-    if (!list.length) return note('Make this move by hand', { heard });
+    if (!list.length && !m.own) return note(words.none, { heard });
 
-    const hit =
-      exactChoice(list, heard) ??
-      (cmd
-        ? null
-        : step && 'pick' in step.at
-          ? picksIn(m, step.at.pick, step.at.picked, heard)
-          : null);
+    const hit = m.own
+      ? null
+      : (exactChoice(list, heard) ??
+        (cmd
+          ? null
+          : step && 'pick' in step.at
+            ? picksIn(m, step.at.pick, step.at.picked, heard)
+            : null));
     if (hit) return propose(hit, at, heard);
     if (!cmd && !step) {
-      const r = localChoice(m, list, heard);
+      const r = m.own ? null : localChoice(m, list, heard);
       if (r) return act(r, at, heard);
       const led = ledChoice(m, list, heard);
       if (led) return propose(led, at, heard);
@@ -1102,7 +1141,7 @@ export function createControl(s: Setup) {
     if (cmd) {
       if (word && cmd !== 'undo') return void offer([word], at, heard);
       if (cmd === 'cancel') return note('Nothing to cancel', { heard });
-      if (cmd === 'confirm') return note('Say a move', { heard, icon: 'q' });
+      if (cmd === 'confirm') return note(words.say, { heard, icon: 'q' });
       if (cmd === 'undo') {
         if (step && 'pick' in step.at && step.at.picked.length) {
           step = { at: { pick: step.at.pick, picked: step.at.picked.slice(0, -1) }, seq: at };
@@ -1118,11 +1157,12 @@ export function createControl(s: Setup) {
       }
     }
 
+    if (m.own && !within(from, heard, m).length) return heed({ pass: true }, m, at, heard);
     const off = open() && !cmd && !noise.mentions(heard, m);
     if (off && !weighed && !noise.passes()) return ignore();
     const r = await decide(heard, m, from);
     if (!r) return;
-    if (at !== seq()) return note('The game moved on', { heard });
+    if (at !== seq()) return note(words.moved, { heard });
     const { d } = r;
     if (d.kind === 'go') propose(withIcon(r.list[d.pick], d.icon), at, heard);
     else if (d.kind === 'ask' && off && noisy()) ignore();
@@ -1194,6 +1234,10 @@ export function createControl(s: Setup) {
       hush();
       show({ kind: 'paused' });
     },
+    /** Whether a command, question, or step is under way. */
+    busy: () => !!(pending || offered || asking || playing || step),
+    /** Whether the microphone is open, or closed only while a reply is read aloud. */
+    listening: () => !!stop || talking,
     /** Takes a typed command. */
     hear: (text: string) => void hear(text),
     confirm() {

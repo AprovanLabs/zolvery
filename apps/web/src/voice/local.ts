@@ -398,6 +398,7 @@ export function cellHint(cell: Place, among: readonly Choice[]) {
 
 /** Examples for the help list, and how many more there are. */
 export function helpList(m: Moment, list: readonly Choice[]): { some: Choice[]; more: number } {
+  if (m.own?.help) return { some: m.own.help(list), more: 0 };
   const at = thingsOf(m);
   let eg: Choice | null = null;
   const out: Choice[] = [];

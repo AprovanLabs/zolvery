@@ -37,12 +37,12 @@ import { Slot, watchers } from '../app/registry';
 import { navigate, type Params } from '../app/router';
 import {
   Absent,
+  Ask,
   Avatar,
   BarButton,
   Button,
   ButtonLink,
   Detail,
-  Dialog,
   GameIcon,
   Icon,
   type IconName,
@@ -69,15 +69,16 @@ import { LobbyPreferences, MatchPreferences, matchBeside } from './beside';
 import { whoseTurn } from './chat';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
+import { quitting as exitFor, leaving } from './exit';
 import { beforePlay, handoff } from './handoff';
 import { decline, Invite, inChat, SendAhead, useInvited, useSentInvite } from './invites';
 import {
   AGAIN,
   connects,
   DirectNote,
+  forgetTable,
   HELD,
   MORE_GAMES,
-  myTables,
   ONLINE,
   offer,
   PACED,
@@ -91,7 +92,7 @@ import {
   setDirect,
   Upgrade,
 } from './parts';
-import { heir, hostsTable, seatingOf, takesBots } from './seating';
+import { hostsTable, seatingOf, takesBots } from './seating';
 import { BotOptions, PlayerList, Seating } from './seats';
 import { DeliveryNote, SendRow, SendToChat, type Talk, useTalk } from './talk';
 import { TeamSwitcher } from './teams';
@@ -536,68 +537,21 @@ function Facts({ table, game, talk }: Props) {
   );
 }
 
-/** Asks before doing something at a table that can't be taken back. */
-function Ask({
-  title,
-  keep,
-  go,
-  onGo,
-  onClose,
-  children,
-}: {
-  title: string;
-  keep: string;
-  go: string;
-  onGo: () => void;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Dialog title={title} onClose={onClose}>
-      <p className="table-note">{children}</p>
-      <div className="actions table-confirm">
-        <Button onClick={onClose}>{keep}</Button>
-        <Button
-          kind="primary"
-          onClick={() => {
-            onClose();
-            onGo();
-          }}
-        >
-          {go}
-        </Button>
-      </div>
-    </Dialog>
-  );
-}
-
-/** Gives up a seat. A host leaving others behind hears what becomes of the table first. */
+/** Gives up a seat. */
 function Leave({ table, me, busy, act }: Props) {
   const [asking, setAsking] = useState(false);
-  const others = table.players.filter((p) => p.id !== me).map((p) => p.name);
-  const next = heir(table, me);
-  const label = others.length ? 'Leave table' : table.invitation ? 'Cancel invite' : 'Close table';
-  const asks = table.host === me && !table.matched && others.length > 0;
-  const stays = around.talk ? 'close this instead.' : 'use the back arrow instead.';
+  const { label, icon, ask } = leaving(
+    table,
+    me,
+    around.talk ? 'close this instead.' : 'use the back arrow instead.',
+  );
   return (
     <div className="table-exit">
-      <Button kind="quiet" disabled={busy} onClick={() => (asks ? setAsking(true) : act('leave'))}>
-        <Icon name={others.length ? 'leave' : 'close'} />
+      <Button kind="quiet" disabled={busy} onClick={() => (ask ? setAsking(true) : act('leave'))}>
+        <Icon name={icon} />
         {label}
       </Button>
-      {asking && asks && (
-        <Ask
-          title="Leave this table?"
-          keep="Stay"
-          go="Leave table"
-          onGo={() => act('leave')}
-          onClose={() => setAsking(false)}
-        >
-          {next
-            ? `${next.name} becomes the host. To keep your seat, ${stays}`
-            : `The table closes for ${names(others)}, since guests can't host this game. To keep your seat, ${stays}`}
-        </Ask>
-      )}
+      {asking && ask && <Ask {...ask} onGo={() => act('leave')} onClose={() => setAsking(false)} />}
     </div>
   );
 }
@@ -1188,11 +1142,7 @@ function Room({
       const go = () => conn.act(action, body);
       await (talk ? talk.act(action, go, () => conn.get().table) : go());
       if (action === 'leave') {
-        const { who, list } = myTables.get();
-        myTables.publish(
-          who,
-          list.filter((t) => t.id !== table.id),
-        );
+        forgetTable(table.id);
         navigate(table.matched && finds && !talk ? matchmakingPath() : playPath(game.slug, ONLINE));
       }
     });
@@ -1226,10 +1176,9 @@ function Room({
     lobby || failed || unseen || (again && playing) ? null : matchBeside(table, me, slot, ready);
   const boards = game.manifest.boards.length > 0;
   const note = table.status === 'over' ? afterword(props) : null;
-  // Whether forfeiting hands the other player a win.
-  const two =
-    (match?.observation.seats.length === 2 || (!!table.matched && !!table.device)) &&
-    !game.manifest.coop;
+  const way = ahead ? 'cancel' : 'forfeit';
+  const exit = playing ? exitFor(table, game.manifest, me, way) : null;
+  const out = quitting === way ? exit : null;
   const pass = inChat() ? null : handoff(table, game, me, location.origin);
   const sharing = pass && (
     <ShareButton of={pass.shared} kind="quiet">
@@ -1268,12 +1217,12 @@ function Room({
       setup={lobby}
       primary={beside && <Slot name="match.bar" props={beside} />}
       quit={
-        playing && (
+        exit && (
           <BarButton
-            icon={ahead ? 'close' : 'flag'}
-            label={ahead ? 'Cancel invite' : 'Forfeit'}
+            icon={exit.icon}
+            label={exit.label}
             aria-haspopup="dialog"
-            onClick={() => setQuitting(ahead ? 'cancel' : 'forfeit')}
+            onClick={() => setQuitting(way)}
           />
         )
       }
@@ -1450,31 +1399,12 @@ function Room({
           </div>
         </div>
       )}
-      {quitting === 'cancel' && playing && ahead && (
+      {out?.ask && (
         <Ask
-          title="Cancel this invite?"
-          keep="Keep it"
-          go="Cancel invite"
-          onGo={() => act('leave')}
+          {...out.ask}
+          onGo={() => act(out.action, out.body)}
           onClose={() => setQuitting(false)}
-        >
-          The link stops working and this game is discarded.
-        </Ask>
-      )}
-      {quitting === 'forfeit' && playing && !ahead && (
-        <Ask
-          title="Forfeit this game?"
-          keep="Keep playing"
-          go="Forfeit"
-          onGo={() => act('forfeit', { match: match.id })}
-          onClose={() => setQuitting(false)}
-        >
-          {two && !(table.matched && table.device && game.manifest.teams)
-            ? `${(table.matched && table.device ? table.players.find((p) => p.id !== me) : match.observation.seats.find((s) => !s.local))?.name} wins and the game ends now.`
-            : game.manifest.teams?.length === 2
-              ? 'The other team wins and the game ends now for everyone.'
-              : 'The game ends now for everyone at the table.'}
-        </Ask>
+        />
       )}
     </GameLayout>
   );

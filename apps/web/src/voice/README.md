@@ -6,10 +6,20 @@ Lets signed-in players play by speaking. A bar that swaps between Touch and Voic
 
 Seated players at casual tables get the same controls, in the lobby before a game and during it. [`beside.tsx`](../table/beside.tsx) fills the slots there. Ranked tables, spectators, and chats leave them out. Tables reuse the same controls, so voice-only views, free answers, and every area's readers work there too. An online-only game offers voice through a [voice-only view](../../../../docs/mini-mode.md#voice-only-views). When an answer becomes several moves, [`unnamed.ts`](unnamed.ts) numbers the seats in what the model reads of them. See [the decision](../../../../docs/decisions/2027-01-01-voice-at-casual-tables.md).
 
+## Around the app
+
+Voice navigation lets players move between pages by speaking. Its switch is on the account page, apart from the one for games, and needs the flag `zolvery-voice-navigation` too. See [the decision](../../../../docs/decisions/2027-01-02-voice-navigation.md).
+
+- `navigate/page.ts` reads the controls in the topmost dialog or menu, or else on the page, from their accessible names. Give a control a clear name and it can be said. Mark text that is the same for everyone with `data-replay="show"` so the model may read it. Everything else is matched on the device.
+- `navigate/read.ts` understands commands on the device and picks the few choices worth sending to the model. `alsoFor()` there holds other ways to ask for common controls. `navigate/catalog.ts` finds games and categories.
+- `navigate/navigator.ts` hands each reading to `createControl()` as a moment with its own area.
+- `navigate/handoff.ts` shares one microphone with a match's voice control, which passes on commands for the app through `Setup.outside`.
+- `common.tsx` holds the consent dialog, the decision client, the dock, and the settings both use.
+
 ## Trying it
 
 ```sh
-ZOLVERY_FLAGS=zolvery-voice ZOLVERY_AI_FAKE=1 pnpm dev
+ZOLVERY_FLAGS=zolvery-voice,zolvery-voice-navigation ZOLVERY_AI_FAKE=1 pnpm dev
 ```
 
 Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such as Chess. The stand-in model matches shared words. Without speech recognition the page takes typed commands.

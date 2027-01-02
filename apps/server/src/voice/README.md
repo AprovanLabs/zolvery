@@ -6,11 +6,13 @@ Decides which move a spoken command means. The browser builds the list of choice
 
 The [flag](../flags/README.md) `zolvery-voice` releases it. It is off until someone enables it in PostHog, and the server refuses to turn it on without a model. `OPENROUTER_API_KEY` is enough. The other settings in [hosting](../../../../deploy/README.md#settings) are optional.
 
+`zolvery-voice-navigation` adds [voice navigation](../../../web/src/voice/README.md#around-the-app) for players who have `zolvery-voice`, on the website alone unless its rule names [other platforms](../flags/README.md#platforms).
+
 ## API
 
 - `GET /api/voice` says whether the caller has voice on, who reads commands, and how many the caller has left today. With `?game=<slug>` it also says whether that game has a mini view or widget to describe its moves.
 - `POST /api/voice` takes `{ account, on }` and keeps that choice for every game and device. `voice_on` holds one row for each account that has it on, removed with the account.
-- `POST /api/voice/decide` takes `{ game, reader, heard, situation?, choices }` and answers `{ kind: 'go', pick }`, `{ kind: 'ask', options }`, or `{ kind: 'miss' }`. A miss carries `aside: true` when the model is sure the words choose nothing. The server fills in the game's name and rules. It answers 409 and sends nothing when `reader` isn't the one in use, so a page opened before a change of provider asks its player again.
+- `POST /api/voice/decide` takes `{ game, reader, heard, situation?, choices }` and answers `{ kind: 'go', pick }`, `{ kind: 'ask', options }`, or `{ kind: 'miss' }`. A miss carries `aside: true` when the model is sure the words choose nothing. The server fills in the game's name and rules. It answers 409 and sends nothing when `reader` isn't the one in use, so a page opened before a change of provider asks its player again. With `game: null` the command moves around the app. It takes at most 30 choices and shares every limit below.
 - `GET /api/voice/budget` and `POST` with `{ cap }` let moderators watch and cap spending on `/moderation/settings`.
 
 The first three answer 404 while the flag is off for the caller. `game.voice` in `can()` admits accounts in good standing, in first-party games, whatever their plan.

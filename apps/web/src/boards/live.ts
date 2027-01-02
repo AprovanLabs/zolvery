@@ -301,7 +301,13 @@ function source(daily: boolean): HostSource {
               name: i ? 'Bot' : 'You',
               bot: i ? u.bot : null,
             }));
-            return { setup: { seats, settings: u.settings }, at: u.at };
+            return {
+              setup: { seats, settings: u.settings },
+              at: u.at,
+              discard: async () => {
+                await api(`/matches/${encodeURIComponent(u.id)}/close`, {});
+              },
+            };
           },
         }),
     async ahead({ slug }) {

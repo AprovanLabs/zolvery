@@ -89,7 +89,7 @@ export function localSource(day: () => string, keeps = true): HostSource {
       const k = keeps ? kept(game) : null;
       if (!k) return null;
       const setup = { seats: k.config.seats, settings: k.config.settings ?? {}, ...k.now };
-      return { setup, at: k.at };
+      return { setup, at: k.at, discard: async () => drop(game.slug) };
     },
     ahead: async (game) => (keeps && kept(game) ? 'begun' : 'new'),
     prepare: (game) => void load(game).catch(() => {}),

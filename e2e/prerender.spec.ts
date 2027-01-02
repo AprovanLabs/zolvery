@@ -69,7 +69,7 @@ test('sends the same policy the app shows', async ({ page }) => {
 test('sends the same policy while voice control is on', async ({ page }) => {
   const s = await billingServer({
     ZOLVERY_FLAGS:
-      'zolvery-voice,zolvery-widget-matches,zolvery-mini-mode,zolvery-friends,zolvery-matchmaking,zolvery-screening',
+      'zolvery-voice,zolvery-voice-navigation,zolvery-widget-matches,zolvery-mini-mode,zolvery-friends,zolvery-matchmaking,zolvery-screening',
     ZOLVERY_AI_FAKE: '1',
   });
   try {
@@ -80,6 +80,8 @@ test('sends the same policy while voice control is on', async ({ page }) => {
       friends: true,
       matchmakingOnWeb: true,
       screening: true,
+      voiceNavigation: true,
+      voiceNavigationOnWeb: true,
     });
     expect(await samePolicy(page, s.url)).toContain(VOICE_READERS[facts.voice as VoiceReader]);
   } finally {
