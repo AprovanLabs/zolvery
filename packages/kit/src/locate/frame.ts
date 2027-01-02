@@ -102,7 +102,7 @@ function idOf(el: Element, kind: SpotKind, label: string): string {
 const tray = (el: Element) =>
   el.hasAttribute('data-drop') &&
   !el.matches(PRESSED) &&
-  el.querySelectorAll(`${PRESSED}, [data-place]`).length > 1;
+  el.querySelectorAll(`${PRESSED}, [data-place], [data-drop]`).length > 1;
 
 /** A labeled area around several labeled things, which are listed too. */
 const area = (el: Element) =>

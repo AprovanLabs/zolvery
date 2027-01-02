@@ -5,6 +5,7 @@ import {
   type MiniPaint,
   type MiniShape,
   type MiniSpot,
+  type MiniTableThing,
   type MiniTap,
   type Point,
 } from 'zolvery';
@@ -54,6 +55,12 @@ const tint = (seat: number, share: number): Hex =>
     .join('')}`;
 
 const LAND_ART = ['pond', 'woods', 'hill'];
+const LAND_ALSO = [
+  ['water', 'lake'],
+  ['forest', 'trees', 'wood'],
+  ['mountain', 'hills'],
+];
+const ALSO: Record<string, string[]> = { turtle: ['tortoise'], rabbit: ['bunny', 'hare'] };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const land = (l: number) => LANDS[l].toLowerCase();
@@ -223,6 +230,7 @@ export default defineMini<Seen>({
     const pick = (k: number, to: string): MiniTap => ({
       to,
       draft: k,
+      ...(ctx.voice ? { quick: true } : {}),
       news: `Giving land to the ${name(k)}, who ${taste(s.cast[k])}`,
       a11y: {
         label: `Pick the ${name(k)}`,
@@ -281,6 +289,31 @@ export default defineMini<Seen>({
     const from = live ? who : 0;
     const names = placesFrom(s, at, s.homes[from]);
     const can = (i: number) => live && own[i] !== who && reaches(s, own, who, i);
+
+    // By voice each parcel keeps one number, counted in reading order.
+    const voice = live && !!ctx.voice;
+    const number = new Map<number, number>();
+    const things: MiniTableThing[] = [];
+    const share = (v: number, most: number) =>
+      Math.max(0, Math.min(100, Math.round((v / most) * 100)));
+    if (voice) {
+      at.map((_, i) => i)
+        .filter((i) => !s.homes.includes(i))
+        .sort(
+          (a, b) => Math.round(at[a][1] / 40) - Math.round(at[b][1] / 40) || at[a][0] - at[b][0],
+        )
+        .forEach((i, n) => {
+          number.set(i, n + 1);
+        });
+      for (let o = 0; o < 3; o++)
+        things.push({
+          at: o,
+          name: name(o),
+          ...(ALSO[name(o)] ? { also: ALSO[name(o)] } : {}),
+          find: name(o),
+          ...(o === who ? { on: true as const } : {}),
+        });
+    }
 
     const coast = chain(drawn.sides.filter((e) => e.b < 0).map((e) => e.line));
     for (const c of coast) shapes.push({ path: path(c), line: 'soft', width: r1(5 * k) });
@@ -367,6 +400,32 @@ export default defineMini<Seen>({
       });
       if (!live) return;
       const next = give(s, own, who, i);
+      if (voice) {
+        const held =
+          home >= 0 ? `, ${name(home)}'s home` : holder !== NOBODY ? `, ${name(holder)}'s` : '';
+        const n = number.get(i);
+        things.push({
+          at: spots.length - 1,
+          find: `${LANDS[s.land[i]]}${held}, worth ${v}${can(i) ? ', in reach' : ''}`,
+          xy: [share(x, W), share(y, H)],
+          ...(n ? { n, name: land(s.land[i]), also: [names[i], ...LAND_ALSO[s.land[i]]] } : {}),
+        });
+        // Any animal may be given land in reach without being picked first.
+        for (let o = 0; o < 3; o++)
+          if (n && o !== who && holder !== o && reaches(s, own, o, i))
+            moves.push({
+              from: `scene:${name(o)}`,
+              to,
+              move: ['give', [[o, i]]],
+              a11y: {
+                label: `Give the ${name(o)} parcel ${n}`,
+                thing: 'give',
+                value: value(s, o, i),
+                about: [`${land(s.land[i])} worth ${value(s, o, i)} to the ${name(o)}`],
+              },
+            });
+        if (typeof next === 'string') return;
+      }
       if (typeof next === 'string') {
         // As in the full game, land out of reach picks the animal that holds it.
         if (holder !== NOBODY && holder !== who) moves.push(pick(holder, to));
@@ -375,9 +434,10 @@ export default defineMini<Seen>({
       const after = totals(s, next);
       const cut = next.filter((o, j) => j !== i && o === NOBODY && own[j] !== NOBODY).length;
       const me = name(who);
-      const what = `the ${names[i]}`;
+      const what = voice ? `parcel ${number.get(i)}` : `the ${names[i]}`;
       const now = Math.min(...after);
       const facts = [
+        voice && `${names[i]}, worth ${v}`,
         `${me} goes from ${sums[who]} to ${after[who]}`,
         holder !== NOBODY &&
           holder !== who &&
@@ -451,6 +511,22 @@ export default defineMini<Seen>({
     const best = s.best ? score(s, s.best) : null;
     return {
       ...(live ? { draft: DRAFT } : {}),
+      ...(voice
+        ? {
+            cues: {
+              table: {
+                things,
+                noun: 'parcel',
+                either: true,
+                place: 'inside' as const,
+                verbs: {
+                  free: ['release', 'unassign', 'remove', 'give back', 'take back', 'drop'],
+                  pick: ['switch to', 'select', 'choose'],
+                },
+              },
+            },
+          }
+        : {}),
       prompt,
       score: s.best ? undefined : `${low} ${low === 1 ? 'pt' : 'pts'}`,
       a11y: {

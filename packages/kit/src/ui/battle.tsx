@@ -22,6 +22,7 @@ import { animate, bump, GLIDE, land, occupy, shake, still, travel, useChange } f
 import { Heading, type Tone } from './pieces';
 import { Status } from './puzzle';
 import { Steady } from './steady';
+import { useDraft } from './table';
 
 /** What one battle card shows. */
 export interface BattleFace {
@@ -583,6 +584,14 @@ export function BattleControls({
   );
 }
 
+/** A deck being chosen or built, as `<DeckBuilder keep>` holds it in a draft. */
+export interface DeckDraft {
+  deck: string[];
+  /** The id of the ready-made deck it began from. */
+  from: string | null;
+  editing: boolean;
+}
+
 /**
  * Offers ready-made decks and lets players change one or build their own.
  * `onPlay` gets a finished deck; check it again in the move with `rules.read`.
@@ -598,6 +607,7 @@ export function DeckBuilder({
   detail,
   error,
   waiting,
+  keep,
   onPlay,
 }: {
   rules: DeckRules;
@@ -613,11 +623,18 @@ export function DeckBuilder({
   error?: string;
   /** Shown in place of the choices once this player has chosen. */
   waiting?: ReactNode;
+  /** Keeps the work in a `DeckDraft` of this name, under the key `keep`, so voice control shares it. */
+  keep?: string;
   onPlay: (cards: string[]) => void;
 }) {
-  const [deck, setDeck] = useState<string[]>(() => [...(decks[0]?.cards ?? [])]);
-  const [from, setFrom] = useState<string | null>(decks[0]?.id ?? null);
-  const [editing, setEditing] = useState(!decks.length);
+  const [work, setWork] = useDraft<DeckDraft>(
+    { deck: [...(decks[0]?.cards ?? [])], from: decks[0]?.id ?? null, editing: !decks.length },
+    keep,
+    keep,
+  );
+  const { deck, from, editing } = work;
+  const setDeck = (d: string[]) => setWork({ ...work, deck: d });
+  const setEditing = (e: boolean) => setWork({ ...work, editing: e });
   const room = useRoom();
   const [tab, setTab] = useState<string | null>(null);
   const base = decks.find((d) => d.id === from) ?? null;
@@ -735,8 +752,7 @@ export function DeckBuilder({
               aria-pressed={d.id === from}
               onClick={() => {
                 if (d.id === from) return;
-                setFrom(d.id);
-                setDeck([...d.cards]);
+                setWork({ ...work, from: d.id, deck: [...d.cards] });
               }}
             >
               {art && artOf(art(d))}

@@ -331,6 +331,7 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
     return f;
   };
 }
+export { tableTargets } from './areas/table';
 export {
   type Coord,
   type CoordMemory,

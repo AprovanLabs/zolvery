@@ -90,7 +90,7 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
   const last = s.last;
   const lastTo = last?.path.length ? last.path[last.path.length - 1] : -1;
   const followed = active && last?.seat === seat && !s.fresh ? lastTo : -1;
-  const [picked, setPicked] = useDraft(followed);
+  const [picked, setPicked] = useDraft(followed, undefined, 'picked');
   const [regroup, setRegroup] = useDraft(false);
   const [aim, setAim] = useState<number | null>(null);
   const [look, setLook] = useDraft(-1);

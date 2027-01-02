@@ -32,6 +32,8 @@ export interface Coord {
   y: number;
   /** The side of the board it stands on, or `in` when drawn over a thing. */
   at: 'left' | 'top' | 'right' | 'bottom' | 'in';
+  /** Whether it is drawn boldly, as the name given to one thing. */
+  tag?: boolean;
 }
 
 export interface Coords {

@@ -210,7 +210,7 @@ export function Coords({
           <span
             key={`${l.at}${l.x},${l.y}`}
             className="voice-coord"
-            data-at={l.at}
+            data-at={l.tag ? 'tag' : l.at}
             style={{ left: l.x, top: l.y }}
           >
             {l.text}

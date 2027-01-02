@@ -159,6 +159,7 @@ function Setup({ me, result, move }: ViewProps<typeof game>) {
         art={(d) => <Art id={GUILDS[d.id as Guild].face} />}
         detail="Break the rival gate on the far side of Orrisfell Gorge."
         error={error}
+        keep="deck"
         waiting={
           result
             ? 'The match ended early.'
