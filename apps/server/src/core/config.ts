@@ -268,6 +268,8 @@ export const BUDGET = {
   billing: {
     /** Checkouts, portal visits, and cancellations one account may ask for a minute. */
     perMinute: 10,
+    /** Times one account may ask what it is entitled to in a minute. */
+    readsPerMinute: 120,
     /** One call to the payment provider, and calls under way at once. */
     callMs: 10_000,
     calls: 8,

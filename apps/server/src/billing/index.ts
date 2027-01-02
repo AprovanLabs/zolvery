@@ -1,6 +1,8 @@
 import type { IncomingMessage } from 'node:http';
 import {
   type Actor,
+  ALLOWANCES,
+  allowance,
   BILLING_TERMS,
   BILLING_TERMS_DRAFT,
   type BillingRedirect,
@@ -9,31 +11,37 @@ import {
   CLIENT_HEADER,
   can,
   DEFAULT_PLANS,
+  ENTITLEMENT_IDS,
+  type Entitlement,
+  type Entitlements,
+  entitlementsOf,
   type FlagClient,
-  type GamesToday,
   GIFT_DAYS,
   type Gifts,
+  givesMore,
   hasAccount,
-  isAllowance,
+  holderOf,
   isPaidPlan,
   isPlan,
+  isProvided,
   offerOf,
   type PaidPlan,
-  type Perk,
   PLANS,
   type PlanConfig,
   type PretendCheckout,
-  planIncludes,
   planRank,
   plansElsewhere,
+  plansOf,
+  plansOnSale,
   plansReach,
   readPlanConfig,
   type SetGift,
   type SetRenewal,
   SOLD,
   type StartCheckout,
+  specOf,
 } from 'zolvery/platform';
-import { BILLING, defineFeature, PLAYERS, serviceKey } from '../core/app';
+import { BILLING, defineFeature, PLAYERS, type Provision, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, clientOf, HttpError, type RouteOptions } from '../core/http';
 import { limiter } from '../core/limit';
@@ -102,12 +110,19 @@ export const billingFeature = (
         const r = readPlanConfig(raw);
         return 'refused' in r ? r : { value: r.config };
       });
-      const provided = new Set<Perk>();
+      const provided = new Map<Entitlement, Provision>([['match.ranked', { counted: true }]]);
+      const has = (e: Entitlement, a?: Actor, req?: IncomingMessage) => {
+        const how = provided.get(e);
+        return !!how && (how.on?.(a, req) ?? true);
+      };
       /** Whether this server can give what `p` is for. */
       const sold = (p: PaidPlan) =>
         SOLD.includes(p) ||
-        [...provided].some((e) => !isAllowance(e) && planIncludes(p, e, plans.get()));
-      const offered = (p: PaidPlan) => sold(p) && plans.get().shown.includes(p);
+        ENTITLEMENT_IDS.some(
+          (e) =>
+            specOf(e).provided && has(e) && givesMore(plans.get(), e, p, PLANS[planRank(p) - 1]),
+        );
+      const offered = (p: PaidPlan) => sold(p) && plans.get().tiers[p].status === 'on';
       const carry = (c: PlanConfig): { plans?: PlanConfig } =>
         JSON.stringify(c) === JSON.stringify(DEFAULT_PLANS) ? {} : { plans: c };
       /** What actors carry beside their plan, inside and outside the places gates reach. */
@@ -177,7 +192,7 @@ export const billingFeature = (
         get plans() {
           return plans.get();
         },
-        provide: (what) => void provided.add(what),
+        provide: (what, how = {}) => void provided.set(what, how),
         holders: async (p) => (anyone() ? await grants.holders(p) : 0),
         async entitle(a, req) {
           const id = hasAccount(a) ? a.id : null;
@@ -206,7 +221,6 @@ export const billingFeature = (
           plan: id ? await grants.service.plan(id) : 'free',
           gift: gift ? { plan: gift.plan, until: gift.until } : null,
           ...bought,
-          ...(a.plans ? { plans: a.plans } : {}),
           ...(selling() ? {} : { offers: [] }),
         };
       };
@@ -223,24 +237,45 @@ export const billingFeature = (
 
       app.route('GET /api/billing', async ({ actor }) => state(actor), { shown: kept });
 
-      const counting: RouteOptions = {
-        shown: (a) => billingOn(a, 'dailyGames'),
-        allow: 'plan.manage',
-      };
-      const today = async (a: Actor): Promise<GamesToday> => {
-        const g = await grants.service.games(a);
-        if (!g) throw new HttpError(404, 'Not found');
-        return g;
-      };
-      app.route('GET /api/billing/games', async ({ actor }) => today(actor), counting);
+      const reads = limiter(BUDGET.billing.readsPerMinute, 60_000);
+      app.route('GET /api/entitlements', async ({ actor, req }): Promise<Entitlements> => {
+        if (!billingOn(actor)) return entitlementsOf(actor);
+        const absent = ENTITLEMENT_IDS.filter((e) => specOf(e).provided && !has(e, actor, req));
+        const c = { ...plansOf(actor), absent };
+        const a = { ...actor, plans: c };
+        const usage: Entitlements['usage'] = {};
+        if (hasAccount(a)) {
+          reads(a.id!);
+          const games = await grants.service.games(a);
+          if (games) usage['games.daily'] = games;
+          for (const e of ALLOWANCES) {
+            const how = provided.get(e);
+            const most = allowance(a, e);
+            if (!how || !most || !isProvided(c, e)) continue;
+            // Bounds every plan shares alike need no counting here.
+            if (!billingOn(a, e) && !holderOf(a, e)) continue;
+            if (how.counted) {
+              const l = await grants.service.left(a, e);
+              if (l) usage[e] = { used: l.most - l.left, most: l.most };
+            } else if (how.used) {
+              const u = await how.used(a, most);
+              if (u !== null) usage[e] = typeof u === 'number' ? { used: u, most } : u;
+            }
+          }
+        }
+        const buy = subs && selling() && !isPaidPlan(a.plan) ? plansOnSale(await state(a)) : [];
+        return entitlementsOf(a, usage, buy);
+      });
       app.route(
-        'POST /api/billing/games/:slug',
+        'POST /api/entitlements/games/:slug',
         async ({ actor, params }) => {
           const game = await gameFor(app, actor, params.slug, 'game.play');
           if (!game.private) await grants.service.count(actor, game.slug, async () => {});
-          return today(actor);
+          const g = await grants.service.games(actor);
+          if (!g) throw new HttpError(404, 'Not found');
+          return g;
         },
-        counting,
+        { shown: (a) => billingOn(a, 'games.daily'), allow: 'plan.manage' },
       );
       app.route(
         'POST /api/billing/checkout',

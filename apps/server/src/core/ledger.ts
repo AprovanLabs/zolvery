@@ -330,12 +330,12 @@ export async function createTally(store: Store, now: () => number, plan: TallyPl
   const touch = (d: string, account: string, t: Tallied) =>
     dirty.set(`${d} ${account}`, { day: d, account, t });
 
-  const short = (owner: string, most: number): Shortfall | null => {
+  const short = (owner: string, most: number, calls = plan.calls): Shortfall | null => {
     roll();
     const t = accounts.get(owner);
     if (cap === 0 || total.cost + total.held + most > cap) return 'all';
     if (!t && accounts.size >= plan.accounts) return 'all';
-    return (t?.calls ?? 0) >= plan.calls ? 'share' : null;
+    return (t?.calls ?? 0) >= calls ? 'share' : null;
   };
 
   let writing: Promise<void> = Promise.resolve();
@@ -365,9 +365,10 @@ export async function createTally(store: Store, now: () => number, plan: TallyPl
   };
 
   return {
-    short: async (owner: string, most: number) => short(owner, most),
-    async reserve(owner: string, most: number) {
-      if (short(owner, most)) return null;
+    /** `calls` replaces the plan's limit for this owner. */
+    short: async (owner: string, most: number, calls?: number) => short(owner, most, calls),
+    async reserve(owner: string, most: number, calls?: number) {
+      if (short(owner, most, calls)) return null;
       let t = accounts.get(owner);
       if (!t) {
         t = { calls: 0, cost: 0, held: 0 };
@@ -393,9 +394,9 @@ export async function createTally(store: Store, now: () => number, plan: TallyPl
       if (h.account) touch(h.day, h.account, h.t);
     },
     /** Calls `owner` has left today. */
-    left(owner: string) {
+    left(owner: string, calls = plan.calls) {
       roll();
-      return Math.max(0, plan.calls - (accounts.get(owner)?.calls ?? 0));
+      return Math.max(0, calls - (accounts.get(owner)?.calls ?? 0));
     },
     spend(): Spend & { accounts: number } {
       roll();

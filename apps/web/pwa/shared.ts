@@ -15,6 +15,8 @@ export const LIMITS = {
   recent: 6,
   /** Games a player chose to keep. */
   kept: 20,
+  /** The most a plan may let them keep. */
+  mostKept: 50,
   /** Games remembered as needing a connection. */
   onlineOnly: 200,
   gameBytes: 8 * 1024 * 1024,
@@ -44,7 +46,7 @@ export type Ask =
   | { type: 'activate' }
   | { type: 'list' }
   /** `keep` is true to keep, false to stop keeping, absent for a game just played. */
-  | { type: 'save'; slug: string; keep?: boolean }
+  | { type: 'save'; slug: string; keep?: boolean; most?: number }
   | { type: 'remove'; slug: string }
   /** `held` lists the frames still stored on the frame origin. */
   | { type: 'sync'; held?: string[] };

@@ -18,10 +18,12 @@ import {
   signInPath,
   suitsMatch,
   tablePath,
+  usedUpWords,
   type WaitingRoom,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, explain, useLoad, useSession } from '../app/api';
+import { useUsage } from '../app/entitlements';
 import { names, plural } from '../app/format';
 import { recall } from '../app/memory';
 import { Slot } from '../app/registry';
@@ -98,10 +100,7 @@ export function Room() {
   return (
     <Page narrow title={TITLE} back={back} replay="show">
       {who && needsPlan(actor, 'table.seek') ? (
-        <Notice title="Find players" action={<WayOut />}>
-          Get matched with other players when nobody you know is around.{' '}
-          <Slot name="upgrade" props={{ action: 'table.seek' }} />
-        </Notice>
+        <Slot name="upgrade" props={{ action: 'table.seek', as: 'page' }} />
       ) : who ? (
         <Seated key={who} who={who} />
       ) : !hasAccount(actor) && !actor.hidden && signIn ? (
@@ -338,6 +337,9 @@ function Form({
           : null
       : null;
   const refusal = onCancel ? null : room?.refusal;
+  const quota = useUsage('table.matched');
+  const spent =
+    !!quota && quota.used >= quota.most && refusal === usedUpWords('table.matched', quota.most);
   const card = w.pace === 'either' ? base : w.pace;
 
   const wanted = (room?.wanted ?? [])
@@ -536,8 +538,10 @@ function Form({
         </span>
       </p>
 
+      {!onCancel && <Slot name="upgrade" props={{ action: 'table.matched', as: 'meter' }} />}
+
       <div className="table-dock seek-dock">
-        <Problem>{error ?? refusal}</Problem>
+        <Problem>{error ?? (spent ? null : refusal)}</Problem>
         <p className="hint" role="status">
           {!fits
             ? 'No games fit these choices.'

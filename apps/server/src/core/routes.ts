@@ -35,8 +35,10 @@ export default defineFeature({
       const providers = app.services.find(OFFERED_PROVIDERS)?.(req) ?? [];
       const offered = app.services.find(WEB_ANALYTICS);
       const analytics = offered?.now?.() ?? offered?.config;
+      // What plans give is told by `/api/entitlements`.
+      const { plans: _, ...shown } = actor;
       return {
-        actor,
+        actor: shown,
         day: platformDay(),
         frameOrigin: config.frameOrigin,
         signIn: app.issuer !== null,

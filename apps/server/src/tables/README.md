@@ -71,7 +71,8 @@ List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` a
 While [paid plans](../billing/README.md) are on for everyone, direct matches run on devices alone (`Table.device`, `LiveMatch.device`). See [decision 0065](../../../../docs/decisions/0065-device-run-matches.md).
 
 - `direct: false` at a live casual table needs `table.private`. Holders get it by default; everyone else gets direct play. `tables.direct` keeps only a holder's choice, so a table opened before subscribing turns private. In a game with a `view`, a host without it can't switch a ranked table to casual once others are seated.
-- Each host starts at most `allowance(owner, 'tableMatches')` server-run matches a day, counted by `billing(app).spend`. `Table.allowance` tells the host what is left. Past it, opening, starting, and rematching answer 429, and whoever fills a waiting table stays seated.
+- Each host starts at most `allowance(owner, 'table.matches')` server-run matches a day, counted by `billing(app).spend`. `Table.allowance` tells the host what is left. Past it, opening, starting, and rematching answer 429, and whoever fills a waiting table stays seated.
+- `table.unhurried` in the [plan settings](../billing/README.md#plan-settings) sets how many unhurried tables a player may be at.
 - `packages/kit/src/runtime/device.ts` holds the device side. The host takes `claim`, resumes from its own or the server's copy or starts with a new seed, and sends `report` and `save`. `POST /api/matches/:id/moves` refuses moves.
 - In games without a `view` (`checked`), other devices replay every move. They answer a held result with `confirm`, fetch its copy with `proof`, or stop the match with `dispute`, after which `Table.disputed` is set.
 - Leases and the latest copy live in `table_leases` (`devices.ts`). A host away 20 seconds is replaced, and a match nobody runs for 3 minutes closes.

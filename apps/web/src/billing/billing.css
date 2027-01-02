@@ -425,3 +425,44 @@
     display: none;
   }
 }
+.plan-use {
+  margin: 32px 0;
+}
+.plan-use h2 {
+  margin-bottom: 14px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.plan-shop .plan-use {
+  max-width: 820px;
+  margin: 64px auto 0;
+}
+.plan-shop .plan-use h2 {
+  margin-bottom: 16px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.plan-use ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-use li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-size: 14px;
+}
+.plan-use small {
+  color: var(--muted-strong);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.plan-use .meter {
+  grid-column: 1 / -1;
+}

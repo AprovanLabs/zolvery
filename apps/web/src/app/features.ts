@@ -1,14 +1,15 @@
 import type { ComponentType, ReactNode } from 'react';
 import type {
   Actor,
+  AllowanceUsage,
   AnalyticsConsent,
   BackfillBatch,
   Draft,
+  Entitlement,
   GameDetail,
   GameSummary,
   ListingInfo,
   MakerGame,
-  Perk,
   Person,
   Problem,
   Profile,
@@ -259,18 +260,34 @@ export interface Slots {
   /** A sentence on what else blocking this player does, said before confirming. */
   'player.blocking': { player: Person };
   /**
-   * An inline note that something comes with a paid plan, with a way to get it
-   * where purchasing is allowed. Empty while billing is off or the player has it.
-   * `at` names a place the plan settings can keep quiet. `card` draws it as a
-   * quiet row of its own under that title, and `otherwise` where no card shows.
+   * Offers the plan that gives more of `action`, in words that follow the plan
+   * settings, with a way to get it where purchasing is allowed. Shows `otherwise`
+   * while billing is off or nothing more is to be had.
    */
-  upgrade: { action: Perk; note?: string; at?: Upsell; card?: string; otherwise?: ReactNode };
+  upgrade: {
+    action: Entitlement;
+    /**
+     * `line` is an inline note, and `after` one that follows a refusal. `card` is a quiet row of its own. `dialog` and `page`
+     * stand in for what is closed. `meter` shows what is left of an allowance.
+     */
+    as?: 'line' | 'after' | 'card' | 'dialog' | 'page' | 'meter';
+    /** An offer the player didn't run into, which plan settings can keep quiet. */
+    optional?: boolean | Upsell;
+    /** Replaces the words drawn from the settings. */
+    note?: string;
+    /** Closes a `dialog`. */
+    onClose?: () => void;
+    /** For `meter`, the use to show, and the most left at which it shows. */
+    usage?: AllowanceUsage;
+    within?: number;
+    otherwise?: ReactNode;
+  };
   /**
    * A small link beside something a plan gives, such as a balance. It offers a
    * higher plan that includes `action` when the player can buy one now, and
    * otherwise leads to where they manage their plan. Empty without a plan to manage.
    */
-  'plan.link': { action: Perk };
+  'plan.link': { action: Entitlement };
   /**
    * Choices above the links on the account page, each an `.options` list.
    * `alone` asks for a `Section` around them, where no section holds them.

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CLIENT_HEADER, can, GUEST, NAVIGATE_FLAG, VOICE_FLAG } from 'zolvery/platform';
 import { NAVIGATING, questionsFor, type VoiceAsk } from 'zolvery/voice';
 import { ModelError } from '../assist/provider';
+import { billing, subscribe } from '../billing/testing';
 import { BUDGET } from '../core/config';
 import { createTally } from '../core/ledger';
 import { ALL } from '../flags/contract';
@@ -60,7 +61,7 @@ beforeEach(async () => {
       live = v;
     },
   });
-  a = await arena({}, ['ann', 'bob'], [flags.feature, feature, privacy]);
+  a = await arena({}, ['ann', 'bob'], [flags.feature, billing, feature, privacy]);
   (await a.publish('rally', rally)).ownerId = null;
   await a.publish('theirs', rally);
 });
@@ -137,6 +138,37 @@ it('decides commands around the app behind a flag of their own', async () => {
   flags.off(VOICE_FLAG);
   expect((await say('ann', around)).status).toBe(404);
   expect((await a.as(null)('/privacy')).body.voiceNavigation).toBeUndefined();
+});
+
+it('follows what plans give of voice control', async () => {
+  const around = { game: null, heard: 'open chess', choices: ['Open Chess', 'Go home'] };
+  const give = (grants: object) =>
+    flags.configure('zolvery-plans', { tiers: { free: { grants } } });
+  const turn = () => a.as('ann')('/voice', { account: a.ids.ann, on: true });
+  expect((await turn()).status).toBe(200);
+  flags.on('zolvery-billing');
+  flags.on(NAVIGATE_FLAG);
+  give({ 'voice.commands': 1, 'voice.navigate': false });
+  expect(await say('ann', around)).toMatchObject({
+    status: 403,
+    body: { code: 'plan', entitlement: 'voice.navigate' },
+  });
+  expect((await say('ann')).status).toBe(200);
+  expect(await say('ann')).toMatchObject({
+    status: 429,
+    body: { code: 'limit', entitlement: 'voice.commands' },
+  });
+  expect((await a.as('ann')('/entitlements')).body.usage['voice.commands']).toEqual({
+    used: 1,
+    most: 1,
+  });
+  give({ 'voice.play': false });
+  expect((await a.as('ann')('/voice')).body.on).toBe(false);
+  expect((await turn()).body.entitlement).toBe('voice.play');
+  expect((await say('ann')).body.entitlement).toBe('voice.play');
+  await subscribe(a, a.ids.ann);
+  expect((await a.as('ann')('/voice')).body.on).toBe(true);
+  expect((await say('ann', around)).status).toBe(200);
 });
 
 it('sends nothing to a reader the player did not agree to', async () => {

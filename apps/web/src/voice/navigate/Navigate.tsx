@@ -15,9 +15,10 @@ import {
   type VoiceReader,
 } from 'zolvery/platform';
 import { useSession } from '../../app/api';
+import { useGate } from '../../app/entitlements';
 import { host } from '../../app/host';
 import { still } from '../../app/motion';
-import { nav } from '../../app/registry';
+import { nav, Slot } from '../../app/registry';
 import { admits } from '../../app/shell';
 import { modalNow, SwitchRow, useModal } from '../../app/ui';
 import { useGames } from '../../home';
@@ -54,7 +55,20 @@ function useNavigation() {
 export function Setting() {
   const n = useNavigation();
   const [asking, setAsking] = useState(false);
+  const gate = useGate('voice.navigate');
   if (!n.ready) return null;
+  if (gate.locked)
+    return (
+      <div className="options voice-setting" data-replay="block">
+        <SwitchRow
+          label="Voice navigation"
+          hint="Move around Zolvery by speaking"
+          on={false}
+          onChange={gate.ask}
+        />
+        {gate.offer && <Slot name="upgrade" props={gate.offer} />}
+      </div>
+    );
   return (
     <div className="options voice-setting" data-replay="block">
       <SwitchRow

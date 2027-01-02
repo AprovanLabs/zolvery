@@ -16,6 +16,7 @@ import {
 import {
   type Action,
   type Actor,
+  allowance,
   type BoardRestart,
   type CheckReport,
   type CreateGame,
@@ -32,6 +33,7 @@ import {
   type PreviewResult,
   type PublishRequest,
   type PublishResult,
+  paysForAi,
   publicContentExceeds,
   type RemixInfo,
   restartedBoards,
@@ -44,9 +46,17 @@ import {
 } from 'zolvery/platform';
 import { fitsWidget, hasMini, type Manifest } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
-import { type App, defineFeature, PLAYERS, SCREENING, seenBy } from '../core/app';
+import { type App, billing, defineFeature, PLAYERS, SCREENING, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
-import { type Ctx, fileBody, type Handler, HttpError, iconReply, Reply } from '../core/http';
+import {
+  type Ctx,
+  fileBody,
+  type Handler,
+  HttpError,
+  iconReply,
+  noRoom,
+  Reply,
+} from '../core/http';
 import { limiter, serial } from '../core/limit';
 import { listeners } from '../core/shared';
 import { PREVIEW_DIR } from '../core/storage';
@@ -294,8 +304,17 @@ export default defineFeature({
           'SELECT COUNT(*) AS n FROM maker_games WHERE owner = ?',
           actor.id,
         ))!;
-        const most = actor.maker ? MAX_GAMES : BUDGET.compile.drafts;
-        if (n >= most) throw new HttpError(409, `You can keep at most ${most} games`);
+        const most = actor.maker
+          ? MAX_GAMES
+          : paysForAi(actor)
+            ? (allowance(actor, 'ai.drafts') ?? BUDGET.compile.drafts)
+            : BUDGET.compile.drafts;
+        if (n >= most) {
+          const why = `You can keep at most ${most} games`;
+          throw !actor.maker && paysForAi(actor)
+            ? noRoom(actor, 'ai.drafts', most, why)
+            : new HttpError(409, why);
+        }
         await store.run(
           `INSERT INTO maker_games (id, owner, name, parent, parent_slug, files, digest, draft_icon, created, updated)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -802,6 +821,17 @@ export default defineFeature({
         return m ? [{ slug, manifest: JSON.parse(m) as Manifest }] : [];
       });
     };
+    app.onStart(() =>
+      billing(app).provide('ai.drafts', {
+        used: async (a) =>
+          a.maker
+            ? null
+            : (await store.get<{ n: number }>(
+                'SELECT COUNT(*) AS n FROM maker_games WHERE owner = ?',
+                a.id,
+              ))!.n,
+      }),
+    );
     app.onStart(() => {
       if (!over.size) return;
       app.services.find(SCREENING)?.onChange(() => {

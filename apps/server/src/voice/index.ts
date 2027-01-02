@@ -2,7 +2,10 @@
 // what its player sees and plays the move itself, so this reads no match.
 import {
   type Actor,
+  allowance,
+  can,
   type GameDetail,
+  inForce,
   NAVIGATE_FLAG,
   suitsVoice,
   VOICE_FLAG,
@@ -16,9 +19,9 @@ import { hasMini, hasWidget, periodEnd } from 'zolvery/runtime';
 import { appAsk, gate, readAsk } from 'zolvery/voice';
 import { meteredCall } from '../assist/metered';
 import { MICROS, ModelError } from '../assist/provider';
-import { defineFeature, PLAYERS } from '../core/app';
+import { billing, defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { HttpError } from '../core/http';
+import { HttpError, usedUp } from '../core/http';
 import { createTally, type Shortfall, tallySql } from '../core/ledger';
 import { gauge, limiter, slots, tooMany } from '../core/limit';
 import { body, cache, gameFor } from '../core/shared';
@@ -88,6 +91,22 @@ export const voiceFeature = (
       });
 
       const on = (a: Actor) => !!model && flags.on(VOICE_FLAG, flags.subject(a));
+      /** Commands this actor may send in a day. */
+      const daily = (a: Actor) =>
+        inForce(a, 'voice.commands') ? (allowance(a, 'voice.commands') ?? 0) : L.perDay;
+      if (model)
+        app.onStart(() => {
+          billing(app).provide('voice.play', {
+            on: (a) => (a ? on(a) : flags.anyone(VOICE_FLAG)),
+          });
+          billing(app).provide('voice.navigate', {
+            on: (a, req) =>
+              a ? flags.on(NAVIGATE_FLAG, flags.subject(a, req)) : flags.anyone(NAVIGATE_FLAG),
+          });
+          billing(app).provide('voice.commands', {
+            used: (a, most) => most - tally.left(a.id!, most),
+          });
+        });
       const often = limiter(L.perMinute, 60_000, now, () => {
         totals.limited++;
         throw tooMany();
@@ -148,8 +167,9 @@ export const voiceFeature = (
           const game = slug === null ? null : await gameFor(app, actor, slug, 'game.voice');
           const setup = {
             ...(await setting(actor.id!)),
+            ...(can(actor, 'voice.play') ? {} : { on: false }),
             reader: model!.reader,
-            left: tally.left(actor.id!),
+            left: tally.left(actor.id!, daily(actor)),
           };
           return game ? { ...setup, offered: await offers(game) } : setup;
         },
@@ -167,6 +187,7 @@ export const voiceFeature = (
             throw new HttpError(409, 'You signed in to another account. Reload the page.');
           if (typeof sent.on !== 'boolean')
             throw new HttpError(400, 'Say whether voice control is on');
+          if (sent.on) ctx.require('voice.play');
           if (!sent.on) await drop(me);
           else
             await store.tx(async () => {
@@ -187,6 +208,7 @@ export const voiceFeature = (
         async (ctx): Promise<VoiceReply> => {
           const me = ctx.actor.id!;
           const m = model!;
+          ctx.require('voice.play');
           often(me);
           nearby(ctx.req);
           const sent = body<VoiceRequest>(await ctx.body());
@@ -196,6 +218,7 @@ export const voiceFeature = (
           const around = sent.game === null;
           if (around && !flags.on(NAVIGATE_FLAG, flags.subject(ctx.actor, ctx.req)))
             throw new HttpError(404, 'Not found');
+          if (around) ctx.require('voice.navigate');
           const game = around ? null : await gameFor(app, ctx.actor, sent.game, 'game.voice');
           const read = readAsk({
             heard: sent.heard,
@@ -212,10 +235,14 @@ export const voiceFeature = (
           try {
             return await run(async () => {
               const most = m.quote(ask);
-              const held = await tally.reserve(me, most);
+              const calls = daily(ctx.actor);
+              const held = await tally.reserve(me, most, calls);
               if (held === null) {
                 totals.limited++;
-                throw new HttpError(429, USED_UP[(await tally.short(me, most)) ?? 'all'], 'limit');
+                const short = (await tally.short(me, most, calls)) ?? 'all';
+                if (short === 'share' && inForce(ctx.actor, 'voice.commands'))
+                  throw usedUp('voice.commands', calls);
+                throw new HttpError(429, USED_UP[short], 'limit');
               }
               const began = performance.now();
               const paying = {

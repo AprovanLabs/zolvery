@@ -8,8 +8,10 @@ import {
   sharedDrafts,
 } from 'zolvery/runtime';
 import { drafts } from '../app/drafts';
+import { useGate } from '../app/entitlements';
 import type { GameSlot, MatchSlot } from '../app/features';
 import { fetchRules } from '../app/local';
+import { Slot } from '../app/registry';
 import { BarButton, ModeBar, Toast } from '../app/ui';
 import { SETUP } from '../play/model';
 import { Coords } from './Coords';
@@ -64,12 +66,16 @@ function useSwitch(game: GameDetail) {
   const offer = useOffer(game);
   const v = useVoice();
   const [asking, setAsking] = useState(false);
+  const gate = useGate('voice.play');
   return {
     shown: !!offer && v.ready,
-    on: v.on,
+    on: v.on && !gate.locked,
     problem: v.problem,
-    turn: (on: boolean) => (on && !v.agreed ? setAsking(true) : v.turn(on)),
-    dialog: asking && offer && <Agree game={game} onClose={() => setAsking(false)} />,
+    turn: (on: boolean) =>
+      gate.locked ? on && gate.ask() : on && !v.agreed ? setAsking(true) : v.turn(on),
+    dialog: gate.locked
+      ? gate.offer && <Slot name="upgrade" props={gate.offer} />
+      : asking && offer && <Agree game={game} onClose={() => setAsking(false)} />,
   };
 }
 

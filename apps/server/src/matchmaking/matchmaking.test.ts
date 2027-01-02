@@ -12,7 +12,7 @@ import {
 } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { signIn } from '../auth/testing';
-import { BILLING_ON, billing, flags } from '../billing/testing';
+import { BILLING_ON, billing, billingWith, flags, subscribe } from '../billing/testing';
 import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { switchable } from '../flags/testing';
@@ -46,7 +46,7 @@ let clock: number;
 let alerts: (Alert & { to: string })[];
 const wait = BUDGET.notifications.waitMs;
 
-async function boot(extra = false) {
+async function boot(extra = false, plans?: object) {
   clock = Date.now();
   alerts = [];
   flag = switchable();
@@ -65,7 +65,12 @@ async function boot(extra = false) {
     extra
       ? [tables, moderation, flags, billing, push, privacy, probe.feature]
       : [tables, moderation, flag.feature, push, privacy, probe.feature],
-    extra ? { ZOLVERY_FLAGS: `${BILLING_ON.ZOLVERY_FLAGS},${MATCHMAKING_FLAG}` } : undefined,
+    extra
+      ? {
+          ...(plans ? billingWith(plans) : {}),
+          ZOLVERY_FLAGS: `${BILLING_ON.ZOLVERY_FLAGS},${MATCHMAKING_FLAG}`,
+        }
+      : undefined,
   );
   Object.assign((await a.app.catalog.get('duel'))!, {
     ownerId: null,
@@ -333,7 +338,7 @@ it('runs on the server under paid plans and respects the daily allowance', async
   await boot(true);
   const use = (who: string, n: number) =>
     a.app.store.run(
-      "INSERT INTO billing_usage (player, kind, day, used) VALUES (?, 'tableMatches', ?, ?)",
+      "INSERT INTO billing_usage (player, kind, day, used) VALUES (?, 'table.matches', ?, ?)",
       a.ids[who],
       platformDay(),
       n,
@@ -350,6 +355,31 @@ it('runs on the server under paid plans and respects the daily allowance', async
     a.ids.bob,
   );
   expect(used?.used).toBe(1);
+});
+
+it('follows what plans give of finding players', async () => {
+  await a.close();
+  await boot(true, {
+    tiers: {
+      free: { grants: { 'table.seek': false } },
+      pro: { grants: { 'table.matched': 1 } },
+    },
+  });
+  expect(await a.as('cy')('/matchmaking', ANY_MATCH)).toMatchObject({
+    status: 403,
+    body: { code: 'plan', entitlement: 'table.seek' },
+  });
+  for (const who of ['ann', 'bob']) await subscribe(a, a.ids[who]);
+  await matched();
+  expect((await a.as('ann')('/entitlements')).body.usage['table.matched']).toEqual({
+    used: 1,
+    most: 1,
+  });
+  expect((await a.as('ann')('/matchmaking/room')).body.refusal).toMatch(/1 matched game/);
+  expect(await a.as('ann')('/matchmaking', ANY_MATCH)).toMatchObject({
+    status: 429,
+    body: { code: 'limit', entitlement: 'table.matched' },
+  });
 });
 
 /** Asks as `who` from another client. */

@@ -1,5 +1,20 @@
-import { billingOn, type Plan, plansOf } from './billing';
-import { type Entitlement, isEntitlement, type PlanConfig, planIncludes } from './plans';
+import type { Limit } from './entitlements';
+import {
+  type Allowance,
+  allowance,
+  type Entitlement,
+  grantedBy,
+  hasAny,
+  holderOf,
+  inForce,
+  isAllowance,
+  isEntitlement,
+  type Plan,
+  type PlanConfig,
+  planIncludes,
+  plansOf,
+  specOf,
+} from './plans';
 import type { TermsDue } from './terms';
 
 /** Who is asking. An anonymous visitor has no id. */
@@ -19,7 +34,7 @@ export interface Actor {
   plan?: Plan;
   /** Set with `plan` while paid plans are on for only some accounts. */
   preview?: true;
-  /** Set with `plan` when the plans in force differ from the defaults. Read it with `plansOf()`. */
+  /** Set with `plan` when the plans in force differ from the defaults. Clients get it from `/api/entitlements`. */
   plans?: PlanConfig;
   /** Set without `plan` for an account that still pays for a subscription. */
   subscribed?: true;
@@ -110,7 +125,7 @@ const plays = (a: Actor, r: Resource) => !r.hidden || owns(a, r);
 const edits = (a: Actor, r: Resource) => a.maker && owns(a, r) && !a.hidden;
 /** Whether the actor's paid plan comes with AI credits. Never while billing is off. */
 export const paysForAi = (a: Actor) =>
-  billingOn(a, 'ai.credits') &&
+  inForce(a, 'ai.credits') &&
   hasAccount(a) &&
   !a.hidden &&
   planIncludes(a.plan!, 'ai.credits', plansOf(a));
@@ -262,6 +277,19 @@ export const dailyAction = (a: Actor): Action => (hasAccount(a) ? 'game.rank' : 
 export const needsTerms = (actor: Actor, action: Action, resource: Resource = {}) =>
   !!actor.terms && SHARING.has(action) && offered(actor, action, resource);
 
+/** How much of an allowance the actor has for this resource. Null is no limit. */
+export function allowanceFor(a: Actor, e: Allowance, r: Resource = {}): Limit {
+  if (!inForce(a, e)) return allowance(a, e);
+  if (specOf(e).makers && edits(a, r)) return null;
+  return hasAccount(a) && !a.hidden ? allowance(a, e) : grantedBy(plansOf(a), 'free', e);
+}
+
+/** Whether a higher plan would give the actor more of an entitlement for this resource. */
+export const moreWithPlan = (a: Actor, e: Entitlement, r: Resource = {}) =>
+  !a.hidden &&
+  !(specOf(e).makers && edits(a, r)) &&
+  holderOf(hasAccount(a) ? a : { ...a, plan: a.plan && 'free' }, e) !== null;
+
 /** Whether a paid plan is all that stands between the actor and the action. */
 export const needsPlan = (actor: Actor, action: Action, resource: Resource = {}) =>
   isEntitlement(action) &&
@@ -274,14 +302,16 @@ export const needsPlan = (actor: Actor, action: Action, resource: Resource = {})
  */
 export function offered(actor: Actor, action: Action, resource: Resource = {}): boolean {
   if (isEntitlement(action)) {
-    if (!billingOn(actor, action)) return true;
+    if (!inForce(actor, action)) return true;
+    // An allowance is open to whoever has some of it.
+    if (isAllowance(action)) return hasAny(allowanceFor(actor, action, resource));
+    const c = plansOf(actor);
+    if (planIncludes('free', action, c)) return true;
     return (
       hasAccount(actor) &&
       !actor.hidden &&
       reaches(actor, resource) &&
-      // Makers may play every past day of their own games.
-      (planIncludes(actor.plan!, action, plansOf(actor)) ||
-        (action === 'archive.full' && edits(actor, resource)))
+      (planIncludes(actor.plan!, action, c) || (!!specOf(action).makers && edits(actor, resource)))
     );
   }
   if (actor.guest) {

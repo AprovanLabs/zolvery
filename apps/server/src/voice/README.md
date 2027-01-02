@@ -15,7 +15,7 @@ The [flag](../flags/README.md) `zolvery-voice` releases it. It is off until some
 - `POST /api/voice/decide` takes `{ game, reader, heard, situation?, choices }` and answers `{ kind: 'go', pick }`, `{ kind: 'ask', options }`, or `{ kind: 'miss' }`. A miss carries `aside: true` when the model is sure the words choose nothing. The server fills in the game's name and rules. It answers 409 and sends nothing when `reader` isn't the one in use, so a page opened before a change of provider asks its player again. With `game: null` the command moves around the app. It takes at most 30 choices and shares every limit below.
 - `GET /api/voice/budget` and `POST` with `{ cap }` let moderators watch and cap spending on `/moderation/settings`.
 
-The first three answer 404 while the flag is off for the caller. `game.voice` in `can()` admits accounts in good standing, in first-party games, whatever their plan.
+The first three answer 404 while the flag is off for the caller. `game.voice` in `can()` admits accounts in good standing, in first-party games. While paid plans are on, [plan settings](../billing/README.md#plan-settings) may keep `voice.play` or `voice.navigate` for a paid plan and set each plan's `voice.commands` a day. A saved choice to have voice on is kept while the plan lacks it.
 
 ## Models
 

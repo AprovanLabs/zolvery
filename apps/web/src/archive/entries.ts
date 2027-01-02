@@ -1,6 +1,6 @@
 // What every kind of series shares on the web.
 import type { ReactNode } from 'react';
-import type { Entitlement, EntryProgress, GameDetail, SeriesPage } from 'zolvery/platform';
+import type { EntryProgress, GameDetail, SeriesPage } from 'zolvery/platform';
 import type { Manifest } from 'zolvery/runtime';
 import { dailyOutcome } from '../boards/format';
 
@@ -16,8 +16,6 @@ export interface SeriesView {
   play(slug: string, key: string): string;
   param: string;
   valid(key: string): boolean;
-  /** The entitlement that opens locked entries, if one does. */
-  unlock?: Entitlement;
   /** Where `POST` starts an entry and `DELETE` discards an unfinished one. */
   api(slug: string, key: string): string;
   load(slug: string, limit: number, cursor?: string): Promise<SeriesPage>;
@@ -39,8 +37,6 @@ export interface SeriesView {
     none: [string, string];
     missing: [string, string];
     locked: [string, string];
-    /** Heads the offer to open locked entries. */
-    offer: string;
     terms: string;
     waiting: string;
     resume(short: string): string;

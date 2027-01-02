@@ -2,8 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import {
   CLIENT_HEADER,
   clientText,
+  type Entitlement,
   type ErrorCode,
   gatewayDown,
+  isEntitlement,
   OFFLINE_HEADER,
   type Session,
 } from 'zolvery/platform';
@@ -23,6 +25,8 @@ export class ApiFailure extends Error {
   ) {
     super(message);
   }
+  /** What the player's plan lacks, or has used up. */
+  entitlement?: Entitlement;
   /** The slug of a game this phone app doesn't offer. */
   outside?: string;
 }
@@ -68,13 +72,16 @@ export function onUnreachable(fn: () => void) {
   return () => void lost.delete(fn);
 }
 
-const remedies = new Map<ErrorCode, { fix: () => Promise<boolean>; now?: Promise<boolean> }>();
+const remedies = new Map<
+  ErrorCode,
+  { fix: (f: ApiFailure) => Promise<boolean>; now?: Promise<boolean> }
+>();
 /**
  * Lets a feature clear the reason for a refusal, such as by asking the player
  * to accept the terms. Requests refused together wait for one attempt, and
  * are sent again when it resolves true.
  */
-export function onRefusal(code: ErrorCode, fix: () => Promise<boolean>) {
+export function onRefusal(code: ErrorCode, fix: (f: ApiFailure) => Promise<boolean>) {
   remedies.set(code, { fix });
   return () => void remedies.delete(code);
 }
@@ -136,8 +143,8 @@ async function request<T>(path: string, body: unknown, method: string) {
   } catch (e) {
     if (unreachable(e)) for (const fn of lost) fn();
     const r = e instanceof ApiFailure && e.code ? remedies.get(e.code) : undefined;
-    if (r) {
-      r.now ??= r.fix().finally(() => {
+    if (r && e instanceof ApiFailure) {
+      r.now ??= r.fix(e).finally(() => {
         r.now = undefined;
       });
       if (await r.now) return send<T>(path, body, method);
@@ -209,7 +216,7 @@ async function send<T>(path: string, body: unknown, method: string): Promise<Ans
     e.outside = slug;
     throw e;
   }
-  throw new ApiFailure(
+  const failed = new ApiFailure(
     res.status,
     (Object.hasOwn(VAGUE, data?.error ?? '') ? VAGUE[data.error] : data?.error) ??
       'Something went wrong',
@@ -217,6 +224,8 @@ async function send<T>(path: string, body: unknown, method: string): Promise<Ans
     undefined,
     data?.code,
   );
+  if (isEntitlement(data?.entitlement)) failed.entitlement = data.entitlement;
+  throw failed;
 }
 
 export type Loaded<T> =

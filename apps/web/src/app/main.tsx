@@ -4,6 +4,7 @@ import type { Session } from 'zolvery/platform';
 import { api, askEarly, SessionContext, settleEarly, staffedBy, useLoad, useSession } from './api';
 import { bridge } from './bridge';
 import { crashed } from './crash';
+import { entitle } from './entitlements';
 import { feelPresses } from './motion';
 import { attach, useNativeSession } from './native';
 import { allowHurry, showContrast } from './prefer';
@@ -75,10 +76,12 @@ function Current() {
 
 function Root() {
   const first = useLoad('session', async () => {
-    const s = await api<Session>('/session').catch((e) => {
-      settleEarly(null);
-      throw e;
-    });
+    const s = await api<Session>('/session')
+      .then(entitle)
+      .catch((e) => {
+        settleEarly(null);
+        throw e;
+      });
     settleEarly(!!s.offline);
     allowHurry(s.dev);
     heard(s);
@@ -88,16 +91,18 @@ function Root() {
   const initial = first.status === 'ready' ? first.data : undefined;
   const refresh = useCallback(
     () =>
-      api<Session>('/session').then(
-        // An open page remembers who was here, so losing the connection keeps unsaved work.
-        (next) => {
-          heard(next);
-          setLatest((was = initial) =>
-            next.offline && was ? { ...was, day: next.day, offline: true } : next,
-          );
-        },
-        () => {},
-      ),
+      api<Session>('/session')
+        .then(entitle)
+        .then(
+          // An open page remembers who was here, so losing the connection keeps unsaved work.
+          (next) => {
+            heard(next);
+            setLatest((was = initial) =>
+              next.offline && was ? { ...was, day: next.day, offline: true } : next,
+            );
+          },
+          () => {},
+        ),
     [initial],
   );
   useEffect(() => {

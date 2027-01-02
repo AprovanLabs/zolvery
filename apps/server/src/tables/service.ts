@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import {
   type Actor,
+  allowance,
   BOT_STRENGTHS,
   billingOn,
   botName,
@@ -10,6 +11,7 @@ import {
   type FlagClient,
   GAME_GONE,
   type GameDetail,
+  inForce,
   isPace,
   type LiveMatch,
   lineup,
@@ -35,6 +37,8 @@ import {
   UNHURRIED_DAYS,
   UNHURRIED_KEEP_DAYS,
   UNKNOWN_CLIENT,
+  unheldGrant,
+  usedUpWords,
 } from 'zolvery/platform';
 import {
   dealTeams,
@@ -55,7 +59,7 @@ import {
 } from 'zolvery/runtime';
 import { ACCESS, type App, BLOCKS, billing, GUEST_PLAYERS, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
-import { HttpError, requireCan } from '../core/http';
+import { usedUp as exhausted, HttpError, noRoom, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { cache, gameFor, listeners, namer, serializer } from '../core/shared';
@@ -90,7 +94,7 @@ export const TABLE_LIMITS = {
   unhurried: {
     claimMs: UNHURRIED_DAYS * 1440 * MINUTE,
     idleMs: UNHURRIED_KEEP_DAYS * 1440 * MINUTE,
-    perPlayer: 20,
+    perPlayer: unheldGrant('table.unhurried') as number,
   },
   /** Open sockets, leaving the rest of the connection budget to requests. */
   sockets: 120,
@@ -361,14 +365,14 @@ export async function createTables(app: App, now = () => Date.now()) {
   /** Server-run matches an owner may still start today, or null without a limit. */
   async function left(owner: string) {
     const a = await accounts.get(owner);
-    return a ? await billing(app).left(a, 'tableMatches') : null;
+    return a ? await billing(app).left(a, 'table.matches') : null;
   }
   const usedUp = (owner: string, me: string | undefined) =>
     owner === me
-      ? "You've started all of today's games that Zolvery runs. More are available tomorrow."
+      ? usedUpWords('table.matches', 0)
       : "This table's host has started all of today's games that Zolvery runs.";
   const spent = (owner: string, me: string | undefined) =>
-    new HttpError(429, usedUp(owner, me), 'limit');
+    owner === me ? exhausted('table.matches', 0) : new HttpError(429, usedUp(owner, me), 'limit');
   /** Whether the asked pace is unhurried. */
   const unhurriedFor = (game: GameDetail, want: unknown, fallback = false) => {
     if (want !== undefined && !isPace(want)) throw new HttpError(400, 'pace is live or unhurried');
@@ -593,12 +597,15 @@ export async function createTables(app: App, now = () => Date.now()) {
       await tablesOf(player),
       async (t) => t.status !== 'over' && !(await away(t, player, actor)),
     );
-  async function full(player: string, unhurried: boolean) {
-    const most = (await isGuest(player))
-      ? unhurried
-        ? G.unhurriedTables
-        : G.tables
-      : paceOf(unhurried).perPlayer;
+  /** How many tables at this pace the player may be at, and whether their plan decides. */
+  async function mostFor(player: string, unhurried: boolean) {
+    const a = await accounts.get(player);
+    if (a?.guest) return { most: unhurried ? G.unhurriedTables : G.tables, by: null };
+    if (unhurried && a && inForce(a, 'table.unhurried'))
+      return { most: allowance(a, 'table.unhurried')!, by: a };
+    return { most: paceOf(unhurried).perPlayer, by: null };
+  }
+  async function held(player: string, unhurried: boolean, most: number) {
     let n = 0;
     for (const r of await recentOf(player)) {
       if (n >= most) break;
@@ -606,12 +613,22 @@ export async function createTables(app: App, now = () => Date.now()) {
       const t = await get(r.tbl);
       if (t && t.status !== 'over' && !(await away(t, player))) n++;
     }
-    return n >= most;
+    return n;
+  }
+  async function full(player: string, unhurried: boolean) {
+    const { most } = await mostFor(player, unhurried);
+    return (await held(player, unhurried, most)) >= most;
   }
   const room = async (player: string, unhurried: boolean) => {
-    if (await full(player, unhurried))
-      throw new HttpError(409, 'You have too many tables open. Finish or leave one first.');
+    const { most, by } = await mostFor(player, unhurried);
+    if ((await held(player, unhurried, most)) < most) return;
+    const why = 'You have too many tables open. Finish or leave one first.';
+    throw by ? noRoom(by, 'table.unhurried', most, why) : new HttpError(409, why);
   };
+  app.onStart(() => {
+    billing(app).provide('table.matches', { counted: true });
+    billing(app).provide('table.unhurried', { used: (a, most) => held(a.id!, true, most) });
+  });
   const guardRoom = (player: string) => store.guard(`tables:${player}`);
   /** `room` inside the transaction that adds a table for `player`. */
   const makeRoom = async (player: string, unhurried: boolean) => {
@@ -984,8 +1001,15 @@ export async function createTables(app: App, now = () => Date.now()) {
       });
     const payer = t.matched ? await payerAt(t, players) : t.host;
     const owner = device ? null : await accounts.get(payer);
+    const me = acting.get(t.id);
     const made = await (owner
-      ? billing(app).spend(owner, 'tableMatches', create, usedUp(payer, acting.get(t.id)))
+      ? billing(app)
+          .spend(owner, 'table.matches', create)
+          .catch((e) => {
+            throw e instanceof HttpError && e.entitlement === 'table.matches'
+              ? spent(payer, me)
+              : e;
+          })
       : create());
     try {
       await change(t, async () => {

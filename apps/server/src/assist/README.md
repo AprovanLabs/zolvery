@@ -54,9 +54,9 @@ Moderators and invited makers share one budget per platform day, which starts at
 
 ## Credits
 
-`ZOLVERY_AI_PAID_KEY`, a second OpenRouter key, puts Max on sale through `billing(app).sell`. Stripe also needs `max-month` and `max-year` in `STRIPE_PRICES`.
+`ZOLVERY_AI_PAID_KEY`, a second OpenRouter key, puts Max on sale through `billing(app).provide`. Stripe also needs `max-month` and `max-year` in `STRIPE_PRICES`.
 
-- One credit is half a cent of model use. `aiCredits` and `aiDailyCredits` in the [plan settings](../billing/README.md#plan-settings) give 500 a month and allow 150 a day by default. A changed monthly amount applies from the next grant. Months count from the account's first use, and unused credits expire.
+- One credit is half a cent of model use. `ai.credits` and `ai.daily` in the [plan settings](../billing/README.md#plan-settings) give Max 500 a month and allow 150 a day by default, and may give Pro credits too. `ai.drafts` bounds the games a subscriber without an invitation keeps. A changed monthly amount applies from the next grant. Months count from the account's first use, and unused credits expire.
 - `credits.ts` keeps an append-only list of grants, spending, refunds, and expiry. The balance is their sum. Every entry for an account is written under one guard, so a month is granted once and concurrent charges and refunds stay within their limits. A charge is written in the same transaction that settles its call in the shared ledger.
 - A request starts when the balance covers its typical cost. That estimate stays on the server, and makers see only the credits they have left and what finished requests used. Beside the balance, the `plan.link` slot offers an upgrade or leads to the plan. It is charged what it cost, never past the balance or the day's limit.
 - Failures on Zolvery's side and of the provider are refunded. So are five unusable answers a day. A stopped request is charged.

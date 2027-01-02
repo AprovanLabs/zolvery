@@ -2,6 +2,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import {
   type Actor,
+  billingOn,
   can,
   type FoundGame,
   MATCHMAKING_LIMITS as L,
@@ -16,12 +17,13 @@ import {
   readWishes,
   type SearchEnd,
   type TablePace,
+  usedUpWords,
   type WaitingRoom,
 } from 'zolvery/platform';
 import { ExecError } from 'zolvery/runtime';
-import { BLOCKS, defineFeature, PLAYERS } from '../core/app';
+import { BLOCKS, billing, defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { HttpError } from '../core/http';
+import { HttpError, usedUp } from '../core/http';
 import { limiter, serial } from '../core/limit';
 import { body, cache } from '../core/shared';
 import { inBatches } from '../core/store';
@@ -65,6 +67,8 @@ interface Waiting extends Seeker {
   seen: number;
   offer?: Offer;
   again?: boolean;
+  /** Set when the search began where paid plans don't hold finding players back. */
+  ungated?: boolean;
 }
 
 interface Listed extends MatchGame {
@@ -97,6 +101,12 @@ export function matchmakingFeature(now = () => Date.now()) {
       const tables = app.services.get(TABLES);
       const on = (a: Actor, from: Parameters<typeof flags.subject>[1]) =>
         flags.on(MATCHMAKING_FLAG, flags.subject(a, from));
+      app.onStart(() => {
+        billing(app).provide('table.seek', {
+          on: (a, req) => (a ? on(a, req) : flags.anyone(MATCHMAKING_FLAG)),
+        });
+        billing(app).provide('table.matched', { counted: true });
+      });
       app.services.provide(MATCHMAKING, {
         offered: () => flags.anyone(MATCHMAKING_FLAG),
         webOnly: (reader) => flags.webOnly(MATCHMAKING_FLAG, reader),
@@ -269,7 +279,8 @@ export function matchmakingFeature(now = () => Date.now()) {
           !!a &&
           flags.granted(MATCHMAKING_FLAG, flags.subject(a)) &&
           can(a, 'table.match') &&
-          can(a, 'table.seek') &&
+          (line.get(id)?.ungated ||
+            (can(a, 'table.seek') && (await billing(app).left(a, 'table.matched'))?.left !== 0)) &&
           !(await tables.refusal(id, pace))
         );
       }
@@ -308,6 +319,13 @@ export function matchmakingFeature(now = () => Date.now()) {
           const w = line.get(p);
           if (w) w.offer = undefined;
           take(p);
+          if (w?.ungated || !billing(app).anyone) continue;
+          try {
+            const a = await players.get(p);
+            if (a) await billing(app).spend(a, 'table.matched', async () => {});
+          } catch (e) {
+            if (!(e instanceof HttpError)) console.error(e);
+          }
         }
         return true;
       }
@@ -545,7 +563,12 @@ export function matchmakingFeature(now = () => Date.now()) {
             .sort((a, b) => b[1] - a[1])
             .slice(0, B.wanted)
             .map(([slug, n]) => ({ slug, players: n }));
-          return { waiting, wanted, refusal: await refusalFor(me, ['live', 'unhurried']) };
+          const quota = await billing(app).left(actor, 'table.matched');
+          const refusal =
+            quota?.left === 0
+              ? usedUpWords('table.matched', quota.most)
+              : await refusalFor(me, ['live', 'unhurried']);
+          return { waiting, wanted, refusal };
         },
         { shown: on, allow: 'table.match' },
       );
@@ -556,6 +579,8 @@ export function matchmakingFeature(now = () => Date.now()) {
           const me = ctx.actor.id!;
           changes(me);
           ctx.require('table.seek');
+          const quota = await billing(app).left(ctx.actor, 'table.matched');
+          if (quota?.left === 0) throw usedUp('table.matched', quota.most);
           const wishes = readWishes(await ctx.body());
           if (!wishes) throw new HttpError(400, "Those choices don't work. Try again.");
           if (now() - readAt >= B.gamesMs) await turn(refresh);
@@ -590,7 +615,9 @@ export function matchmakingFeature(now = () => Date.now()) {
               );
             });
             if (was) Object.assign(was, { wishes, since, seats: seatsOf(wishes), again: false });
-            else await enter(me, wishes, since);
+            const w = was ?? (await enter(me, wishes, since));
+            w.ungated =
+              !billingOn(ctx.actor, 'table.seek') && !billingOn(ctx.actor, 'table.matched');
             await pass();
           });
           return view(ctx.actor);

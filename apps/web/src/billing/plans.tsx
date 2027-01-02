@@ -1,11 +1,13 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import {
+  ALLOWANCES,
   BILLING_TERMS,
   BILLING_TERMS_PATH,
   type BillingState,
-  DEFAULT_PLANS,
   dollars,
+  ENTITLEMENT_IDS,
   type Gift,
+  grantedBy,
   hasAccount,
   type Interval,
   isPaidPlan,
@@ -23,16 +25,19 @@ import {
   plansOf,
   plansOnSale,
   plansPath,
+  plansWith,
   REFUND_DAYS,
   type SetRenewal,
   type StartCheckout,
   type Subscription,
   signInPath,
+  specOf,
 } from 'zolvery/platform';
 import { leave, nextPath, query } from '../account/parts';
 import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
-import { fullDate, plural } from '../app/format';
+import { renewEntitlements, useEntitlements } from '../app/entitlements';
+import { fullDate, number, plural } from '../app/format';
 import { Link, navigate, type Params } from '../app/router';
 import { previews, SHELL, sells } from '../app/shell';
 import {
@@ -44,6 +49,7 @@ import {
   Icon,
   Load,
   Logo,
+  Meter,
   Page,
   Problem,
   Section,
@@ -53,7 +59,7 @@ import {
 import { BACK } from '../play/layout';
 import { Reach, useContact } from '../privacy/policy';
 import { Agree } from '../terms';
-import { added, type Cell, over, type PerkRow, PITCH, perkRows } from './perks';
+import { added, type Cell, listed, over, type PerkRow, perkRows } from './perks';
 import './billing.css';
 
 const price = (o: { cents: number; interval: string }) => `${dollars(o.cents)} a ${o.interval}`;
@@ -61,8 +67,35 @@ const named = (plan: PaidPlan) => `Zolvery ${PLAN_NAMES[plan]}`;
 const lasts = (g: Gift) => (g.until ? `until ${fullDate(g.until)}` : 'with no end date');
 
 function usePerks(c: PlanConfig, plans: readonly Plan[]) {
-  const { actor, flags } = useSession();
-  return perkRows(c, actor, plans, flags);
+  const { actor } = useSession();
+  return perkRows(c, actor, plans);
+}
+
+/** What the player has used of the allowances their plan counts. */
+function Used({ c }: { c: PlanConfig }) {
+  const e = useEntitlements();
+  useEffect(() => void renewEntitlements(), []);
+  const rows = ALLOWANCES.filter((a) => e?.usage[a] && listed(c, a));
+  if (!e || !rows.length) return null;
+  return (
+    <section className="plan-use" aria-label="Your usage">
+      <h2>Your usage</h2>
+      <ul>
+        {rows.map((a) => {
+          const { used, most } = e.usage[a]!;
+          return (
+            <li key={a}>
+              <span>{specOf(a).label}</span>
+              <small>
+                {number.format(used)} of {number.format(most)}
+              </small>
+              <Meter value={used} max={most} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 function Perks({ plan, c }: { plan: PaidPlan; c: PlanConfig }) {
@@ -175,7 +208,7 @@ function Buy({
             }}
           >
             I agree to automatic renewal and the <TermsLink aside />.{' '}
-            {planIncludes(o.plan, 'ai.credits', c)
+            {ENTITLEMENT_IDS.some((e) => specOf(e).adults && planIncludes(o.plan, e, c))
               ? "I'm 18 or older."
               : "I'm 18 or older, or have a parent's permission."}
           </Agree>
@@ -265,7 +298,7 @@ function Answers({ c, rows, plans }: { c: PlanConfig; rows: PerkRow[]; plans: Pl
       </>,
     ],
   ];
-  if (c.limits.dailyGames.free !== null && has('dailyGames'))
+  if (has('games.daily'))
     qa.push([
       'What counts toward the daily limit?',
       `Each different game you start counts once. Replaying a game is free, and so is playing online with friends.${c.dailiesCount ? '' : " Today's daily puzzles don't count."} The count starts over each day.`,
@@ -273,7 +306,11 @@ function Answers({ c, rows, plans }: { c: PlanConfig; rows: PerkRow[]; plans: Pl
   if (ai && has('ai.credits'))
     qa.push([
       'How do AI credits work?',
-      `Each request uses credits for the work it took. You get ${c.limits.aiCredits[ai]} a month and can use up to ${c.limits.aiDailyCredits[ai]} a day. Unused credits don't carry over, and we never charge for more. For now the games you make are private to you.`,
+      `Each request uses credits for the work it took. ${
+        plans.some((p) => p !== ai && planIncludes(p, 'ai.credits', c))
+          ? `With ${PLAN_NAMES[ai]}, you`
+          : 'You'
+      } get ${number.format(grantedBy(c, ai, 'ai.credits')!)} a month and can use up to ${number.format(grantedBy(c, ai, 'ai.daily')!)} a day. Unused credits don't carry over, and we never charge for more. For now the games you make are private to you.`,
     ]);
   return (
     <section className="plan-part plan-answers">
@@ -338,7 +375,7 @@ function Shop({
   onward: boolean;
 }) {
   const { actor, signIn } = useSession();
-  const soon = c.soon.filter((p) => !sale.includes(p));
+  const soon = plansWith(c, 'soon').filter((p) => !sale.includes(p));
   const plans = PLANS.filter((p) => p === 'free' || sale.includes(p) || soon.includes(p));
   const rows = usePerks(c, plans);
   const offers = [...s.offers, ...OFFERS.filter((o) => soon.includes(o.plan))];
@@ -428,7 +465,7 @@ function Shop({
                   <span className="tier-tag">Recommended</span>
                 )}
               </div>
-              <p className="tier-pitch">{PITCH[p]}</p>
+              <p className="tier-pitch">{c.tiers[p].pitch}</p>
               <Price o={o} all={offers} />
               <div className="tier-act">{action(p, o)}</div>
               <p className="tier-over">{p === 'free' ? 'Includes' : over(below)}</p>
@@ -446,8 +483,8 @@ function Shop({
                       <li key={r.id}>
                         <Icon name={r.icon} size={16} />
                         <span>
-                          <b>{r.title(p)}</b>
-                          <small>{r.about(p)}</small>
+                          <b>{r.title(p, below)}</b>
+                          <small>{r.about(p, below)}</small>
                         </span>
                       </li>
                     ))}
@@ -467,6 +504,7 @@ function Shop({
           <Icon name="block" size={15} /> No ads on any plan
         </li>
       </ul>
+      <Used c={c} />
       <Compare rows={rows} plans={plans} lead={lead} />
       <Answers c={c} rows={rows} plans={plans} />
       {buying && (
@@ -613,7 +651,7 @@ function Shown({
     const p = query('plan');
     return isPaidPlan(p) ? p : null;
   });
-  const c = s.plans ?? (s.off ? DEFAULT_PLANS : plansOf(session.actor));
+  const c = plansOf(session.actor);
 
   useEffect(() => {
     if (!s.off && s.plan !== session.actor.plan) void session.refresh();
@@ -716,6 +754,7 @@ function Shown({
                 {PLAN_NAMES[chosen]} once it ends.
               </p>
             )}
+          {s.plan === session.actor.plan && <Used c={c} />}
           {s.subscription && (
             <Manage sub={s.subscription} portal={s.portal} next={next} changed={set} />
           )}
@@ -747,6 +786,7 @@ function Shown({
               : "Paid plans can't be bought in this app."}
           </p>
         </div>
+        <Used c={c} />
         <ButtonLink kind="secondary" to={next}>
           {onward ? 'Back to your game' : 'Keep playing'}
         </ButtonLink>
