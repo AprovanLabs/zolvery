@@ -3,6 +3,7 @@
 import {
   type Actor,
   type GameDetail,
+  NAVIGATE_FLAG,
   suitsVoice,
   VOICE_FLAG,
   type VoiceBudget,
@@ -12,7 +13,7 @@ import {
   type VoiceSetup,
 } from 'zolvery/platform';
 import { hasMini, hasWidget, periodEnd } from 'zolvery/runtime';
-import { gate, readAsk } from 'zolvery/voice';
+import { appAsk, gate, readAsk } from 'zolvery/voice';
 import { meteredCall } from '../assist/metered';
 import { MICROS, ModelError } from '../assist/provider';
 import { defineFeature, PLAYERS } from '../core/app';
@@ -59,11 +60,12 @@ export const voiceFeature = (
       const model = given.model ?? voiceModel(config.env, config.dev, fakeDecisions);
       const reporter = given.reporter ?? reporterFrom(config.env, config.dev);
 
-      flags.guard(VOICE_FLAG, (rule) =>
-        rule.mode !== 'off' && !model
-          ? 'Voice control needs OPENROUTER_API_KEY, ZOLVERY_VOICE_KEY, or ZOLVERY_VOICE_URL.'
-          : null,
-      );
+      for (const flag of [VOICE_FLAG, NAVIGATE_FLAG] as const)
+        flags.guard(flag, (rule) =>
+          rule.mode !== 'off' && !model
+            ? 'Voice control needs OPENROUTER_API_KEY, ZOLVERY_VOICE_KEY, or ZOLVERY_VOICE_URL.'
+            : null,
+        );
       const tally = await createTally(app.store, now, {
         name: 'voice',
         cap: given.cap ?? L.dollars * MICROS,
@@ -80,6 +82,8 @@ export const voiceFeature = (
       });
       app.services.provide(VOICE, {
         offered: () => (model && flags.anyone(VOICE_FLAG) ? model.reader : null),
+        navigates: () => !!model && flags.anyone(NAVIGATE_FLAG),
+        navigatesOnWeb: () => flags.webOnly(NAVIGATE_FLAG),
         reporting: !!reporter,
       });
 
@@ -189,14 +193,18 @@ export const voiceFeature = (
           // A page left open through a change of provider asks its player again.
           if (sent.reader !== m.reader)
             throw new HttpError(409, 'Voice control changed. Reload the page to turn it on again.');
-          const game = await gameFor(app, ctx.actor, sent.game, 'game.voice');
-          const ask = readAsk({
+          const around = sent.game === null;
+          if (around && !flags.on(NAVIGATE_FLAG, flags.subject(ctx.actor, ctx.req)))
+            throw new HttpError(404, 'Not found');
+          const game = around ? null : await gameFor(app, ctx.actor, sent.game, 'game.voice');
+          const read = readAsk({
             heard: sent.heard,
             situation: sent.situation,
             choices: sent.choices,
-            game: game.manifest.name,
-            rules: game.manifest.description,
+            game: game?.manifest.name,
+            rules: game?.manifest.description,
           });
+          const ask = read && !game ? appAsk(read) : read;
           if (!ask) throw new HttpError(400, 'Send what was heard and the choices on offer');
 
           const release = one(me);

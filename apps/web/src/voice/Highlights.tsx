@@ -53,6 +53,48 @@ export async function pointsAt(stage: Element | null | undefined, list: Choice[]
   return !!seen && tellsAll(draw(list, seen, ask, !ask), list.length, ask);
 }
 
+/** Finds the elements of the page itself that choices stand for. */
+export interface Over {
+  /** Whether these choices belong to the page. */
+  owns(list: Choice[]): boolean;
+  at(c: Choice): HTMLElement | null;
+  /** Where the layer goes. */
+  home(): HTMLElement;
+  /** Brings an element into view. */
+  reveal(el: HTMLElement): void;
+}
+
+function placed(el: HTMLElement | null): Placed | null {
+  if (!el?.isConnected || !el.getClientRects().length) return null;
+  const r = el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return null;
+  const box = el.closest('.dialog-body, .pick-list');
+  if (box) {
+    const b = box.getBoundingClientRect();
+    const mid = r.top + r.height / 2;
+    if (mid < b.top || mid > b.bottom) return null;
+  }
+  const round = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  return { x: r.left, y: r.top, w: r.width, h: r.height, r: round, turn: 0, light: 1 };
+}
+
+/** Follows elements of the page as it scrolls. */
+function track(els: (HTMLElement | null)[], tell: (at: (Placed | null)[]) => void) {
+  let raf = 0;
+  let was = '';
+  const tick = () => {
+    const at = els.map(placed);
+    const now = JSON.stringify(at);
+    if (now !== was) {
+      was = now;
+      tell(at);
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+  return () => cancelAnimationFrame(raf);
+}
+
 interface Shown {
   id: number;
   aim: Aim;
@@ -100,6 +142,7 @@ function Layer({ s, chosen }: { s: Shown; chosen?: number }) {
             className="voice-mark"
             data-to={m.to || undefined}
             data-soft={s.aim.all || undefined}
+            data-numbered={s.aim.numbered || undefined}
             data-dark={isDark(p.light) || undefined}
             data-faded={faded}
             style={styleOf(p, { '--lag': `${m.lag}ms` })}
@@ -156,9 +199,11 @@ function Layer({ s, chosen }: { s: Shown; chosen?: number }) {
 export function Marks({
   control,
   dock,
+  over,
 }: {
   control: Control | null;
   dock: RefObject<HTMLElement | null>;
+  over?: Over;
 }) {
   const aim = useSyncExternalStore(control?.subscribe ?? none, () => control?.aim() ?? null);
   const face = useSyncExternalStore(control?.subscribe ?? none, () => control?.get() ?? null);
@@ -194,6 +239,26 @@ export function Marks({
     if (live.current) end();
     stop.current();
     if (!aim || !list?.some((c) => c.touch)) return;
+    if (over?.owns(list)) {
+      const els = list.map((c) => over.at(c));
+      const d = arrange(
+        els.map((el, i) => (el ? { at: [[i]] } : null)),
+        aim.ask,
+      );
+      if (aim.numbered) for (const m of d.marks) m.lag = Math.min(m.lag / 3, 200);
+      if (!d.marks.length) return;
+      const id = ++count.current;
+      frame.current = null;
+      setHome(over.home());
+      const first = els.find((el) => el?.getClientRects().length);
+      if (first && !aim.numbered) over.reveal(first);
+      stop.current = track(els, (at) => {
+        const s: Shown = { id, aim, d, at: new Map(at.map((p, i) => [i, p])) };
+        live.current = s;
+        setLayers((l) => [...l.filter((x) => x.id !== id), s]);
+      });
+      return;
+    }
     const found = locatorIn(dock.current?.previousElementSibling);
     if (!found) return;
     let on = true;
@@ -224,7 +289,7 @@ export function Marks({
         follow.current();
       });
     });
-  }, [aim, dock]);
+  }, [aim, dock, over]);
 
   useEffect(
     () => () => {
@@ -249,7 +314,13 @@ export function Marks({
   if (!home || !any) return null;
   const chosen = face?.kind === 'ask' ? face.chosen : undefined;
   return createPortal(
-    <div ref={layer} className="voice-marks" aria-hidden="true">
+    <div
+      ref={layer}
+      className="voice-marks"
+      data-page={(over && !frame.current) || undefined}
+      data-replay={over ? 'block' : undefined}
+      aria-hidden="true"
+    >
       {layers.map((s) => (
         <Layer key={s.id} s={s} chosen={s.gone ? undefined : chosen} />
       ))}

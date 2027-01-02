@@ -5,11 +5,13 @@ import type { AssistBudget } from './assist';
 
 /** The release flag, as `Session.flags` lists it. */
 export const VOICE_FLAG = 'zolvery-voice';
+/** Releases voice navigation around the whole app, for those who also have `VOICE_FLAG`. */
+export const NAVIGATE_FLAG = 'zolvery-voice-navigation';
 
 /** `POST /api/voice/decide`. The server fills in the game's name and rules. */
 export interface VoiceRequest extends Pick<VoiceAsk, 'heard' | 'situation' | 'choices'> {
-  /** The game's slug. */
-  game: string;
+  /** The game's slug, or null for a command that moves around the app. */
+  game: string | null;
   /** Who the player agreed may read it. The server refuses any other. */
   reader: VoiceReader;
 }

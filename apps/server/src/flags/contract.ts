@@ -61,6 +61,15 @@ export const FLAGS = {
     review: '2027-03-31',
     client: true,
   },
+  'zolvery-voice-navigation': {
+    title: 'Voice navigation',
+    about:
+      'Lets signed-in players with voice control turn on moving around the whole app by voice. Commands the device cannot settle go to the same decision model and share its limits.',
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: true,
+    platforms: ['web'],
+  },
   'zolvery-friends': {
     title: 'Friends lists',
     about:

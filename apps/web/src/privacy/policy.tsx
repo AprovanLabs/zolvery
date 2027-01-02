@@ -20,6 +20,8 @@ export function usePrivacy(): {
   emailStays: boolean;
   voice?: PrivacyContact['voice'];
   voiceTotals?: boolean;
+  voiceNavigation?: boolean;
+  voiceNavigationOnWeb?: boolean;
   analytics?: PrivacyContact['analytics'];
 } {
   const loaded = useLoad('privacy', async () => {
@@ -41,6 +43,8 @@ export function usePrivacy(): {
       emailStays: !!loaded.data.emailStays,
       voice: loaded.data.voice,
       voiceTotals: !!loaded.data.voiceTotals,
+      voiceNavigation: !!loaded.data.voiceNavigation,
+      voiceNavigationOnWeb: !!loaded.data.voiceNavigationOnWeb,
       analytics: loaded.data.analytics,
     };
   return {

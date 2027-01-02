@@ -264,10 +264,12 @@ function Options({ form, chosen, children }: { form: Form; chosen: boolean; chil
 const orList = (n: number) =>
   `${Array.from({ length: n - 1 }, (_, i) => i + 1).join(', ')} or ${n}`;
 
-function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
+type What = 'move' | 'command';
+
+function Body({ f, c, typed, what }: { f: Face; c: Control; typed: boolean; what: What }) {
   switch (f.kind) {
     case 'idle':
-      if (typed) return <span className="voice-quiet">{f.note ?? 'Type a move'}</span>;
+      if (typed) return <span className="voice-quiet">{f.note ?? `Type a ${what}`}</span>;
       return (
         <button
           type="button"
@@ -331,7 +333,7 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
           <Text title={f.label} sub={f.caution ?? quote(f.heard)} why={!!f.caution} />
           {!f.ms && (
             <Act strong onClick={c.confirm}>
-              Play
+              {what === 'move' ? 'Play' : 'Go'}
             </Act>
           )}
           <Cancel c={c} />
@@ -455,7 +457,17 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
   }
 }
 
-export function Pill({ face, control, typed }: { face: Face; control: Control; typed: boolean }) {
+export function Pill({
+  face,
+  control,
+  typed,
+  what = 'move',
+}: {
+  face: Face;
+  control: Control;
+  typed: boolean;
+  what?: What;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const was = useRef<{ w: number; h: number } | null>(null);
   const key =
@@ -492,7 +504,7 @@ export function Pill({ face, control, typed }: { face: Face; control: Control; t
       data-shake={(face.kind === 'note' && face.shake) || undefined}
     >
       <div key={key} className="voice-face">
-        <Body f={face} c={control} typed={typed} />
+        <Body f={face} c={control} typed={typed} what={what} />
       </div>
     </div>
   );

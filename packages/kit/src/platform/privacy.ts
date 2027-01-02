@@ -25,6 +25,10 @@ export interface PrivacyContact {
   voice?: VoiceReader;
   /** True with `voice` when totals of its use go to PostHog. */
   voiceTotals?: true;
+  /** True with `voice` while players can also move around the app by voice. */
+  voiceNavigation?: true;
+  /** True while voice navigation is offered on the website alone. */
+  voiceNavigationOnWeb?: true;
   /** Present while the website sends analytics to PostHog: how visitors come to take part. */
   analytics?: AnalyticsConsent;
   /** True when the sign-in service keeps the email of an account deleted without its owner. */

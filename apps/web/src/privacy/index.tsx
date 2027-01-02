@@ -30,6 +30,8 @@ function Privacy() {
     emailStays,
     voice,
     voiceTotals,
+    voiceNavigation,
+    voiceNavigationOnWeb,
     analytics,
   } = usePrivacy();
   const { actor } = useSession();
@@ -636,6 +638,8 @@ function Privacy() {
             friends,
             voice,
             voiceTotals,
+            voiceNavigation,
+            voiceNavigationOnWeb,
             matchmaking,
             friendsOnWeb,
             matchmakingOnWeb,

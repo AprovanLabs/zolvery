@@ -1,0 +1,94 @@
+/* Voice navigation: the same pill, at the foot of every page. */
+.voice-dock[data-nav="page"] {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--voice-lift, 0px);
+  z-index: 45;
+  max-width: none;
+  margin: 0 auto;
+}
+.voice-dock[data-nav="page"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--paper) 88%, transparent) 70%);
+  pointer-events: none;
+}
+/* The end of the page scrolls clear of the pill. */
+html[data-voice-nav] {
+  scroll-padding-bottom: var(--voice-room);
+}
+html[data-voice-nav] body {
+  padding-bottom: calc(var(--voice-room) - var(--voice-lift, 0px));
+}
+html[data-voice-nav] .page {
+  min-height: calc(100dvh - var(--voice-room) + var(--voice-lift, 0px));
+}
+html[data-voice-nav] :is(.toast, .table-toast, .seek-pill, .analytics-ask) {
+  bottom: calc(var(--voice-room) + 4px);
+}
+html[data-voice-nav] :is(.table-dock, .dock) {
+  bottom: calc(var(--voice-room) - 6px);
+}
+html[data-voice-nav] .table-dock::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--voice-room);
+  background: var(--paper);
+  pointer-events: none;
+}
+
+/* Inside a dialog, under its content. */
+.voice-dock[data-nav="dialog"] {
+  --voice-foot: 10px;
+  max-width: none;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+@media (max-width: 600px) {
+  .voice-dock[data-nav="dialog"] {
+    --voice-foot: max(10px, env(safe-area-inset-bottom));
+  }
+}
+.voice-dock[data-nav] [data-open] :is(.voice-opts, .voice-list) {
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+
+.voice-marks[data-page] {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  translate: none;
+  scale: none;
+}
+.voice-marks[data-page] .voice-num {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+.voice-mark[data-numbered] {
+  display: none;
+}
+.voice-dock[data-nav="page"][data-typed]::before {
+  background: linear-gradient(transparent, var(--paper) 30%);
+}
+.voice-setting {
+  margin-bottom: 8px;
+}
+/* Quieter on a page than on a board. */
+.voice-marks[data-page] .voice-mark > i:first-child {
+  --near: 0 0 6px 2px rgb(var(--mark-ink) / 0.35);
+  --far: 0 4px 18px 4px rgb(var(--mark-ink) / 0.18);
+}
+.voice-marks[data-page] .voice-mark > i:last-child {
+  box-shadow:
+    0 0 0 2px rgb(var(--mark-gap)),
+    0 0 0 4px rgb(var(--mark-ink));
+}

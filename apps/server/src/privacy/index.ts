@@ -37,6 +37,10 @@ export default defineFeature({
         ...body,
         ...(reader ? { voice: reader } : {}),
         ...(reader && voice?.reporting ? { voiceTotals: true as const } : {}),
+        ...(reader && voice?.navigates() ? { voiceNavigation: true as const } : {}),
+        ...(reader && voice?.navigates() && voice.navigatesOnWeb()
+          ? { voiceNavigationOnWeb: true as const }
+          : {}),
         ...(analytics ? { analytics } : {}),
         ...(billing(app).disclosed(actor) ? { plans: true } : {}),
         // Opponents of anyone with the feature can appear in that player's widget.

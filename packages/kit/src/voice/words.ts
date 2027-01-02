@@ -145,7 +145,7 @@ escape exchange explore extend fetch fill finish fire flag flip flow fold follow
 gather grab guess hand harvest heal help hop increase inspect join jump kick knock land lift
 link load look mark merge move multiply name nudge occupy offer open order pair pass pave peek
 pick pitch place plant play pour press promote protect pull purchase push raise reach receive
-recruit refuse reject release remove replace reroll rescue reserve resign restart retire
+recruit refuse scroll reject release remove replace reroll rescue reserve resign restart retire
 return reveal reverse roll rotate sacrifice sail save score scratch search seize select share
 shift shuffle skip smash snip solve sort sow spell stake start stay steer step stop subtract
 seat surrender surround swap switch tackle tap toss touch trace trade trap trust turn uncover
