@@ -158,6 +158,7 @@ export default defineFeature({
         ).map((r) => r.player),
       );
     const blockers = listeners<[string, string]>({ strict: true });
+    const lateBlockers = listeners<[string, string]>({ strict: true });
     app.services.provide(BLOCKS, {
       blocked,
       apart: async (a, b) =>
@@ -169,7 +170,21 @@ export default defineFeature({
           a,
           Date.now(),
         )),
-      onBlock: (hook) => void blockers.add(hook),
+      apartFrom: async (player) =>
+        new Set(
+          (
+            await store.all<{ viewer: string; player: string }>(
+              `SELECT viewer, player FROM mod_blocks WHERE (viewer = ? OR player = ?) AND ${OPEN}`,
+              player,
+              player,
+              Date.now(),
+            )
+          ).map((r) => (r.viewer === player ? r.player : r.viewer)),
+        ),
+      onBlock(hook, o) {
+        blockers.add(hook);
+        if (o?.late) lateBlockers.add(hook);
+      },
     });
 
     // Reports outlive a guest who signs in to an existing account. Blocks stay
@@ -599,13 +614,18 @@ export default defineFeature({
           const hit = (await blockedExamples(viewer)).find((x) => aliasOf(x.id) === player);
           if (hit) return boards.oversight.unblock(hit.id, viewer);
         }
-        await store.run(
-          `DELETE FROM mod_blocks WHERE viewer = ? AND ((player = ? AND ${OPEN}) OR alias = ?)`,
-          viewer,
-          player,
-          Date.now(),
-          player,
-        );
+        const which = `viewer = ? AND ((player = ? AND ${OPEN}) OR alias = ?)`;
+        const now = Date.now();
+        const args = [viewer, player, now, player];
+        await store.tx(async () => {
+          const late = await store.get<{ player: string }>(
+            `SELECT player FROM mod_blocks WHERE ${which} AND veil IS NOT NULL AND veil <= ?`,
+            ...args,
+            now,
+          );
+          if (late) await lateBlockers.tell(viewer, late.player);
+          await store.run(`DELETE FROM mod_blocks WHERE ${which}`, ...args);
+        });
         return;
       }
       await store.tx(async () => {

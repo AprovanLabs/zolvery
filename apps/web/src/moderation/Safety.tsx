@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   can,
   type DirectAction,
@@ -13,7 +13,9 @@ import {
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
+import type { PlayerChoice } from '../app/features';
 import { setPicture, usePicture } from '../app/pictures';
+import { Slot } from '../app/registry';
 import { Button, Dialog, Icon, type IconName, Problem, SwitchRow } from '../app/ui';
 import { resourceOf, useBlocks } from './blocks';
 import type { About } from './index';
@@ -61,11 +63,14 @@ function Choice({
 
 function Confirm({
   text,
+  more,
   action,
   run,
   back,
 }: {
   text: string;
+  /** Follows `text`. */
+  more?: ReactNode;
   action: string;
   run: () => Promise<unknown>;
   back: () => void;
@@ -73,7 +78,10 @@ function Confirm({
   const act = useAction();
   return (
     <>
-      <p className="muted mod-text">{text}</p>
+      <p className="muted mod-text">
+        {text}
+        {more}
+      </p>
       <Problem>{act.error}</Problem>
       <div className="actions">
         <Button kind="primary" disabled={act.busy} onClick={() => act.run(run)}>
@@ -91,8 +99,9 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   const { actor } = useSession();
   const blocks = useBlocks();
   const [step, setStep] = useState<
-    'menu' | 'report' | 'block' | 'hide' | 'remove' | 'withdraw' | 'sent'
+    'menu' | 'report' | 'block' | 'hide' | 'remove' | 'withdraw' | 'sent' | 'choice'
   >(about.reported ? 'report' : 'menu');
+  const [choice, setChoice] = useState<PlayerChoice | null>(null);
   const [reason, setReason] = useState<Reason | ''>('');
   const [note, setNote] = useState('');
   const [also, setAlso] = useState(false);
@@ -117,6 +126,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   const mayBlock = (!!person || veiled) && can(actor, 'player.block', r);
   const them = person?.name ?? 'this author';
   const blocksText = veiled ? VEILED_TEXT : BLOCKS_TEXT;
+  const alsoBlocks = person && <Slot name="player.blocking" props={{ player: person }} />;
   const mayHide = can(actor, 'moderate') && (target.kind !== 'game' || !!person);
   const noun =
     target.kind === 'entry' ? (about.anonymous || about.example ? 'entry' : 'result') : target.kind;
@@ -170,7 +180,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
               await api('/reports', body);
               if (also) {
                 if (person) setPicture(person.id, null);
-                await blocks.reload();
+                await blocks.changed();
               }
               setStep('sent');
             });
@@ -204,7 +214,10 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
             <SwitchRow label={`Also block ${them}`} on={also} onChange={setAlso} />
           )}
           {also && mayBlock && (
-            <p className="hint">{about.consequence ?? (veiled ? VEILED_TEXT : FORFEIT_TEXT)}</p>
+            <p className="hint">
+              {about.consequence ?? (veiled ? VEILED_TEXT : FORFEIT_TEXT)}
+              {alsoBlocks}
+            </p>
           )}
           <p className="hint">
             {ai
@@ -229,11 +242,27 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
       <Dialog title={`Block ${them}?`} onClose={onClose}>
         <Confirm
           text={`${person ? `${about.consequence ?? FORFEIT_TEXT} ` : ''}${blocksText} You can unblock them from your account.`}
+          more={alsoBlocks}
           action="Block"
           back={back}
           run={async () => {
             if (person) await blocks.set(person.id, true);
             else if (target.kind === 'entry') await blocks.author(target);
+            finish();
+          }}
+        />
+      </Dialog>
+    );
+
+  if (step === 'choice' && choice?.confirm)
+    return (
+      <Dialog title={choice.confirm.title} onClose={onClose}>
+        <Confirm
+          text={choice.confirm.text}
+          action={choice.confirm.action}
+          back={back}
+          run={async () => {
+            await choice.run();
             finish();
           }}
         />
@@ -290,6 +319,31 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   return (
     <Dialog title={target.kind === 'game' ? 'Game options' : capital(title)} onClose={onClose}>
       <div className="mod-choices">
+        {target.kind === 'player' && person && !blocked && !about.hidden && (
+          <Slot
+            name="player.options"
+            props={{
+              player: person,
+              choice: (c) => (
+                <Choice
+                  key={c.label}
+                  icon={c.icon}
+                  label={c.label}
+                  hint={c.hint}
+                  onClick={() => {
+                    if (!c.confirm)
+                      return void act.run(async () => {
+                        await c.run();
+                        finish();
+                      });
+                    setChoice(c);
+                    setStep('choice');
+                  }}
+                />
+              ),
+            }}
+          />
+        )}
         {about.own && (
           <Choice
             icon="trash"

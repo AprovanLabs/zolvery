@@ -27,10 +27,22 @@ export async function loadBlocks(who: string) {
   }
 }
 
+const changers = new Set<() => void>();
+/** Hears that the viewer blocked or unblocked someone. */
+export function onBlocksChanged(fn: () => void) {
+  changers.add(fn);
+  return () => void changers.delete(fn);
+}
+/** Loads the list again after it changed here. */
+export async function blocksChanged(who: string) {
+  await loadBlocks(who);
+  for (const fn of changers) fn();
+}
+
 export async function setBlocked(who: string, player: string, blocked: boolean) {
   await api(`/blocks/${encodeURIComponent(player)}`, { blocked });
   setPicture(player, blocked ? null : undefined);
-  await loadBlocks(who);
+  await blocksChanged(who);
 }
 
 /** Blocks the author of an entry on a judged board, whom the viewer may not know. */
@@ -54,6 +66,7 @@ export function useBlocks() {
     error: mine?.error ?? null,
     has: (id: string | null | undefined) => !!id && !!mine?.list?.some((b) => b.id === id),
     reload: () => who && loadBlocks(who),
+    changed: () => who && blocksChanged(who),
     set: (id: string, on: boolean) => setBlocked(who!, id, on),
     author: (target: BlockAuthor['target']) => blockAuthor(who!, target),
   };

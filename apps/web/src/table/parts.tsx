@@ -39,6 +39,7 @@ import { Slot, unlisted } from '../app/registry';
 import { Link, navigate } from '../app/router';
 import type { LobbyProps, LobbySource } from '../app/sources';
 import {
+  Avatar,
   Button,
   ButtonLink,
   Cards,
@@ -59,7 +60,7 @@ import {
 import { GuestJoin } from '../guest';
 import { BACK } from '../play/layout';
 import { canPractice, playPath, SETUP } from '../play/model';
-import { Invitations, loadInbox, useInbox } from './invites';
+import { Invitations, inviteTo, loadInbox, useInbox, useInvitee } from './invites';
 import { polled } from './polled';
 
 export const ONLINE = 'online';
@@ -388,7 +389,13 @@ function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
   const unhurried = !live && (guest || slow || !!host.chat);
   const [size, setSize] = useState(() => tableMinimum(game.manifest));
   const invite = unhurried ? { players: size } : {};
-  const label = !unhurried ? (
+  const { who, loading } = useInvitee();
+  const label = who ? (
+    <>
+      <Icon name="people" />
+      <span data-replay="hide">Invite {who.name}</span>
+    </>
+  ) : !unhurried ? (
     <>
       <Icon name="people" />
       Open a table
@@ -401,17 +408,18 @@ function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
   );
   const starts =
     size > 2
-      ? `The game starts as soon as ${size - 1} friends accept.${
+      ? `${who ? `Invite ${size - 2} more at the table. ` : ''}The game starts as soon as ${size - 1} friends accept.${
           casual && game.manifest.hasBot && !canPractice(game)
             ? ' You can also fill seats with computer players.'
             : ''
         }`
-      : 'The game starts as soon as your friend accepts.';
+      : `The game starts as soon as ${who ? 'they accept' : 'your friend accepts'}.`;
   const sizing = unhurried && <SizeRow manifest={game.manifest} value={size} onChange={setSize} />;
   const promise = unhurried && !host.chat && <p className="hint table-promise">{starts}</p>;
   const note = !unhurried && (
     <p className="hint table-promise">
-      {seats(game.manifest)}, each on their own device. Open a table and send the link.
+      {seats(game.manifest)}, each on their own device.{' '}
+      {who ? 'They get an invitation to join you now.' : 'Open a table and send the link.'}
       {casual && game.manifest.hasBot && !canPractice(game)
         ? ' Computer players can fill empty seats.'
         : ''}
@@ -435,7 +443,9 @@ function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
         casual,
         pace: unhurried ? 'unhurried' : 'live',
         ...invite,
+        ...(who ? { with: who.id } : {}),
       } satisfies OpenTable);
+      if (who) await inviteTo(t.id, who);
       navigate(tablePath(t.id));
     });
   return (
@@ -487,6 +497,14 @@ function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
         </>
       ) : can ? (
         <>
+          {who && (
+            <p className="table-with" data-replay="hide">
+              <Avatar name={who.name} player={who.id} />
+              <span>
+                Playing with <b>{who.name}</b>
+              </span>
+            </p>
+          )}
           <div className="options">
             {!host.chat && !live && <PaceChoice on={unhurried} onChange={setUnhurried} />}
             {sizing}
@@ -508,7 +526,7 @@ function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
             )}
           </div>
           {between && again && <p className="hint">{AGAIN}</p>}
-          <Button kind={button} disabled={busy} onClick={open}>
+          <Button kind={button} disabled={busy || loading} onClick={open}>
             {between && again ? 'Open a table and connect directly' : label}
           </Button>
           {promise || note}
