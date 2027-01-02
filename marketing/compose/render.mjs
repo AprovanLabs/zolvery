@@ -125,7 +125,7 @@ export async function renderVideo(id, spec, file, { game, preview, parts = 3 } =
   }
 }
 
-/** Renders a still: { w, h, html, css } or a themed ad from `ad()`. `h` may be omitted to fit the content. */
+/** Renders a still: { w, h, html, css }, a themed ad from `ad()`, or a moment of a video from `cover()`. `h` may be omitted to fit the content. */
 export async function renderStill(id, s, file) {
   await serve();
   const o = s.stage ? await stage(id, { ...s.stage, w: s.w, h: s.h, draft: s.draft })
@@ -149,6 +149,7 @@ export async function renderStill(id, s, file) {
       }
       return bad;
     }));
+    if (s.stage?.t !== undefined) await o.p.evaluate((t) => window.draw(t), s.stage.t);
     o.check();
     dir(dirname(file));
     await o.p.screenshot({ path: file, fullPage: !s.h });

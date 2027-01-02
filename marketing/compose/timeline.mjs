@@ -97,12 +97,29 @@ export const check = (texts) => [...new Set(texts.filter(Boolean))].flatMap((x) 
 const every = (s) => { const n = Math.ceil(s.dur / 4); return Array.from({ length: n }, (_, i) => s.t0 + (s.dur * (i + 0.5)) / n); };
 
 /** What voice control answered, in a sentence. */
-function told({ kind, reply, played }) {
-  const move = reply.replace(/\. Say cancel to stop\.$/, '');
-  if (kind === 'go') return played ? `The game shows "${move}", counts down, and plays it.` : `The game shows "${move}" and starts counting down.`;
-  if (kind === 'ask') { const [, q, o] = /^(.*?\?) (.*)$/.exec(reply) ?? [, '', reply]; return `The game asks "${q}" and offers ${o.replace(/\.$/, '').replace(/\. (?=\d:)/g, ', ')}.`; }
-  if (played) return `The game plays it and shows "${played}".`;
-  return `The game shows "${reply}".`;
+function told({ kind, reply, played, nav }) {
+  const move = reply.replace(/\. Say cancel to stop\.$/, ''), who = nav ? 'The site' : 'The game';
+  if (kind === 'go') return played ? `${who} shows "${move}", counts down, and ${nav ? 'does it' : 'plays it'}.` : `${who} shows "${move}" and starts counting down.`;
+  if (kind === 'ask') { const [, q, o] = /^(.*?\?) (.*)$/.exec(reply) ?? [, '', reply]; return `${who} asks "${q}" and offers ${o.replace(/\.$/, '').replace(/\. (?=\d:)/g, ', ')}.`; }
+  if (played) return nav ? `${who} does it: "${played}".` : `${who} plays it and shows "${played}".`;
+  if (kind === 'idle') return `${who} leaves it alone.`;
+  return `${who} shows "${reply}".`;
+}
+
+const VERDICT = { go: 'Sure enough to go ahead', ask: 'Not sure, so it asks', miss: 'Nothing fits, so nothing happens' };
+/** The model's scores for a spoken line, as the stage draws them. `names` renames rows by their label, and `verdicts` rewords the outcome for one line. */
+function scoresOf({ text, scores: { of, kind, rows } }, { title, names = {}, verdicts = {}, most = 3 }) {
+  return {
+    title, of: `${of} choices`, verdict: verdicts[text] ?? VERDICT[kind],
+    rows: rows.slice(0, most).map(({ label, p, on }, i) => ({ label: names[label] ?? label, p, on: !!on || (kind === 'miss' && i === 0), text: `${Math.round(p * 100)}%` })),
+  };
+}
+const scored = (x) => (x?.local ? `${x.local}.` : x && `${x.title}, out of ${x.of}: ${x.rows.map((r) => `${r.label} ${r.text}`).join(', ')}. ${x.verdict}.`);
+
+/** A still of one moment in a video, drawn by the same stage. `at` is a moment in its first scene's take. */
+export function cover(spec, at) {
+  const tl = build(spec, 100), s = tl.scenes[0];
+  return { w: tl.w, h: tl.h, warn: tl.warn, stage: { ...tl, stores: null, t: timeOf(s.seg, frameOf(meta(s.take), at, 0))?.t ?? 0 } };
 }
 const bare = (x) => String(x ?? '').replace(/<[^>]+>/g, ' ').replaceAll('’', "'");
 /** The words of a video with spoken lines, for posting beside it. */
@@ -110,12 +127,12 @@ function transcript(scenes, end) {
   const out = [];
   let head;
   for (const s of scenes) {
-    const title = (x) => { if (x && x !== head) out.push(`On screen: ${bare((head = x))}`); };
-    title(s.head);
+    const title = (x, pre) => { if (x && x !== head) out.push(`On screen: ${pre ? `${bare(pre)}. ` : ''}${bare((head = x))}`); };
+    title(s.head, s.kicker);
     const heads = [...(s.heads ?? [])];
     for (const l of s.said ?? []) {
       while (heads.length && heads[0][0] <= l.t + 0.01) title(heads.shift()[1]);
-      out.push(`Player: "${l.text}"\n${l.reply}`);
+      out.push([`Player: "${l.text}"`, scored(l.scores), l.reply].filter(Boolean).join('\n'));
     }
   }
   out.push(`On screen: Zolvery. ${[end.head, end.url || 'zolvery.com', end.sub].filter(Boolean).map((x) => bare(x).replace(/([^.?!])$/, '$1.')).join(' ')}`);
@@ -169,10 +186,13 @@ export function build(spec, bpm) {
           const a = when(l.f);
           if (a === null || a >= dur) continue;
           if (l.audio && !s.mute) cues.push({ t: t + a, voice: l.audio });
-          r.said.push({ t: a, dur: l.dur, text: l.text, at: when(l.at) ?? a + l.dur, reply: told(l) });
+          const scores = !spec.scores ? undefined : l.scores ? scoresOf(l, spec.scores) : spec.scores.local ? { local: spec.scores.local } : undefined;
+          r.said.push({ t: a, dur: l.dur, text: l.text, at: when(l.at) ?? a + l.dur, reply: told(l), scores });
         }
+        r.scored = !!spec.scores;
         // The line before stays in view above the newest.
-        r.said.forEach((l, i) => { if ((r.said[i + 2]?.t ?? dur) - l.t < 2) warn.push(`caption "${l.text}" shows for under 2s`); });
+        // With scores below, only the newest line shows.
+        r.said.forEach((l, i) => { if ((r.said[i + (r.scored ? 1 : 2)]?.t ?? dur) - l.t < 2) warn.push(`caption "${l.text}" shows for under 2s`); });
       }
       // Headlines that follow one another within a scene, at moments in the take.
       if (s.heads) { r.heads = s.heads.map(([x, text]) => [when(x) ?? 0, text]); texts.push(...r.heads.map((x) => x[1])); }
