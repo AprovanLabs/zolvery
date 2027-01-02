@@ -294,7 +294,8 @@ export const BUDGET = {
     socketMessages: 1500,
     /**
      * Pieces and characters forwarded each 10 seconds for one table, and for all.
-     * Real-time tables of more than two people get up to about twice as much.
+     * Real-time tables get more pieces, as many as their pace needs, and those
+     * of more than two people up to about twice as many characters.
      * Other tables get room for one of the largest views for each guest.
      */
     forwardPieces: 400,
@@ -731,6 +732,11 @@ export const BUDGET = {
     readsPerMinute: 120,
     /** Games listed as wanted. */
     wanted: 12,
+    /**
+     * Real-time matches under way or offered at once. Each holds two of the
+     * server's table connections and about 25 KB a second of forwarding.
+     */
+    realtime: 20,
   },
   /** Links between installs of the iPhone app and players. */
   consent: {

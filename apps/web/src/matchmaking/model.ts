@@ -42,7 +42,16 @@ export function shelfOf(games: readonly GameSummary[]): Shelf {
 
 /** The games in play: those picked, or all of them. */
 export const poolOf = (shelf: Shelf, w: MatchWishes): Listed[] =>
-  w.games.length ? w.games.flatMap((s) => shelf.get(s) ?? []) : [...shelf.values()];
+  w.games.length
+    ? w.games.flatMap((s) => shelf.get(s) ?? [])
+    : [...shelf.values()].filter((g) => w.realtime || !g.match.realtime);
+
+/** The same wishes open to every game one may pick, real-time ones included. */
+export const anyPick = (w: MatchWishes): MatchWishes => ({ ...w, games: [], realtime: true });
+
+/** Whether these wishes leave room for real-time games. */
+export const realtimeFor = (shelf: Shelf, w: MatchWishes) =>
+  w.pace !== 'unhurried' && !w.ranked && [...shelf.values()].some((g) => g.match.realtime);
 
 export const fitting = (shelf: Shelf, w: MatchWishes) =>
   poolOf(shelf, w).filter(({ game, match }) => suitsMatch(game.slug, match, w));
@@ -106,10 +115,11 @@ export function opening(
 
 /** "2–4 players, 5–20 min" */
 export function aboutGame({ game, match }: Listed, w: MatchWishes): string {
-  const open = { ...w, games: [] };
+  const open = anyPick(w);
   let seats = pacesOf(w.pace).flatMap((p) => matchSeats(game.slug, match, open, p));
   if (!seats.length) seats = match.live.sizes;
   const who = playerCount(Math.min(...seats), Math.max(...seats));
+  if (match.realtime) return `${who}, real-time`;
   return match.length ? `${who}, ${LENGTHS[match.length].toLowerCase()}` : who;
 }
 
@@ -131,6 +141,8 @@ export function gamesWords(shelf: Shelf, w: MatchWishes) {
 /** The preferences that narrow a search, as labelled values. */
 export function wishRows(w: MatchWishes): [string, string][] {
   const rows: [string, string][] = [['Pace', PACE_NAMES[w.pace]]];
+  if (w.realtime && !w.games.length && !w.ranked && w.pace !== 'unhurried')
+    rows.push(['Real-time games', 'Included']);
   rows.push([
     'Players',
     w.sizes.length ? either.format(w.sizes.map((s) => MATCH_SIZES[s].label)) : 'Any',
@@ -150,7 +162,7 @@ export function wider(
     return {
       label: 'Play any game',
       about: 'Being open to any game is the quickest way to find players.',
-      wishes: { ...w, games: [] },
+      wishes: w.games.some((s) => shelf.get(s)?.match.realtime) ? anyPick(w) : { ...w, games: [] },
     };
   if (w.sizes.length || w.lengths.length || w.ranked)
     return {
@@ -202,6 +214,7 @@ export const looking = (n: number) =>
 
 export const ENDS: Record<SearchEnd, string> = {
   missed: "You didn't accept in time, so we stopped looking.",
+  absent: "You didn't make it into the game in time, so we stopped looking.",
   expired: 'Nobody turned up in time, so we stopped looking.',
   away: 'You were away for a while, so we stopped looking.',
   unavailable:

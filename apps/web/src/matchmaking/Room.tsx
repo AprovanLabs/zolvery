@@ -12,6 +12,7 @@ import {
   type MatchSearch,
   type MatchSkill,
   type MatchWishes,
+  matchBots,
   matchmakingPath,
   signInPath,
   suitsMatch,
@@ -60,6 +61,7 @@ import { PACES } from '../table/parts';
 import { Offer, useNow } from './around';
 import {
   aboutGame,
+  anyPick,
   clock,
   ENDS,
   fitting,
@@ -72,6 +74,7 @@ import {
   opening,
   poolOf,
   rankedFor,
+  realtimeFor,
   type Shelf,
   shelfOf,
   sizesFor,
@@ -219,7 +222,11 @@ function Flow({
           onCancel={() => setEditing(false)}
         />
       );
-    const other = from.game && wishes.games.length && !wishes.games.includes(from.game);
+    const other =
+      from.game &&
+      (wishes.games.length
+        ? !wishes.games.includes(from.game)
+        : !wishes.realtime && shelf.get(from.game)?.match.realtime);
     return (
       <Waiting
         games={games}
@@ -312,14 +319,25 @@ function Form({
   const slow = slowFor(pool);
   const sizes = sizesFor(pool, w.pace);
   const lengths = lengthsFor(pool, w.pace);
-  const fits = fitting(shelf, w).length;
+  const fit = fitting(shelf, w);
+  const fits = fit.length;
+  const fast = fit.some((g) => g.match.realtime);
+  const only = picked.length === 1 ? picked[0].game.manifest : null;
+  const bots =
+    only && fast
+      ? only.squad
+        ? 'Computer teammates fill out both teams.'
+        : matchBots(only)
+          ? 'Computer players join the two of you.'
+          : null
+      : null;
   const refusal = onCancel ? null : room?.refusal;
   const card = w.pace === 'either' ? base : w.pace;
 
   const wanted = (room?.wanted ?? [])
     .filter((x) => {
       const g = shelf.get(x.slug);
-      return g && !w.games.includes(x.slug) && suitsMatch(x.slug, g.match, { ...w, games: [] });
+      return g && !w.games.includes(x.slug) && suitsMatch(x.slug, g.match, anyPick(w));
     })
     .slice(0, 3);
 
@@ -421,8 +439,20 @@ function Form({
             <span className="seek-choose">Choose</span>
           </button>
         )}
+        {!picked.length && realtimeFor(shelf, w) && (
+          <div className="options seek-fast">
+            <SwitchRow
+              label="Include real-time games"
+              hint="Fast games like sports and races. Stay until the end."
+              on={!!w.realtime}
+              onChange={(on) => set({ realtime: on || undefined })}
+            />
+          </div>
+        )}
         {picked.length === 1 && (
-          <p className="hint seek-hint">Add a few more games to find players sooner.</p>
+          <p className="hint seek-hint">
+            {bots && `${bots} `}Add a few more games to find players sooner.
+          </p>
         )}
         {wanted.length > 0 && (
           <div className="seek-wanted">
@@ -495,6 +525,8 @@ function Form({
         <span>
           Other players see your name and picture once a game starts. You can block or report anyone
           from the table.
+          {fast &&
+            ' Real-time games are just for fun, and your connection goes through Zolvery so nobody sees your IP address.'}
         </span>
       </p>
 
@@ -552,7 +584,7 @@ function Picker({
   onClose: () => void;
 }) {
   // Held still while open, so rows don't vanish as choices change.
-  const [open] = useState(() => ({ ...wishes, games: [] }));
+  const [open] = useState(() => anyPick(wishes));
   const [first] = useState(wishes.games);
   const list = useMemo(
     () =>
@@ -678,12 +710,25 @@ function Waiting({
     <main className="column seek">
       {offline}
       {s.again && <Strip end="">That match didn't happen. You kept your place in line.</Strip>}
+      {s.busy && !s.again && (
+        <Strip end="">
+          {fitting(shelf, wishes).every((g) => g.match.realtime)
+            ? "Real-time games are busy right now. You're still in line."
+            : "Real-time games are busy right now. We'll keep looking for other games."}
+        </Strip>
+      )}
       {extra && wishes.games.length < L.games && (
         <Strip
           end={
             <TextButton
               disabled={busy}
-              onClick={() => change({ ...wishes, games: [...wishes.games, extra.game.slug] })}
+              onClick={() =>
+                change(
+                  wishes.games.length
+                    ? { ...wishes, games: [...wishes.games, extra.game.slug] }
+                    : tidy(shelf, { ...wishes, pace: 'live', ranked: false, realtime: true }),
+                )
+              }
             >
               Add it
             </TextButton>

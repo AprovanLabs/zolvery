@@ -176,6 +176,9 @@
 .seek-hint {
   margin-top: 10px;
 }
+.seek-fast {
+  margin-top: 12px;
+}
 .seek-wanted {
   display: grid;
   gap: 8px;

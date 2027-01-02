@@ -7,7 +7,7 @@ A table is a private room, reached by link, where players play a series of match
 - Any game with two or more seats and non-daily matches has tables (`hasTables(manifest)`). Games need no changes to get direct play, bots, or invitations.
 - Tables of a real-time game (`isVersus(manifest)`) are always casual and live, and their matches always run on players' devices, with or without paid plans. Only account holders host them. See [decision 0069](../../../../docs/decisions/0069-realtime-multiplayer.md).
 - A game that declares `onlineOnly: true` is played only here. It has no practice or solo matches, and its bots play only at casual tables. See [decision 0036](../../../../docs/decisions/0031-online-only-games.md).
-- A table needs at least two people (`tableMinimum`), unless bots fill seats (`peopleNeeded`).
+- A table needs at least two people (`tableMinimum`), unless bots fill seats (`peopleNeeded`), and a matched table always does.
 - The first match starts when the table fills, or earlier when the host starts it. Games with teams differ; see below. If the host leaves, the next player with an account hosts.
 - A rematch starts when everyone at the table asks for one. Enough ready players may start without the rest. Each rematch moves the first seat along.
 - Anyone with the link can watch. Each viewer receives only their own view.
@@ -48,11 +48,11 @@ Where `movesAhead` holds and the host has the first turn, the match begins at on
 
 ## Other features
 
-List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`, one event at a time and in order, and `told` waits until listeners have heard what happened so far. `here` says whether a player has the table in sight. `words.ts` puts a brief into words.
+List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, `rematch`, and `missed`, one event at a time and in order, and `told` waits until listeners have heard what happened so far. `here` says whether a player has the table in sight. `words.ts` puts a brief into words.
 
 `recent(actor, { endedSince, limit })` lists the unhurried tables where a player has a seat in a server-run match, going on or ended since `endedSince`, newest move first and without running rules. It leaves out matches with anyone either side blocked, including someone who left. `rematch(actor, req, id, match)` asks for a rematch with the checks and limits of the API, and does nothing once the table has moved on to another match, kind, or settings.
 
-`gather()` seats players at a new table marked `matched` and starts its first match on the server. Nobody hosts that table or joins it later, and its settings stay fixed. `refusal()` says why a player can't be seated now. See [Finding players](../../../../docs/matchmaking.md).
+`gather()` seats players at a new table marked `matched` and starts its first match on the server, or for a real-time game between devices through the server. `realtimeRoom()` says how many more of those fit. Nobody hosts that table or joins it later, and its settings stay fixed. `refusal()` says why a player can't be seated now. See [Finding players](../../../../docs/matchmaking.md).
 
 ## Direct play
 
@@ -77,6 +77,7 @@ While [paid plans](../billing/README.md) are on for everyone, direct matches run
 - Leases and the latest copy live in `table_leases` (`devices.ts`). A host away 20 seconds is replaced, and a match nobody runs for 3 minutes closes.
 - Devices that can't connect send `Forward` pieces over the socket. `&shield=1` asks for that and needs `table.private`; `&relay=1` says the browser has no WebRTC. `DevicePeers.relayed` lists both alike.
 - Spectators get no game state. `BUDGET.devices` holds the limits.
+- At matched tables real-time matches are always forwarded, and `peers.ts` watches who is there. See [real-time games](../../../../docs/matchmaking.md#real-time-games).
 
 ## Invitations
 

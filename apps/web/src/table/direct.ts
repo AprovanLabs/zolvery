@@ -12,6 +12,7 @@ import {
   type PeerAction,
   type PeerClaim,
   type PeerEvent,
+  relayInputPace,
   relayPace,
   type Signal,
   type TablePeers,
@@ -456,7 +457,12 @@ export function directHost(
       keep(first.id, { saved: s });
     };
     const role = (r: Pick<RunRole, 'role' | 'seed' | 'at' | 'pace'>) =>
-      wire.set({ term: p.term, bots: d!.setup.seats.map((s) => s.bot), ...r });
+      wire.set({
+        term: p.term,
+        bots: d!.setup.seats.map((s) => s.bot),
+        ...(d!.matched ? { matched: true as const } : {}),
+        ...r,
+      });
     const keepLive = (s: Saved) => {
       known = s;
       view = viewOf(s.match);
@@ -786,7 +792,9 @@ export function directHost(
             role({
               role: 'guest',
               seed,
-              pace: link?.relayed ? relayPace(p.seats.filter((s) => s).length - 1) : LIVE.direct,
+              pace: link?.relayed
+                ? relayInputPace(p.seats.filter((s) => s).length - 1)
+                : LIVE.direct,
             });
         }
       }

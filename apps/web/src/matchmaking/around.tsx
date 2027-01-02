@@ -99,7 +99,9 @@ export function Offer({ offer, at }: { offer: MatchOffer; at: number }) {
         <GameIcon src={offer.game.icon} name={offer.game.title} size={88} />
         <h2>{offer.game.title}</h2>
         <p>
-          {playerCount(offer.players)}, live{offer.ranked ? ', ranked' : ''}
+          {offer.realtime
+            ? `${playerCount(offer.players)}, real-time. Stay until the end.`
+            : `${playerCount(offer.players)}, live${offer.ranked ? ', ranked' : ''}`}
         </p>
       </header>
       <ol className="seek-seats" aria-label={`${offer.ready} of ${offer.players} ready`}>
@@ -253,7 +255,12 @@ export function Follow({ who }: { who: string }) {
         if (!yes) cue('turn');
         goPlay(s.table, location.pathname === MATCHMAKING_PATH);
       } else cue('turn');
-    } else if (s.kind === 'idle' && s.ended && awaited) setTold(ENDS[s.ended]);
+    } else if (was?.kind === 'matched' && s.kind === 'waiting' && s.again) {
+      myTables.refresh();
+      if (location.pathname === tablePath(was.table)) navigate(MATCHMAKING_PATH, true);
+      else setTold("That match didn't happen. You kept your place in line.");
+    } else if (s.kind === 'idle' && s.ended && (awaited || was?.kind === 'matched'))
+      setTold(ENDS[s.ended]);
     else if (s.kind === 'waiting' && s.again && was?.kind === 'offer')
       setTold("That match didn't happen. You kept your place in line.");
   }, [s]);

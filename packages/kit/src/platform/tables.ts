@@ -14,9 +14,16 @@ export interface TableBots {
 
 export const BOT_STRENGTHS: readonly Strength[] = ['easy', 'medium', 'hard'];
 
-/** The fewest people a table needs to start. `people` already there may need more to even out teams. */
-export const peopleNeeded = (m: Manifest, bots: TableBots | null | undefined, people = 0) =>
-  bots ? 1 : Math.max(tableMinimum(m), m.teams ? seatsFor(m, people) : 0);
+/**
+ * The fewest people a table needs to start. `people` already there may need more to even out teams.
+ * A matched table always needs two.
+ */
+export const peopleNeeded = (
+  m: Manifest,
+  bots: TableBots | null | undefined,
+  people = 0,
+  matched = false,
+) => (bots ? (matched ? 2 : 1) : Math.max(tableMinimum(m), m.teams ? seatsFor(m, people) : 0));
 
 /** How many bots join `people` at a table. */
 export const botsFor = (people: number, bots: TableBots | null | undefined) =>
@@ -103,7 +110,8 @@ export interface Table {
   bots: TableBots | null;
   /**
    * Present at a table Zolvery filled with players who were looking for a game.
-   * Nobody hosts it, nobody else joins, and its matches run on the server.
+   * Nobody hosts it, nobody else joins, and its matches run on the server, or
+   * for real-time games pass through it.
    */
   matched?: true;
   /** Present for the players of a direct match under way. */

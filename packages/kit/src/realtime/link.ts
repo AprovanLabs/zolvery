@@ -68,6 +68,8 @@ export interface RunRole {
   at?: RunPoint;
   /** Messages a second this device may send. */
   pace: number;
+  /** Present between matched players. The match waits for absent ones until the server decides. */
+  matched?: true;
 }
 
 /** From the host down to a view. */
