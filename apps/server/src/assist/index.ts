@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { readReference } from 'zolvery/maker';
 import {
   type Actor,
-  AI_CREDITS,
   AI_DAILY_CAP,
   type AssistBudget,
   type AssistCreate,
@@ -18,7 +17,6 @@ import {
   changesFit,
   type DaySpend,
   defaultTier,
-  ENTITLEMENTS,
   type GameMeta,
   guessName,
   hasAccount,
@@ -28,11 +26,14 @@ import {
   NEW_ICON,
   needsPlan,
   OTHER_ICON,
+  PAID_PLANS,
   PROMPT_MAX,
   type PreviewResult,
   paysForAi,
+  planIncludes,
   type SourceFiles,
   sourceProblem,
+  type Plan as Tier,
   withChanges,
 } from 'zolvery/platform';
 import { ExecError, periodEnd } from 'zolvery/runtime';
@@ -83,11 +84,13 @@ const USED_UP: Record<Shortfall, string> = {
   share: "You've used your share of today's AI budget. It renews tomorrow.",
   balance: "Today's AI budget is used up. It renews tomorrow.",
 };
-const NO_CREDITS: Record<Shortfall, string> = {
+const noCredits = (day: () => number): Record<Shortfall, string> => ({
   all: 'AI building is resting for today. Try again tomorrow.',
-  share: `You've reached today's limit of ${AI_CREDITS.day} credits. It renews tomorrow.`,
+  get share() {
+    return `You've reached today's limit of ${day()} credits. It renews tomorrow.`;
+  },
   balance: "You don't have enough credits left this month for that.",
-};
+});
 
 /** Who pays for a request and which models answer it. */
 interface Payer {
@@ -216,7 +219,23 @@ export function assistFeature(given?: ModelProvider | Models) {
           return !!who && can(who, 'moderate');
         }),
       );
-      const plan = ENTITLEMENTS['ai.credits'];
+      /** The plans that come with credits. */
+      const tiers = () =>
+        PAID_PLANS.filter((p) => planIncludes(p, 'ai.credits', billing(app).plans));
+      const gives = (p: Tier) => {
+        const { aiCredits, aiDailyCredits } = billing(app).plans.limits;
+        return { month: aiCredits[p] ?? 0, day: aiDailyCredits[p] ?? 0 };
+      };
+      const holders = async () => {
+        let n = 0;
+        let monthly = 0;
+        for (const p of tiers()) {
+          const h = await billing(app).holders(p);
+          n += h;
+          monthly += h * gives(p).month;
+        }
+        return { n, monthly };
+      };
       const fixed = dollarsFrom(env.ZOLVERY_AI_PAID_BUDGET, 'ZOLVERY_AI_PAID_BUDGET', 1000);
       // Twice what every subscriber would spend using all their credits evenly.
       const paidCap = async () =>
@@ -226,13 +245,19 @@ export function assistFeature(given?: ModelProvider | Models) {
               L.paidCeiling * MICROS,
               Math.max(
                 L.paidFloor * MICROS,
-                Math.ceil(
-                  ((await billing(app).holders(plan)) * AI_CREDITS.month * CREDIT * 2) / 30,
-                ),
+                Math.ceil(((await holders()).monthly * CREDIT * 2) / 30),
               ),
             );
-      const credits = await createCredits(store, { cap: paidCap, refunds: L.refunds });
-      if (paidModels) app.onStart(() => billing(app).sell(plan));
+      const credits = await createCredits(store, {
+        cap: paidCap,
+        refunds: L.refunds,
+        plan: async (id) => {
+          const p = await billing(app).plan(id);
+          // A request that outlasts its plan settles under the least plan with credits.
+          return gives(p !== 'free' && tiers().includes(p) ? p : tiers()[0]);
+        },
+      });
+      if (paidModels) app.onStart(() => billing(app).provide('ai.credits'));
 
       const free: Payer | null = models && {
         models,
@@ -244,7 +269,7 @@ export function assistFeature(given?: ModelProvider | Models) {
         models: paidModels,
         wallet: credits,
         paid: true,
-        refusal: NO_CREDITS,
+        refusal: noCredits(() => gives(tiers()[0]).day),
       };
       /** Moderators never pay. Subscribers use credits. Invited makers share the budget. */
       const payerOf = (a: Actor): Payer | null => {
@@ -1079,7 +1104,7 @@ export function assistFeature(given?: ModelProvider | Models) {
           ? {
               paid: {
                 ...shownSpend(await credits.spend()),
-                accounts: await billing(app).holders(plan),
+                accounts: (await holders()).n,
               },
             }
           : {}),

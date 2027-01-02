@@ -7,6 +7,11 @@ import { join } from 'node:path';
 import { type APIRequestContext, expect } from '@playwright/test';
 import type { Plan } from 'zolvery/platform';
 
+/** Settings for `billingServer` that configure paid plans. */
+export const planConfig = (plans: object) => ({
+  ZOLVERY_CONFIG: JSON.stringify({ 'zolvery-plans': plans }),
+});
+
 export async function billingServer(env: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'billing-'));
   const probe = createServer();

@@ -269,6 +269,7 @@ export function matchmakingFeature(now = () => Date.now()) {
           !!a &&
           flags.granted(MATCHMAKING_FLAG, flags.subject(a)) &&
           can(a, 'table.match') &&
+          can(a, 'table.seek') &&
           !(await tables.refusal(id, pace))
         );
       }
@@ -554,6 +555,7 @@ export function matchmakingFeature(now = () => Date.now()) {
         async (ctx) => {
           const me = ctx.actor.id!;
           changes(me);
+          ctx.require('table.seek');
           const wishes = readWishes(await ctx.body());
           if (!wishes) throw new HttpError(400, "Those choices don't work. Try again.");
           if (now() - readAt >= B.gamesMs) await turn(refresh);
@@ -601,6 +603,7 @@ export function matchmakingFeature(now = () => Date.now()) {
         async (ctx) => {
           const me = ctx.actor.id!;
           changes(me);
+          ctx.require('table.seek');
           const { offer, accept } = body<MatchAnswer>(await ctx.body());
           if (typeof offer !== 'string' || typeof accept !== 'boolean')
             throw new HttpError(400, 'Accept or decline');
@@ -635,6 +638,7 @@ export function matchmakingFeature(now = () => Date.now()) {
         async (ctx) => {
           const me = ctx.actor.id!;
           changes(me);
+          ctx.require('table.seek');
           await turn(async () => {
             await forget(me);
             take(me);

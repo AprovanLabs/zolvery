@@ -1,6 +1,6 @@
 // AI credits for each paying account. The balance is the sum of entries that
 // are only ever added. A ledger of its own caps what all accounts cost together.
-import { AI_CREDITS, type Credits } from 'zolvery/platform';
+import { type Credits, DEFAULT_PLANS } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { createLedger, ledgerSql, type Shortfall, type Wallet } from '../core/ledger';
 import * as sequential from '../core/seq';
@@ -56,13 +56,27 @@ export const stepOf = (ref: string, step: string) => `${ref}/${step}`;
 /** Why credits for a request may come back. */
 export type Outcome = 'ok' | 'failed' | 'broken';
 
+/** Credits an account gets each month and may spend each day. */
+export interface CreditPlan {
+  month: number;
+  day: number;
+}
+const USUAL: CreditPlan = {
+  month: DEFAULT_PLANS.limits.aiCredits.max!,
+  day: DEFAULT_PLANS.limits.aiDailyCredits.max!,
+};
+
 export async function createCredits(
   store: Store,
-  o: { cap: () => Promise<number>; refunds: number; now?: () => number },
+  o: {
+    cap: () => Promise<number>;
+    refunds: number;
+    now?: () => number;
+    /** What the account's plan gives. A change to `month` applies from the next grant. */
+    plan?: (player: string) => Promise<CreditPlan>;
+  },
 ) {
   const now = o.now ?? Date.now;
-  const month = AI_CREDITS.month * CREDIT;
-  const day = AI_CREDITS.day * CREDIT;
   // Calls in progress. Their number is bounded by the requests running at once.
   const holds = new Map<number, { owner: string; most: number; typical: number; ref: string }>();
   const ledger = await createLedger(store, now, {
@@ -119,6 +133,8 @@ export async function createCredits(
   const balance = async (player: string) =>
     store.tx(async () => {
       await guard(player);
+      const gives = (await o.plan?.(player)) ?? USUAL;
+      const day = gives.day * CREDIT;
       const t = now();
       const { start, end } = periodOf((await account(player)).since, t);
       if (
@@ -134,7 +150,7 @@ export async function createCredits(
         );
         const left = old && (await sum('player = ? AND period = ?', player, old.period));
         if (old && left) await add(player, old.period, 'expire', -left);
-        await add(player, start, 'grant', month);
+        await add(player, start, 'grant', gives.month * CREDIT);
       }
       const used = -(await sum(
         "player = ? AND period = ? AND day = ? AND kind IN ('spend', 'refund')",
@@ -143,7 +159,15 @@ export async function createCredits(
         platformDay(t),
       ));
       const left = Math.max(0, await sum('player = ? AND period = ?', player, start));
-      return { start, end, left, today: Math.max(0, Math.min(left, day - used)) };
+      const month = await sum("player = ? AND period = ? AND kind = 'grant'", player, start);
+      return {
+        start,
+        end,
+        left,
+        today: Math.max(0, Math.min(left, day - used)),
+        month: Math.floor(month / CREDIT),
+        day: gives.day,
+      };
     });
 
   async function short(owner: string, most: number, typical = most): Promise<Shortfall | null> {
@@ -199,9 +223,9 @@ export async function createCredits(
       const b = await balance(player);
       return {
         left: Math.floor(b.left / CREDIT),
-        month: AI_CREDITS.month,
+        month: b.month,
         today: Math.floor(b.today / CREDIT),
-        day: AI_CREDITS.day,
+        day: b.day,
         renewsAt: b.end,
       };
     },

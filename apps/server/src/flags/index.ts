@@ -3,7 +3,16 @@ import { defineFeature, PLAYERS, VISIBLE_FLAGS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { body } from '../core/shared';
-import { ALL, FLAGS, FLAGS_SERVICE, type FlagInfo, places, type Rule, within } from './contract';
+import {
+  ALL,
+  CONFIGS,
+  FLAGS,
+  FLAGS_SERVICE,
+  type FlagInfo,
+  places,
+  type Rule,
+  within,
+} from './contract';
 import { posthogFrom } from './posthog';
 import { createFlags, FLAGS_SQL } from './rules';
 import type { FlagSource } from './source';
@@ -25,16 +34,33 @@ export function devFlags(raw: string, names: readonly string[]): Map<string, Rul
   return rules;
 }
 
+/** Reads `ZOLVERY_CONFIG`, a JSON object of settings by name for development. */
+export function devConfig(raw: string, names: readonly string[]): Map<string, unknown> {
+  let all: unknown;
+  try {
+    all = JSON.parse(raw);
+  } catch {
+    throw new Error('ZOLVERY_CONFIG is a JSON object');
+  }
+  if (typeof all !== 'object' || all === null || Array.isArray(all))
+    throw new Error('ZOLVERY_CONFIG is a JSON object');
+  for (const name of Object.keys(all))
+    if (!names.includes(name)) throw new Error(`ZOLVERY_CONFIG names no known setting "${name}"`);
+  return new Map(Object.entries(all));
+}
+
 /** Builds the feature. Tests pass their own source, list, or rules. */
 export const flagsFeature = ({
   source: given,
   list = FLAGS,
   local: preset,
+  settings,
   onReady,
 }: {
   source?: FlagSource;
   list?: Record<string, FlagInfo>;
   local?: Map<string, Rule>;
+  settings?: Map<string, unknown>;
   onReady?: (flags: Awaited<ReturnType<typeof createFlags>>) => void;
 } = {}) =>
   defineFeature({
@@ -46,17 +72,21 @@ export const flagsFeature = ({
       const players = app.services.get(PLAYERS);
       const asked = config.env.ZOLVERY_FLAGS?.trim();
       let source = given ?? null;
+      const set = config.env.ZOLVERY_CONFIG?.trim();
       let local = preset;
+      let values = settings;
       if (config.dev) {
+        if (!values && !source && set) values = devConfig(set, Object.keys(CONFIGS));
         // Development never contacts PostHog.
         if (config.env.POSTHOG_SECRET_KEY?.trim())
           console.warn('Flags: POSTHOG_SECRET_KEY is ignored in development');
         if (!local && !source && asked) local = devFlags(asked, Object.keys(list));
       } else {
         if (asked) console.warn('Flags: ZOLVERY_FLAGS is ignored outside development');
+        if (set) console.warn('Flags: ZOLVERY_CONFIG is ignored outside development');
         source ??= posthogFrom(config.env);
       }
-      const flags = await createFlags({ store, players, list, source, local });
+      const flags = await createFlags({ store, players, list, source, local, preset: values });
       app.services.provide(FLAGS_SERVICE, flags.service);
       app.services.provide(VISIBLE_FLAGS, flags.visible);
       app.onClose(flags.close);

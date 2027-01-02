@@ -45,6 +45,15 @@ export const unlisted = async (player: string) =>
 export const assists = async (actor: Actor) =>
   (await Promise.all(features.map((f) => f.assists?.(actor) ?? false))).some(Boolean);
 export const Locked = features.find((f) => f.locked)?.locked;
+/** Tells features of a session that arrived. */
+export const heard = (s: Parameters<NonNullable<Feature['session']>>[0]) => {
+  for (const f of features) f.session?.(s);
+};
+/** Waits for every feature to admit a match, or null when none needs asking. */
+export function admit(...a: Parameters<NonNullable<Feature['admit']>>): Promise<void> | null {
+  const asked = features.flatMap((f) => f.admit?.(...a) ?? []);
+  return asked.length ? Promise.all(asked).then(() => {}) : null;
+}
 export const watchers = features.flatMap((f) => (f.watch ? [f.watch] : []));
 
 const entries = <K extends keyof Slots>(name: K) =>

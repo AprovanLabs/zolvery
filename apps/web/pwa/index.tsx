@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { byline } from 'zolvery/browse';
+import { plansOf, upgradeFor } from 'zolvery/platform';
 import { useAction } from '../src/app/actions';
 import { onUnreachable, useSession } from '../src/app/api';
 import { defineFeature, type GameSlot, type Slots } from '../src/app/features';
 import { plural } from '../src/app/format';
 import { recall, remember } from '../src/app/memory';
+import { Slot } from '../src/app/registry';
 import { Link, usePath } from '../src/app/router';
 import {
   BarButton,
@@ -24,8 +26,10 @@ import {
 } from '../src/app/ui';
 import { BACK } from '../src/play/layout';
 import { canPractice, localBlock, playPath } from '../src/play/model';
+import { lockedWords } from './access';
 import {
   applyUpdate,
+  followAccess,
   install,
   installed,
   keepRecent,
@@ -147,19 +151,26 @@ function InstallAction() {
   );
 }
 
+/** Whether to mention offline play to someone whose plan lacks it. */
+function useOffers() {
+  const { actor } = useSession();
+  return plansOf(actor).upsells.offline && !!upgradeFor(actor, 'game.offline');
+}
+
 function Footer({ games: catalog }: Slots['home.footer']) {
-  const { ready, games, install: how } = usePwa();
+  const { ready, games, install: how, locked } = usePwa();
   const { offline } = useSession();
+  const offers = useOffers();
   const [dismissed, setDismissed] = useState(() => recall<boolean>('install.dismissed') === true);
 
   // An installed app should have something to play offline from the start.
   useEffect(() => {
-    if (!ready || offline || !installed() || recall('offline.seeded')) return;
+    if (!ready || offline || locked || !installed() || recall('offline.seeded')) return;
     const first = catalog.find((g) => !g.hidden && canPractice(g));
     if (!first) return;
     remember('offline.seeded', true);
     if (!games.length) keepRecent(first.slug);
-  }, [ready, offline]);
+  }, [ready, offline, locked]);
 
   if ((!ready && !how) || (offline && !games.length)) return null;
   return (
@@ -169,7 +180,7 @@ function Footer({ games: catalog }: Slots['home.footer']) {
           <Logo size={36} />
           <p>
             <b>Install Zolvery</b>
-            <span>Open it like an app and play offline.</span>
+            <span>{locked ? 'Open it like an app.' : 'Open it like an app and play offline.'}</span>
           </p>
           <InstallAction />
           <Button
@@ -184,7 +195,7 @@ function Footer({ games: catalog }: Slots['home.footer']) {
           </Button>
         </div>
       )}
-      {ready && (
+      {ready && (!locked || offers) && (
         <Link to={LIBRARY_PATH}>
           <Icon name="download" size={14} />
           {offline
@@ -198,10 +209,33 @@ function Footer({ games: catalog }: Slots['home.footer']) {
   );
 }
 
+const ABOUT = 'Save games to this device and play them without a connection.';
+
 function Keep({ game }: GameSlot) {
-  const { ready, games } = usePwa();
+  const { ready, games, locked } = usePwa();
+  const offers = useOffers();
+  const [asking, setAsking] = useState(false);
   const { busy, error, setError, run } = useAction();
   if (!ready || game.hidden || localBlock(game) || !isFrame(game.frame)) return null;
+  if (locked)
+    return offers ? (
+      <>
+        <BarButton
+          icon="download"
+          label="Save offline"
+          title="Keep this game on this device"
+          aria-haspopup="dialog"
+          onClick={() => setAsking(true)}
+        />
+        {asking && (
+          <Dialog title="Play offline" onClose={() => setAsking(false)}>
+            <p className="muted">
+              {ABOUT} <Slot name="upgrade" props={{ action: 'game.offline', at: 'offline' }} />
+            </p>
+          </Dialog>
+        )}
+      </>
+    ) : null;
   const kept = games.some((g) => g.kept && g.game.slug === game.slug);
   const toggle = () =>
     run(async () => {
@@ -259,12 +293,12 @@ function SavedList({ title, games, aside }: { title: string; games: SavedGame[];
 }
 
 function Library() {
-  const { ready, games, install: how } = usePwa();
+  const { ready, games, install: how, locked } = usePwa();
   const { offline } = useSession();
   const [waited, setWaited] = useState(false);
   useEffect(() => {
     if (ready && !offline) resyncLibrary();
-  }, [ready, offline]);
+  }, [ready, offline, locked]);
   useEffect(() => {
     const t = setTimeout(() => setWaited(true), 4000);
     return () => clearTimeout(t);
@@ -283,6 +317,23 @@ function Library() {
         ) : (
           <Spinner />
         )
+      ) : locked ? (
+        <Notice
+          title="Play offline"
+          action={
+            <ButtonLink kind="secondary" to="/">
+              See all games
+            </ButtonLink>
+          }
+        >
+          {offline ? (
+            lockedWords(locked)
+          ) : (
+            <>
+              {ABOUT} <Slot name="upgrade" props={{ action: 'game.offline' }} />
+            </>
+          )}
+        </Notice>
       ) : !games.length ? (
         <Notice title="No games saved yet" action={<ButtonLink to="/">See all games</ButtonLink>}>
           Games you play are kept on this device. Choose Save offline on a game to keep it for good.
@@ -319,6 +370,9 @@ start();
 
 export default defineFeature({
   routes: [{ path: LIBRARY_PATH, component: Library }],
+  session: (s) => {
+    if (!s.offline) followAccess(s.actor);
+  },
   slots: {
     'app.overlay': [{ component: Overlay }],
     'home.footer': [{ component: Footer }],

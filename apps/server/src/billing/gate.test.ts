@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import { ALLOWANCES, type Archive, FREE_ARCHIVE_DAYS } from 'zolvery/platform';
+import { type Archive, LIMITS } from 'zolvery/platform';
 import { addDays, periodEnd, platformDay } from 'zolvery/runtime';
 import archive, { ARCHIVE } from '../archive';
 import { billing as billingOf, PLAYERS } from '../core/app';
@@ -30,6 +30,10 @@ afterEach(async () => {
   await a.close();
 });
 
+const FREE_ARCHIVE_DAYS = LIMITS.archiveDays.free;
+const ALLOWANCES = {
+  serverMatches: { free: LIMITS.serverMatches.free, paid: LIMITS.serverMatches.pro },
+};
 const past = (n: number) => addDays(platformDay(), -n);
 const list = async (): Promise<Archive> => (await a.as('ann')('/games/g/archive')).body;
 const replay = (n: number, fresh = false) => a.as('ann')(`/games/g/archive/${past(n)}`, { fresh });

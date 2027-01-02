@@ -229,7 +229,7 @@ export function requireCan(actor: Actor, action: Action, resource?: Resource) {
   if (needsTerms(actor, action, resource)) throw new HttpError(403, TERMS_NEEDED, 'terms');
   if (actor.id === null) throw new HttpError(401, 'Sign in first');
   if (needsPlan(actor, action, resource))
-    throw new HttpError(403, planNeeded(action as Entitlement), 'plan');
+    throw new HttpError(403, planNeeded(action as Entitlement, actor), 'plan');
   if (actor.guest && can({ ...actor, guest: undefined, terms: undefined }, action, resource))
     throw new HttpError(403, 'Create an account to do that');
   throw new HttpError(403, "You can't do that here");

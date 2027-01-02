@@ -6,7 +6,7 @@ import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { listeners, lookups } from '../core/shared';
 import type { Store } from '../core/store';
-import { createUsage } from './usage';
+import { createGames, createUsage } from './usage';
 
 export const GRANTS_SQL = `
 CREATE TABLE billing_grants (
@@ -69,8 +69,12 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
       return !!g;
     });
 
-  const service: Pick<Billing, 'plan' | 'grant' | 'revoke' | 'spend' | 'left' | 'onChange'> = {
+  const service: Pick<
+    Billing,
+    'plan' | 'grant' | 'revoke' | 'spend' | 'left' | 'games' | 'count' | 'onChange'
+  > = {
     ...createUsage(store, now),
+    ...createGames(store, now),
     plan,
     async grant({ player, plan, source = 'grant', ref, until = null }: Grant) {
       if (!isPaidPlan(plan)) throw new HttpError(400, 'Choose a paid plan');

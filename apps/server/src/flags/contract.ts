@@ -32,7 +32,7 @@ export const FLAGS = {
   'zolvery-billing': {
     title: 'Paid plans',
     about:
-      'Opens the plans page and checkout. The full archive needs a paid plan, and daily play limits apply.',
+      'Opens the plans page and checkout. Some features need a paid plan and daily play limits apply, as the plan settings say.',
     owner: 'zolvery',
     review: '2027-03-31',
     client: false,
@@ -98,6 +98,32 @@ export const FLAGS = {
   },
 } as const satisfies Record<`zolvery-${string}`, FlagInfo>;
 export type FlagName = keyof typeof FLAGS;
+
+export interface ConfigInfo {
+  title: string;
+  /** What it sets, in a sentence. */
+  about: string;
+}
+
+/**
+ * Settings changed where flags are managed. Each is one JSON value for everyone, and the
+ * feature that owns it reads it with `Flags.configure`.
+ */
+export const CONFIGS = {
+  'zolvery-plans': {
+    title: 'Plan settings',
+    about: 'Which paid plans are offered, what each includes, and their limits.',
+  },
+} as const satisfies Record<`zolvery-${string}`, ConfigInfo>;
+export type ConfigName = keyof typeof CONFIGS;
+
+/** A setting in force. */
+export interface Configured<T> {
+  /** The accepted value, or the fallback while none is set. */
+  get(): T;
+  /** Hears that the value changed. */
+  onChange(fn: (value: T) => void): () => void;
+}
 
 /** Names of removed flags, which are never used again. */
 export const RETIRED: readonly string[] = [];
@@ -181,5 +207,14 @@ export interface Flags {
    * accepted rule stays, unless it is refused too. Call during setup.
    */
   guard(name: FlagName, refuse: (rule: Rule) => string | null): void;
+  /**
+   * Takes ownership of a setting. `read` checks a value and returns it or why it is
+   * refused, in which case the last accepted one stays. Call during setup.
+   */
+  configure<T>(
+    name: ConfigName,
+    fallback: T,
+    read: (raw: unknown) => { value: T } | { refused: string },
+  ): Configured<T>;
 }
 export const FLAGS_SERVICE = serviceKey<Flags>('flags');

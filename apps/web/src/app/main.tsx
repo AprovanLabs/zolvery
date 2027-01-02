@@ -7,7 +7,7 @@ import { crashed } from './crash';
 import { feelPresses } from './motion';
 import { attach, useNativeSession } from './native';
 import { allowHurry, showContrast } from './prefer';
-import { aliases, routes, Slot, withheld } from './registry';
+import { aliases, heard, routes, Slot, withheld } from './registry';
 import { follow, match, usePath } from './router';
 import { admits, PLATFORM } from './shell';
 import { Button, dismiss, Load, Missing, Notice, Outside, Page } from './ui';
@@ -81,6 +81,7 @@ function Root() {
     });
     settleEarly(!!s.offline);
     allowHurry(s.dev);
+    heard(s);
     return s;
   });
   const [latest, setLatest] = useState<Session>();
@@ -89,10 +90,12 @@ function Root() {
     () =>
       api<Session>('/session').then(
         // An open page remembers who was here, so losing the connection keeps unsaved work.
-        (next) =>
+        (next) => {
+          heard(next);
           setLatest((was = initial) =>
             next.offline && was ? { ...was, day: next.day, offline: true } : next,
-          ),
+          );
+        },
         () => {},
       ),
     [initial],

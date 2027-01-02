@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type GameDetail, GUEST, hasAccount, type Session, signInPath } from 'zolvery/platform';
 import { cadenceOf, type MatchHost, playsSideways } from 'zolvery/runtime';
+import { lockedWords, offlineLock } from '../../pwa/access';
 import { keepRecent, recheck, storedGame } from '../../pwa/client';
 import { ONLINE_ONLY } from '../../pwa/shared';
 import { ApiFailure, apiOrStored, outsideApp, unreachable, useLoad, useSession } from '../app/api';
@@ -9,7 +10,7 @@ import { CADENCE } from '../app/format';
 import { FRAME_LOST } from '../app/frames';
 import { played, recall, remember } from '../app/memory';
 import { Sideways, useSideways } from '../app/orientation';
-import { filled, Slot, sources, watchers } from '../app/registry';
+import { admit, filled, Slot, sources, watchers } from '../app/registry';
 import { navigate, type Params, useSearch, useStepBack } from '../app/router';
 import { SoundButton } from '../app/SoundButton';
 import { type HostSource, type Opened, Unavailable } from '../app/sources';
@@ -139,7 +140,10 @@ function useTable(
     };
     const begin = () => {
       setComing(true);
-      return source.open(game, { ...setup, fresh, query, onError: fail }).then(
+      const start = () => source.open(game, { ...setup, fresh, query, onError: fail });
+      const gate =
+        source === local && !offline && !embed ? admit(game, actor, today.current) : null;
+      return (gate ? gate.then(start) : start()).then(
         (o) => {
           if (!live) return o.host.close();
           next.current = null;
@@ -454,6 +458,10 @@ function Table({
                   <Button onClick={() => setMode(spareMode.id)}>{spareMode.label}</Button>
                 )}
               </div>
+            ) : t.closed.upgrade === 'dailyGames' ? (
+              <ButtonLink kind="secondary" to="/">
+                Back to all games
+              </ButtonLink>
             ) : t.back ? (
               <ButtonLink to={t.back.to} steps={t.back.steps}>
                 {t.back.more}
@@ -603,6 +611,13 @@ function WithGame({
   useEffect(() => {
     if (missing && !offline) retry();
   }, [missing, offline, retry]);
+  const locked = (missing || (game.status === 'ready' && game.data.offline)) && offlineLock();
+  if (locked)
+    return frame(
+      <Notice title="You're offline" action={away}>
+        {lockedWords(locked)}
+      </Notice>,
+    );
   if (missing && (game.error as ApiFailure).status === ONLINE_ONLY)
     return frame(<NeedsConnection action={away} />);
   if (missing)

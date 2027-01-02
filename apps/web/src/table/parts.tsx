@@ -1,17 +1,15 @@
 import { type ReactNode, useState } from 'react';
 import {
   type Actor,
-  ALLOWANCES,
   billingOn,
   can,
-  ENTITLEMENTS,
   type GameSummary,
   hasAccount,
   needsPlan,
   type OpenAsGuest,
   type OpenTable,
   offered,
-  PLAN_NAMES,
+  type Perk,
   playerCount,
   playersOf,
   signInPath,
@@ -20,6 +18,9 @@ import {
   type TableSummary,
   tablePath,
   UNHURRIED_DAYS,
+  upgradeFor,
+  upgradeLimit,
+  upgradeName,
 } from 'zolvery/platform';
 import {
   hasTables,
@@ -355,22 +356,40 @@ export const connects = (actor: Actor) =>
       ? recall<boolean>('table.direct') === true
       : wantsDirect();
 
-const PRO = `Zolvery ${PLAN_NAMES[ENTITLEMENTS['table.private']]}`;
 /** What a plan offers someone hosting or joining a table between devices. */
-export const offer = (hosting: boolean, hides = false) =>
-  !hosting
-    ? `With ${PRO}, you can hide your IP address.`
+export const offer = (actor: Actor, hosting: boolean, hides = false) => {
+  const plan = upgradeName(actor, 'table.private');
+  return !hosting
+    ? `With ${plan}, you can hide your IP address.`
     : hides
-      ? `With ${PRO}, Zolvery runs the game and keeps what's hidden private.`
-      : `Private tables come with ${PRO}.`;
-export const MORE_GAMES = `With ${PRO}, you can start ${ALLOWANCES.tableMatches.paid} a day.`;
+      ? `With ${plan}, Zolvery runs the game and keeps what's hidden private.`
+      : `Private tables come with ${plan}.`;
+};
 
-/** Offers the plan that keeps casual play on Zolvery. */
-export const Upgrade = ({ note }: { note: string }) => (
+/** Offers the plan that keeps casual play on Zolvery, or gives more of `action`. */
+export const Upgrade = ({ note, action = 'table.private' }: { note: string; action?: Perk }) => (
   <p className="hint table-privacy table-upgrade">
-    <Slot name="upgrade" props={{ action: 'table.private', note }} />
+    <Slot name="upgrade" props={{ action, note }} />
   </p>
 );
+
+/** Offers more server-run table matches to someone who has none left today. */
+export function MoreGames() {
+  const { actor } = useSession();
+  if (!upgradeFor(actor, 'tableMatches')) return null;
+  const n = upgradeLimit(actor, 'tableMatches', 'tableMatches');
+  const plan = upgradeName(actor, 'tableMatches');
+  return (
+    <Upgrade
+      action="tableMatches"
+      note={
+        n === null
+          ? `With ${plan}, there's no daily limit.`
+          : `With ${plan}, you can start ${n} a day.`
+      }
+    />
+  );
+}
 
 export const AGAIN =
   'You turned direct connections off earlier. This game is played between devices, so other players at the table can see your IP address.';
@@ -408,7 +427,7 @@ export function DirectNote({
         <>
           <Slot
             name="upgrade"
-            props={{ action: 'table.private', note: offer(hosting, manifest.hasView) }}
+            props={{ action: 'table.private', note: offer(actor, hosting, manifest.hasView) }}
           />{' '}
         </>
       )}
