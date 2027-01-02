@@ -2152,7 +2152,7 @@ export async function createTables(app: App, now = () => Date.now()) {
     const id = newId();
     const { teams } = lineup(
       game.manifest,
-      players.map((p) => ({ id: p })),
+      players.map((p): Sitter => ({ id: p, ready: true })),
       null,
     );
     const sitters = players.map((p) => ({

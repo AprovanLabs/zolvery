@@ -21,6 +21,7 @@ function Privacy() {
     contact,
     plans: paid,
     widgets,
+    matchmaking,
     watch,
     firebase,
     emailStays,
@@ -412,7 +413,7 @@ function Privacy() {
           an app, a push token for that device and whether it belongs to a test version of the app.
           We link them to your sign-in there and to when you turned them on. We use them only to
           tell you about invitations and about what happens at turn-based tables, such as when it's
-          your turn.
+          your turn{matchmaking && ', and when we find players for you'}.
         </p>
         <p>
           A notification can include the game's name, players' names, the result, a link to the
@@ -611,7 +612,14 @@ function Privacy() {
 
         <Slot
           name="privacy.section"
-          props={{ plans: paid || billingOn(actor), emailStays, voice, voiceTotals, analytics }}
+          props={{
+            plans: paid || billingOn(actor),
+            emailStays,
+            voice,
+            voiceTotals,
+            matchmaking,
+            analytics,
+          }}
         />
 
         <h3>On your device</h3>

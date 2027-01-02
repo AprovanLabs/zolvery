@@ -635,3 +635,14 @@ html:has(.table-dock:not(:empty)) {
 .table-after > .table-told {
   margin-top: -8px;
 }
+
+.tables-more:empty {
+  display: none;
+}
+.notice:has(+ .tables-more:not(:empty)) {
+  margin-top: 10vh;
+}
+.column > .section + .resume-list {
+  padding-top: 0;
+  border-top: 0;
+}

@@ -28,7 +28,12 @@ const duel = defineGame({
   ...rally,
   name: 'Duel',
   boards: {
-    wins: { title: 'Wins', keep: 'sum', when: (_, f) => f.humans > 1 && f.won, score: () => 1 },
+    wins: {
+      title: 'Wins',
+      keep: 'sum',
+      when: (_: unknown, f: { humans: number; won: boolean }) => f.humans > 1 && f.won,
+      score: () => 1,
+    },
   },
 } as any);
 const trio = defineGame({ ...rally, name: 'Trio', seats: 3 } as any);

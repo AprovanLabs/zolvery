@@ -52,6 +52,8 @@ List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` a
 
 `recent(actor, { endedSince, limit })` lists the unhurried tables where a player has a seat in a server-run match, going on or ended since `endedSince`, newest move first and without running rules. It leaves out matches with anyone either side blocked, including someone who left. `rematch(actor, req, id, match)` asks for a rematch with the checks and limits of the API, and does nothing once the table has moved on to another match, kind, or settings.
 
+`gather()` seats players at a new table marked `matched` and starts its first match on the server. Nobody hosts that table or joins it later, and its settings stay fixed. `refusal()` says why a player can't be seated now. See [Finding players](../../../../docs/matchmaking.md).
+
 ## Direct play
 
 `peers.ts` chooses the device that runs each direct match. A device offers itself by adding `&peer=<id>` to its socket address. Only account holders' devices are chosen. The table's host is preferred, and each player's newest device speaks for them. `Table.peers`, sent only to seated players, names the host and a `term` that changes with every handover.

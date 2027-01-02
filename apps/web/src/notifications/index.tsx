@@ -67,6 +67,7 @@ function Offer({
   late,
   lobby,
   at,
+  ask = ASK,
 }: {
   due: boolean;
   hold?: boolean;
@@ -75,6 +76,7 @@ function Offer({
   lobby?: string;
   /** The moment and table this offer is for. */
   at?: { moment: Moment; table: string };
+  ask?: string;
 }) {
   const me = useSession().actor.id;
   const resting = useQuiet();
@@ -126,7 +128,7 @@ function Offer({
             <Icon name="bell" />
           </span>
           <p className="alerts-words">
-            <b data-gone={error ? true : undefined}>{ASK}</b>
+            <b data-gone={error ? true : undefined}>{ask}</b>
             {error && <span role="alert">{briefly(error)}</span>}
           </p>
           <div className="alerts-actions">
@@ -182,6 +184,7 @@ function AtTable({
 const Under = (p: Slots['table.below']) => <AtTable key={p.table.id} {...p} under />;
 const Among = (p: Slots['table.offer']) => <AtTable key={p.table.id} {...p} />;
 const Beside = () => <Offer due />;
+const Waiting = ({ ask }: Slots['alerts.offer']) => <Offer due ask={ask} />;
 
 function Control() {
   const me = useSession().actor.id;
@@ -286,6 +289,7 @@ export default defineFeature({
     'table.below': [{ component: Under }],
     'table.offer': [{ component: Among }],
     'tables.beside': [{ component: Beside }],
+    'alerts.offer': [{ component: Waiting }],
     'table.settings': [{ component: Setting }],
     'account.choices': [{ component: AccountChoice }],
   },

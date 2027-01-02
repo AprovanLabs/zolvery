@@ -76,7 +76,7 @@ export const rankedHint = (m: Manifest, casual: boolean) =>
 /** Says that a table is turn-based. */
 export const PACED = `Turn-based · ${UNHURRIED_DAYS} days a move`;
 
-const PACES = [
+export const PACES = [
   {
     value: 'live',
     label: 'Live',
@@ -237,11 +237,15 @@ function AllTables({ games }: { games: GameSummary[] }) {
   const invited = useInbox().some((i) => known(i.game));
   const mine = tables.filter((t) => t.myTurn);
   const rest = tables.filter((t) => !t.myTurn);
+  const more = <Slot name="tables.more" props={{ games }} />;
   if (!tables.length && !invited)
     return (
-      <Notice title="No games waiting" action={<WayOut />}>
-        Invite a friend to a game, and it shows up here when it's your turn.
-      </Notice>
+      <>
+        <Notice title="No games waiting" action={<WayOut />}>
+          Invite a friend to a game, and it shows up here when it's your turn.
+        </Notice>
+        <div className="column tables-more">{more}</div>
+      </>
     );
   const beside = <Slot name="tables.beside" props={{}} />;
   return (
@@ -259,6 +263,7 @@ function AllTables({ games }: { games: GameSummary[] }) {
           {!mine.length && !invited && beside}
         </Section>
       )}
+      {more}
     </main>
   );
 }
@@ -438,6 +443,12 @@ function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
       } satisfies OpenTable);
       navigate(tablePath(t.id));
     });
+  const others = !host.chat && (
+    <Slot
+      name="setup.lobby"
+      props={{ game, pace: !guest && unhurried ? 'unhurried' : 'live', ranked: !casual }}
+    />
+  );
   return (
     <>
       {live && guest && !actor.hidden && signIn ? (
@@ -476,6 +487,7 @@ function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
             />
           )}
           {promise}
+          {others}
           {signIn && !host.chat && (
             <p className="hint table-guest">
               <Link className="text-link" to={signInPath(back)}>
@@ -528,6 +540,7 @@ function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
         ) : (
           <DirectNote manifest={game.manifest} connects={wantsDirect()} hosting />
         ))}
+      {can && others}
     </>
   );
 }

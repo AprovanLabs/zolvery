@@ -255,5 +255,11 @@ export interface MatchAnswer {
 }
 
 export const MATCHMAKING_PATH = '/find-players';
-export const matchmakingPath = (slug?: string) =>
-  slug ? `${MATCHMAKING_PATH}?${new URLSearchParams({ game: slug })}` : MATCHMAKING_PATH;
+/** The page for finding players, set up for one game when `slug` is given. */
+export function matchmakingPath(slug?: string, how: { pace?: TablePace; ranked?: boolean } = {}) {
+  if (!slug) return MATCHMAKING_PATH;
+  const q = new URLSearchParams({ game: slug });
+  if (how.pace) q.set('pace', how.pace);
+  if (how.ranked) q.set('ranked', '1');
+  return `${MATCHMAKING_PATH}?${q}`;
+}
