@@ -258,7 +258,7 @@ it('notes browsing without search text', () => {
 it('adds game traits at the gate and stays quiet once stopped', () => {
   const e = (event: string, path: string, more = {}) => ({
     event,
-    properties: { $current_url: O + path, ...more },
+    properties: { $current_url: O + path, ...more } as Record<string, any>,
   });
   const out = gate(
     e('game finished', '/table/x', { game: 'chess', outcome: 'won', x: 1 }),
