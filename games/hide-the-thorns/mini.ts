@@ -81,11 +81,10 @@ export default defineMini<Paper & Steps<Fold>>({
         const across = turn.way % 2 ? s.cols : s.rows;
         const fwd = turn.way < 2;
         const a11y = {
-          // "Fold" alone reads as giving up a hand of cards.
-          label: foldName(turn).replace('Fold', 'Turn'),
+          label: foldName(turn),
           icon: WAYS[turn.way],
           aliases: [
-            foldName(turn).toLowerCase(),
+            foldName(turn).replace('Fold', 'turn'),
             `fold ${SIDE[turn.way]} ${turn.size}`,
             turn.size === 1 && `fold the ${SIDE[turn.way]} edge`,
             turn.size * 2 === len && `fold in half ${WAYS[turn.way]}`,

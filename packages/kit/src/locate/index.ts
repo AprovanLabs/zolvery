@@ -6,6 +6,7 @@ import { areasOf, safely } from './areas/use';
 import { byMention, byMove, byTool, nearTo, screenOf } from './near';
 import { type Run, runsOf } from './runs';
 import { grouped, sameAs } from './same';
+import { byOpening } from './shared';
 import { partOf, type Target, targetsOf } from './targets';
 import type { Sighting } from './wire';
 
@@ -134,6 +135,28 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
   for (const a of desc.actions)
     if (a.kind === 'move' && a.targets.length)
       paths.set(a.targets.join(), (paths.get(a.targets.join()) ?? 0) + 1);
+  // Moves over the same targets may each finish on a control of their own.
+  let finishers: Map<MiniAction, number> | undefined;
+  const finisherOf = (a: MiniAction) => {
+    if (!finishers) {
+      finishers = new Map();
+      const kin = new Map<string, MiniAction[]>();
+      for (const x of desc.actions) {
+        const k = x.targets.join();
+        if (x.kind === 'move' && (paths.get(k) ?? 0) > 1) kin.set(k, [...(kin.get(k) ?? []), x]);
+      }
+      const taken = new Set(maps.flatMap((m) => [...m.values()]));
+      for (const l of kin.values())
+        byOpening(
+          l.map((x) => x.label),
+          sc,
+          taken,
+        )?.forEach((i, n) => {
+          finishers!.set(l[n], i);
+        });
+    }
+    return finishers.get(a);
+  };
   // One key doesn't show the word it stands for.
   const hidesWord = (a: MiniAction) => {
     const t = by.get(a.targets[0]);
@@ -304,6 +327,9 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
       STRETCH.test(a.label)
     )
       return { at: [at], ...partial(a, set) };
+    const last = !set && !missed && list.length < MOST ? finisherOf(a) : undefined;
+    if (last !== undefined && !at.includes(last) && at.length === list.length)
+      return { at: [...at.map((_, n) => box(n)), [last]] };
     const go = !set && !missed && a.kind === 'move' && travels(a, used);
     // Several targets drawn as one thing hide all but that thing.
     const merged = !set && list.length > 1 && at.length === 1;
