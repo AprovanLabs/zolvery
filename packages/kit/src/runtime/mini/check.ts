@@ -28,7 +28,7 @@ import { DRAFT_LIMITS, type Draft } from '../drafts';
 import type { Match } from '../protocol';
 import { checkSummary, piece, summaryInput, words } from '../summary';
 import { type WidgetSetup, type WidgetShown, widgetSetup } from '../widget';
-import { type Answer, checkAnswers, checkResolved, type Resolved } from './answer';
+import { type Answer, checkAnswers, checkResolved, freeText, type Resolved } from './answer';
 import { checkCue } from './areas';
 
 export { attachArt, createMini };
@@ -523,6 +523,8 @@ export interface MiniShown extends Described {
   /** Present on a view that only voice control reads. */
   voiceOnly?: true;
   answers?: Answer[];
+  /** Why some answers were left out. */
+  withheld?: string;
   cues?: MiniCues;
   /** What an answer asked for with the view became. */
   answered?: Resolved;
@@ -1601,6 +1603,12 @@ export function checkMini(
         );
       }
     }
+  // Views built before this limit lose such answers, and trials fail on them.
+  const free = answers.map(freeText).find(Boolean);
+  if (free) {
+    out.withheld = free;
+    answers.splice(0, answers.length, ...answers.filter((a) => !freeText(a)));
+  }
   if (answers.length) {
     out.answers = checkAnswers(answers, { said, drafted, prompt: L.prompt });
     if (v.answered != null)

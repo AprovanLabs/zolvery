@@ -2,7 +2,6 @@
 import type { Json, MiniAction, MiniAnswered, MiniCueKind } from 'zolvery/runtime';
 import {
   afterLead,
-  dictatedText,
   distinctLabels,
   fixedCommand,
   matchKnown,
@@ -111,8 +110,7 @@ function aside(m: Moment, a: MiniAction, heard: string): boolean {
   const h = plainWords(heard);
   const w = wordsOf(h);
   if (fixedCommand(h)) return true;
-  const written = a.answer!.verbatim;
-  if (ASKING.test(h) && !(written && w.length > 4)) return true;
+  if (ASKING.test(h)) return true;
   if (w.length <= 4 && w.some((x) => ASIDE.has(x))) return true;
   const own = new Set([a.label, ...(a.aliases ?? [])].flatMap(wordsOf).map(stem));
   const other = new Set(
@@ -145,19 +143,9 @@ function valuesOf(m: Moment, a: MiniAction, heard: string, asked: boolean): Json
       return x?.value ? one(safely(() => x.value!(heard, a, m, asked))) : [];
     }
     case 'text': {
-      const text = s.verbatim
-        ? dictatedText(heard)
-        : s.words === 1
-          ? spokenWord(heard)
-          : spokenText(heard);
-      if (!text) return [];
-      if (s.known) {
-        const hit = matchKnown(heard, s.known, asked, VOICE_LIMITS.options);
-        if (hit) return hit.names;
-        if (!s.loose) return [];
-      }
-      if (!asked && (aside(m, a, heard) || text.split(' ').length > s.words)) return [];
-      return [text];
+      if (s.known) return matchKnown(heard, s.known, asked, VOICE_LIMITS.options)?.names ?? [];
+      const word = spokenWord(heard);
+      return word && (asked || !aside(m, a, heard)) ? [word] : [];
     }
   }
 }

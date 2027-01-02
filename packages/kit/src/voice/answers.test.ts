@@ -7,6 +7,7 @@ import {
   spokenLetter,
   spokenSpan,
   spokenText,
+  spokenWord,
 } from './answers';
 
 it('keeps the answer without its lead-in', () => {
@@ -19,6 +20,14 @@ it('keeps the answer without its lead-in', () => {
   expect(meantAnswer('cats')).toBe(false);
   expect(afterLead('At least: 40', ['at least'])).toBe('40');
   expect(afterLead('40', ['at least'])).toBeNull();
+});
+
+it('reads a single word and no phrase', () => {
+  expect(spokenWord('I think a Kite.')).toBe('kite');
+  expect(spokenWord('K I T E')).toBe('kite');
+  expect(spokenWord('café')).toBe('cafe');
+  expect(spokenWord('call me tomorrow')).toBe('');
+  expect(spokenWord('room 12')).toBe('');
 });
 
 it('reads numbers of any size', () => {

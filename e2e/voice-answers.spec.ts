@@ -98,21 +98,6 @@ test.describe('answers by voice', () => {
     await expect(game.getByAltText('Mystery flag 2')).toBeVisible();
   });
 
-  test('Past the Obvious', async () => {
-    const all = bank('games/past-the-obvious/data/days');
-    const { heading, status } = await open('past-the-obvious', 'Say an answer');
-    const ask = await heading.textContent();
-    const list: string[] = all
-      .find((p) => p.ask === ask)
-      .answers.map((a: string) => a.split('|')[0]);
-    await play(`my answer is ${list[0]}`);
-    await expect(pill()).toContainText('Now go bolder');
-    await play(`my answer is ${list[list.length - 1]}`);
-    await expect(status).toContainText('Bolder paid off! +100');
-    await play('next');
-    await expect(heading).not.toHaveText(ask!);
-  });
-
   test('Rough Guess', async () => {
     const all = bank('games/rough-guess/data/days');
     const { game, heading, status } = await open('rough-guess', 'Say a range');
@@ -137,7 +122,7 @@ test.describe('answers by voice', () => {
       const ask = await heading.textContent();
       return all.find((q) => q.ask === ask);
     };
-    let q = await asked();
+    const q = await asked();
     const options = await game.locator('.f-words').allTextContents();
     await play(`I think ${'ABCD'[options.indexOf(q.answer)]}`, q.answer);
     await expect(status).toContainText("That's the truth!");
@@ -149,11 +134,7 @@ test.describe('answers by voice', () => {
     await expect(status).toContainText('One answer is true');
     await play('show me');
     await play('next', 'Write your fib');
-    await expect(pill()).toContainText('Say a believable fake answer');
-    q = await asked();
-    await say(`my fib is ${q.answer}`);
-    await expect(pill()).toContainText('too close to the truth');
-    await play(`my fib is ${q.fibs[0]}`);
+    await play('skip writing', 'Skip writing');
     await expect(page.getByText('Found 1 of 3 truths')).toBeVisible();
   });
 
@@ -187,17 +168,8 @@ test.describe('answers by voice', () => {
     await play('give up');
     await play('flat');
 
-    const other = (await game.locator('.r-words button').nth(1).textContent())!.toLowerCase();
-    const mine = clues.find((x) => x.word === other)!;
-    await say(`switch to ${other}`);
-    await expect(game.locator('.r-words [aria-pressed="true"]')).toHaveText(new RegExp(other, 'i'));
-    await play(`sly half ${mine.sly}`);
-    await expect(game.getByRole('textbox', { name: 'Sly half' })).toHaveValue(
-      new RegExp(mine.sly.slice(1, 10).replace(/[^\w ]/g, '.')),
-    );
-    await play(`plain half ${mine.plain}`);
-    await expect(game.getByRole('button', { name: /^(Submit|Finish) clue$/ })).toBeEnabled();
-    await play('finish clue');
+    await expect(game.getByRole('textbox', { name: 'Sly half' })).toBeVisible();
+    await play('skip writing', 'Skip writing');
     await expect(page.getByText('Solved 2 of 3')).toBeVisible();
   });
 });

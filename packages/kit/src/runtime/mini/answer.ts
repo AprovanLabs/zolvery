@@ -14,7 +14,8 @@ export const ANSWER_LIMITS = {
   answers: 8,
   /** Characters of a text answer. */
   text: 120,
-  words: 20,
+  /** Letters of a text answer without known names, as many as `enter` takes. */
+  word: 16,
   /** Largest size of a number. */
   number: 1e24,
   known: 600,
@@ -35,12 +36,8 @@ export interface MiniAnswerSpec {
   data?: Json;
   min: number;
   max: number;
-  /** Most words of a text answer. */
-  words: number;
   decimals: boolean;
   known?: { name: string; aliases?: string[] }[];
-  loose?: true;
-  verbatim?: true;
   lead?: string[];
   open: 'always' | 'asked';
   hint?: string;
@@ -136,6 +133,24 @@ export function answerLabel(a: MiniAnswerSpec, v: Json): string {
   return typeof v === 'string' ? v.slice(0, 120) : typeof v === 'number' ? answerNumber(v) : '';
 }
 
+/**
+ * Whether a value carries free text. Moves are kept and what players say
+ * isn't, so an answer may hold only short single words.
+ */
+function holdsPhrase(v: unknown): boolean {
+  if (typeof v === 'string') return v.length > 24 || /\s/.test(v.trim());
+  if (Array.isArray(v)) return v.some(holdsPhrase);
+  return isObject(v) && Object.values(v).some(holdsPhrase);
+}
+
+/** Why a text answer would keep whatever was said, or null. */
+export function freeText(g: any): string | null {
+  if (!isObject(g) || (g.kind ?? 'text') !== 'text') return null;
+  const listed = Array.isArray(g.known) && g.known.length > 0;
+  if (!g.loose && !g.verbatim && (listed || g.words === 1)) return null;
+  return 'A text answer needs known names or words: 1, since what players say is never kept';
+}
+
 /** Why `v` doesn't fit answer `a`, or null when it does. */
 export function answerProblem(a: MiniAnswerSpec, v: unknown): string | null {
   const number = (n: unknown) => {
@@ -156,15 +171,18 @@ export function answerProblem(a: MiniAnswerSpec, v: unknown): string | null {
       return typeof v === 'string' && /^[a-z]$/.test(v) ? null : 'Say one letter';
     case 'text': {
       if (typeof v !== 'string' || !v.trim()) return 'Say your answer';
-      if (v.length < a.min) return `Say at least ${a.min} characters`;
-      if (v.length > a.max) return `Keep it to ${a.max} characters`;
-      if (v.trim().split(/\s+/).length > a.words)
-        return `Keep it to ${a.words} word${a.words === 1 ? '' : 's'}`;
+      if (a.known)
+        return a.known.some((k) => k.name === v) ? null : "That isn't one of the answers";
+      if (!/^[a-z]+$/.test(v)) return 'Say one word';
+      if (v.length < a.min) return `Say a word of at least ${a.min} letters`;
+      if (v.length > Math.min(a.max, A.word)) return `Say a word of at most ${a.max} letters`;
       return null;
     }
     case 'custom': {
       const json = JSON.stringify(v);
-      return v == null || json === undefined || json.length > A.data ? "That doesn't fit" : null;
+      return v == null || json === undefined || json.length > A.data || holdsPhrase(v)
+        ? "That doesn't fit"
+        : null;
     }
   }
 }
@@ -215,8 +233,6 @@ export function checkAnswers(
       );
     } else if (kind === 'letter') min = max = 1;
     check(min <= max, "An answer's min is above its max");
-    const most = g.words ?? 6;
-    check(isInt(most, 1, A.words), `words must be from 1 to ${A.words}`);
     if (kind === 'custom') check(isCueKind(g.reader), 'A custom answer names its reader');
     const known = list(g.known, A.known, 'known').map((k) => {
       if (typeof k === 'string') return { name: must(k, A.text, 'A known answer') };
@@ -229,6 +245,10 @@ export function checkAnswers(
     });
     check(!known.length || kind === 'text', 'Only text answers take known');
     check(JSON.stringify(known).length <= A.knownChars, 'known holds too much');
+    if (kind === 'text' && !known.length) {
+      max = Math.min(max, A.word);
+      check(min <= max, `A word has at most ${A.word} letters`);
+    }
     const lead = list(g.lead, A.lead, 'lead').map((x) => must(x, 40, 'A lead'));
     const alone = kinds.filter((k) => k === kind).length === 1;
     const out = tidy<Answer>({
@@ -239,11 +259,8 @@ export function checkAnswers(
         kind === 'custom' && g.data != null ? copy(g.data, "An answer's data", A.data) : undefined,
       min,
       max: known.reduce((n, k) => Math.max(n, k.name.length), max),
-      words: known.reduce((n, k) => Math.max(n, k.name.split(' ').length), most),
       decimals: numeric && g.decimals !== false,
       known: known.length ? known : undefined,
-      loose: known.length && g.loose ? true : undefined,
-      verbatim: kind === 'text' && g.verbatim ? true : undefined,
       lead: lead.length ? lead : undefined,
       open: oneOf(
         g.open ?? undefined,

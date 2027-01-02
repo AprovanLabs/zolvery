@@ -137,7 +137,8 @@ const entryLabel = (a: MiniAction, keys: string[]) => {
 function entry(m: Moment, a: MiniAction, heard: string): Choice | null {
   const keys = a.keys ?? [];
   const got = spokenEntry(heard, { keys, min: a.min ?? 1, max: a.max ?? 1, once: a.once });
-  if (!got) return null;
+  // Several keys of more than one letter would keep a spoken phrase.
+  if (!got || (got.length > 1 && got.some((k) => k.length > 1 && /\p{L}/u.test(k)))) return null;
   const used = new Set<number>();
   const targets = got.map((k) => {
     let i = keys.findIndex((x, j) => x === k && !used.has(j));
