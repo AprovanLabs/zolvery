@@ -290,7 +290,7 @@ it('asks areas in order', async () => {
       },
     ],
   });
-  area.choices = (m, list, cues) =>
+  area.choices = (_, list, cues) =>
     cues
       ? [
           ...list.filter((c) => c.label !== 'Left' && c.label !== 'Right'),
@@ -314,7 +314,7 @@ it('asks areas in order', async () => {
     h.heard === 'size'
       ? { say: `Size ${(h.cues as any).size}` }
       : h.heard === 'skip then left'
-        ? { go: { ...h.list[0], then: 'turn' } }
+        ? { go: { ...h.list[0], afterward: 'turn' } }
         : null;
   area.value = (heard) => (/^cells (\d)$/.exec(heard) ? Number(heard.slice(6)) : null);
   area.fallback = (h) => (h.heard === 'whatever' ? { go: h.list[0] } : null);

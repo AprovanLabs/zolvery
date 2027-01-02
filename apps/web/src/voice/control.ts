@@ -593,11 +593,11 @@ export function createControl(s: Setup) {
       if (given) return propose(given, next, heard);
       if (a) return note(inputHint(a), { heard, icon: a.icon, shake: true }, 2600);
     }
-    if (c.then && chain < 4) {
+    if (c.afterward && chain < 4) {
       chain++;
       try {
         aim = null;
-        await hear(c.then);
+        await hear(c.afterward);
       } finally {
         chain--;
       }
