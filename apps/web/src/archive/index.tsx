@@ -57,6 +57,7 @@ const calendar = seriesParts({
     none: ['No past days', "This game doesn't keep earlier days to play."],
     missing: ['Nothing to play for that day', 'Pick another day from the list.'],
     locked: ['That day is locked', 'Pick a more recent day.'],
+    offer: 'Play every past day',
     terms: 'Accept the terms once to play past days.',
     waiting: 'Unfinished replay',
     resume: (day) => `Game from ${day}`,

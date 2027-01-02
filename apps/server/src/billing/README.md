@@ -79,9 +79,9 @@ The subscription terms in `apps/web/src/billing/terms.tsx` are a draft. While `B
 
 ## Web
 
-`/plans` sells and manages plans. `<Slot name="upgrade" props={{ action }} />` explains that something comes with a paid plan and links there. `<Slot name="plan.link" props={{ action }} />` sits beside something a plan gives. It offers the least plan in `plansOnSale()` that includes `action`, or else a link to manage the plan. A `HostSource` can pass an entitlement as the last argument of `Unavailable`.
+`/plans` compares, sells, and manages plans. `perks.tsx` there words each perk from the plan settings. `<Slot name="upgrade" props={{ action }} />` explains that something comes with a paid plan and links there. `action` may be an allowance, and `at` ties the offer to one of `UPSELLS`. `offers.tsx` holds the offers around games; the one under a result shows at most once a week. `<Slot name="plan.link" props={{ action }} />` sits beside something a plan gives. It offers the least plan in `plansOnSale()` that includes `action`, or else a link to manage the plan. A `HostSource` can pass an entitlement as the last argument of `Unavailable`.
 
-`sells()` in `apps/web/src/app/shell.ts` decides whether purchasing may be shown. Inside the Android and iOS apps, players see their plan and can cancel, with no prices or links to buy. Embeds show nothing.
+`sells()` in `apps/web/src/app/shell.ts` decides whether purchasing may be shown. Inside the Android and iOS apps, players see their plan and can cancel, with no prices or links to buy. Internal test builds preview the plans without selling. Embeds show nothing.
 
 ## Tests
 

@@ -169,6 +169,7 @@ test.describe('with paid plans', () => {
     await page.context().addCookies([await paid.cookie('eve')]);
     await page.goto(`${paid.url}/archive/${slug}`);
     await expect(page.getByText('The last 7 days are free to play.')).toBeVisible();
+    await expect(page.getByText('Play every past day')).toBeVisible();
     await expect(page.getByText('Locked').first()).toBeVisible();
     await expect(row(page, old)).toHaveCount(0);
     expect(await fits(page)).toBe(true);
@@ -176,6 +177,7 @@ test.describe('with paid plans', () => {
     await page.goto(`${paid.url}/play/${slug}?mode=archive&day=${old}`);
     await expect(page.getByRole('heading', { name: 'That day is locked' })).toBeVisible();
     await page.getByRole('link', { name: 'See Pro' }).click();
+    await page.getByRole('button', { name: 'Get Pro' }).click();
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Continue to payment' }).click();
     await page.getByRole('button', { name: 'Pay $5' }).click();
@@ -184,6 +186,23 @@ test.describe('with paid plans', () => {
     await page.goto(`${paid.url}/archive/${slug}`);
     await expect(row(page, old)).toBeVisible();
     await expect(page.getByText('Locked')).toHaveCount(0);
+  });
+
+  test('mentions the archive after a daily game, once a week', async ({ page }) => {
+    const slug = paid.add('dice');
+    await page.context().addCookies([await paid.cookie('hal')]);
+    await page.goto(`${paid.url}/play/${slug}?mode=daily`);
+    const game = page.frameLocator('iframe');
+    for (const n of [1, 2, 3]) {
+      await expect(game.getByText(`Round ${n} of 3`)).toBeVisible();
+      await game.getByRole('button', { name: /^Bank/ }).click();
+    }
+    await expect(page.getByText('Zolvery Pro opens every past puzzle.')).toBeVisible();
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await expect(page.getByText('opens every past puzzle')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText(/^Banked/)).toBeVisible();
+    await expect(page.getByText('opens every past puzzle')).toHaveCount(0);
   });
 
   test('explains a used-up daily limit @phone', async ({ page }) => {

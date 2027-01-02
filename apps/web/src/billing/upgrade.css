@@ -50,3 +50,25 @@
     justify-self: start;
   }
 }
+.upgrade-line {
+  margin: 0 0 16px;
+}
+.upgrade-nudge {
+  color: var(--muted-strong);
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+}
+.upgrade-later {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.upgrade-later:hover {
+  color: var(--ink);
+}

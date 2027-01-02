@@ -51,6 +51,7 @@ test.describe('with AI building on', () => {
     await expect(page.getByRole('heading', { name: 'Make your own games with AI' })).toBeVisible();
     await page.getByRole('link', { name: 'See Max' }).click();
     await expect(page.getByRole('heading', { name: 'Zolvery Max' })).toBeVisible();
+    await button('Get Max').click();
     await page.getByRole('checkbox').check();
     await button('Continue to payment').click();
     await page.getByRole('button', { name: /^Pay \$/ }).click();
@@ -362,7 +363,7 @@ test.describe('with AI building on', () => {
     await page.goto(`/make/${d.id}`);
     await balance.getByRole('link', { name: 'Upgrade to Max' }).click();
     await expect(page.getByRole('heading', { name: 'Zolvery Max' })).toBeVisible();
-    await expect(button('Continue to payment')).toBeVisible();
+    await expect(button('Get Max')).toBeVisible();
 
     await page.route('**/api/billing', (r) =>
       r.fulfill({
