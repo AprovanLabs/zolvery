@@ -7,7 +7,9 @@ import type { Total } from '../core/totals';
 import type { ServerEvent } from '../flags/posthog';
 import type { MatchOutline, MoveTimes } from '../matches/service';
 import { type Played, playedTogether } from '../usage/score';
-import { type Around, grouped, habits, mean, pairs, rate, sitters, tally, wayOf } from './played';
+import type { Raters } from '../usage/service';
+import { type Behind, EVERYONE, type Minimum, minimum } from './minimum';
+import { type Around, BROADER, habits, mean, pairs, rate, sitters, tally, wayOf } from './played';
 import { popularityOf } from './popularity';
 
 export const DAY_EVENT = 'zolvery daily players';
@@ -83,8 +85,8 @@ const within = (ages: Set<number>, from: number, to: number) => {
   return false;
 };
 
-/** Who played and who came back. `least` is the smallest group a return rate is given for. */
-export function returns(ages: Ages, least: number): Traits {
+/** Who played and who came back. Return rates wait for enough players. */
+export function returns(ages: Ages, min: Minimum): Traits {
   let players = 0;
   let fresh = 0;
   let week = 0;
@@ -156,9 +158,11 @@ export function returns(ages: Ages, least: number): Traits {
     }
   }
   const cohort = (name: string, size: number, back: number): Traits =>
-    size >= least
-      ? { [`${name}_cohort`]: size, [`${name}_returned`]: back, [`${name}_rate`]: rate(back, size) }
-      : {};
+    min.only(size, {
+      [`${name}_cohort`]: size,
+      [`${name}_returned`]: back,
+      [`${name}_rate`]: rate(back, size),
+    });
   return {
     players,
     new_players: fresh,
@@ -216,6 +220,8 @@ export interface DayInput {
   times?: ReadonlyMap<string, MoveTimes>;
   /** Ratings, favorites, and trends of games. */
   popularity?: PopularityReport;
+  /** Some of the players who rated each game, to count them once across games. */
+  raters?: ReadonlyMap<string, Raters>;
   /** When each game joined the catalog. */
   since?: ReadonlyMap<string, number>;
   /** When each account among players and sitters joined. Others are guests. */
@@ -257,7 +263,7 @@ function activation(
   arrivals: ReadonlyMap<string, number>,
   everyone: Ages,
   day: string,
-  least: number,
+  min: Minimum,
 ) {
   let today = 0;
   let todayPlayed = 0;
@@ -280,30 +286,36 @@ function activation(
       if ([...a].filter((x) => x >= age - 6).length > 1) stayed++;
     }
   }
-  const out: Traits = { signups: today, signups_played: todayPlayed, week_signups: week };
-  if (cohort >= least)
-    Object.assign(out, {
+  return {
+    signups: today,
+    signups_played: todayPlayed,
+    week_signups: week,
+    ...min.only(cohort, {
       signup_cohort: cohort,
       activated: active,
       activation_rate: rate(active, cohort),
       activated_again: stayed,
-    });
-  return out;
+    }),
+  };
 }
 
 export function dayReport(input: DayInput) {
   const { day, games, matches, plans, least, most, joined } = input;
-  const popular = popularityOf(input.popularity, least);
+  const min = minimum(least);
+  const popular = popularityOf(input.popularity, min, input.raters);
   const start = dayStart(day);
   const at = start + 12 * 3600_000;
   const events: ServerEvent[] = [];
-  const add = (event: string, key: string, properties: Traits) =>
-    events.push({
-      event,
-      at,
-      uuid: uuidOf(`${event} ${day} ${key}`),
-      properties: { app: 'zolvery-server', day, ...properties },
-    });
+  /** Every event says how many players are behind it. Those with too few are dropped. */
+  const add = (event: string, key: string, behind: Behind, properties: Traits) => {
+    if (min.enough(behind))
+      events.push({
+        event,
+        at,
+        uuid: uuidOf(`${event} ${day} ${key}`),
+        properties: { app: 'zolvery-server', day, ...properties },
+      });
+  };
 
   const known = new Map(games.map((g) => [g.slug, g]));
   const traits = new Map<string, Traits>();
@@ -322,6 +334,7 @@ export function dayReport(input: DayInput) {
     teams: (slug) => known.get(slug)?.manifest.teams?.length,
     times: input.times,
     account: joined && ((id) => joined.has(id)),
+    min,
   };
   const ago = ager(day);
   const ageAt = agesAt(day);
@@ -362,9 +375,9 @@ export function dayReport(input: DayInput) {
   const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
   const all = tally(played, around);
   const sitWeek = sitters(week);
-  add(DAY_EVENT, 'all', {
+  add(DAY_EVENT, 'all', EVERYONE, {
     segment: 'all',
-    ...returns(everyone, least),
+    ...returns(everyone, min),
     games_per_player: mean(sum(tried), tried.size),
     games_played: new Set(counted.filter((r) => r.day === day).map((r) => r.game)).size,
     games_listed: games.length,
@@ -375,33 +388,38 @@ export function dayReport(input: DayInput) {
     streak_2: yesterday,
     streak_3: streak3,
     streak_7: streak7,
-    ...(input.arrivals ? activation(input.arrivals, everyone, day, least) : {}),
+    ...(input.arrivals ? activation(input.arrivals, everyone, day, min) : {}),
     matches_started: all.started,
     matches_finished: all.finished,
     match_players: all.match_players,
     ...(joined ? { match_guests: all.match_guests } : {}),
+    week_matches_started: week.length,
     week_match_players: sitWeek.size,
     week_online_players: sitters(week.filter((m) => !m.solo)).size,
     ...pairs(week),
-    ...popular.over(known.keys()),
+    ...popular.over(known.keys(), everyone.size),
   });
   if (plans)
     for (const [plan, ages] of agesOf(
       counted.filter((r) => plans.has(r.player)),
       day,
       (r) => plans.get(r.player)!,
-    ))
-      if (ages.size >= least)
-        add(DAY_EVENT, `plan ${plan}`, { segment: plan, ...returns(ages, least) });
+    )) {
+      const figures = returns(ages, min);
+      add(DAY_EVENT, `plan ${plan}`, figures.month_players as number, {
+        segment: plan,
+        ...figures,
+      });
+    }
 
   // Groups of players, by what they play and by who they are as players.
   const groups: { by: string; value: string; figures: Traits }[] = [];
   const group = (by: string, value: string, ages: Ages, extra: Traits = {}) => {
-    const figures = returns(ages, least);
+    const figures = returns(ages, min);
     // Groups drawn from this week's matches hold only this week's players.
     if (by.startsWith('week_'))
       for (const k of Object.keys(figures)) if (/^d\d/.test(k)) delete figures[k];
-    if ((figures.month_players as number) >= least)
+    if (min.enough(figures.month_players as number))
       groups.push({ by, value, figures: { ...figures, ...extra } });
   };
   const byGameRows = new Map<string, Played[]>();
@@ -420,6 +438,7 @@ export function dayReport(input: DayInput) {
     for (const [value, slugs] of members) {
       const ages: Ages = new Map();
       const t: Record<string, number> = { started: 0, finished: 0, seconds: 0, decided: 0, won: 0 };
+      const sat = new Set<string>();
       for (const slug of slugs) {
         for (const [p, a] of perGameAges.get(slug) ?? []) {
           const had = ages.get(p);
@@ -428,15 +447,19 @@ export function dayReport(input: DayInput) {
         }
         const w = weekSums.get(slug);
         if (w) for (const k of Object.keys(t)) t[k] += w[k] ?? 0;
+        if (!min.enough(sat.size))
+          for (const m of weekByGame.get(slug) ?? []) for (const p of m.players) sat.add(p);
       }
       group(facet, value, ages, {
         games: slugs.length,
-        week_started: t.started,
-        week_finished: t.finished,
-        week_seconds: t.seconds,
-        week_decided: t.decided,
-        week_won: t.won,
-        ...popular.over(slugs, facet === 'category' ? value : undefined),
+        ...min.only(sat.size, {
+          week_started: t.started,
+          week_finished: t.finished,
+          week_seconds: t.seconds,
+          week_decided: t.decided,
+          week_won: t.won,
+        }),
+        ...popular.over(slugs, ages.size, facet === 'category' ? value : undefined),
       });
     }
   }
@@ -499,14 +522,18 @@ export function dayReport(input: DayInput) {
     .slice(0, input.splits ?? most)
     .forEach(
       (g) =>
-        void add(GROUP_EVENT, `${g.by} ${g.value}`, { by: g.by, value: g.value, ...g.figures }),
+        void add(GROUP_EVENT, `${g.by} ${g.value}`, g.figures.month_players as number, {
+          by: g.by,
+          value: g.value,
+          ...g.figures,
+        }),
     );
 
   const byGame = new Map<string, MatchOutline[]>();
   for (const m of played) into(byGame, m.game, m);
   const perGame = [...perGameAges]
-    .map(([slug, ages]) => ({ slug, figures: returns(ages, least) }))
-    .filter((g) => (g.figures.month_players as number) >= least)
+    .map(([slug, ages]) => ({ slug, figures: returns(ages, min) }))
+    .filter((g) => min.enough(g.figures.month_players as number))
     .sort((a, b) => (b.figures.player_days as number) - (a.figures.player_days as number))
     .slice(0, most);
   const shown = new Set(perGame.map((g) => g.slug));
@@ -516,7 +543,7 @@ export function dayReport(input: DayInput) {
         .filter((g) => shown.has(g))
         .map((game) => ({ game, player })),
     ),
-    Math.max(least, 10),
+    Math.max(min.least, 10),
     3,
   );
   for (const { slug, figures } of perGame) {
@@ -530,13 +557,18 @@ export function dayReport(input: DayInput) {
     };
     if (came) extra.age_days = Math.max(0, Math.floor((start - came) / 86_400_000));
     if (near.get(slug)?.length) extra.played_with = near.get(slug)!;
-    if (gate && gate.size >= least) {
-      const g = returns(gate, least);
-      extra.gateway_players = gate.size;
-      extra.gateway_repeat_rate = g.repeat_rate;
+    if (gate) {
+      const { month_players, repeat_rate } = returns(gate, min);
+      Object.assign(
+        extra,
+        min.only(month_players as number, {
+          gateway_players: month_players,
+          gateway_repeat_rate: repeat_rate,
+        }),
+      );
     }
     const t = weekSums.get(slug);
-    if (input.week && t && t.match_players >= least) {
+    if (input.week && t && min.enough(t.match_players)) {
       for (const k of [
         'started',
         'finished',
@@ -550,57 +582,120 @@ export function dayReport(input: DayInput) {
       ])
         if (t[k] !== undefined) extra[`week_${k}`] = t[k];
     }
-    add(GAME_EVENT, slug, {
+    add(GAME_EVENT, slug, figures.month_players as number, {
       ...of(slug),
       ...figures,
       ...extra,
-      ...(sitters(list).size >= least ? tally(list, around) : {}),
+      ...min.only(sitters(list).size, () => tally(list, around)),
     });
   }
 
   // Every match, by how it was played, so games too small to report alone still count.
-  const ways = grouped(played, (m) => {
-    const { category, has_leaderboard, realtime } = of(m.game);
-    return { ...wayOf(m), category, has_leaderboard, realtime };
-  });
-  for (const [key, g] of ways.slice(0, most))
-    add(MATCHES_EVENT, key, { ...g.about, ...tally(g.list, around) });
+  const who = (m: MatchOutline) => m.players;
+  const ways = min.split(
+    played,
+    [
+      (m) => {
+        const { category, has_leaderboard, realtime } = of(m.game);
+        return { ...wayOf(m), category, has_leaderboard, realtime };
+      },
+      ...BROADER,
+    ],
+    who,
+    most,
+  );
+  for (const g of ways.groups)
+    add(MATCHES_EVENT, g.key, g.players, { ...g.about, ...tally(g.list, around) });
 
-  const total = (what: string, about: Traits, figures: Record<string, number>) =>
-    add(TOTAL_EVENT, `${what} ${JSON.stringify(about)}`, { what, ...about, ...figures });
+  const total = (what: string, about: Traits, behind: Behind, figures: Record<string, number>) =>
+    add(TOTAL_EVENT, `${what} ${JSON.stringify(about)}`, behind, { what, ...about, ...figures });
   // The whole week in fewer groups, so matches that take days are seen finished.
   if (input.week)
-    for (const [, g] of grouped(week, wayOf).slice(0, most))
-      total('week_matches', g.about, tally(g.list, { ...around, times: undefined }));
+    for (const g of min.split(week, [wayOf, ...BROADER], who, most).groups)
+      total('week_matches', g.about, g.players, tally(g.list, { ...around, times: undefined }));
   const hours = new Array<number>(24).fill(0);
   for (const m of played) hours[new Date(m.startedAt).getUTCHours()]++;
-  if (played.length)
-    total(
-      'hours',
-      {},
-      Object.fromEntries(hours.map((n, h) => [`h${String(h).padStart(2, '0')}`, n])),
-    );
+  total(
+    'hours',
+    {},
+    all.match_players,
+    Object.fromEntries(hours.map((n, h) => [`h${String(h).padStart(2, '0')}`, n])),
+  );
 
   // Totals of other features, across all games and for each game with enough players.
-  const across = new Map<
-    string,
-    { what: string; about: Traits; figures: Record<string, number> }
-  >();
-  let each = 0;
+  const across = new Map<string, Offered>();
+  const each = new Map<string, Offered & { game: string }>();
   for (const t of input.totals ?? []) {
     if (t.game !== undefined && !known.has(t.game)) continue;
     const about = t.about ?? {};
     const key = `${t.what} ${JSON.stringify(about)}`;
-    let a = across.get(key);
-    if (!a) {
-      a = { what: t.what, about, figures: {} };
-      across.set(key, a);
+    gather(across, key, () => ({ what: t.what, about, parts: new Map() }), t);
+    if (t.game !== undefined) {
+      const game = t.game;
+      gather(each, `${game} ${key}`, () => ({ what: t.what, about, game, parts: new Map() }), t);
     }
-    for (const [k, n] of Object.entries(t.figures)) a.figures[k] = (a.figures[k] ?? 0) + Number(n);
-    const size = t.players ?? Object.values(t.figures).reduce((x, y) => x + Number(y), 0);
-    if (t.game !== undefined && size >= least && each++ < (input.splits ?? most))
-      total(t.what, { ...about, game: t.game, category: of(t.game).category }, t.figures);
   }
-  for (const a of across.values()) total(a.what, { ...a.about, game: 'all' }, a.figures);
+  let sent = 0;
+  for (const t of each.values()) {
+    if (sent >= (input.splits ?? most)) break;
+    const figures: Record<string, number> = {};
+    let behind = 0;
+    for (const p of t.parts.values()) {
+      const n = sizeOf(p);
+      if (!min.enough(n)) continue;
+      Object.assign(figures, p.figures);
+      behind = Math.max(behind, n);
+    }
+    if (!min.enough(behind)) continue;
+    sent++;
+    total(t.what, { ...t.about, game: t.game, category: of(t.game).category }, behind, figures);
+  }
+  for (const t of across.values()) {
+    const figures: Record<string, number> = {};
+    for (const p of t.parts.values())
+      Object.assign(
+        figures,
+        p.plain
+          ? min.only(
+              sizeOf(p),
+              p.figures,
+              Object.fromEntries(p.plain.map((k) => [k, p.figures[k] ?? 0])),
+            )
+          : p.figures,
+      );
+    total(t.what, { ...t.about, game: 'all' }, EVERYONE, figures);
+  }
   return events;
+}
+
+/** One part of a total other features offered. */
+interface Part {
+  figures: Record<string, number>;
+  ids: Set<string>;
+  /** The largest count given without ids, which never overstates the players of several games. */
+  count: number;
+  plain?: readonly string[];
+}
+interface Offered {
+  what: string;
+  about: Traits;
+  parts: Map<string, Part>;
+}
+const sizeOf = (p: Part) => Math.max(p.ids.size, p.count);
+
+function gather<O extends Offered>(all: Map<string, O>, key: string, make: () => O, t: Total) {
+  let o = all.get(key);
+  if (!o) {
+    o = make();
+    all.set(key, o);
+  }
+  const name = Object.keys(t.figures).sort().join(' ');
+  let p = o.parts.get(name);
+  if (!p) {
+    p = { figures: {}, ids: new Set(), count: 0, plain: t.plain };
+    o.parts.set(name, p);
+  }
+  for (const [k, n] of Object.entries(t.figures)) p.figures[k] = (p.figures[k] ?? 0) + Number(n);
+  if (typeof t.players === 'number') p.count = Math.max(p.count, t.players);
+  else for (const id of t.players ?? []) p.ids.add(id);
 }

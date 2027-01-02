@@ -23,9 +23,10 @@ const Privacy = ({ insights, insightsPlatforms, insightsPlans }: Slots['privacy.
         many moves were made, how long moves took, how often players won, and how many players had
         no account. They count entries, votes, likes, and visits through shared links. Players are
         also counted in groups, such as by the kinds of games they play or how long ago they joined.
-        About once an hour our server sends how often things happened at online tables, such as a
-        match starting, a turn passing, or a match ending, how long turns and matches took, how
-        often actions such as opening a table were taken, and how many guests signed in.
+        About once an hour, or up to a day later while few people are playing, our server sends how
+        often things happened at online tables, such as a match starting, a turn passing, or a match
+        ending, how long turns and matches took, how often actions such as opening a table were
+        taken, and how many guests signed in.
       </p>
       {insightsPlatforms && (
         <p>
@@ -42,8 +43,9 @@ const Privacy = ({ insights, insightsPlatforms, insightsPlans }: Slots['privacy.
         PostHog is one of the services that help us run Zolvery. These totals are kept apart from
         the identifier described under New features. None of this includes your name, email, account
         or guest identifier, IP address, the moves themselves, or scores. We leave out figures for a
-        single game, group, or plan until at least five players are behind them. PostHog keeps these
-        totals for up to a year.
+        single game, group, way of playing, or plan until at least five players are behind them.
+        Totals for all of Zolvery together, such as how many matches were started that day, are sent
+        however few players there were. PostHog keeps these totals for up to a year.
       </p>
     </>
   ) : null;

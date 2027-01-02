@@ -2,6 +2,7 @@
 import { CHALLENGES, endingOf, lineupOf, opponentsOf, type Traits } from 'zolvery/platform';
 import type { MatchOutline, MoveTimes } from '../matches/service';
 import { kindOf } from '../telemetry';
+import type { Minimum } from './minimum';
 
 export const rate = (n: number, of: number) => (of ? Math.round((n / of) * 1000) / 1000 : 0);
 export const mean = (n: number, of: number) => (of ? Math.round((n / of) * 100) / 100 : 0);
@@ -40,6 +41,8 @@ export interface Around {
   times?: ReadonlyMap<string, MoveTimes>;
   /** Whether an id belongs to an account. */
   account?: (id: string) => boolean;
+  /** Leaves out move times sampled from too few players. */
+  min?: Minimum;
 }
 
 /** Counts matches that went the same way. Sums and counts only, so groups can be added up. */
@@ -61,6 +64,9 @@ export function tally(list: readonly MatchOutline[], o: Around = {}): Record<str
   };
   const lengths: number[] = [];
   const again = new Set<string>();
+  let times = o.times;
+  if (times && o.min && !o.min.enough(sitters(list.filter((m) => o.times!.has(m.id))).size))
+    times = undefined;
   for (const m of list) {
     out.moves += m.moves;
     if (!m.moves && m.status !== 'finished') out.untouched++;
@@ -70,7 +76,7 @@ export function tally(list: readonly MatchOutline[], o: Around = {}): Record<str
       if (again.has(k)) add('replays');
       else again.add(k);
     }
-    const t = o.times?.get(m.id);
+    const t = times?.get(m.id);
     if (t) {
       add('timed');
       add('first_move_seconds', span(t.first));
@@ -114,18 +120,11 @@ export function wayOf(m: MatchOutline): Traits {
   return { kind: kind(m), ...lineup, matched: m.matched, online: !m.solo };
 }
 
-/** Gathers matches under the labels `by` gives each. */
-export function grouped<T>(list: readonly T[], by: (m: T) => Traits) {
-  const groups = new Map<string, { about: Traits; list: T[] }>();
-  for (const m of list) {
-    const about = by(m);
-    const key = JSON.stringify(about);
-    const g = groups.get(key);
-    if (g) g.list.push(m);
-    else groups.set(key, { about, list: [m] });
-  }
-  return [...groups].sort((a, b) => b[1].list.length - a[1].list.length);
-}
+/** Broader labels for groups of matches too small to show alone. */
+export const BROADER: ((m: MatchOutline) => Traits)[] = [
+  (m) => ({ kind: kind(m), opponents: opponentsOf(m) }),
+  () => ({ kind: 'other', opponents: 'other' }),
+];
 
 /** Pairs of people who played together, and how many of them played more than once. */
 export function pairs(list: readonly MatchOutline[]) {

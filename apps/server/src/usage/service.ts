@@ -8,6 +8,12 @@ import type {
 import { serviceKey } from '../core/app';
 import type { Played } from './score';
 
+/** Some of the players who rated a game and who were asked to. */
+export interface Raters {
+  rated: string[];
+  asked: string[];
+}
+
 /** A rating saved for a public game, without who gave it. */
 export interface RatingEvent extends Rating {
   slug: string;
@@ -43,6 +49,12 @@ export interface Usage {
   played(from: string, to: string): Promise<Played[]>;
   /** How every public game and category is doing, as of the last `recompute`. Names no player. */
   popularity(): Promise<PopularityReport>;
+  /**
+   * At most `each` of the players behind each game's ratings and prompts in `popularity`.
+   * Tells how many different players are behind several games, up to `each`. Holds player
+   * ids, so only totals of it may leave the server.
+   */
+  raters(each: number): Promise<Map<string, Raters>>;
   /** One public game from `popularity`, or null. */
   popularityOf(slug: string): Promise<GamePopularity | null>;
   /** Daily totals for one game, oldest first, for up to `USAGE_DAYS` days. */

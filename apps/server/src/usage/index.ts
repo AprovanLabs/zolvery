@@ -26,7 +26,7 @@ import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body, gameFor, listeners, namer, serializer } from '../core/shared';
 import { inBatches, insertRows, type Param } from '../core/store';
-import { offerTotals } from '../core/totals';
+import { offerTotals, type Total } from '../core/totals';
 import { FAVORITES } from '../favorites/service';
 import { MATCHES, type MatchRecord } from '../matches/service';
 import { memo, parts } from '../publish/memo';
@@ -51,7 +51,7 @@ import {
   usualLike,
   weighRatings,
 } from './score';
-import { type RatingEvent, USAGE } from './service';
+import { type Raters, type RatingEvent, USAGE } from './service';
 
 const SQL = `
 CREATE TABLE usage_days (
@@ -655,38 +655,50 @@ export const usageFeature = ({
       };
 
       offerTotals(app, async ({ from, to }) => {
-        const given = await store.all<{ game: string; up: number; n: number }>(
-          `SELECT game, up, count(*) AS n ${COUNTED} AND testing = 0 AND at >= ? AND at < ?
-           GROUP BY game, up LIMIT ?`,
+        const given = await store.all<{ game: string; player: string; up: number }>(
+          `SELECT game, player, up ${COUNTED} AND testing = 0 AND at >= ? AND at < ?
+           ORDER BY at DESC LIMIT ?`,
           from,
           to,
-          BUDGET.insights.totals,
+          L.rows,
         );
-        const asked = await store.all<{ game: string; n: number; off: number }>(
-          `SELECT game, count(*) AS n, count(dismissed) AS off FROM usage_asked
+        const asked = await store.all<{ game: string; player: string; dismissed: number | null }>(
+          `SELECT game, player, dismissed FROM usage_asked
            WHERE testing = 0 AND at >= ? AND at < ?
-           AND player NOT IN (SELECT player FROM usage_excluded) GROUP BY game LIMIT ?`,
+           AND player NOT IN (SELECT player FROM usage_excluded) ORDER BY at DESC LIMIT ?`,
           from,
           to,
-          BUDGET.insights.totals,
+          L.rows,
         );
-        const out = new Map<string, Record<string, number>>();
-        const of = (game: string) => {
-          let f = out.get(game);
-          if (!f) {
-            f = { likes: 0, dislikes: 0, asked: 0, dismissed: 0 };
-            out.set(game, f);
+        const offered = <R extends { game: string; player: string }>(
+          rows: R[],
+          plain: string,
+          of: (r: R) => Record<string, number>,
+        ): Total[] => {
+          const out = new Map<string, { players: string[]; figures: Record<string, number> }>();
+          for (const r of rows) {
+            let t = out.get(r.game);
+            if (!t) {
+              if (out.size >= BUDGET.insights.totals) continue;
+              t = { players: [], figures: {} };
+              out.set(r.game, t);
+            }
+            t.players.push(r.player);
+            for (const [k, n] of Object.entries(of(r))) t.figures[k] = (t.figures[k] ?? 0) + n;
           }
-          return f;
+          return [...out].map(([game, t]) => ({ what: 'ratings', game, plain: [plain], ...t }));
         };
-        for (const r of given) of(r.game)[r.up ? 'likes' : 'dislikes'] += r.n;
-        for (const r of asked) Object.assign(of(r.game), { asked: r.n, dismissed: r.off });
-        return [...out].map(([game, figures]) => ({
-          what: 'ratings',
-          game,
-          players: Math.max(figures.likes + figures.dislikes, figures.asked),
-          figures,
-        }));
+        return [
+          ...offered(given, 'ratings', (r) => ({
+            ratings: 1,
+            likes: r.up ? 1 : 0,
+            dislikes: r.up ? 0 : 1,
+          })),
+          ...offered(asked, 'asked', (r) => ({
+            asked: 1,
+            dismissed: r.dismissed === null ? 0 : 1,
+          })),
+        ];
       });
 
       app.services.provide(USAGE, {
@@ -727,6 +739,29 @@ export const usageFeature = ({
           return rows.filter((r) => joined.has(r.player));
         },
         popularity,
+        async raters(each) {
+          const out = new Map<string, Raters>();
+          const read = async (which: keyof Raters, from: string) => {
+            const rows = await store.all<{ game: string; player: string }>(
+              `SELECT game, player FROM (
+                 SELECT game, player, row_number() OVER (PARTITION BY game ORDER BY at DESC, player) AS place
+                 ${from}) ranked WHERE place <= ? LIMIT ?`,
+              each,
+              L.rows,
+            );
+            for (const r of rows) {
+              let g = out.get(r.game);
+              if (!g) {
+                g = { rated: [], asked: [] };
+                out.set(r.game, g);
+              }
+              g[which].push(r.player);
+            }
+          };
+          await read('rated', `${COUNTED} AND testing = 0`);
+          await read('asked', 'FROM usage_asked WHERE testing = 0');
+          return out;
+        },
         popularityOf,
         history,
         onPopularity: reports.add,
