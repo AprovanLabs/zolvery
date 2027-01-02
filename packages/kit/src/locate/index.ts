@@ -295,3 +295,4 @@ export {
   mayHaveCoords,
 } from './coords';
 export { type CardLook, cardsOf, type Look, looksOf } from './looks';
+export { tableTargets } from './areas/table';
