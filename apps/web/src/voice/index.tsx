@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { can, NAVIGATE_FLAG, suitsVoice, VOICE_FLAG, VOICE_READERS } from 'zolvery/platform';
 import { useSession } from '../app/api';
+import { offersUpgrade } from '../app/entitlements';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { host } from '../app/host';
 import { usePath } from '../app/router';
@@ -9,7 +10,10 @@ import { later } from '../app/ui';
 import { useNavigating } from './navigate/kept';
 
 /** Loads a part of voice control only for players who have it. */
-const part = <P extends GameSlot>(load: (m: typeof import('./Voice')) => ComponentType<P>) => {
+const part = <P extends GameSlot>(
+  load: (m: typeof import('./Voice')) => ComponentType<P>,
+  offers = true,
+) => {
   const Part = later<P>(() => import('./Voice').then(load), null);
   return (props: P) => {
     const { actor, flags } = useSession();
@@ -17,21 +21,23 @@ const part = <P extends GameSlot>(load: (m: typeof import('./Voice')) => Compone
     return flags?.includes(VOICE_FLAG) &&
       !host.chat &&
       suitsVoice(g.manifest) &&
-      can(actor, 'game.voice', g) ? (
+      can(actor, 'game.voice', g) &&
+      (can(actor, 'voice.play') || (offers && offersUpgrade(actor, 'voice.play'))) ? (
       <Part {...props} />
     ) : null;
   };
 };
 
-/** Whether this player may move around the app by voice. */
-function useNavigable() {
+/** Whether this player may move around the app by voice, or with `offers` be offered that. */
+function useNavigable(offers = false) {
   const { actor, flags } = useSession();
   return (
     !!flags?.includes(VOICE_FLAG) &&
     flags.includes(NAVIGATE_FLAG) &&
     !host.chat &&
     SHELL !== 'embed' &&
-    can(actor, 'game.voice')
+    can(actor, 'game.voice') &&
+    (can(actor, 'voice.navigate') || (offers && offersUpgrade(actor, 'voice.navigate')))
   );
 }
 const NavigateSetting = later(() => import('./navigate/Navigate').then((m) => m.Setting), null);
@@ -107,10 +113,10 @@ export default defineFeature({
     'privacy.section': [{ order: 5, component: Privacy }],
     'app.overlay': [{ component: Navigation }],
     'account.choices': [
-      { order: 10, component: () => (useNavigable() ? <NavigateSetting /> : null) },
+      { order: 10, component: () => (useNavigable(true) ? <NavigateSetting /> : null) },
     ],
     'game.preferences': [{ component: part((m) => m.Preference) }],
     'match.bar': [{ component: part((m) => m.Toggle) }],
-    'match.dock': [{ component: part((m) => m.Dock) }],
+    'match.dock': [{ component: part((m) => m.Dock, false) }],
   },
 });

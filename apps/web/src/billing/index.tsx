@@ -2,126 +2,49 @@ import type { ComponentType } from 'react';
 import {
   type Actor,
   BILLING_TERMS_PATH,
-  type BillingState,
   billingOn,
   can,
-  isAllowance,
   isPaidPlan,
-  needsPlan,
   offered,
-  type PaidPlan,
-  type Perk,
   PLAN_NAMES,
   PLANS_PATH,
   plansOf,
-  plansOnSale,
   plansPath,
+  plansWith,
   upgradeFor,
-  upgradeLimit,
-  upgradeName,
 } from 'zolvery/platform';
-import { api, shared, useLoad, useSession } from '../app/api';
+import { useSession } from '../app/api';
+import { useEntitlements } from '../app/entitlements';
 import { defineFeature, type Slots } from '../app/features';
 import { Link, type Params } from '../app/router';
 import { previews, SHELL, sells } from '../app/shell';
-import { ButtonLink, Icon, later, Missing, Notice, Page, RowLink } from '../app/ui';
+import { ButtonLink, later, Missing, Notice, Page, RowLink } from '../app/ui';
 import { admitGame } from './games';
 import { AfterGame, BeforeGame } from './offers';
+import { plansFromHere, Upgrade } from './upgrade';
 import './upgrade.css';
-
-const counted = (n: number | null, what: string) =>
-  n === null ? `you can play as many ${what} as you like.` : `you get ${n} ${what} a day.`;
-
-const NOTES: Record<Perk, (plan: string, n: number | null) => string> = {
-  'archive.full': (p) => `Earlier days come with ${p}.`,
-  'game.offline': (p) => `Offline play comes with ${p}.`,
-  'table.seek': (p) => `Finding players comes with ${p}.`,
-  'table.private': (p) => `Private tables come with ${p}.`,
-  'ai.credits': (p) => `Making games with AI comes with ${p}.`,
-  dailyGames: (p, n) => `With ${p}, ${counted(n, 'games')}`,
-  tableMatches: (p, n) => `With ${p}, ${counted(n, 'table games')}`,
-  serverMatches: (p, n) => `With ${p}, ${counted(n, 'ranked games and replays')}`,
-};
-
-/** The plans page, returning here afterward. */
-const plansFromHere = (plan?: PaidPlan) =>
-  plansPath(location.pathname + location.search, plan ? { plan } : {});
-
-function Upgrade({ action, note, at, card, otherwise = null }: Slots['upgrade']) {
-  const { actor, offline } = useSession();
-  if (SHELL === 'embed') return otherwise;
-  if (at && !plansOf(actor).upsells[at]) return otherwise;
-  const plan = upgradeFor(actor, action);
-  const counts = isAllowance(action);
-  if (counts ? !plan || actor.hidden : !needsPlan(actor, action)) return otherwise;
-  // Where nothing is on offer, only what stands in the way is explained.
-  if (!plan && (at || card)) return otherwise;
-  const words =
-    note ??
-    NOTES[action](upgradeName(actor, action), counts ? upgradeLimit(actor, action, action) : null);
-  const link = plan && previews() && !offline && (
-    <Link className="text-link" to={plansFromHere(plan)}>
-      See {PLAN_NAMES[plan]}
-    </Link>
-  );
-  if (card)
-    return link ? (
-      <div className="upgrade upgrade-card">
-        <Icon name={action === 'archive.full' ? 'lock' : 'spark'} size={17} />
-        <p>
-          <b>{card}</b>
-          <span>{words}</span>
-        </p>
-        {link}
-      </div>
-    ) : (
-      otherwise
-    );
-  return (
-    <span className="upgrade">
-      {words}
-      {link && <> {link}</>}
-    </span>
-  );
-}
 
 /** Whether to show the way to the actor's plan. */
 const manages = (a: Actor) =>
   can(a, 'plan.manage') && (previews() || isPaidPlan(a.plan) || !!a.subscribed);
 
-const billing = shared((_key: string) => api<BillingState>('/billing'));
-
-const ManageLink = () => (
-  <Link className="text-link" to={plansFromHere()}>
-    Manage plan
-  </Link>
-);
-
-function BuyLink({ action }: Slots['plan.link']) {
-  const { actor } = useSession();
-  const state = useLoad(`billing:${actor.id}`, () => billing.get(actor.id!));
-  if (state.status === 'loading') return null;
-  const plans = state.status === 'ready' ? plansOnSale(state.data) : [];
-  const plan = upgradeFor(actor, action);
-  const sold = plan && plans.includes(plan) ? plan : null;
-  if (!sold) return <ManageLink />;
-  return (
-    <span className="upgrade">
-      <Link className="text-link" to={plansFromHere(sold)}>
-        Upgrade to {PLAN_NAMES[sold]}
-      </Link>
-    </span>
-  );
-}
-
 function PlanLink({ action }: Slots['plan.link']) {
   const { actor, offline } = useSession();
+  const e = useEntitlements();
   if (SHELL === 'embed' || offline || !manages(actor)) return null;
-  // Only a free account can buy a plan, so others needn't ask what is on sale.
-  return sells(SHELL) && actor.plan === 'free' && offered(actor, 'plan.buy') ? (
-    <BuyLink action={action} />
-  ) : (
-    <ManageLink />
+  const plan = sells(SHELL) && offered(actor, 'plan.buy') ? upgradeFor(actor, action) : null;
+  if (!plan || !e?.tiers.some((t) => t.plan === plan && t.buy))
+    return (
+      <Link className="text-link" to={plansFromHere()}>
+        Manage plan
+      </Link>
+    );
+  return (
+    <span className="upgrade">
+      <Link className="text-link" to={plansFromHere(plan)}>
+        Upgrade to {PLAN_NAMES[plan]}
+      </Link>
+    </span>
   );
 }
 
@@ -139,7 +62,7 @@ function AccountLink() {
 
 function Footer() {
   const { actor, offline } = useSession();
-  const plan = plansOf(actor).shown[0];
+  const plan = plansWith(plansOf(actor), 'on')[0];
   if (!billingOn(actor) || !previews() || offline || !plan) return null;
   return <Link to={PLANS_PATH}>Zolvery {PLAN_NAMES[plan]}</Link>;
 }

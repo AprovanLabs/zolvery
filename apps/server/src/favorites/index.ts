@@ -2,18 +2,18 @@
 import {
   type Actor,
   type AdoptFavorites,
+  allowance,
   can,
   currentSlugs,
-  FAVORITES_FULL,
   FAVORITES_MAX,
   type Favorites,
   formerSlugs,
   isSlug,
   type SetFavorite,
 } from 'zolvery/platform';
-import { blockedBy, defineFeature, PLAYERS } from '../core/app';
+import { billing, blockedBy, defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { type Ctx, HttpError } from '../core/http';
+import { type Ctx, HttpError, noRoom } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, gameFor, serializer } from '../core/shared';
 import { inBatches } from '../core/store';
@@ -143,14 +143,14 @@ export default defineFeature({
     });
 
     /** Adds games given newest first, and says whether all fit. The newest win when not. */
-    async function keep(player: string, slugs: string[], shown: Set<string>) {
+    async function keep(player: string, slugs: string[], shown: Set<string>, most: number) {
       return store.tx(async () => {
         await store.guard(`favorites:${player}`);
         // The account may have gone while the catalog loaded.
         if (!(await people.get(player))) throw new HttpError(401, 'Sign in first');
         const have = new Set(await stored(player));
         const fresh = slugs.filter((s) => !have.has(s));
-        let room = FAVORITES_MAX - have.size;
+        let room = most - have.size;
         if (fresh.length > room) {
           // Games out of reach give way to new ones.
           const out = [...have]
@@ -181,6 +181,12 @@ export default defineFeature({
       if (!(await stored(player)).length) return { account: player, games: [] };
       return answer(player, await open(actor));
     };
+    const mostFor = (a: Actor) => allowance(a, 'game.favorites') ?? FAVORITES_MAX;
+    app.onStart(() =>
+      billing(app).provide('game.favorites', {
+        used: async (a) => (await listOf(a)).games.length,
+      }),
+    );
     app.services.provide(FAVORITES, {
       of: async (actor) => (can(actor, 'game.favorite') ? (await listOf(actor)).games : []),
       async all(most) {
@@ -211,7 +217,7 @@ export default defineFeature({
           throw new HttpError(400, `Send a list of up to ${FAVORITES_MAX} games`);
         const shown = await open(ctx.actor);
         const wanted = currentSlugs(sent.games.filter(isSlug), former).filter((s) => shown.has(s));
-        await keep(player, wanted, shown);
+        await keep(player, wanted, shown, mostFor(ctx.actor));
         return answer(player, shown);
       },
       guard,
@@ -230,7 +236,9 @@ export default defineFeature({
         await gameFor(app, ctx.actor, slug, 'game.favorite');
         const shown = await open(ctx.actor);
         if (!shown.has(slug)) throw new HttpError(404, 'Not found');
-        if (!(await keep(player, [slug], shown))) throw new HttpError(409, FAVORITES_FULL);
+        const most = mostFor(ctx.actor);
+        if (!(await keep(player, [slug], shown, most)))
+          throw noRoom(ctx.actor, 'game.favorites', most);
         return answer(player, shown);
       },
       guard,

@@ -30,7 +30,7 @@ Offline play is always local practice, with a new seed and no ranking. A link to
 
 Only games that pass `localBlock()` in `src/play/model.ts`, which includes `playsLocally()`, are stored. Stored games are checked again whenever they are read. The worker remembers the slugs of up to 200 public games that fail the check, so opening one offline says it needs a connection.
 
-While [paid plans](../../server/src/billing/README.md#plan-settings) keep `game.offline` for a plan the player lacks, `access.ts` remembers that on the device. No more games are saved, and stored ones are hidden but kept, since the browser shares them with the Android app.
+While [paid plans](../../server/src/billing/README.md#plan-settings) keep `game.offline` for a plan the player lacks, `access.ts` remembers that on the device. No more games are saved, and stored ones are hidden but kept, since the browser shares them with the Android app. It also remembers `game.saved`, how many games the player may keep.
 
 ## Privacy
 

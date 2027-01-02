@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { byline } from 'zolvery/browse';
-import { plansOf, upgradeFor } from 'zolvery/platform';
 import { useAction } from '../src/app/actions';
 import { onUnreachable, useSession } from '../src/app/api';
+import { noteRefusal, offersUpgrade, refusedFor, useGate } from '../src/app/entitlements';
 import { defineFeature, type GameSlot, type Slots } from '../src/app/features';
 import { plural } from '../src/app/format';
 import { recall, remember } from '../src/app/memory';
@@ -26,7 +26,7 @@ import {
 } from '../src/app/ui';
 import { BACK } from '../src/play/layout';
 import { canPractice, localBlock, playPath } from '../src/play/model';
-import { lockedWords } from './access';
+import { lockedWords, mostKept } from './access';
 import {
   applyUpdate,
   followAccess,
@@ -154,7 +154,7 @@ function InstallAction() {
 /** Whether to mention offline play to someone whose plan lacks it. */
 function useOffers() {
   const { actor } = useSession();
-  return plansOf(actor).upsells.offline && !!upgradeFor(actor, 'game.offline');
+  return offersUpgrade(actor, 'game.offline');
 }
 
 function Footer({ games: catalog }: Slots['home.footer']) {
@@ -209,37 +209,33 @@ function Footer({ games: catalog }: Slots['home.footer']) {
   );
 }
 
-const ABOUT = 'Save games to this device and play them without a connection.';
-
 function Keep({ game }: GameSlot) {
   const { ready, games, locked } = usePwa();
-  const offers = useOffers();
-  const [asking, setAsking] = useState(false);
+  const gate = useGate('game.offline');
   const { busy, error, setError, run } = useAction();
   if (!ready || game.hidden || localBlock(game) || !isFrame(game.frame)) return null;
   if (locked)
-    return offers ? (
+    return gate.shown && gate.locked ? (
       <>
         <BarButton
           icon="download"
           label="Save offline"
           title="Keep this game on this device"
           aria-haspopup="dialog"
-          onClick={() => setAsking(true)}
+          onClick={gate.ask}
         />
-        {asking && (
-          <Dialog title="Play offline" onClose={() => setAsking(false)}>
-            <p className="muted">
-              {ABOUT} <Slot name="upgrade" props={{ action: 'game.offline', at: 'offline' }} />
-            </p>
-          </Dialog>
-        )}
+        {gate.offer && <Slot name="upgrade" props={gate.offer} />}
       </>
     ) : null;
   const kept = games.some((g) => g.kept && g.game.slug === game.slug);
   const toggle = () =>
     run(async () => {
-      await library({ type: 'save', slug: game.slug, keep: !kept });
+      const most = mostKept();
+      const full = !kept && games.filter((g) => g.kept).length >= most;
+      await library({ type: 'save', slug: game.slug, keep: !kept, most }).catch((e: Error) => {
+        if (full) noteRefusal(e.message, 'game.saved');
+        throw e;
+      });
       if (!kept) void navigator.storage?.persist?.().catch(() => {});
     });
   return (
@@ -254,7 +250,12 @@ function Keep({ game }: GameSlot) {
       />
       {error && (
         <Dialog title="Couldn't save this game" onClose={() => setError(null)}>
-          <p className="muted">{error}</p>
+          <p className="muted">
+            {error}
+            {refusedFor(error) && (
+              <Slot name="upgrade" props={{ action: 'game.saved', as: 'after', optional: true }} />
+            )}
+          </p>
           <ButtonLink to={LIBRARY_PATH} kind="secondary">
             Manage offline games
           </ButtonLink>
@@ -306,6 +307,18 @@ function Library() {
   const kept = games.filter((g) => g.kept);
   const recent = games.filter((g) => !g.kept);
   const total = games.reduce((n, g) => n + g.bytes, 0);
+  const shut = (
+    <Notice
+      title="Play offline"
+      action={
+        <ButtonLink kind="secondary" to="/">
+          See all games
+        </ButtonLink>
+      }
+    >
+      {locked && lockedWords(locked)}
+    </Notice>
+  );
 
   return (
     <Page narrow title="Offline games" back={BACK}>
@@ -318,22 +331,11 @@ function Library() {
           <Spinner />
         )
       ) : locked ? (
-        <Notice
-          title="Play offline"
-          action={
-            <ButtonLink kind="secondary" to="/">
-              See all games
-            </ButtonLink>
-          }
-        >
-          {offline ? (
-            lockedWords(locked)
-          ) : (
-            <>
-              {ABOUT} <Slot name="upgrade" props={{ action: 'game.offline' }} />
-            </>
-          )}
-        </Notice>
+        offline ? (
+          shut
+        ) : (
+          <Slot name="upgrade" props={{ action: 'game.offline', as: 'page', otherwise: shut }} />
+        )
       ) : !games.length ? (
         <Notice title="No games saved yet" action={<ButtonLink to="/">See all games</ButtonLink>}>
           Games you play are kept on this device. Choose Save offline on a game to keep it for good.
@@ -344,7 +346,10 @@ function Library() {
             These games work without a connection and use {size(total)} on this device. Scores from
             offline games aren't ranked.
           </p>
-          <SavedList title="Saved" games={kept} aside={`${kept.length} of ${LIMITS.kept}`} />
+          <SavedList title="Saved" games={kept} aside={`${kept.length} of ${mostKept()}`} />
+          {kept.length >= mostKept() && (
+            <Slot name="upgrade" props={{ action: 'game.saved', as: 'card', optional: true }} />
+          )}
           <SavedList
             title="Recently played"
             games={recent}

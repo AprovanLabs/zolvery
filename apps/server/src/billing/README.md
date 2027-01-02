@@ -2,51 +2,90 @@
 
 Paid plans. The [flag](../flags/README.md) `zolvery-billing` turns them on. For anyone it is off for, nothing is held back and billing routes answer 404.
 
-- **Some accounts:** their actors carry `preview`. Table rules (`SHARED` in `billing.ts`) wait, and real payments aren't taken. Moderators can give these accounts a plan.
+- **Some accounts:** their actors carry `preview`. Table rules (entitlements marked `shared`) wait, and real payments aren't taken. Moderators can give these accounts a plan.
 - **Everyone:** outside development this needs live Stripe settings and final subscription terms. Until then the flag refuses it.
 - **Off again:** webhooks, reconciliation, refunds, and expiry go on. An actor with a live subscription carries `subscribed` and can still see and cancel it.
 
 ## Entitlements
 
-`packages/kit/src/platform/plans.ts` lists `ENTITLEMENTS`, `LIMITS`, and the daily `ALLOWANCES` among them. `billing.ts` beside it reads them for an actor.
+`ENTITLEMENTS` in `packages/kit/src/platform/entitlements.ts` is the one list of what plans give. Each entry is a `feature`, which a plan has or lacks, or an `allowance` of some amount. An entry holds its defaults for free, pro, and max, the bounds settings must keep, and the words players see. `plans.ts` beside it reads settings and answers questions about an actor.
+
+| Entitlement                                      | Default for free, pro, max       |
+| ------------------------------------------------ | -------------------------------- |
+| `games.daily`                                    | No limit                         |
+| `archive.days`                                   | 7, no limit, no limit            |
+| `game.offline`, `game.saved`                     | Everyone, 20                     |
+| `voice.play`, `voice.commands`, `voice.navigate` | Everyone, 1,500 a day, everyone  |
+| `table.seek`, `table.matched`                    | Everyone, no limit               |
+| `table.private`                                  | Paid plans                       |
+| `table.matches`                                  | 20, 100, 100 a day               |
+| `table.unhurried`                                | 20 at once                       |
+| `match.ranked`                                   | 100, 300, 300 a day              |
+| `game.favorites`                                 | 200                              |
+| `account.photo`                                  | Everyone                         |
+| `ai.credits`, `ai.daily`, `ai.drafts`            | 0, 0, 500 a month; 150 a day; 20 |
 
 ## Plan settings
 
-The [remote setting](../flags/README.md#remote-settings) `zolvery-plans` changes what each plan includes without a deploy. `readPlanConfig()` lays it over `DEFAULT_PLANS`, so name only what differs. A mistake refuses the whole value and the last good one stays.
+The [remote setting](../flags/README.md#remote-settings) `zolvery-plans` bundles entitlements into tiers without a deploy. `readPlanConfig()` lays it over `DEFAULT_PLANS`, so name only what differs. A mistake refuses the whole value and the last good one stays.
 
 ```json
 {
   "where": ["web", "ios-internal", "android-internal"],
-  "shown": ["pro"],
-  "soon": ["max"],
   "featured": "pro",
-  "features": { "archive.full": "pro", "game.offline": "pro", "table.seek": "free" },
-  "limits": { "archiveDays": { "free": 7 }, "dailyGames": { "free": 10, "pro": null } },
+  "tiers": {
+    "free": {
+      "grants": {
+        "games.daily": 10,
+        "archive.days": 7,
+        "game.offline": false,
+        "voice.commands": 100
+      }
+    },
+    "pro": {
+      "pitch": "For players who want more.",
+      "grants": { "games.daily": null, "ai.credits": 100 }
+    },
+    "max": { "status": "soon", "grants": { "ai.credits": 800 } }
+  },
   "dailiesCount": false,
-  "upsells": { "result": false }
+  "upsells": { "result": false, "game.offline": "Take your games anywhere with {plan}." }
 }
 ```
 
-- `shown` lists the paid plans offered and `soon` those shown as coming later. Holders keep a plan taken off sale. Prices stay in `OFFERS`, because checkout checks them against Stripe.
-- `features` gives the least plan with each entitlement. `free` opens it to everyone, visitors too. `ai.credits` needs a paid plan.
-- `limits` sets numbers per plan. `null` means no limit where allowed. A higher plan left out gets at least what the one below was given.
-- `where` says where the `PLACED` gates (`game.offline`, `table.seek`, `dailyGames`) and the `UPSELLS` apply. It takes the website and internal test builds. App store builds are refused until in-app purchase exists, and there those gates hold nothing back.
-- Actors carry the settings in `plans` when they differ from the defaults. Read them with `plansOf()`, `limitOf()`, `allowance()`, and `upgradeFor()`.
+- `grants` gives `true` or `false` for a feature and a whole number for an allowance, or `null` for no limit where allowed. A higher plan can't give less. One left out gets at least what the plan below was given. `ai.credits` needs a paid plan.
+- `status` is `on`, `soon` for a plan shown as coming later, or `off`. Holders keep a plan taken off sale. `pitch` is the line under its name. Prices stay in `OFFERS`, because checkout checks them against Stripe.
+- `upsells` takes an entitlement or `result`. `false` keeps quiet the offers a player didn't run into. Text replaces an entitlement's offer, with `{plan}`, `{amount}`, `{count}`, `{n}`, and `{had}`.
+- `where` says where optional offers and every entitlement not marked `everywhere` apply. It takes the website and internal test builds. App store builds are refused until in-app purchase exists, and there those entitlements hold nothing back.
+- On the server, actors carry the settings in `plans` when they differ from the defaults. Read them with `plansOf()`.
 
-To add a gate, declare it in `ENTITLEMENTS` or `LIMITS`, describe it in `apps/web/src/billing`, and ask `can()` or `billing(app).spend()`. Leave it open by default.
+## For clients
+
+`GET /api/entitlements` is all a client needs. It always answers, with `on: false` while billing is off for the caller. It holds the caller's `plan` and `grants`, `usage` of the allowances that limit them, the plan in `upgrades` that gives more of each, every tier with its grants and whether the caller can `buy` it, `upsells`, and `absent` entitlements this server doesn't provide. `/api/session` carries only `plan`.
+
+Refusals name the `entitlement` beside `code`: 403 `plan` for something missing, and 429 or 409 `limit` for an allowance used up.
 
 ## Checks
 
-- While billing is on for an actor, it carries `plan`: in routes, upgrades, `PLAYERS.get`, and `GUEST_PLAYERS.admit`. `billingOn(actor, what?)` tells whether it is on, or whether one entitlement or allowance applies.
-- Ask `can(actor, 'archive.full')` or `ctx.require(...)`. With billing off, or with the entitlement given to `free`, these are true for everyone. With it on they need an account in good standing whose plan includes the entitlement. Makers also have `archive.full` for their own games. A refusal is a 403 with `code: 'plan'`, and `needsPlan()` tells the UI to offer an upgrade.
-- `allowance(actor, kind)` is a daily limit, or null for none. `billing(app).spend(actor, kind, work, refusal)` counts against it and refuses with a 429 and `code: 'limit'`. `serverMatches` covers ranked solo matches and replays. `billing(app).left(actor, kind)` says what remains. [Tables](../tables/README.md#device-run-matches) count `tableMatches`.
-- `dailyGames` caps the different games started in a day. `withinAllowance()` counts server-run matches, and the web app counts local ones through `POST /api/billing/games/:slug`, or on the device for visitors. Refusals are 429 with `code: 'games'`. Today's dailies count only with `dailiesCount`. Online tables and private games don't count. Local play can be had without asking, so this is a nudge and no protection.
+- While billing is on for an actor, it carries `plan`: in routes, upgrades, `PLAYERS.get`, and `GUEST_PLAYERS.admit`. `inForce(actor, e)` tells whether plans decide an entitlement, and `billingOn(actor, e?)` whether it holds anything back.
+- Ask `can(actor, 'table.seek')` or `ctx.require(...)`. With billing off, or with the entitlement given to `free`, these are true for everyone. With it on they need an account in good standing whose plan includes the entitlement. For an allowance, `can()` asks whether the actor has any. `needsPlan()` tells the UI to offer an upgrade.
+- `allowance(actor, e)` is an amount, or null for none. `allowanceFor(actor, e, game)` also heeds `makers`. `billing(app).spend(actor, e, work)` counts a daily allowance and `left(actor, e)` says what remains. A feature that counts for itself refuses with `usedUp()` or `noRoom()` from `core/http.ts`.
+- `games.daily` caps the different games started in a day. `withinAllowance()` counts server-run matches, and the web app counts local ones through `POST /api/entitlements/games/:slug`, or on the device for visitors. Today's dailies count only with `dailiesCount`. Online tables and private games don't count. Local play can be had without asking, so this and `game.saved` are nudges and no protection.
 - `ai.credits` costs money to use, so ask `paysForAi(actor)`, which is false while billing is off. [AI help](../assist/README.md#credits) keeps the credits.
 - Read an actor again with `PLAYERS.get` before relying on one held for a while.
 
+### Adding an entitlement
+
+1. Add an entry to `ENTITLEMENTS`. Leave it open to everyone by default, and give a bound that exists without billing a `usual` value.
+2. Enforce it on the server with `ctx.require()`, `spend()`, or `allowance()`.
+3. In `onStart`, call `billing(app).provide(e, how)` with `counted` for `spend()`, `used` for a count of your own, and `on` when a flag releases it.
+4. In the web app, ask `can()` or `allowance()` and use the `upgrade` slot. Refusals shown in `Problem` or an alert `Toast` offer more by themselves.
+
+The plans page, settings, and offers follow from the entry.
+
 ## Grants
 
-`billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`, and read `enabled` (on for everyone) and `anyone` each time. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out. `holders(plan)` counts accounts. `provide(perk)` says the server provides something, which puts on sale any plan outside `SOLD` that includes it, as AI help does with `ai.credits`.
+`billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`, and read `enabled` (on for everyone) and `anyone` each time. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out. `holders(plan)` counts accounts. `provide(e, how)` says the server provides an entitlement and how its use is counted. A plan outside `SOLD` goes on sale once it gives more of a provided entitlement than the plan below, as Max does with `ai.credits`.
 
 The server remembers the grants of up to `BUDGET.billing.cached` players, and whether each has a live subscription, so a returning player's plan costs no query. Granting, revoking, deleting an account, and every change to a subscription forget what was remembered, and a grant past its end stops counting at once. Grants are written in transactions, and `onChange` hears of them after the commit. A test that edits these rows directly uses `rewrite()` from `auth/testing.ts`.
 
@@ -79,7 +118,11 @@ The subscription terms in `apps/web/src/billing/terms.tsx` are a draft. While `B
 
 ## Web
 
-`/plans` compares, sells, and manages plans. `perks.tsx` there words each perk from the plan settings. `<Slot name="upgrade" props={{ action }} />` explains that something comes with a paid plan and links there. `action` may be an allowance, and `at` ties the offer to one of `UPSELLS`. `offers.tsx` holds the offers around games; the one under a result shows at most once a week. `<Slot name="plan.link" props={{ action }} />` sits beside something a plan gives. It offers the least plan in `plansOnSale()` that includes `action`, or else a link to manage the plan. A `HostSource` can pass an entitlement as the last argument of `Unavailable`.
+`entitle()` in `apps/web/src/app/entitlements.ts` reads `/api/entitlements` with each session that has a plan and puts the settings on the actor. `useUsage()` reads usage.
+
+`<Slot name="upgrade" props={{ action }} />` is the one offer of a plan. Its words come from `upgradeOffer()`, which follows the settings in force. `as` picks `line`, `after` a refusal, `card`, `dialog`, `page`, or `meter`, which shows what is left of an allowance. `optional` lets settings keep it quiet. `useGate()` gives a control that opens a dialog instead, and `offersUpgrade()` tells whether to show such a control. A `HostSource` can pass an entitlement as the last argument of `Unavailable`.
+
+`/plans` compares, sells, and manages plans and shows usage. `perks.ts` there picks the entitlements that differ between plans. `offers.tsx` holds the offers around games; the one under a result shows at most once a week. `<Slot name="plan.link" props={{ action }} />` sits beside something a plan gives. It offers a higher plan the player can buy now, or else a link to manage the plan.
 
 `sells()` in `apps/web/src/app/shell.ts` decides whether purchasing may be shown. Inside the Android and iOS apps, players see their plan and can cancel, with no prices or links to buy. Internal test builds preview the plans without selling. Embeds show nothing.
 

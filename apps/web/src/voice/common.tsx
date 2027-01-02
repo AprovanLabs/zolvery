@@ -1,9 +1,17 @@
 // What voice control in a match and voice navigation around the app share.
-import { type ReactNode, useEffect, useState } from 'react';
-import { VOICE_READERS, type VoiceReader, type VoiceRequest } from 'zolvery/platform';
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  type Entitlement,
+  VOICE_READERS,
+  type VoiceReader,
+  type VoiceRequest,
+} from 'zolvery/platform';
 import { type Decider, readDecision, VOICE_LIMITS } from 'zolvery/voice';
-import { ApiFailure, api, explain } from '../app/api';
+import { ApiFailure, api, explain, useSession } from '../app/api';
+import { entitlements, noteUsage, offersUpgrade } from '../app/entitlements';
 import { host as around } from '../app/host';
+import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { Button, ChoiceRow, Dialog, SwitchRow } from '../app/ui';
 import type { Control, Face, Setup } from './control';
@@ -91,6 +99,34 @@ export function Consent({
   );
 }
 
+// The last refusal for want of a plan, until the player has seen what would help.
+let refused: Entitlement | null = null;
+const watching = new Set<() => void>();
+const refuse = (e: Entitlement | null) => {
+  refused = e;
+  for (const l of watching) l();
+};
+const watchRefusal = (l: () => void) => {
+  watching.add(l);
+  return () => void watching.delete(l);
+};
+
+function Refused() {
+  const { actor } = useSession();
+  const e = useSyncExternalStore(watchRefusal, () => refused);
+  useEffect(() => () => refuse(null), []);
+  // Docks let presses through, so the dialog stands outside them.
+  return e && offersUpgrade(actor, e)
+    ? createPortal(
+        <Slot
+          name="upgrade"
+          props={{ action: e, as: 'dialog', optional: true, onClose: () => refuse(null) }}
+        />,
+        document.body,
+      )
+    : null;
+}
+
 /** Asks the server which choice was meant. `game` is null for commands around the app. */
 export const decider =
   (game: string | null, reader: VoiceReader): Decider =>
@@ -100,6 +136,12 @@ export const decider =
       await api('/voice/decide', sent).catch((e) => {
         // The reader changed. Learning the new one turns voice off until the player agrees.
         if (e instanceof ApiFailure && e.status === 409) void voiceOn.load();
+        if (e instanceof ApiFailure && e.entitlement) {
+          const u = entitlements()?.usage['voice.commands'];
+          if (u && e.entitlement === 'voice.commands')
+            noteUsage('voice.commands', { used: u.most, most: u.most });
+          refuse(e.entitlement);
+        }
         throw e;
       }),
       choices.length,
@@ -171,6 +213,7 @@ export function Docked({
         {prefs.speak ? '' : announce(face)}
       </div>
       {children}
+      <Refused />
       <div className="voice-hold">
         {control && <Pill face={face} control={control} typed={typed} what={what} off={off} />}
         {typed && (
@@ -213,6 +256,7 @@ export function Settings({ what = 'move' }: { what?: 'move' | 'command' }) {
   const r = useRecognizer();
   return (
     <>
+      <Slot name="upgrade" props={{ action: 'voice.commands', as: 'meter' }} />
       <ChoiceRow
         label={`Before a ${what}`}
         value={prefs.wait}

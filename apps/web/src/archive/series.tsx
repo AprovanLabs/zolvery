@@ -4,19 +4,17 @@ import {
   type Entitlement,
   type GameDetail,
   offered,
-  plansOf,
   type SeriesEntry,
   type SeriesPage,
   type StartReplay,
   signInPath,
-  upgradeFor,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { ApiFailure, api, shared, useApi, useLoad, useSession } from '../app/api';
+import { offersUpgrade } from '../app/entitlements';
 import type { GameSlot } from '../app/features';
 import { Slot } from '../app/registry';
 import { Link, type Params } from '../app/router';
-import { previews } from '../app/shell';
 import { type HostSource, Unavailable } from '../app/sources';
 import { Button, Icon, Load, Notice, Page, Problem, Row, Rows, Section, Strip } from '../app/ui';
 import { SignIn } from '../boards/Board';
@@ -63,8 +61,8 @@ function entrySource(view: SeriesView, opened: (match: string, key: string) => v
         if (e instanceof ApiFailure && e.code === 'terms') throw needsTerms(words.terms);
         if (e instanceof ApiFailure && e.status === 404) throw missing();
         // The upgrade slot explains this one.
-        if (e instanceof ApiFailure && e.code === 'plan' && view.unlock)
-          throw new Unavailable(words.locked[0], '', undefined, view.unlock);
+        if (e instanceof ApiFailure && e.code === 'plan' && e.entitlement)
+          throw new Unavailable(words.locked[0], '', undefined, e.entitlement);
         if (e instanceof ApiFailure && e.status === 403) throw new Unavailable(...words.locked);
         throw e;
       }
@@ -171,13 +169,7 @@ const AccessNote = ({ note, unlock }: { note?: string; unlock?: Entitlement }) =
 /** Whether the offer stands where the locked entries begin. */
 function useInline({ note, unlock }: SeriesPage) {
   const { actor } = useSession();
-  return (
-    !!note &&
-    !!unlock &&
-    previews() &&
-    plansOf(actor).upsells.archive &&
-    !!upgradeFor(actor, unlock)
-  );
+  return !!note && !!unlock && offersUpgrade(actor, unlock);
 }
 
 function List({ view, game, first }: Props & { first: SeriesPage }) {
@@ -236,8 +228,8 @@ function List({ view, game, first }: Props & { first: SeriesPage }) {
             name="upgrade"
             props={{
               action: first.unlock!,
-              at: 'archive',
-              card: words.offer,
+              as: 'card',
+              optional: true,
               note: first.note,
               otherwise: plain,
             }}

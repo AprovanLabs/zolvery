@@ -9,29 +9,38 @@ const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
 it('lists what each plan adds', () => {
   const rows = perkRows(DEFAULT_PLANS, ann, all);
   expect(ids(added(DEFAULT_PLANS, rows, 'pro'))).toEqual([
-    'archive.full',
+    'archive.days',
     'table.private',
-    'tableMatches',
+    'table.matches',
   ]);
   expect(ids(added(DEFAULT_PLANS, rows, 'max', 'pro'))).toEqual(['ai.credits']);
 });
 
 it('follows the settings', () => {
   const r = readPlanConfig({
-    features: { 'archive.full': 'free', 'game.offline': 'max', 'table.seek': 'pro' },
-    limits: { dailyGames: { free: 4, pro: 10 } },
+    tiers: {
+      free: {
+        grants: {
+          'archive.days': null,
+          'game.offline': false,
+          'table.seek': false,
+          'games.daily': 4,
+        },
+      },
+      pro: { grants: { 'game.offline': false, 'games.daily': 10 } },
+    },
   });
   if ('refused' in r) throw new Error(r.refused);
-  const c = r.config;
+  const c = { ...r.config, absent: ['table.seek' as const] };
   const rows = perkRows(c, { ...ann, plans: c }, all);
-  expect(ids(rows)).not.toContain('archive.full');
-  // Finding players isn't released here.
+  expect(ids(rows)).not.toContain('archive.days');
   expect(ids(rows)).not.toContain('table.seek');
-  expect(rows.find((x) => x.id === 'dailyGames')!.title('pro')).toBe('10 games a day');
-  expect(ids(added(c, rows, 'max', 'pro'))).toEqual(['dailyGames', 'game.offline', 'ai.credits']);
+  expect(ids(rows)).not.toContain('game.saved');
+  expect(rows.find((x) => x.id === 'games.daily')!.title('pro')).toBe('10 games a day');
+  expect(ids(added(c, rows, 'max', 'pro'))).toEqual(['games.daily', 'game.offline', 'ai.credits']);
 });
 
 it('leaves out table rules during a preview', () => {
   const rows = perkRows(DEFAULT_PLANS, { ...ann, preview: true }, all);
-  expect(ids(added(DEFAULT_PLANS, rows, 'pro'))).toEqual(['archive.full']);
+  expect(ids(added(DEFAULT_PLANS, rows, 'pro'))).toEqual(['archive.days']);
 });

@@ -1,8 +1,8 @@
 // Pages rendered at build time, so readers that run no scripts find their text.
 import { SIGN_IN_PROVIDERS, type SignInProvider } from './accounts';
 import { ANALYTICS_CONSENTS } from './analytics';
-import { billingOn } from './billing';
 import { type Actor, GUEST } from './can';
+import { billingOn } from './plans';
 import type { PrivacyContact } from './privacy';
 import { VOICE_READERS } from './voice';
 

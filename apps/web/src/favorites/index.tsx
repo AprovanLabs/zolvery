@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { browsePath } from 'zolvery/browse';
 import { isPublic } from 'zolvery/platform';
 import { useSession } from '../app/api';
+import { refusedFor } from '../app/entitlements';
 import { defineFeature, type Slots } from '../app/features';
 import { host } from '../app/host';
 import { useRenew } from '../app/renew';
@@ -68,7 +69,7 @@ function Sync() {
   useRenew(() => (who ? favorites.load() : favorites.reread()), !offline);
   useEffect(() => {
     if (!problem) return;
-    const t = setTimeout(favorites.dismiss, 6000);
+    const t = setTimeout(favorites.dismiss, refusedFor(problem) ? 12_000 : 6000);
     return () => clearTimeout(t);
   }, [problem]);
   return (

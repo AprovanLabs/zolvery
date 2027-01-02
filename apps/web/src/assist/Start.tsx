@@ -1,16 +1,11 @@
 // Starting a new game from a description.
 import { type ReactNode, useRef, useState } from 'react';
-import {
-  type AssistCreate,
-  type AssistJob,
-  type AssistStatus,
-  upgradeLimit,
-} from 'zolvery/platform';
+import type { AssistCreate, AssistJob, AssistStatus } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import { Slot } from '../app/registry';
 import { navigate } from '../app/router';
-import { Icon, Notice, Problem, Spinner } from '../app/ui';
+import { Icon, Problem, Spinner } from '../app/ui';
 import { Balance } from './Balance';
 import { Composer, cancel, Flag, running, usePoll, useStatus, Why, Working } from './parts';
 import { assistStatus, forgetStatus } from './status';
@@ -153,11 +148,5 @@ export function Offer({ otherwise }: { otherwise: ReactNode }) {
   const s = useLoad(`${actor.id}:${actor.plan ?? ''}`, () => assistStatus(actor));
   if (s.status === 'loading') return <Spinner />;
   if (s.status === 'error' || !s.data.offer) return otherwise;
-  return (
-    <Notice title="Make your own games with AI">
-      Describe a game, play it a minute later, and change anything you like. You get{' '}
-      {upgradeLimit(actor, 'ai.credits', 'aiCredits')} credits a month.{' '}
-      <Slot name="upgrade" props={{ action: 'ai.credits' }} />
-    </Notice>
-  );
+  return <Slot name="upgrade" props={{ action: 'ai.credits', as: 'page', otherwise }} />;
 }

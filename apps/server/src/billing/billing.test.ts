@@ -5,11 +5,12 @@ import {
   BILLING_TERMS,
   billingOn,
   can,
-  ENTITLEMENTS,
-  type Entitlement,
+  ENTITLEMENT_IDS,
   GUEST,
   needsPlan,
   OFFERS,
+  PAID_PLANS,
+  planIncludes,
   plansOnSale,
 } from 'zolvery/platform';
 import { billing as billingOf, defineFeature, PLAYERS } from '../core/app';
@@ -17,14 +18,14 @@ import { arena } from '../matches/testing';
 import { createGrants } from './grants';
 import { BILLING_ON, billing, billingSwitch, flags, subscribe } from './testing';
 
-const every = Object.keys(ENTITLEMENTS) as Entitlement[];
-const all = every.filter((e) => ENTITLEMENTS[e] !== 'free');
+const every = ENTITLEMENT_IDS;
+const all = every.filter((e) => !planIncludes('free', e));
 const ann: Actor = { id: 'a', name: 'Ann', maker: false, moderator: false };
 const guest: Actor = { ...ann, guest: { until: 1 } };
 
 const gated = defineFeature({
   name: 'gated',
-  setup: (app) => app.route('GET /api/gated', () => ({ ok: true }), { allow: 'archive.full' }),
+  setup: (app) => app.route('GET /api/gated', () => ({ ok: true }), { allow: 'table.private' }),
 });
 
 type Arena = Awaited<ReturnType<typeof arena>>;
@@ -45,7 +46,7 @@ it('holds nothing back while billing is off', async () => {
       expect(can(who, e)).toBe(true);
       expect(needsPlan(who, e)).toBe(false);
     }
-  expect(allowance(ann, 'tableMatches')).toBeNull();
+  expect(allowance(ann, 'table.matches')).toBeNull();
   const b = await start();
   expect(b.enabled).toBe(false);
   const { actor } = (await a.as('ann')('/session')).body;
@@ -59,7 +60,7 @@ it('opens entitlements to accounts with a paid plan', () => {
     expect(can({ ...ann, plan: 'free' }, e)).toBe(false);
     expect(needsPlan({ ...ann, plan: 'free' }, e)).toBe(true);
     expect(needsPlan({ ...GUEST, plan: 'free' }, e)).toBe(true);
-    const plan = ENTITLEMENTS[e];
+    const plan = PAID_PLANS.find((p) => planIncludes(p, e))!;
     expect(can({ ...ann, plan, terms: { version: 1 } }, e)).toBe(true);
     expect(can({ ...ann, plan: 'max' }, e)).toBe(true);
     expect(needsPlan({ ...ann, plan }, e)).toBe(false);
@@ -68,8 +69,8 @@ it('opens entitlements to accounts with a paid plan', () => {
     expect(needsPlan({ ...ann, plan: 'free', hidden: true }, e)).toBe(false);
   }
   expect(needsPlan({ ...ann, plan: 'free' }, 'moderate')).toBe(false);
-  expect(allowance({ plan: 'pro' }, 'tableMatches')).toBeGreaterThan(
-    allowance({ plan: 'free' }, 'tableMatches')!,
+  expect(allowance({ plan: 'pro' }, 'table.matches')).toBeGreaterThan(
+    allowance({ plan: 'free' }, 'table.matches')!,
   );
 });
 
@@ -105,7 +106,10 @@ it('carries the plan on every actor', async () => {
   });
   expect((await a.as(null)('/session')).body.actor.plan).toBe('free');
   expect((await a.as('mod')('/session')).body.actor.plan).toBe('free');
-  expect(await a.as('ann')('/gated')).toMatchObject({ status: 403, body: { code: 'plan' } });
+  expect(await a.as('ann')('/gated')).toMatchObject({
+    status: 403,
+    body: { code: 'plan', entitlement: 'table.private' },
+  });
   expect((await a.as(null)('/gated')).status).toBe(401);
 
   const id = await subscribe(a, a.ids.ann);
@@ -151,11 +155,11 @@ it('lets development servers switch plans', async () => {
 
 it('holds back shared things until paid plans are on for everyone', () => {
   const early: Actor = { ...ann, plan: 'free', preview: true };
-  expect(can(early, 'archive.full')).toBe(false);
+  expect(allowance(early, 'archive.days')).toBe(7);
   expect(can(early, 'table.private')).toBe(true);
   expect(needsPlan(early, 'table.private')).toBe(false);
-  expect(allowance(early, 'tableMatches')).toBeNull();
-  expect(allowance(early, 'serverMatches')).not.toBeNull();
+  expect(allowance(early, 'table.matches')).toBeNull();
+  expect(allowance(early, 'match.ranked')).not.toBeNull();
 });
 
 it('applies paid plans only to those they are on for', async () => {

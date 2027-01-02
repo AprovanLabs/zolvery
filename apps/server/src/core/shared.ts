@@ -78,15 +78,7 @@ export function withinAllowance<T>(
   daily = false,
 ): Promise<T> {
   const b = billing(app);
-  const run = daily
-    ? work
-    : () =>
-        b.spend(
-          actor,
-          'serverMatches',
-          work,
-          "You've started as many games as you can today. Come back tomorrow.",
-        );
+  const run = daily ? work : () => b.spend(actor, 'match.ranked', work);
   return countsGame(actor, game, daily) ? b.count(actor, game.slug, run) : run();
 }
 

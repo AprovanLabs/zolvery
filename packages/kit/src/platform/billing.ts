@@ -1,81 +1,14 @@
-// Paid plans and what each includes. Ask `can()` whether a player has an entitlement.
+// Paid plans and how they are sold. `plans.ts` says what each includes.
 import { safeNext } from './accounts';
 import {
-  type Allowance,
-  DEFAULT_PLANS,
-  type Entitlement,
-  gated,
-  type Limit,
-  type LimitKind,
-  PAID_PLANS,
-  type PlanConfig,
-  planFor,
+  allowance,
+  isPaidPlan,
+  type PaidPlan,
+  PLANS,
+  type Plan,
+  type PlanHolder,
+  plansOf,
 } from './plans';
-
-/** Plans from least to most. Each includes everything below it. */
-export const PLANS = ['free', 'pro', 'max'] as const;
-export type Plan = (typeof PLANS)[number];
-export type PaidPlan = Exclude<Plan, 'free'>;
-
-export const isPlan = (p: unknown): p is Plan => PLANS.includes(p as Plan);
-export const isPaidPlan = (p: unknown): p is PaidPlan => isPlan(p) && p !== 'free';
-export const planRank = (p: Plan) => PLANS.indexOf(p);
-
-/** Something a plan can give more of. */
-export type Perk = Entitlement | Allowance;
-
-interface Holder {
-  plan?: Plan;
-  preview?: true;
-  plans?: PlanConfig;
-}
-
-/** The plans in force for this actor. */
-export const plansOf = (a: Holder): PlanConfig => a.plans ?? DEFAULT_PLANS;
-
-/** What several players share, so it waits until paid plans are on for everyone. */
-export const SHARED: ReadonlySet<Perk> = new Set(['table.private', 'tableMatches']);
-
-/**
- * Whether paid plans are in force for this actor. With `what`, whether that
- * entitlement or allowance holds anything back from someone.
- */
-export const billingOn = (a: Holder, what?: Perk) =>
-  a.plan !== undefined && (!what || (!(a.preview && SHARED.has(what)) && gated(plansOf(a), what)));
-
-/** How much of `kind` the actor's plan gives, whether or not paid plans are on. */
-export const limitOf = (a: Holder, kind: LimitKind): Limit =>
-  plansOf(a).limits[kind][a.plan ?? 'free'];
-
-/** The player's daily allowance, or null for no limit. */
-export function allowance(a: Holder, kind: Allowance): number | null {
-  return billingOn(a, kind) ? limitOf(a, kind) : null;
-}
-
-/** The least plan on offer that gives this actor more of `what`. */
-export const upgradeFor = (a: Holder, what: Perk): PaidPlan | null =>
-  billingOn(a, what) ? planFor(plansOf(a), what, a.plan) : null;
-
-/** The least plan of any that gives more of `what` than the actor has. */
-export const holderOf = (a: Holder, what: Perk): PaidPlan | null =>
-  planFor(plansOf(a), what, a.plan, PAID_PLANS);
-
-export const PLAN_NAMES: Record<Plan, string> = { free: 'Free', pro: 'Pro', max: 'Max' };
-
-/** "Zolvery Pro" for the plan that gives this actor more of `what`. */
-export const upgradeName = (a: Holder, what: Perk) => {
-  const p = upgradeFor(a, what) ?? holderOf(a, what);
-  return p ? `Zolvery ${PLAN_NAMES[p]}` : 'a paid plan';
-};
-
-/** How much of `kind` the plan that gives this actor more of `what` includes. */
-export const upgradeLimit = (a: Holder, what: Perk, kind: LimitKind): Limit =>
-  plansOf(a).limits[kind][upgradeFor(a, what) ?? holderOf(a, what) ?? a.plan ?? 'free'];
-
-export const planNeeded = (e: Entitlement, a: Holder = {}) => {
-  const p = holderOf(a, e);
-  return p ? `That comes with Zolvery ${PLAN_NAMES[p]}` : 'That comes with a paid plan';
-};
 
 export type Interval = 'month' | 'year';
 
@@ -169,25 +102,11 @@ export interface BillingState {
   pretend?: true;
   /** True while paid plans are off for this subscriber, who may only look and cancel. */
   off?: true;
-  /** The plans in force. Absent means the defaults. */
-  plans?: PlanConfig;
 }
 
-/** `GET /api/billing/games` and `POST /api/billing/games/:slug`, while `dailyGames` is limited. */
-export interface GamesToday {
-  day: string;
-  /** Slugs of the games started today. */
-  played: string[];
-  most: number;
-}
-
-/** Whether starting `game` counts toward `dailyGames`. Private games never do. */
-export const countsGame = (a: Holder, game: { private?: true }, daily = false) =>
-  allowance(a, 'dailyGames') !== null && !game.private && (!daily || plansOf(a).dailiesCount);
-
-/** Why another game can't start today. Refusals have `code: 'games'`. */
-export const gamesUsedUp = (most: number) =>
-  `You've played ${most === 1 ? '1 game' : `${most} different games`} today. You can keep playing ${most === 1 ? 'it' : 'those'}, and play others tomorrow.`;
+/** Whether starting `game` counts toward `games.daily`. Private games never do. */
+export const countsGame = (a: PlanHolder, game: { private?: true }, daily = false) =>
+  allowance(a, 'games.daily') !== null && !game.private && (!daily || plansOf(a).dailiesCount);
 
 /**
  * The plans this account can buy now, from least to most. An account that holds

@@ -6,6 +6,7 @@ import type { Actor } from './can';
 import type { PlayerContent } from './content';
 import type { AppListing, GameMeta } from './discovery';
 import type { Credit } from './editor';
+import type { Entitlement } from './plans';
 
 export * from './accounts';
 export * from './analytics';
@@ -20,6 +21,7 @@ export * from './consent';
 export * from './content';
 export * from './discovery';
 export * from './editor';
+export * from './entitlements';
 export * from './favorites';
 export * from './feedback';
 export * from './flags';
@@ -157,7 +159,9 @@ export interface ApiError {
   error: string;
   /** Set when accepting the terms of use would allow the request. */
   code?: ErrorCode;
+  /** Set when the player's plan lacks what was asked, or has used it up. */
+  entitlement?: Entitlement;
 }
 
-export type ErrorCode = 'terms' | 'plan' | 'limit' | 'games';
+export type ErrorCode = 'terms' | 'plan' | 'limit';
 export { hasLink, hasPhone, offensive } from '../play/screen';

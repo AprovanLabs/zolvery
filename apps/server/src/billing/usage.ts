@@ -2,13 +2,12 @@
 import {
   type Actor,
   type Allowance,
+  type AllowanceUsage,
   allowance,
-  type GamesToday,
-  gamesUsedUp,
   hasAccount,
 } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
-import { HttpError } from '../core/http';
+import { usedUp } from '../core/http';
 import type { Store } from '../core/store';
 
 export const USAGE_SQL = `
@@ -34,7 +33,7 @@ export function createUsage(store: Store, now = () => Date.now()) {
       );
       return { left: Math.max(0, most - (row?.used ?? 0)), most };
     },
-    async spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal: string) {
+    async spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal?: string) {
       const max = allowance(actor, kind);
       if (max === null || !actor.id) return work();
       const day = platformDay(now());
@@ -49,7 +48,7 @@ export function createUsage(store: Store, now = () => Date.now()) {
         day,
         max,
       );
-      if (!changes) throw new HttpError(429, refusal, 'limit');
+      if (!changes) throw usedUp(kind, max, refusal);
       try {
         return await work();
       } catch (e) {
@@ -98,21 +97,21 @@ export function createGames(store: Store, now = () => Date.now()) {
     });
 
   return {
-    async games(actor: Actor): Promise<GamesToday | null> {
-      const most = allowance(actor, 'dailyGames');
+    async games(actor: Actor): Promise<AllowanceUsage | null> {
+      const most = allowance(actor, 'games.daily');
       if (most === null || !hasAccount(actor)) return null;
-      const day = platformDay(now());
-      return { day, played: await read(actor.id!, day), most };
+      const items = await read(actor.id!, platformDay(now()));
+      return { used: items.length, most, items };
     },
     async count<T>(actor: Actor, game: string, work: () => Promise<T>): Promise<T> {
-      const most = allowance(actor, 'dailyGames');
+      const most = allowance(actor, 'games.daily');
       if (most === null || !hasAccount(actor)) return work();
       const player = actor.id!;
       const day = platformDay(now());
       const added = await alone(player, async () => {
         const played = await read(player, day);
         if (played.includes(game)) return false;
-        if (played.length >= most) throw new HttpError(429, gamesUsedUp(most), 'games');
+        if (played.length >= most) throw usedUp('games.daily', most);
         await write(player, day, [...played, game]);
         return true;
       });

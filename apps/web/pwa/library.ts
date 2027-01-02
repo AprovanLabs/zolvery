@@ -203,13 +203,14 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
     slug: string,
     change: (old?: SavedGame) => Partial<SavedGame>,
     frames?: StoreFrames,
+    most = LIMITS.kept,
   ) {
     const games = await read();
     const old = games.find((g) => g.game.slug === slug);
     const rest = without(games, slug);
     const next = { kept: old?.kept ?? false, at: now(), ...change(old) };
-    if (next.kept && !old?.kept && rest.filter((g) => g.kept).length >= LIMITS.kept)
-      throw new LibraryError(`You can keep ${LIMITS.kept} games. Remove one first.`);
+    if (next.kept && !old?.kept && rest.filter((g) => g.kept).length >= most)
+      throw new LibraryError(`You can keep ${most} games. Remove one first.`);
     try {
       const game = await fetchGame(slug);
       const bytes = await download(game, frames);
@@ -225,14 +226,16 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
     list: playable,
     frameOrigin,
 
-    save: (slug: string, keep?: boolean, frames?: StoreFrames) =>
+    save: (slug: string, keep?: boolean, frames?: StoreFrames, most = LIMITS.kept) =>
       serial(async () => {
         if (keep === false) {
           const games = await read();
           await write(games.map((g) => (g.game.slug === slug ? { ...g, kept: false } : g)));
           return playable();
         }
-        return put(slug, (old) => ({ kept: keep ?? old?.kept ?? false }), frames);
+        const cap =
+          Number.isInteger(most) && most > 0 ? Math.min(most, LIMITS.mostKept) : undefined;
+        return put(slug, (old) => ({ kept: keep ?? old?.kept ?? false }), frames, cap);
       }),
 
     remove: (slug: string) =>

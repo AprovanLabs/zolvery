@@ -3,13 +3,14 @@ import {
   type Actor,
   billingOn,
   can,
+  type Entitlement,
   type GameSummary,
   hasAccount,
+  moreWithPlan,
   needsPlan,
   type OpenAsGuest,
   type OpenTable,
   offered,
-  type Perk,
   playerCount,
   playersOf,
   signInPath,
@@ -18,8 +19,6 @@ import {
   type TableSummary,
   tablePath,
   UNHURRIED_DAYS,
-  upgradeFor,
-  upgradeLimit,
   upgradeName,
 } from 'zolvery/platform';
 import {
@@ -363,11 +362,17 @@ export const offer = (actor: Actor, hosting: boolean, hides = false) => {
     ? `With ${plan}, you can hide your IP address.`
     : hides
       ? `With ${plan}, Zolvery runs the game and keeps what's hidden private.`
-      : `Private tables come with ${plan}.`;
+      : undefined;
 };
 
 /** Offers the plan that keeps casual play on Zolvery, or gives more of `action`. */
-export const Upgrade = ({ note, action = 'table.private' }: { note: string; action?: Perk }) => (
+export const Upgrade = ({
+  note,
+  action = 'table.private',
+}: {
+  note?: string;
+  action?: Entitlement;
+}) => (
   <p className="hint table-privacy table-upgrade">
     <Slot name="upgrade" props={{ action, note }} />
   </p>
@@ -376,19 +381,7 @@ export const Upgrade = ({ note, action = 'table.private' }: { note: string; acti
 /** Offers more server-run table matches to someone who has none left today. */
 export function MoreGames() {
   const { actor } = useSession();
-  if (!upgradeFor(actor, 'tableMatches')) return null;
-  const n = upgradeLimit(actor, 'tableMatches', 'tableMatches');
-  const plan = upgradeName(actor, 'tableMatches');
-  return (
-    <Upgrade
-      action="tableMatches"
-      note={
-        n === null
-          ? `With ${plan}, there's no daily limit.`
-          : `With ${plan}, you can start ${n} a day.`
-      }
-    />
-  );
+  return moreWithPlan(actor, 'table.matches') ? <Upgrade action="table.matches" /> : null;
 }
 
 export const AGAIN =

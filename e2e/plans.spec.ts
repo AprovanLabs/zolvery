@@ -8,10 +8,11 @@ let page: Page;
 test.beforeAll(async () => {
   s = await billingServer(
     planConfig({
-      shown: ['pro'],
-      soon: ['max'],
-      features: { 'game.offline': 'pro' },
-      limits: { dailyGames: { free: 5 } },
+      tiers: {
+        free: { grants: { 'game.offline': false, 'games.daily': 5 } },
+        pro: { pitch: 'For the keen.' },
+        max: { status: 'soon' },
+      },
     }),
   );
 });
@@ -31,6 +32,7 @@ test('compares the configured plans @phone', async () => {
   await expect(tier('Free')).toContainText('Your plan');
   await expect(tier('Zolvery Pro')).toContainText('Unlimited gameplay');
   await expect(tier('Zolvery Pro')).toContainText('Play offline');
+  await expect(tier('Zolvery Pro')).toContainText('For the keen.');
   await expect(tier('Zolvery Max').getByRole('button', { name: 'Coming soon' })).toBeDisabled();
   await expect(page.getByRole('row', { name: /Games a day/ })).toContainText('Unlimited');
   await page.getByText('What counts toward the daily limit?').click();
@@ -48,11 +50,12 @@ test('compares the configured plans @phone', async () => {
 test('says when few games are left today', async () => {
   await signIn(context.request, unique('few'));
   for (const g of ['reversi', 'checkers', 'mancala'])
-    await context.request.post(`/api/billing/games/${g}`, { data: {} });
+    await context.request.post(`/api/entitlements/games/${g}`, { data: {} });
   await page.goto('/play/chess');
   await expect(page.getByText('You can start 2 more games today.')).toBeVisible();
   await page.getByRole('link', { name: 'See Pro' }).click();
   await expect(tier('Zolvery Pro')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your usage' })).toContainText('3 of 5');
 });
 
 test('previews plans in an internal build without selling', async () => {

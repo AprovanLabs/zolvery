@@ -318,7 +318,7 @@ test('keeps other tables on the server within a daily allowance @phone', async (
   );
   const ada = await player(browser, page, 'Ada');
   const bo = await player(browser, page, 'Bo');
-  await s.exhaust(ada.name, 'tableMatches', 19);
+  await s.exhaust(ada.name, 'table.matches', 19);
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
   await ada.page.getByRole('switch', { name: 'Ranked' }).check();
   await button(ada.page, 'Open a table').click();

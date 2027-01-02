@@ -9,7 +9,9 @@ import {
 import { type NewPicture, type OwnPicture, offered } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi, useSession } from '../app/api';
+import { useGate } from '../app/entitlements';
 import { setPicture } from '../app/pictures';
+import { Slot } from '../app/registry';
 import { Button, Dialog, Problem, TextButton } from '../app/ui';
 import { type Crop, centered, clamp, draw, encode, MOST_ZOOM, open, sideOf } from './crop';
 
@@ -143,7 +145,8 @@ export function Editor() {
   const picker = useRef<HTMLInputElement>(null);
   const act = useAction();
   const now = changed ?? (loaded.status === 'ready' ? loaded.data : undefined);
-  const may = offered(actor, 'account.picture', { ownerId: me });
+  const gate = useGate('account.photo');
+  const may = offered(actor, 'account.picture', { ownerId: me }) && gate.shown;
 
   const take = (next: OwnPicture) => {
     setChanged(next);
@@ -185,7 +188,10 @@ export function Editor() {
       />
       <div className="actions">
         {may && (
-          <Button disabled={act.busy} onClick={() => picker.current?.click()}>
+          <Button
+            disabled={act.busy}
+            onClick={() => (gate.locked ? gate.ask() : picker.current?.click())}
+          >
             {now.picture ? 'Change picture' : 'Add picture'}
           </Button>
         )}
@@ -202,6 +208,7 @@ export function Editor() {
           </Button>
         )}
       </div>
+      {gate.offer && <Slot name="upgrade" props={gate.offer} />}
       {!asking && <Problem>{act.error}</Problem>}
       {source && (
         <Cropper
