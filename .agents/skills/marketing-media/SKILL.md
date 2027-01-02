@@ -17,7 +17,7 @@ Work files go to `.data/marketing/`. Never commit rendered media, takes, or samp
 
 ## Make a new video
 
-1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/kit/series.mjs`, which includes those left out of the mobile apps.
+1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/kit/series.mjs`, which includes those left out of the mobile apps. Open a product page with a logic game, a word game, or a classic like Royal Game of Ur. YouTube usually covers a video with its middle frame, so put one of those there too, or make a custom thumbnail. `launch/trailer-product-page` and `launch/trailer-thumbnail` are an example.
 2. **Look at each game.** Read `games/<slug>/rules.md` and run `pnpm marketing tool scout <slug>`. Find a good moment with `pnpm marketing tool seeds <slug>`, or keep a search in the `find` field of the game's spec.
 3. **Start a spec.**
    - One game: `pnpm marketing new <slug>` writes `marketing/specs/games/<slug>.ts`. The game's category fixes the format, length, music, and ending, so write only the hook, the captions, and the play. The other files there are examples, and `shared/` holds filming helpers to reuse.
