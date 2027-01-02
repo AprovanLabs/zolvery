@@ -1,13 +1,14 @@
 import {
   defineMini,
   type MiniA11y,
+  type MiniEntity,
   type MiniMove,
   type MiniPaint,
   type MiniShape,
   type MiniSpot,
   type MiniTap,
   type Move,
-  miniRaceFacts,
+  miniOffer,
   withDoubles,
   without,
 } from 'zolvery';
@@ -412,34 +413,58 @@ export default defineMini<State>({
         spots.push({ id, r: [SIDE, y, sw, 46], label: `${a} ${b}`.trim() });
         if (on) moves.push({ ...m, to: `scene:${id}` });
       };
+      const offered = only ? [] : open;
+      const worded = offered.map((r) => said(pos, r.hops));
+      const things: Record<string, MiniEntity> = {
+        board: { name: 'the board', space: { path: BAR } },
+      };
+      for (const r of offered)
+        things[`c${r.from}`] = {
+          name: 'checker',
+          kind: 'checker',
+          of: 'me',
+          in: 'board',
+          at: BAR - r.from,
+        };
       const spoken = voice
-        ? miniRaceFacts(
-            open.map((r) => {
-              const dice = r.hops.map((h) => h[2]);
-              return {
-                step: -r.from,
-                by: dice.reduce((n, d) => n + d, 0),
-                both: dice.length === 2 ? dice : undefined,
-              };
-            }),
-            { one: 'checker' },
+        ? miniOffer(
+            { voice },
+            {
+              things,
+              actions: offered.map((r, k) => {
+                const used = r.hops.map((h) => h[2]);
+                const far = used.reduce((n, d) => n + d, 0);
+                return {
+                  do: 'move',
+                  say: worded[k].label,
+                  on: `c${r.from}`,
+                  has: {
+                    distance:
+                      used.length === 2
+                        ? {
+                            n: far,
+                            say: `moves ${far} forward, both dice, the total of ${used.join(' and ')}`,
+                          }
+                        : far,
+                  },
+                  note: [
+                    ...(worded[k].about ?? []),
+                    r.from < BAR && pos[r.from] === 1 && 'a lone checker, a blot',
+                  ],
+                };
+              }),
+            },
           )
         : [];
-      for (const [k, r] of (only ? [] : open).entries()) {
-        const a11y = said(pos, r.hops);
+      for (const [k, r] of offered.entries()) {
+        const a11y = worded[k];
         const uses =
           doubles && r.hops.length > 1
             ? `${r.hops.length} of the ${dice[0]}s`
             : r.hops.map((h) => h[2]).join(' and ');
-        a11y.about = [`uses ${uses}`, ...(a11y.about ?? []).filter(Boolean)];
-        if (voice)
-          a11y.about = [
-            ...spoken[k],
-            ...a11y.about.slice(1),
-            r.from < BAR && pos[r.from] === 1 && 'a lone checker, a blot',
-          ]
-            .filter(Boolean)
-            .slice(0, 5);
+        a11y.about = voice
+          ? spoken[k].about
+          : [`uses ${uses}`, ...(a11y.about ?? []).filter(Boolean)];
         moves.push({
           ...(r.from === BAR
             ? { to: `scene:p${r.to}` }

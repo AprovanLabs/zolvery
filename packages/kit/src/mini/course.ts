@@ -22,8 +22,8 @@ import {
 import type { Faces } from '../play/dice';
 import type { Sketch, SketchCell, Summary, SummaryContext } from '../summary';
 import type { Link } from '../ui/points';
-import { miniRace } from './helpers';
-import { factLine, type MiniRaceMove } from './racefacts';
+import type { MiniEntity } from './offer';
+import { type MiniRaceMove, type RaceMore, raceView } from './race';
 import type {
   MiniA11y,
   MiniArt,
@@ -256,129 +256,124 @@ export function miniCourse<S extends CourseState>(
     i >= 0 && courseWhere(l, i) === 'track' ? meaning(i, o.spot?.(i)?.says) : undefined;
   const named = (t: string) =>
     t === 'safe' ? `a safe ${word}` : /^(your|\{)/.test(t) ? t : `the ${t}`;
-  // A fact every move shares tells none of them apart.
-  const given = spoken
-    ? ways.map(({ m }) => (o.about?.(m) ?? []).filter((f): f is string => !!f))
-    : [];
-  const extra = given.map((l) =>
-    ways.length > 1 ? l.filter((f) => !given.every((x) => x.includes(f))) : l,
-  );
   const taps: (MiniTap &
-    MiniRaceMove & { to: number | string; move: Move; hits?: boolean; ends?: [number, number] })[] =
-    ways.map(({ m, from, to }, k) => {
-      const hit = m.hit.length > 0;
-      const home = done(m);
-      const enter = enters(m);
-      const join = m.joins > 0 && c.stacks;
-      const own = o.tell?.(m);
-      const { short, mark, ...said } = own ?? {};
-      const what = m.size > 1 ? `stack of ${m.size}` : one;
-      const a = courseWhere(l, from) === 'track' ? nameOf(from) : (w.base ?? 'base');
-      const b = to >= 0 && courseWhere(l, to) === 'track' ? nameOf(to) : 'home';
-      const tail = hit ? ' and capture' : join ? ' and stack' : '';
-      let label =
-        said.label ??
-        (enter
-          ? `${w.enter ?? 'Enter'} ${one} on ${b}${tail}`
-          : home
-            ? `Bring ${what} on ${a} home`
-            : `Move ${what} on ${a} to ${b}${tail}`);
-      if (used.has(label.toLowerCase())) label = `${label} with ${face(m.by)}`;
-      used.add(label.toLowerCase());
-      const twin = ways.some((x) => x.m !== m && x.from === from && x.to === to);
-      let text =
-        short ??
-        `${enter ? (w.enter ?? 'Enter') : `${m.size > 1 ? `${m.size}× ` : ''}${brief(from)}`} to ${home ? 'home' : brief(to)}`;
-      if (used.has(`#${text}`)) text = `${text} (${face(m.by)})`;
-      used.add(`#${text}`);
-      const sign: MiniMark | undefined =
-        mark ??
-        (hit ? 'cross' : home ? 'flag' : join ? 'plus' : m.to !== m.land ? 'star' : undefined);
-      const facts = [
-        hit && `captures ${held(c.owner(m.hit[0]), m.hit.length)}`,
-        join && `makes a stack of ${m.size + m.joins}`,
-        home && `brings ${many(m.size)} home`,
-        ...(said.about ?? []),
-        ...(o.about?.(m) ?? []),
-      ].filter(Boolean);
-      const a11y: MiniA11y = {
+    MiniRaceMove & {
+      to: number | string;
+      move: Move;
+      ends?: [number, number];
+      more?: RaceMore;
+    })[] = ways.map(({ m, from, to }, k) => {
+    const hit = m.hit.length > 0;
+    const home = done(m);
+    const enter = enters(m);
+    const join = m.joins > 0 && c.stacks;
+    const own = o.tell?.(m);
+    const { short, mark, ...said } = own ?? {};
+    const what = m.size > 1 ? `stack of ${m.size}` : one;
+    const a = courseWhere(l, from) === 'track' ? nameOf(from) : (w.base ?? 'base');
+    const b = to >= 0 && courseWhere(l, to) === 'track' ? nameOf(to) : 'home';
+    const tail = hit ? ' and capture' : join ? ' and stack' : '';
+    let label =
+      said.label ??
+      (enter
+        ? `${w.enter ?? 'Enter'} ${one} on ${b}${tail}`
+        : home
+          ? `Bring ${what} on ${a} home`
+          : `Move ${what} on ${a} to ${b}${tail}`);
+    if (used.has(label.toLowerCase())) label = `${label} with ${face(m.by)}`;
+    used.add(label.toLowerCase());
+    const twin = ways.some((x) => x.m !== m && x.from === from && x.to === to);
+    let text =
+      short ??
+      `${enter ? (w.enter ?? 'Enter') : `${m.size > 1 ? `${m.size}× ` : ''}${brief(from)}`} to ${home ? 'home' : brief(to)}`;
+    if (used.has(`#${text}`)) text = `${text} (${face(m.by)})`;
+    used.add(`#${text}`);
+    const sign: MiniMark | undefined =
+      mark ??
+      (hit ? 'cross' : home ? 'flag' : join ? 'plus' : m.to !== m.land ? 'star' : undefined);
+    const effects: NonNullable<RaceMore['effects']> = [
+      hit && {
+        is: 'take',
+        what: `${one}s`,
+        n: m.hit.length,
+        say: `captures ${held(c.owner(m.hit[0]), m.hit.length)}`,
+      },
+      join && { is: 'become', what: 'stack', say: `makes a stack of ${m.size + m.joins}` },
+      home && {
+        is: 'gain',
+        what: `${one}s home`,
+        say: `brings ${many(m.size)} home${spoken ? ', finishes' : ''}`,
+      },
+    ];
+    const base = {
+      move: ['move', courseArgs(m)] as Move,
+      step: c.loops || o.ends?.(m) ? undefined : m.from,
+      hits: hit,
+      enters: enter,
+      more: { effects },
+      a11y: {
         icon: hit ? 'attack' : home ? 'score' : 'move',
         value: hit ? m.hit.length : undefined,
         ...said,
         label: cut(label, 80),
-        about: facts.slice(0, 4),
-      };
-      const base = {
-        move: ['move', courseArgs(m)] as Move,
-        step: c.loops || o.ends?.(m) ? undefined : m.from,
-        hits: hit,
-        a11y,
-      };
-      if (spoken) {
-        const here = enter ? 1 : (piles[from] ?? []).filter((j) => c.owner(j) === m.owner).length;
-        const [was, will] = [saysAt(from), saysAt(to)];
-        const sum =
-          race.split && left.length === 2 && !left.includes(m.by) && m.by === left[0] + left[1];
-        const group =
-          m.size > 1
-            ? `moves ${m.size === 2 ? 'both' : `all ${m.size}`} together, keeps the stack whole`
-            : here > 1 && c.stacks && `splits the stack, moves just one ${one} from it`;
-        const place =
-          was === will
-            ? was && `stays on ${named(was)}`
-            : factLine([was && `leaves ${named(was)}`, will && `goes to ${named(will)}`]);
-        return {
-          ...base,
-          to: to >= 0 ? to : from,
-          ends: from >= 0 && to >= 0 ? [from, to] : undefined,
-          enters: enter,
-          // Some races let a piece enter with a count no die shows.
-          by: race.split && (sum || left.includes(m.by)) ? m.by : undefined,
-          both: sum ? left : undefined,
-          a11y: {
-            ...a11y,
-            about: [
-              group,
-              hit && `captures ${held(c.owner(m.hit[0]), m.hit.length)}`,
-              join && `makes a stack of ${m.size + m.joins}`,
-              home && `brings ${many(m.size)} home, finishes`,
-              place,
-              factLine([...(said.about ?? []), ...extra[k]]),
-            ],
+        about: [...(said.about ?? []), ...(o.about?.(m) ?? [])],
+      } satisfies MiniA11y,
+    };
+    if (spoken) {
+      const here = enter ? 1 : (piles[from] ?? []).filter((j) => c.owner(j) === m.owner).length;
+      const [was, will] = [saysAt(from), saysAt(to)];
+      const sum =
+        race.split && left.length === 2 && !left.includes(m.by) && m.by === left[0] + left[1];
+      const place = (name: string, is?: string): MiniEntity | undefined =>
+        is ? { name, has: { [named(is)]: true } } : undefined;
+      return {
+        ...base,
+        to: to >= 0 ? to : from,
+        ends: from >= 0 && to >= 0 ? [from, to] : undefined,
+        // Some races let a piece enter with a count no die shows.
+        by: race.split && (sum || left.includes(m.by)) ? m.by : undefined,
+        both: sum ? left : undefined,
+        more: {
+          effects,
+          has: {
+            stack:
+              m.size > 1
+                ? `moves ${m.size === 2 ? 'both' : `all ${m.size}`} together, keeps the stack whole`
+                : here > 1 && c.stacks && `splits the stack, moves just one ${one} from it`,
           },
-        };
-      }
-      if (grouped) {
-        const g = slot(from);
-        const alone = inGroup(g).length === 1;
-        if (alone) items[g] = { label: cut(text, 40), mark: sign };
-        return {
-          ...base,
-          to: `go:${g}`,
-          label: alone ? undefined : cut(text, 40),
-          mark: alone ? undefined : sign,
-        };
-      }
-      if (buttons) {
-        items.push({ label: cut(text, 40), mark: sign });
-        return { ...base, to: `go:${k}` };
-      }
-      if (!simple)
-        return {
-          ...base,
-          from,
-          to,
-          ask: twin ? ['Choose where to go', 'Choose how to move'] : 'Choose where to go',
-          label: twin
-            ? cut(
-                `${short ?? (m.size > 1 ? `All ${m.size}` : `One ${one}`)} with ${face(m.by)}`,
-                40,
-              )
-            : undefined,
-        };
-      const shared = ways.some((x) => x.m !== m && x.to === to);
-      return { ...base, to: shared || piles[to].length ? from : to };
-    });
+          from: place(a, was),
+          to: place(b, will),
+        },
+      };
+    }
+    if (grouped) {
+      const g = slot(from);
+      const alone = inGroup(g).length === 1;
+      if (alone) items[g] = { label: cut(text, 40), mark: sign };
+      return {
+        ...base,
+        to: `go:${g}`,
+        label: alone ? undefined : cut(text, 40),
+        mark: alone ? undefined : sign,
+      };
+    }
+    if (buttons) {
+      items.push({ label: cut(text, 40), mark: sign });
+      return { ...base, to: `go:${k}` };
+    }
+    if (!simple)
+      return {
+        ...base,
+        from,
+        to,
+        ask: twin ? ['Choose where to go', 'Choose how to move'] : 'Choose where to go',
+        label: twin
+          ? cut(`${short ?? (m.size > 1 ? `All ${m.size}` : `One ${one}`)} with ${face(m.by)}`, 40)
+          : undefined,
+      };
+    const shared = ways.some((x) => x.m !== m && x.to === to);
+    return { ...base, to: shared || piles[to].length ? from : to };
+  });
 
   const again = race.again(s) && s.turn === me;
   let told = '';
@@ -389,7 +384,7 @@ export function miniCourse<S extends CourseState>(
       told = `{${last.seat}} captured ${held(last.victim, last.hit.length)}.`;
     else if (done(last)) told = `{${last.seat}} brought ${many(last.size)} home.`;
   }
-  const view = miniRace(s, ctx, {
+  const view = raceView(s, ctx, {
     names: { one, face },
     faces: o.faces,
     most: o.dice?.most,
