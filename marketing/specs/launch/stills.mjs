@@ -1,4 +1,4 @@
-// Social card, posts, and the 1270×760 gallery for the launch set.
+// Social card, trailer thumbnail, posts, and the 1270×760 gallery for the launch set.
 import { lazy, pic, frame, COUNT, TAGLINE, SUB, WHERE, chat, msg, link, code, post, side, top, grid, tile, shot, gname, kick, fitted, col, card, icon, phone, arrow, block } from '../../compose/index.mjs';
 
 const S = pic;
@@ -50,6 +50,14 @@ const posts = {
       tile(P.sol, 'Solitaire', '', { pad: 10 }), tile(P.hockey, 'Hockey', '', cov()), tile(P.ur, 'Royal Game of Ur', '', { pad: 8 }),
       tile(P.afterTiles, 'Afterletter', '', { pad: 8 }), tile(P.football, 'American Football', '', cov('50% 60%')), tile(P.crok, 'Crokinole', '', { round: true, pad: 10 }),
     ], 'gap:14px 16px') }),
+  // Cover for trailer-product-page: one large board, so it reads at thumbnail size.
+  'trailer-thumbnail': () => top({ w: 1280, h: 720, head: `${COUNT} free games ${WHERE}.`, size: 46,
+    css: '.top{padding:40px 52px 36px;gap:28px}.top h1{max-width:860px}.top .tile:first-child{grid-row:span 2}.top .tn{font-size:23px;margin-top:10px}.top .tl{font-size:20px}',
+    body: grid(2, [
+      tile(P.ur, 'Royal Game of Ur', 'A 4,500-year-old race', { pad: 22 }),
+      tile(P.afterTiles, 'Afterletter', '', { pad: 12 }),
+      tile(P.cabbage, 'Cabbage Watch', '', { pad: 12 }),
+    ], 'grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px 24px') }),
   'posts/post-lineup': () => post({ head: TAGLINE, size: 70, css: six, body: grid(2, [
     tile(P.sol, 'Klondike Solitaire', 'The classic card game', tight),
     tile(P.hockey, 'Hockey', 'Three-on-three on the ice', cov('50% 55%')),

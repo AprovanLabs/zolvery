@@ -1,5 +1,5 @@
 // The launch trailer and its short clips. Times in `seg` are frames of the take at 30 fps.
-import { clip, img, place, box, chat, msg, link, COUNT, WHERE } from '../../compose/index.mjs';
+import { lazy, clip, img, place, box, chat, msg, link, COUNT, WHERE } from '../../compose/index.mjs';
 
 const AFTER = [0, 0, 1, 0.82];
 const HOCKEY = [0, 0, 1, 0.68];
@@ -24,21 +24,47 @@ const cues = { chat: [[0.15, 'place', 0.8], [0.9, 'tap', 0.7], [1.3, 'place', 0.
 
 const SHORT = { online: 'Play on your own devices', pass: 'Take turns on one device', pace: 'Up to three days a move', chat: 'The preview shows the board', ai: 'By invitation' };
 
-function trailer(withAi = true, tall = false) {
+// `cut` picks the games and their order: 'launch' or 'page'.
+function trailer(withAi = true, tall = false, cut = 'launch') {
   const music = 'kitchen-table';
   const cap = (sub) => (tall && sub ? { caps: [[0, sub.replace(/\.$/, '')]] } : {});
   const g = (n, c, head, sub, o = {}) => ({ beats: n, size: 80, ...c, head, sub, ...cap(sub), ...o });
   const [W, H] = tall ? [1000, 980] : [1064, 968];
   const f = (n, k, kicker, head, sub, o = {}) => ({ beats: n, layers: F[k](W, H), cues: cues[k], kicker, head, sub, ...cap(SHORT[k]), size: 76, zoom: 0.02, ...o });
   const tile = (take, a, o = {}) => clip(take, [[a, a + 200, 1.3]], { cover: true, ...o });
+  const LEAD = `${COUNT} free games ${WHERE}.`;
+  const cabbage = (n, seg) => g(n, clip('cabbage', seg, { taps: 1 }), 'Keep the goats off the cabbages.', 'A new garden every day.');
+  // Lazy, so a cut records only the takes it shows.
+  const G = lazy({
+    hockey: () => clip('hockey', [[62, 168, 1.15]], { crop: HOCKEY }),
+    ur: () => clip('ur', [[14, 171, 1.5]], { taps: 1 }),
+    after: () => clip('after', [[36, 84, 1.2], [84, 150, 1.3]], { crop: AFTER }),
+    football: () => g(7, clip('football', [[9, 80, 2.6], [128, 262, 1.65]]), 'Draw your routes, then throw.'),
+    cabbage: () => cabbage(5, [[14, 63, 2], [63, 130, 1.2]]),
+    party: () => g(5, clip('party', [[8, 100, 1.2]], { taps: 1 }), 'Hold it up to your forehead and guess.'),
+    solitaire: () => g(4, clip('sollong', [[10, 200, 1.6]], { taps: 1 }), 'And yes, solitaire.'),
+  });
+  const games = {
+    launch: () => [
+      g(6, G.hockey, LEAD, 'Pass across and score.'),
+      g(6, G.ur, 'This board is 4,500 years old.', 'Race seven pieces home.'),
+      g(6, G.after, 'Every letter you use changes.', 'Spell PLANET and P becomes R.'),
+      G.football, G.cabbage, G.party, G.solitaire,
+    ],
+    // For product pages, which show the video first. YouTube usually covers a video with its
+    // middle frame, so this cut opens on a classic, leaves out the party game, and has
+    // Cabbage Watch on screen at the halfway point, 17.3 seconds of 34.6.
+    page: () => [
+      g(7, G.ur, LEAD, 'This board is 4,500 years old.'),
+      g(6, clip('after', [['p0-30', 'p0+14', 0.9], ['p0+14', 'w1-1', 0.37]], { crop: AFTER }), 'Play PLANET and the P turns into R.', 'Each tile shows what comes next.'),
+      g(6, G.hockey, 'Pass across and score.', 'Three-on-three hockey.'),
+      { ...G.solitaire, beats: 6 },
+      G.football,
+      cabbage(8, [[0, 'go1', 0.4], ['go1', 'charge', 1.6], ['charge', 'charge+60', 1.15]]),
+    ],
+  };
   return { w: tall ? 1080 : 1920, h: tall ? 1920 : 1080, music, scenes: [
-    g(6, clip('hockey', [[62, 168, 1.15]], { crop: HOCKEY }), `${COUNT} free games ${WHERE}.`, 'Pass across and score.'),
-    g(6, clip('ur', [[14, 171, 1.5]], { taps: 1 }), 'This board is 4,500 years old.', 'Race seven pieces home.'),
-    g(6, clip('after', [[36, 84, 1.2], [84, 150, 1.3]], { crop: AFTER }), 'Every letter you use changes.', 'Spell PLANET and P becomes R.'),
-    g(7, clip('football', [[9, 80, 2.6], [128, 262, 1.65]]), 'Draw your routes, then throw.'),
-    g(5, clip('cabbage', [[14, 63, 2], [63, 130, 1.2]], { taps: 1 }), 'Keep the goats off the cabbages.', 'A new garden every day.'),
-    g(5, clip('party', [[8, 100, 1.2]], { taps: 1 }), 'Hold it up to your forehead and guess.'),
-    g(4, clip('sollong', [[10, 200, 1.6]], { taps: 1 }), 'And yes, solitaire.'),
+    ...games[cut](),
     { type: 'grid', beats: 5, head: 'Pick something new', ...(tall ? { cols: 2, tw: 470, th: 330, top: 360 } : {}), tiles: [
       tile('crok', 10, { cover: false, round: true }), tile('tank', 40, { cover: false }), tile('toad', 12, { cover: false }),
       tile('golf', 12, { fy: 0.25 }), tile('branch', 20, { cover: false, crop: [0, 0.405, 1, 0.595] }), tile('basketball2', 80, { fy: 0.05 })] },
@@ -58,6 +84,7 @@ export const videos = {
   trailer: () => trailer(true),
   'trailer-no-beta': () => trailer(false),
   'trailer-vertical': () => trailer(false, true),
+  'trailer-product-page': () => trailer(false, false, 'page'),
   'clip-ur': () => V('sneaky-goat', [
     v(20, clip('urlong', [[6, 309, 0.92]], { taps: 1 }), 'This board is 4,500 years old.', [[0, 'Land on a rival to send it back'], [6, 'Rosettes give you another throw'], [11, 'You share the middle row'], [15.5, 'Bring all seven pieces home']], { size: 80, ph: 900 }),
   ], { slug: 'royal-game-of-ur', head: 'Race seven pieces home' }),
