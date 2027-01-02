@@ -101,7 +101,7 @@ Watch the finished file with sound. Effects should land with the action and sit 
 
 - The first frame works as a cover.
 - Cuts land on the beat. Shots in a trailer of many games run 2.5 to 4 seconds. Speed up or cut dead time between moves.
-- A demo of a feature follows one story from start to finish, such as one game from prompt to match. Use few scenes of 6 seconds or more, hold the framing still, and play footage at normal speed with `transition: 'ease'`. `marketing/specs/make-games/videos.mjs` is an example.
+- A demo of a feature follows one story from start to finish, such as one game from prompt to match. Use few scenes of 6 seconds or more, hold the framing still, and play footage at normal speed with `transition: 'ease'`. `marketing/specs/make-games/videos.mjs` is an example. To show more ideas, give each a brief look of its own with a picture and a few tags, held long enough to read.
 - Entrances ease out over about half a second and exits take about 0.3. No hard pop-ins. A 2–4% push-in during a shot and soft touch rings are optional.
 - Hold each caption for at least 2 seconds.
 - Every video ends on the shared 2.6 second card with the animated logo. Specs choose only its label and text, and single-game videos all share one.
@@ -120,6 +120,7 @@ Write the way you'd tell a friend about a game, and say what the player does: "D
 - Label AI game building as beta.
 - Claim only what works today. No "forever", "handmade", "first ever", "addictive", user numbers, prices, or paid plans. App stores appear only as the end card badges.
 - Keep GitHub and open source out of videos.
+- Show people making games through the website only. Writing games in TypeScript belongs on GitHub.
 - Use Zolvery's own game names. Show player counts as people actually play them.
 
 ### Sound and music

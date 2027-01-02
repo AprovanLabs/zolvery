@@ -1,6 +1,6 @@
 // Social card and posts for the Make games campaign.
-import { post, side, kick, tag, fitted, col, sized, fitIn, card, frame, arrow, block, code, gname, prompt, grid } from '../../compose/index.mjs';
-import { HEADLINE, BUILDER, ACCESS, IDEAS } from './shared.mjs';
+import { post, side, kick, tag, fitted, col, sized, fitIn, card, frame, arrow, gname, prompt, grid } from '../../compose/index.mjs';
+import { HEADLINE, BUILDER, ACCESS } from './shared.mjs';
 
 export const overview = HEADLINE;
 
@@ -17,10 +17,6 @@ const css = `
 .step span,.say span{display:block;font-size:27px;font-weight:500;color:#5f5f68;letter-spacing:-.015em;line-height:1.3;margin-top:8px;text-wrap:balance}
 .q{font-size:24px;font-weight:500;color:#5f5f68;letter-spacing:-.015em;line-height:1.28;text-wrap:pretty}
 .well{background:#f1f1f4;border-radius:30px;display:flex;align-items:center;justify-content:center}
-.idea{background:#f1f1f4;border-radius:30px;padding:30px 32px;display:flex;flex-direction:column;justify-content:center;gap:12px}
-.idea small{font-size:22px;font-weight:700;color:#3059d4}
-.idea b{font-size:36px;font-weight:750;letter-spacing:-.03em;line-height:1.1}
-.idea span{font-size:27px;font-weight:500;color:#5f5f68;letter-spacing:-.015em;line-height:1.3;text-wrap:pretty}
 .entry{background:#fff;border-radius:24px;padding:26px 32px;font-size:32px;font-weight:600;letter-spacing:-.02em;box-shadow:0 2px 0 rgba(24,24,27,.06),0 12px 34px rgba(24,24,27,.12)}
 .out{display:flex;align-items:center;gap:26px;background:#fff;border-radius:26px;padding:24px 30px;box-shadow:0 2px 0 rgba(24,24,27,.06),0 12px 34px rgba(24,24,27,.12)}
 .out svg{flex:none;width:64px;height:64px;padding:14px;border-radius:50%;background:#18181b;color:#fff}
@@ -37,7 +33,6 @@ const example = (id, still, crop) => `<div style="display:flex;flex-direction:co
   <div class="well" style="flex:1;min-height:0">${fitIn(still, 430, 250, crop, 18)}</div>
   ${gname(id, undefined, 29)}
   <div class="q" style="margin-top:-6px;height:128px;flex:none">“${prompt(id)}”</div></div>`;
-const KINDS = ['Board game', 'Board game', 'Party game', 'Hidden roles', 'Daily puzzle', 'Team up'];
 const glyph = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const outcome = (d, t, s) => `<div class="out">${glyph(d)}${say(t, s)}</div>`;
 
@@ -51,7 +46,7 @@ export const stills = {
     ${row(`<div style="width:340px">${step(2, 'Play it', 'It usually takes about a minute. Ask for changes in plain words.')}</div>` + `<div class="row" style="width:500px">${sized('mk-b-yard', 320, undefined, 22)}</div>`)}
     ${row(`<div style="width:340px">${step(3, 'Invite friends', 'Play online or pass one screen around.')}</div>` + `<div style="width:500px">${sized('mk-invites', 500, [0, 0, 1, 0.47], 24)}</div>`)}`, 'flex-direction:column;gap:36px', snug) }),
 
-  'post-2-examples': () => page({ kicker: beta(), head: 'What these prompts made', body: grid(2, [
+  'post-2-examples': () => page({ kicker: beta(), head: 'Made with a single prompt', body: grid(2, [
     example('ai-yard-scramble', 'mk-b-yard'), example('ai-honeyline', 'mk-b-bees'),
     example('ai-hedge-hoppers', 'mk-b-pass'), example('ai-brimful', 'mk-b-cup', [0, 0.2, 1, 0.8]),
   ], 'gap:26px 32px') }),
@@ -71,12 +66,6 @@ export const stills = {
   'post-6-entries': () => page({ kicker: kick('Player entries'), head: 'Let players judge each other’s work', sub: 'Zolvery keeps each day’s entries and runs the vote.', body: fitted(
     row(sized('mk-write', 560) + say('Write', 'One answer each, every day or every week.', 260)) +
     row(say('Judge', 'Players pick a favorite. Names stay hidden until results.', 260) + card(frame('mk-vote', 'pick+8'), 'width:560px;border-radius:22px')), 'flex-direction:column;gap:30px', snug) }),
-
-  'post-7-ideas': () => page({ kicker: beta(), head: 'Six game ideas to start from', body: grid(2, IDEAS.map(([name, line], i) => `<div class="idea"><small>${KINDS[i]}</small><b>${name}</b><span>${line}</span></div>`), 'gap:22px') }),
-
-  'post-8-code': () => page({ kicker: kick('For developers'), head: 'Write the rules in one TypeScript file', sub: 'Zolvery supplies the tables, daily puzzles, and leaderboards.', body: fitted(
-    block(code('marketing/specs/make-games/runs/ai-honeyline/game.tsx', 132, 146, { title: 'game.tsx', label: 'TypeScript', size: 19 }), 960, 28) +
-    row(say('The game it runs', 'You can also remix a game from the catalog.', 380) + arrow('right', 56) + sized('mk-b-bees', 340), 32), 'flex-direction:column;gap:36px', snug) }),
 
   // Held until screening covers entries in makers' games.
   'held/post-screening': () => page({ kicker: kick('Content screening'), head: 'Public entries are checked before anyone sees them', size: 66, sub: 'If players write answers in your game, Zolvery screens each one for you.', body: fitted(

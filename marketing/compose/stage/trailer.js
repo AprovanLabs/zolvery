@@ -103,7 +103,8 @@ const tagOf = (s) => s && (s.tag || s.kicker || s.slug);
 /**
  * With `transition: 'ease'`, the panel and the text keep their places. The last scene's contents
  * drift a little to the left as they fade, the next one's settle in from the right, and lines of
- * text trade places with a slight rise. `parts` is [label, headline, ...lines] and `caps` the captions below.
+ * text trade places with a slight rise. Lines and captions that the next scene repeats stay put.
+ * `parts` is [label, headline, ...lines] and `caps` the captions below.
  */
 function easing(s, panel, inner, text, parts, caps, b) {
   // Anchored at the top, so the label holds still whatever the headline's length.
@@ -117,15 +118,17 @@ function easing(s, panel, inner, text, parts, caps, b) {
     panel.style.background = !first && t < into ? 'transparent' : s.tint || '#f1f1f4';
     put(panel, fin ? 1 - q : 1);
     put(inner, a * (1 - q), (1 - out(a)) * 48 - q * 48, 0, 1 + (s.zoom ?? 0) * clamp(t / s.dur));
+    const line = (q, k) => q && [tagOf(q), q.head, q.quote ?? q.sub][k];
     parts.forEach((p, k) => {
-      const same = k === 0 && !first && tagOf(prev) === tagOf(s), keep = k === 0 && !fin && tagOf(next) === tagOf(s);
+      const same = !first && line(prev, k) === line(s, k), keep = !fin && line(next, k) === line(s, k);
       const i = first || same ? 1 : soft((t - into * 0.4 - k * 0.06) / (into * 0.6)), o = soft((t - s.dur) / (over * 0.4));
       put(p, gone && keep ? 0 : i * (1 - o), 0, (1 - out(i)) * 14 - o * 10);
     });
     caps.forEach(({ at, c }, k) => {
-      const end = caps[k + 1]?.at, lead = at ? 0 : into * 0.4;
-      const i = first && at === 0 ? 1 : soft((t - at - lead) / 0.45), o = end === undefined ? soft((t - s.dur) / (over * 0.4)) : soft((t - end + 0.3) / 0.3);
-      put(c, i * (1 - o), 0, (1 - out(i)) * 12);
+      const end = caps[k + 1]?.at, lead = at ? 0 : into * 0.4, words = s.caps[k][1];
+      const same = at === 0 && prev?.caps?.at(-1)?.[1] === words, keep = end === undefined && !fin && next?.caps?.[0]?.[1] === words;
+      const i = (first || same) && at === 0 ? 1 : soft((t - at - lead) / 0.45), o = end === undefined ? soft((t - s.dur) / (over * 0.4)) : soft((t - end + 0.3) / 0.3);
+      put(c, gone && keep ? 0 : i * (1 - o), 0, (1 - out(i)) * 12);
     });
   };
 }
